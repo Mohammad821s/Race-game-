@@ -83,6 +83,24 @@ export function marina(c){
   let x=w*(.4+j*.087),H=h*(.024+j*.008)
   g.fillStyle='#ffe7db';g.beginPath();g.moveTo(x,y);g.lineTo(x,y-H);g.lineTo(x-H*.42,y);g.fill();g.fillStyle='#251c3b';g.fillRect(x-H*.5,y+1,H*.68,3)
  }
+ // Steel roof of the open viewing gallery.
+ const beam=(a,b,c,d,t,color)=>{
+  g.strokeStyle=color;g.lineWidth=t;g.beginPath();g.moveTo(a*w,b*h);g.lineTo(c*w,d*h);g.stroke()
+ }
+ g.save()
+ if(!mobile){
+  g.fillStyle=day?'#202634':'#090d18'
+  g.beginPath();g.moveTo(0,0);g.lineTo(w,0);g.lineTo(w,h*.124);g.lineTo(0,h*.27);g.fill()
+  for(let i=0;i<11;i++){
+   const x=.1*i
+   beam(x,.27-.146*x,x-.045,.54,w*.009,'#151922')
+   beam(x,.27-.146*x,x+.1,.2554-.146*x,h*.012,'#323b4b')
+   beam(x+.011,.258-.146*x,x+.087,.247-.146*x,h*.004,'#e9effc')
+  }
+  beam(0,.518,1,.518,h*.012,'#15161e')
+  beam(0,.516,1,.516,h*.0028,'#ff4b54')
+ }
+ g.restore()
  let floor=y+.044*h
  day?fade(g,floor,h,'#aebcc0','#677787','#334151','#182439'):fade(g,floor,h,'#393046','#24233a','#141525','#060915');g.fillRect(0,floor,w,h)
  glow(g,w*.63,floor,w*.32,day?'#fff4d66b':'#ce858759',h*.29)
@@ -91,7 +109,12 @@ export function marina(c){
  for(let i=-3;i<=6;i++){
   g.strokeStyle='#0b0a1e80';g.beginPath();g.moveTo(w*.63+w*i*.165,floor);g.lineTo(w*.63+w*i*.62,h);g.stroke()
  }
- g.fillStyle='#ffcdac';g.fillRect(0,floor,w,2)
+ g.fillStyle='#ff8b78';g.fillRect(0,floor,w,2)
+ g.save()
+ g.beginPath();g.ellipse(w*(mobile?.5:.645),h*(mobile?.535:.665),w*(mobile?.53:.375),h*(mobile?.068:.135),0,0,Math.PI*2)
+ g.fillStyle=day?'#2a32444f':'#03071452';g.fill();g.lineWidth=Math.max(1,w*.0014)
+ g.strokeStyle=day?'#e1f2ffb0':'#ff4654c9';g.shadowColor='#fc3447';g.shadowBlur=10;g.stroke()
+ g.restore()
  const shade=g.createLinearGradient(0,0,w,0)
  shade.addColorStop(0,'#090919fa');shade.addColorStop(.25,'#0a091ae8');shade.addColorStop(.62,'#08092200');shade.addColorStop(1,'#0e092746')
  g.fillStyle=shade;g.globalAlpha=mobile?.56:1;g.fillRect(0,0,w,h);g.globalAlpha=1

@@ -1,16 +1,22 @@
+import {soundtrack} from './soundtrack.js'
+import {menuPad} from './menu-pad.js'
+import {lobby,award,roster} from './lobby.js'
+import {drivers,course,difficulty,prize} from './tour.js'
+import {finishes} from './finishes.js'
 import {appControls} from './app.js'
 import {profiles,resolution,adaptiveQuality} from './quality.js'
-import {chase,wind} from './chase.js'
+import {chase,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
 import {cars,tiers,acceleration} from './cars.js'
 import {loadCar} from './vehicles.js'
 import {graphics} from './scene.js'
 import {software} from './software.js'
 import {marina,canvas,lighting,day} from './art.js'
-import {length,points,grid,simulate,order,recover,clamp,wrap} from './circuit.js'
+import {length,points,rebuildCircuit,grid,simulate,order,recover,clamp,wrap} from './circuit.js'
 import {createMotor,transmission} from './motor.js'
 const $=id=>document.getElementById(id)
 const air=wind($('streaks'))
+let view=0, cameraDrag=null, rearPointer=null
 const el=canvas(1,1);$('stage').append(el)
 let gpu=!!el.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})
 const display=gpu?graphics(el):software(el)
@@ -39,13 +45,13 @@ try{if(modes.includes(localStorage.marinaQuality))quality=localStorage.marinaQua
 function currentProfile(){
  return quality==='Auto'?profiles[auto.level]:profiles.find(p=>p.label===quality)
 }
-function qualityControl(){
+function qualityControl(target){
  const row=document.createElement('div')
  row.className='quality'
  row.setAttribute('role','group')
  row.setAttribute('aria-label','Graphics quality')
  const label=document.createElement('b')
- label.textContent='Graphics'
+ label.textContent='Graphics quality'
  row.append(label)
  for(const mode of modes){
   const button=document.createElement('button')
@@ -72,20 +78,56 @@ function qualityControl(){
   try{localStorage.marinaShowFps=showFps?'on':'off'}catch{}
  }
  row.append(toggle)
- $('info').prepend(row)
+ target.append(row)
 }
 function drawRace(dt,film,drivers=all){
  const p=currentProfile(),[w,h]=resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu)
- display.drive(drivers,dt,w,h,film,p)
+ display.drive(drivers,dt,w,h,film,p,film?0:view)
 }
-const palette=[['Signature','conic-gradient(#c49461,#283449,#aaa,#16171f,#c49461)'],['Copper','#a44116'],['Garnet','#850f27'],['Olive','#586136'],['Petrol','#056265'],['Sapphire','#163d92'],['Titanium','#777985'],['Obsidian','#222634'],['Gold','#d5a143']]
-const signature=['#a9491d','#970d1d','#526367','#3d567e','#28433e','#511931','#124239','#74112e','#8a2317','#172e5a','#8c3817','#823124','#123058','#51415f','#525154',null,null,null,null]
-let state='garage',id=0,seq=0,active,angle=2.37,paints=cars.map(()=>0),ctx,motor,muted=false,mode='',all=[],keys={},down={},clock=0,delay=0,accum=0,last=0,wheel=0,grip=null,drag=null,dirty=true,starting=false
-try{let saved=JSON.parse(localStorage.marinaGarage);if(cars[saved.id]&&saved.paints.length<=cars.length&&saved.paints.every(i=>palette[i])){id=saved.id;paints.splice(0,saved.paints.length,...saved.paints)}}catch{}
+const palette=[
+ ['Signature','#38232a'],['Copper','#763819'],['Garnet','#611729'],
+ ['Olive','#43492e'],['Petrol','#14464a'],['Sapphire','#223d6c'],
+ ['Titanium','#565d68'],['Obsidian','#1b1e26'],['Gold','#967143']
+]
+const signature=cars.map((_,i)=>[
+ '#793819','#731924','#444e54','#304568','#243731','#45182b','#14392c',
+ '#551625','#681a22','#1a2a49','#69301a','#65261c','#152943','#423247','#3c3d43'
+][i]??null)
+const specialIndex=palette.length
+palette.push(['Metallic','#222634'])
+const finishFor=i=>finishes[cars[i][0]]
+const defaultPaint=i=>finishFor(i)&&!finishFor(i).factoryLivery?specialIndex:0
+let state='garage',id=0,seq=0,active,angle=2.37,paints=cars.map((_,i)=>defaultPaint(i)),ctx,motor,muted=false,mode='',all=[],keys={},down={},clock=0,delay=0,accum=0,last=0,wheel=0,grip=null,drag=null,dirty=true,starting=false
+try{let saved=JSON.parse(localStorage.marinaGarage);if(cars[saved.id]&&saved.paints.length<=cars.length&&saved.paints.every(i=>palette[i])){id=saved.id;saved.paints.forEach((value,i)=>{
+ if(saved.finishVersion===2||!finishFor(i)||value!==0)paints[i]=value
+})}}catch{}
+if(!roster.includes(id))id=roster[0]
+let winnings, gameVolume = .85, lastLapMusic = false
+const music = soundtrack({
+ onGameVolume(value) {
+  gameVolume = value
+  motor?.volume(muted ? 0 : gameVolume)
+ },
+ onMasterMute(value) {
+  muted = value
+  motor?.volume(muted ? 0 : gameVolume)
+  $('sound').classList.toggle('muted', muted)
+  $('sound').setAttribute('aria-label', muted ? 'Unmute game audio' : 'Mute game audio')
+  $('sound').setAttribute('aria-pressed', String(muted))
+ }
+})
+document.addEventListener('pointerdown', audio, {capture:true, once:true})
+document.addEventListener('keydown', audio, {capture:true, once:true})
 function audio(){
- if(!window.AudioContext)return
- if(!ctx){ctx=new AudioContext();motor=createMotor(ctx)}
- ctx.resume()
+ const AudioContext = window.AudioContext || window.webkitAudioContext
+ if(!AudioContext)return
+ if(!ctx){
+  ctx=new AudioContext()
+  motor=createMotor(ctx)
+  motor.volume(muted ? 0 : gameVolume)
+  music.connect(ctx)
+ }
+ if(ctx.state==='suspended')ctx.resume().catch(()=>{})
 }
 function resize(){
  const c=$('bay'),r=Math.min(2,devicePixelRatio)
@@ -103,31 +145,62 @@ let savedDay=false
 try{savedDay=localStorage.marinaLight==='day'}catch{}
 setLight(savedDay)
 $('day').onclick=()=>setLight(true);$('night').onclick=()=>setLight(false)
+let x0,z0,dx,dz
+function updateMap(){
+ const xs=points.map(p=>p.x),zs=points.map(p=>p.z)
+ x0=Math.min(...xs);z0=Math.min(...zs)
+ dx=Math.max(...xs)-x0;dz=Math.max(...zs)-z0
+ map($('route'))
+}
 function map(c,drivers){
- const g=c.getContext('2d'),w=c.width,h=c.height,scale=Math.min(w/970,h/1190)
- const xy=p=>[w/2+(p.x-380)*scale,h/2+(p.z+40)*scale]
+ const g=c.getContext('2d'),w=c.width,h=c.height,scale=Math.min(w/dx,h/dz)*.86
+ const xy=p=>[w/2+(p.x-x0-dx/2)*scale,h/2+(p.z-z0-dz/2)*scale]
  g.clearRect(0,0,w,h);g.lineJoin='round';g.beginPath()
  for(let p of points)g.lineTo(...xy(p))
  g.closePath();g.lineWidth=w*.044;g.strokeStyle='#10111ea8';g.stroke();g.lineWidth=w*.019;g.strokeStyle='#fff';g.stroke()
- const [x,y]=xy(points[0]);g.fillStyle='#d4ff36';g.fillRect(x-7,y-4,14,8)
+ const [x,y]=xy(points[0]);g.fillStyle=drivers?'#d4ff36':'#ff393d';g.fillRect(x-7,y-4,14,8)
  if(drivers)for(let p of [...drivers].reverse()){
   g.save();g.translate(...xy(p));g.rotate(p.a);g.fillStyle=p.i?'#ff744e':'#d4ff36';g.strokeStyle='#181322';g.lineWidth=3;g.beginPath()
   if(p.i)g.arc(0,0,8,0,7);else{g.moveTo(0,-17);g.lineTo(13,13);g.lineTo(0,8);g.lineTo(-13,13);g.closePath()}
   g.fill();g.stroke();g.restore()
  }
 }
-map($('route'))
+function updatePrize(){
+ $('earn').textContent='$'+prize(cars[id][4],course,difficulty,drivers,1).toLocaleString('en-US')
+}
+lobby(()=>id, previous=>{
+ if(previous!==course){
+  display.clearTrack?.()
+  rebuildCircuit()
+  updateMap()
+ }
+ if(!roster.includes(id))choose(roster[0])
+ else updatePrize()
+ ;($('start').disabled?$('setup'):$('start')).focus()
+},()=>state==='garage'&&!starting)
+updateMap()
 function finishColor(){
- const index=paints[id]
- active.paint(index?palette[index][1]:signature[id])
+ const index=active.paints.length?paints[id]:0
+ const special=finishFor(id)
+ const selected=index===specialIndex&&special?[special.name,special.color]:palette[index]
+ active.paint(index?selected[1]:signature[id])
+ const extra=$('paints').children[specialIndex]
+ extra.hidden=!special
+ extra.classList.toggle('after-original',!!special?.factoryLivery)
+ if(special){
+  extra.title=special.name
+  extra.setAttribute('aria-label',special.name)
+  extra.style.setProperty('--p',special.color)
+ }
  const original=signature[id]===null
- const label=original?'Original':'Signature'
+ const label=special?.factoryLivery?'Original Livery':original?'Original':'Signature'
  const first=$('paints').firstElementChild
+ for(const button of Array.from($('paints').children).slice(1,specialIndex))button.hidden=!active.paints.length
  first.title=label;first.setAttribute('aria-label',label)
- first.style.setProperty('--p',original?'linear-gradient(125deg,#0d1015 38%,#46505d 39%,#131518 44%,#'+active.paints[0].m.color.getHexString()+' 45%)':palette[0][1])
- $('paintname').textContent=index?palette[index][0]:label
+ first.style.setProperty('--p',special?.factoryLivery?'linear-gradient(125deg,#b28a38 0% 35%,#1e3514 36% 100%)':original?'linear-gradient(125deg,#0d1015 38%,#46505d 39%,#131518 44%,#'+(active.paints[0]?.m.color.getHexString()??'b4bdcc')+' 45%)':signature[id])
+ $('paintname').textContent=index?selected[0]:label
  Array.from($('paints').children).forEach((n,j)=>n.setAttribute('aria-pressed',index===j))
- try{localStorage.marinaGarage=JSON.stringify({id,paints})}catch{}
+ try{localStorage.marinaGarage=JSON.stringify({id,paints,finishVersion:2})}catch{}
  dirty=true
 }
 palette.forEach(([name,color],i)=>{
@@ -137,12 +210,15 @@ palette.forEach(([name,color],i)=>{
 async function choose(n){
  if(starting||state!=='garage')return
  const token=++seq
- id=(n+cars.length)%cars.length;angle=2.37
+ id=n<roster[0]?roster.at(-1):n>roster.at(-1)?roster[0]:n;angle=2.37
  if(active){active.obj.removeFromParent();active.release();active=null}
  const [,make,name,top,tier]=cars[id]
+ updatePrize()
+ $('garage').style.setProperty('--speed',top/580*100+'%')
+ $('garage').style.setProperty('--power',acceleration(tier)/21*100+'%')
  $('tier').classList.toggle('divine',tier===5)
- $('tier').textContent=tiers[tier];$('count').textContent=String(id+1).padStart(2,'0')+' / '+cars.length
- $('model').textContent=name;$('model').style.fontSize='min('+Math.min(8,62/name.length)+'vw,13vh)'
+ $('tier').textContent=tiers[tier];$('count').textContent=String(roster.indexOf(id)+1).padStart(2,'0')+' / '+roster.length
+ $('model').textContent=name;$('model').style.setProperty('--size',Math.min(7.1,57/name.length)+'vw');$('model').style.setProperty('--portraitSize',Math.min(13,122/name.length)+'vw')
  $('make').textContent=make;$('top').textContent=top
  $('acc').textContent=(-Math.log(1-.55*100/top)*top/3.6/(.55*acceleration(tier))).toFixed(1)
  $('start').disabled=true;$('start').textContent='Loading';el.style.opacity=0
@@ -156,7 +232,7 @@ $('prev').onclick=()=>choose(id-1);$('next').onclick=()=>choose(id+1)
 el.onpointerdown=e=>{if(state==='garage'){drag={id:e.pointerId,x:e.clientX,angle};el.setPointerCapture(e.pointerId)}}
 el.onpointermove=e=>{if(drag?.id===e.pointerId){angle=drag.angle-(e.clientX-drag.x)*6.28/el.clientWidth;dirty=true}}
 el.onlostpointercapture=()=>{drag=null;dirty=true}
-$('sound').onclick=()=>{muted=!muted;$('sound').classList.toggle('muted',muted);audio()}
+$('sound').onclick=()=>{audio();music.toggleMute()}
 if(!document.fullscreenEnabled)$('full').style.display='none'
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 function dialog(type,title){
@@ -164,10 +240,11 @@ function dialog(type,title){
  const menu=type==='help'||type==='cars'
  $('back').hidden=$('resume').hidden=menu;$('close').hidden=type==='finish'
  $('resume').textContent=type==='finish'?'Race again':'Resume'
+ if(!menu)$('resume').focus()
 }
 $('roster').onclick=()=>{
  dialog('cars','All cars')
- const list=cars.map((car,i)=>i).sort((a,b)=>cars[b][3]-cars[a][3])
+ const list=roster.slice().sort((a,b)=>cars[b][3]-cars[a][3])
  list.forEach(i=>{
   const [,make,name,top,tier]=cars[i]
   const b=document.createElement('button');b.innerHTML=make+' '+name+'<span>'+tiers[tier]+' · '+top+' km/h</span>'
@@ -178,29 +255,56 @@ $('roster').onclick=()=>{
 }
 let assist=true
 try{assist=localStorage.marinaAssist!=='off'}catch{}
-function assistControl(){
+function assistControl(target){
  const button=document.createElement('button')
  const sync=()=>{button.innerHTML='Steering assist <span>'+(assist?'ON':'OFF')+'</span>';button.setAttribute('aria-pressed',String(assist))}
  button.onclick=()=>{
   assist=!assist;sync()
   try{localStorage.marinaAssist=assist?'on':'off'}catch{}
  }
- sync();$('info').prepend(button)
+ sync();target.append(button)
 }
-$('help').onclick=()=>{
- dialog('help','Controls')
- $('info').innerHTML='Drag the car sideways for a full view. All cars are unlocked.<br><br>Turn the wheel with your thumb or use A / D and the arrow keys. Steering assist smooths small turns and softens drift near the edge. You steer through bends and control all braking, gas and nitro. W accelerates. Hold S to brake and reverse. Hold Space for a five-second nitro boost. Drive through cyan bottles to refill instantly or let the tank recharge while idle.<br><br>Complete two laps in order. Stay on the asphalt at checkpoints. Tap Reset or press R to return to the last valid section. P pauses the race.'
- assistControl()
- qualityControl()
- appControls($('info'))
+function switchSettings(section) {
+ const isAudio = section === 'audio'
+ $('audioTab').setAttribute('aria-pressed', String(isAudio))
+ $('graphicsTab').setAttribute('aria-pressed', String(!isAudio))
+ const options = $('settingsOptions')
+ options.replaceChildren()
+ if (isAudio) music.settings(options)
+ else {
+  qualityControl(options)
+  assistControl(options)
+ }
 }
+$('audioTab').onclick = () => switchSettings('audio')
+$('graphicsTab').onclick = () => switchSettings('graphics')
+switchSettings('audio')
+appControls($('settingsApp'))
+function openPanel(panel) {
+ if (starting || document.querySelector('dialog[open]')) return
+ if (state === 'run' || state === 'count') pause()
+ panel.showModal()
+}
+$('help').onclick = () => openPanel($('settingsPanel'))
+$('music').onclick = () => openPanel($('musicPanel'))
+$('settingsClose').onclick = () => $('settingsPanel').close()
+$('musicClose').onclick = () => $('musicPanel').close()
 function center(){grip=null;wheel=0}
-function clear(){keys={};down={};center();for(let n of $('pedals').children)n.classList.remove('held')}
+function clear(){
+ keys={};down={};center()
+ view=0;cameraDrag=null;rearPointer=null
+ $('lookBack').classList.remove('held')
+ for(let n of $('pedals').children)n.classList.remove('held')
+}
 function pause(){
  if(!['run','count'].includes(state))return
- state='pause';motor?.(false,0,false,false);clear();dialog('pause','Paused');$('info').textContent='Dusk Marina   /   '+time(clock)+'   /   '+Math.max(0,all[0].s/1000).toFixed(2)+' km'
- assistControl()
- qualityControl()
+ state='pause';motor?.(false,0,false,false);clear();dialog('pause','Paused');$('info').textContent=course.name+'   /   '+time(clock)+'   /   '+Math.max(0,all[0].s/1000).toFixed(2)+' km'
+ for (const [label,id] of [['Music','music'],['Settings','help']]) {
+  const button=document.createElement('button')
+  button.textContent=label
+  button.onclick=()=>$(id).click()
+  $('info').append(button)
+ }
 }
 $('pause').onclick=pause
 function resume(){
@@ -212,14 +316,17 @@ $('close').onclick=$('resume').onclick=resume
 $('back').onclick=()=>{
  motor?.stop()
  $('overlay').hidden=true;state='garage';document.body.classList.remove('play');$('race').hidden=true;$('garage').hidden=false
+ display.clearCars?.()
  for(let b of all.slice(1)){b.car.obj.removeFromParent();b.car.release()}
  active.restore?.();active.restore=null;all=[];active.obj.rotation.z=0;for(let m of active.lamps)if(m.emissive)m.emissive.set(0)
- resize();clear()
+ resize();clear();music.setTheme('garage');$('start').focus()
 }
 function begin(){
  resetFps();auto.reset();nextHud=nextAudio=0
  motor?.stop()
  resetFilm()
+ lastLapMusic=false
+ music.setTheme(course.theme)
  all=gridForRestart()
  clear();document.body.classList.add('play');$('garage').hidden=true;$('race').hidden=false;state='count';delay=3;clock=accum=0
  display.lineup(all);last=performance.now();hud()
@@ -231,19 +338,19 @@ function gridForRestart(){
 $('start').onclick=async()=>{
  if(!active)return choose(id)
  if(starting)return
- starting=true;audio()
+ starting=true;document.querySelector('.collection').inert=true;audio()
  const current=id,slots=grid(current);slots[0].car=active
- $('start').disabled=true;$('start').textContent='Grid 1 / 6'
+ $('start').disabled=true;$('start').textContent='Grid 1 / '+drivers
  $('garage').inert=true
  try{
   let count=1
   await Promise.all(slots.slice(1).map(async b=>{
-   b.car=await loadCar(b.id);b.car.paint(signature[b.id])
-   $('start').textContent='Grid '+(++count)+' / 6'
+   b.car=await loadCar(b.id);b.car.paint(defaultPaint(b.id)===specialIndex?finishFor(b.id).color:signature[b.id])
+   $('start').textContent='Grid '+(++count)+' / '+drivers
   }))
   all=slots;begin();$('start').textContent='Start race'
  }catch(e){console.error(e);$('start').textContent='Retry race'}
- finally{starting=false;$('start').disabled=false;$('garage').inert=false}
+ finally{document.querySelector('.collection').inert=false;starting=false;$('start').disabled=false;$('garage').inert=false}
 }
 function reset(){if(state==='run'&&all[0].cool===0)recover(all[0],all)}
 $('recover').onclick=reset
@@ -267,31 +374,144 @@ for(let b of $('pedals').children){
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>down[b.id]=false
  b.oncontextmenu=e=>e.preventDefault()
 }
-window.onkeydown=e=>{
- if(state==='film'){if(['Space','Enter','Escape'].includes(e.code)&&!e.repeat)end();return}
- if(e.code==='Escape'&&!$('overlay').hidden){if(state!=='finish')resume();return}
- if(state==='garage'){
-  if(!$('overlay').hidden)return
-  if(e.code==='ArrowLeft')choose(id-1);if(e.code==='ArrowRight')choose(id+1)
-  if(e.code==='Enter'&&e.target===document.body)$('start').click()
+const isDriving = () => state==='run'||state==='count'
+const raceSurface = $('race')
+raceSurface.onpointerdown = event => {
+ if (!isDriving() || cameraDrag || event.button!==0 || event.target.closest('button,#wheel,#hud,#speedo,#map')) return
+ cameraDrag={id:event.pointerId,x:event.clientX,angle:view}
+ raceSurface.setPointerCapture(event.pointerId)
+}
+raceSurface.onpointermove = event => {
+ if(cameraDrag?.id!==event.pointerId)return
+ const travel=Math.max(280,raceSurface.clientWidth*.9)
+ cameraDrag.angle=wrap(cameraDrag.angle+(event.clientX-cameraDrag.x)*2*Math.PI/travel)
+ cameraDrag.x=event.clientX
+}
+function stopCameraDrag(event){
+ if(cameraDrag?.id===event.pointerId)cameraDrag=null
+}
+raceSurface.onpointerup=raceSurface.onpointercancel=raceSurface.onlostpointercapture=stopCameraDrag
+
+const rearButton=$('lookBack')
+rearButton.onpointerdown=event=>{
+ if(!isDriving()||event.button!==0||rearPointer!==null)return
+ event.preventDefault()
+ rearPointer=event.pointerId
+ rearButton.setPointerCapture(rearPointer)
+}
+function releaseRear(event){
+ if(rearPointer===event.pointerId)rearPointer=null
+}
+rearButton.onpointerup=rearButton.onpointercancel=rearButton.onlostpointercapture=releaseRear
+
+let pad = {}, was = []
+const external = value => document.body.classList.toggle('external', value)
+const activeModal = () => document.querySelector('dialog[open]')
+const navigate = menuPad(() => activeModal() || ($('overlay').hidden ? document : $('overlay')))
+window.addEventListener('pointerdown', event => {
+ document.body.classList.remove('pad-nav')
+ if (event.pointerType === 'touch') external(false)
+}, true)
+window.addEventListener('gamepaddisconnected', () => {
+ pad = {}
+ was = []
+ external(false)
+ document.body.classList.remove('pad-nav')
+ pause()
+})
+
+function poll() {
+ let controller
+ try { controller = Array.from(navigator.getGamepads?.() || []).find(p => p?.mapping === 'standard') } catch {}
+ if (!controller) { pad = {}; was = []; return }
+ const pressed = controller.buttons.map(button => button.pressed || button.value > .14)
+ const tap = index => pressed[index] && !was[index]
+ const steering = controller.axes[0] || 0
+ const modal = activeModal()
+ const driving = !modal && (state === 'run' || state === 'count')
+ pad = driving ? {
+  turn: Math.abs(steering) > .13 ? Math.sign(steering) * (Math.abs(steering)-.13)/.87 : Number(pressed[15])-Number(pressed[14]),
+  gas: pressed[7], brake: pressed[6], nitro: pressed[0] && was[0],
+  look: stickView(controller.axes[2],controller.axes[3]), rear: pressed[11]
+ } : {}
+ if (pressed.some(Boolean) || controller.axes.some(axis => Math.abs(axis) > .2)) {
+  external(true)
+  document.body.classList.add('pad-nav')
+ }
+ if (pressed.some((value,index) => value && !was[index])) {
+  audio()
+  music.unlock()
+ }
+ if (modal===$('tour') && tap(3)) $('apply').click()
+ else if (modal && tap(1)) modal.close()
+ else if (driving) {
+  if (tap(9)) pause()
+  if (tap(3)) reset()
+ } else if (state === 'film') {
+  if (tap(0) || tap(1)) end()
+ } else if (!modal && !$('overlay').hidden && tap(1)) {
+  if (state === 'finish') $('back').click()
+  else resume()
+ } else if (!modal && state === 'pause' && tap(9)) resume()
+ else {
+  if (!modal && state === 'garage' && $('overlay').hidden) {
+   if (tap(4)) choose(id-1)
+   if (tap(5)) choose(id+1)
+   const rotation = controller.axes[2] || 0
+   if (Math.abs(rotation) > .2) { angle -= rotation * .065; dirty = true }
+   if (tap(9)) $('help').click()
+  }
+  navigate(controller, pressed, tap, state === 'garage' && $('overlay').hidden && !modal ? '#start' : '')
+ }
+ was = pressed
+}
+
+window.onkeydown = event => {
+ const code = event.code
+ if (activeModal()) return
+ if (state === 'film') {
+  if (['Space','Enter','Escape'].includes(code) && !event.repeat) end()
   return
  }
- if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()
- keys[e.code]=true;if(e.repeat)return
- if(e.code==='KeyP'||e.code==='Escape')state==='pause'?resume():pause()
- if(e.code==='KeyR')reset()
+ if (!$('overlay').hidden) {
+  if (code === 'Escape') state === 'finish' ? $('back').click() : resume()
+  if (state === 'pause' && code === 'KeyP') resume()
+  return
+ }
+ if (state === 'garage') {
+  if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLInputElement) return
+  if (code === 'ArrowLeft') choose(id-1)
+  if (code === 'ArrowRight') choose(id+1)
+  if (code === 'Enter' && event.target === document.body) $('start').click()
+  return
+ }
+ if (/^(Arrow|Key[ASDWQEC]|Space)/.test(code)) external(true)
+ if (['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(code)) event.preventDefault()
+ keys[code] = true
+ if (event.repeat) return
+ if (code === 'KeyP' || code === 'Escape') pause()
+ if (code === 'KeyR') reset()
 }
-window.onkeyup=e=>keys[e.code]=false;window.onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()}
+window.onkeyup = event => keys[event.code] = false
+window.onblur = pause
+document.onvisibilitychange = () => { if (document.hidden) pause() }
 function input(){
  const k={assist,turn:grip?wheel:Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)),gas:down.gas||keys.KeyW||keys.ArrowUp,brake:down.brake||keys.KeyS||keys.ArrowDown,nitro:down.boost||keys.Space}
+ if(!k.turn)k.turn=pad.turn||0
+ k.gas||=pad.gas;k.brake||=pad.brake;k.nitro||=pad.nitro
  for(let b of $('pedals').children)b.classList.toggle('held',!!k[b.id==='boost'?'nitro':b.id])
  return k
 }
 function time(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
 function hud(){
- const p=all[0],v=Math.round(Math.abs(p.v)*3.6),q=grip?wheel:p.steer
+ const p=all[0]
+ if (!lastLapMusic && course.laps > 1 && p.gate > (course.laps-1)*90) {
+  lastLapMusic=true
+  music.setTheme('final')
+ }
+ const v=Math.round(Math.abs(p.v)*3.6),q=grip?wheel:p.steer
  $('rank').textContent=order(all).indexOf(p)+1
- $('lap').textContent=Math.min(2,Math.floor((p.gate-1)/90)+1)
+ $('lap').textContent=Math.min(course.laps,Math.floor((p.gate-1)/90)+1)
  $('time').textContent=time(clock);$('speed').textContent=v;$('gear').textContent=p.v<-.05?'R':p.boost?'N₂O':'G'+transmission(v).gear
  $('speedo').style.setProperty('--v',Math.min(280,280*v/(cars[id][3]*1.19))+'deg')
  $('speedo').style.setProperty('--accent',p.boost?'#55eaff':'#d4ff36')
@@ -299,8 +519,9 @@ function hud(){
  $('signal').textContent=delay>0?Math.ceil(delay):clock<.66?'GO':''
  $('tank').style.width=(p.charge*100)+'%'
  $('fuel').textContent=Math.round(p.charge*100)+'%'
+ $('padGauge').textContent='N₂O '+Math.round(p.charge*100)+'%'
  $('boost').classList.toggle('empty',p.locked)
- $('notice').textContent=p.miss?'Missed gate · Reset':p.off?'Off road · Return to track':p.wrong?'Wrong way':p.flash>0?'Nitro full':p.hit>.15?'Contact':''
+ $('notice').textContent=p.miss?'Returning to track':p.off?'Off road · Return to track':p.returned>0?'Back on track':p.wrong?'Wrong way':p.flash>0?'Nitro full':p.hit>.15?'Contact':''
  map($('map'),all)
 }
 let elapsed=0
@@ -309,7 +530,8 @@ function showFinish(){
  state='film';clear();elapsed=0
  document.body.classList.add('cinema');$('film').hidden=false
  const place=order(all).indexOf(all[0])+1
- $('placing').textContent=(place===1?'Victory':'P'+place)+'   /   '+time(all[0].time)
+ winnings=award(id,place)
+ $('placing').textContent=(place===1?'Victory':'P'+place)+'   /   '+time(all[0].time)+'  /  +'+winnings
 }
 $('skip').onclick=()=>{if(state==='film')end()}
 function playFinish(dt){
@@ -324,7 +546,8 @@ function end(){
  document.body.classList.remove('cinema');$('film').hidden=true
  state='finish';clear()
  const sorted=order(all)
- dialog('finish','Finish  /  '+(sorted.indexOf(all[0])+1)+' of 6')
+ dialog('finish','Finish  /  '+(sorted.indexOf(all[0])+1)+' of '+drivers)
+ $('info').innerHTML='<div class="money"><img src="tour/cash.webp" alt=""> +'+winnings+'</div>'
  for(const [j,b] of sorted.entries()){
   let p=document.createElement('p');p.innerHTML=(j+1)+' &nbsp; '+cars[b.id][2]+(b.i?'':' · YOU')+' <span>'+(b.time?time(b.time):'Racing')+'</span>'
   $('info').append(p)
@@ -332,6 +555,7 @@ function end(){
 }
 function frame(ms){
  requestAnimationFrame(frame)
+ poll()
  const dt=Math.min(.18,Math.max(0,(ms-last)/1000));last=ms
  if(state==='garage'){
   if(dirty&&active){dirty=false;const k=Math.min(devicePixelRatio*1.2,2.5,2400/el.clientWidth)
@@ -348,15 +572,19 @@ function frame(ms){
  }
  if(state==='run'&&quality==='Auto'&&clock>1)auto.sample(dt)
  const p=all[0];chase(p,dt)
+ const rear=Boolean(pad.rear||keys.KeyC||rearPointer!==null)
+ const side=(Number(!!keys.KeyE)-Number(!!keys.KeyQ))*Math.PI/2
+ view=orbitView(view,cameraDrag?.angle??(side||pad.look||0),rear,dt)
+ rearButton.classList.toggle('held',rear)
  const steer=grip?wheel:p.steer
  $('wheel').style.transform='rotate('+steer*94+'deg)'
  if(ms>=nextHud){nextHud=ms+40;hud()}
- air(p,dt,currentProfile().trails)
+ air(p,dt,currentProfile().trails,view)
  drawRace(dt)
  sampleFps(ms)
  if(ms>=nextAudio||p.time){
   nextAudio=ms+30
-  motor?.(state==='run'&&!muted,Math.min(320,Math.abs(p.v)*3.6),k.gas||p.boost,p.boost)
+  motor?.(state==='run',Math.min(320,Math.abs(p.v)*3.6),k.gas||p.boost,p.boost)
  }
  if(p.time)showFinish()
 }

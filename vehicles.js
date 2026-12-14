@@ -1,12 +1,30 @@
+import {finishes,refineTrim,satinPaint,softenOriginalPaint} from './finishes.js'
 import * as T from 'three'
-import {cars} from './cars.js'
+import {cars,heavyCarId} from './cars.js'
 import {GLTFLoader} from './GLTFLoader.js'
 import {DRACOLoader} from './DRACOLoader.js'
 import {MeshoptDecoder} from './meshopt_decoder.module.js'
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setDRACOLoader(new DRACOLoader().setDecoderPath('./'))
+// Reassemble the source GLB byte for byte. Each request stays below the
+// host's per-file limit without changing the mesh, materials or textures.
+async function loadMercedes(){
+ const partSize=16*1024*1024
+ const original=new Uint8Array(66034624)
+ await Promise.all([0,1,2,3].map(async part=>{
+  const url=new URL(`./fleet/w14/${part}.bin`,import.meta.url)
+  const response=await fetch(url)
+  if(!response.ok)throw new Error('Could not load Mercedes W14')
+  const bytes=new Uint8Array(await response.arrayBuffer())
+  const offset=part*partSize
+  if(bytes.length!==Math.min(partSize,original.length-offset))throw new Error('Incomplete Mercedes W14 model')
+  original.set(bytes,offset)
+ }))
+ return loader.parseAsync(original.buffer,'')
+}
 export async function loadCar(i){
  const id=cars[i][0]
- return prepare((await loader.loadAsync('fleet/'+id+'.glb')).scene,i)
+ const gltf=id===heavyCarId?await loadMercedes():await loader.loadAsync('fleet/'+id+'.glb')
+ return prepare(gltf.scene,i)
 }
 // Bolide wheels have green inserts baked into the texture. Preserve tyre lettering,
 // rubber and the source map so switching to Original is lossless.
@@ -40,7 +58,12 @@ function simplifyGlass(material){
  material.forceSinglePass=true
 }
 export function prepare(root,i){
- const [, , , , ,length,paint,flip]=cars[i]
+ const [id, , , , ,length,paint,flip]=cars[i]
+ const finish=finishes[id]
+ const paintNames=new Set(paint.split('|').filter(Boolean))
+ const paintMaterials=new Map()
+ // The Vision GT and Bolide have explicitly requested original finishes.
+ const preserveOriginal=finish?.factoryLivery||id==='bugatti-bolide'
  const inner=new T.Group(),obj=new T.Group()
  inner.add(root);inner.rotation.y=Math.PI*flip
  const box=new T.Box3().setFromObject(inner,true),c=box.getCenter(new T.Vector3()),k=length/(box.max.z-box.min.z)
@@ -52,6 +75,7 @@ export function prepare(root,i){
   if(/^wheel_(fl|fr|rl|rr)$/.test(o.name))wheels.push(o)
   if(!o.isMesh)return
   let m=o.material
+  if(finish)refineTrim(m,cars[i][0])
   if(fragmented)simplifyGlass(m)
   if(cars[i][0]==='bugatti-bolide'&&m.name.includes('_Wheel1A_')){
    // Three wheels use BLEND in the GLB. The tyre and the outer cover share
@@ -64,9 +88,17 @@ export function prepare(root,i){
     if(insert)inserts.push(insert)
    }
   }
-  if(paint&&paint.split('|').includes(m.name)){
-   const p=new T.MeshPhysicalMaterial({metalness:.74,roughness:.27,clearcoat:.86,clearcoatRoughness:.135,envMapIntensity:.83,side:m.side})
-   paints.push({o,m,p})
+  if(paintNames.has(m.name)){
+   let replacement=paintMaterials.get(m)
+   if(!replacement){
+    replacement=satinPaint(m)
+    if(!preserveOriginal){
+     softenOriginalPaint(m)
+     m.color.multiplyScalar(.76)
+    }
+    paintMaterials.set(m,replacement)
+   }
+   paints.push({o,m,p:replacement})
   }
   if(/__tail|taillight_running|brakelight|red_lights|Rear_headlights|lights_red|M4xNME_taillight|esta80_brake/i.test(m.name+' '+o.name))lamps.push(m)
   o.castShadow=o.receiveShadow=true
@@ -83,9 +115,10 @@ export function prepare(root,i){
   wheels.push(axle)
  }
  obj.updateMatrixWorld(true)
- const car={obj,paints,lamps,wheels,paint(hex){
+ const car={finish,obj,paints,lamps,wheels,keepMeshes:cars[i][0]===heavyCarId,paint(hex){
+  delete this.render
+  delete this.angles
   if(inserts.length){
-   delete this.render
    for(const insert of inserts){
     if(hex)insert.tint(hex)
     insert.o.material=hex?insert.p:insert.m
@@ -105,6 +138,7 @@ export function prepare(root,i){
 // Combine static surfaces sharing material and vertex layout. Garage batches only
 // join wheels and brakes on the two fragmented models, leaving paint editable.
 export function batchCar(car,{permanent=false,filter=()=>true}={}){
+ if(car.keepMeshes)return
  const {obj,wheels}=car
  const groups=new Map(),normalMatrix=new T.Matrix3(),v=new T.Vector3()
  obj.updateWorldMatrix(true,true)

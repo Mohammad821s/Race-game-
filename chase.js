@@ -17,8 +17,8 @@ export function wind(canvas){
   rate:.82+.35*((i*.14159)%1)
  }))
  let visible=false
- return (p,dt,limit=rays.length)=>{
-  const z=p.zoom??0
+ return (p,dt,limit=rays.length,view=0)=>{
+  const z=(p.zoom??0)*Math.max(0,Math.cos(view))**2
   if(z<.008){
    if(visible)g.clearRect(0,0,canvas.width,canvas.height)
    visible=false;return
@@ -47,4 +47,18 @@ export function wind(canvas){
    g.beginPath();g.moveTo(tailX,tailY);g.lineTo(x,y);g.stroke()
   }
  }
+}
+
+// Stick direction is an angle around the car. Releasing a look input
+// recenters along the shortest arc, including across the ±180° seam.
+export function stickView(x=0,y=0){
+ return Math.hypot(x,y)>.25?Math.atan2(x,-y):0
+}
+
+export function orbitView(current,target,rear,dt){
+ if(rear)return Math.PI
+ const delta=target-current
+ const shortest=Math.atan2(Math.sin(delta),Math.cos(delta))
+ if(Math.abs(shortest)<.003)return target
+ return current-shortest*Math.expm1(-15*Math.min(dt,.065))
 }

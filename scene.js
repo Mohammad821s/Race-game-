@@ -1,3 +1,6 @@
+import {landscape,isCoastal,groundColor} from './seasons.js'
+import {course} from './tour.js'
+import {studioEnvironment} from './finishes.js'
 import * as T from 'three'
 import {batchCar} from './vehicles.js'
 import {Reflector} from './Reflector.js'
@@ -19,7 +22,8 @@ export function graphics(el){
  const R=new T.WebGLRenderer({canvas:el,alpha:true,antialias:true,powerPreference:'high-performance'})
  R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.85
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
- const room=new RoomEnvironment(),pm=new T.PMREMGenerator(R),env=pm.fromScene(room,.03);room.dispose();pm.dispose()
+ const room=new RoomEnvironment(),pm=new T.PMREMGenerator(R),env=pm.fromScene(room,.03);room.dispose()
+ let studio
  const garage=new T.Scene(),C=new T.PerspectiveCamera(20,1,.12,1400)
  garage.environment=env.texture;garage.environmentIntensity=.93
  garage.add(new T.HemisphereLight(0xfff6e9,0x9d85d0,.53))
@@ -32,7 +36,7 @@ export function graphics(el){
  floor.rotation.x=-Math.PI/2;floor.position.y=-.009;floor.material.transparent=true;floor.material.depthWrite=false
  floor.material.fragmentShader=floor.material.fragmentShader.replace('vec4( blendOverlay( base.rgb, color ), 1.0 )','vec4(base.rgb,base.a*.21)')
  garage.add(floor)
- let scene,rigs=[],yaw=0,skybox,sun,decor,rim,hemi,postLight,asphaltMat,wetMat,wet,drawReflection,activeQuality
+ let weather,scene,rigs=[],yaw=0,skybox,sun,decor,rim,hemi,postLight,asphaltMat,wetMat,wet,drawReflection,activeQuality
  function draw(S,w,h){
   if(el.width!==w||el.height!==h)R.setSize(w,h,false)
   C.aspect=w/h;C.updateProjectionMatrix();R.render(S,C)
@@ -41,11 +45,50 @@ export function graphics(el){
   if(car.obj.parent!==platform){platform.children.filter(a=>a.isGroup).forEach(a=>platform.remove(a));platform.add(car.obj)}
   // The transmission pass may leave its white half-alpha clear on a model switch.
   R.setClearColor(0x000000,0)
-  R.toneMappingExposure=day?.89:.78;platform.rotation.y=-angle
+  if(car.finish)studio??=studioEnvironment(pm)
+  garage.environment=car.finish?studio.texture:env.texture
+  garage.environmentIntensity=car.finish?(day?1.25:1.04):.93
+  R.toneMappingExposure=day?.89:.78
+  platform.rotation.y=-angle
   C.position.set(0,2.95,9.84);C.lookAt(0,.75,0);C.fov=2*Math.atan(Math.max(2.94,5.94*h/w)/20)*180/Math.PI
   draw(garage,w,h)
  }
+ function clearCars(){
+  for(const {group,car} of rigs){
+   if(car.obj.parent===group)group.remove(car.obj)
+   group.removeFromParent()
+   for(const object of group.children){
+    object.geometry?.dispose()
+    object.material.dispose()
+   }
+  }
+  rigs=[]
+ }
+ function clearTrack(){
+  if(!scene)return
+  clearCars()
+  scene.userData.disposed=true
+  const geometries=new Set(),materials=new Set(),textures=new Set()
+  scene.traverse(object=>{
+   if(object.isReflector)object.dispose()
+   if(object.isInstancedMesh)object.dispose()
+   if(object.isLight)object.shadow?.dispose()
+   if(object.userData.sharedTrackAsset)return
+   if(object.geometry&&!object.userData.sharedTrackGeometry)geometries.add(object.geometry)
+   for(const material of [].concat(object.material||[])){
+    materials.add(material)
+    for(const value of Object.values(material))if(value?.isTexture&&value!==pool)textures.add(value)
+   }
+  })
+  for(const geometry of geometries)geometry.dispose()
+  for(const material of materials)material.dispose()
+  for(const texture of textures)texture.dispose()
+  scene.clear()
+  scene=weather=decor=skybox=sun=rim=hemi=postLight=asphaltMat=wetMat=wet=drawReflection=null
+ }
  function setup(){
+  const coast=isCoastal(course.theme)
+  const ground=groundColor(course.theme)
   activeQuality=null
   let S=scene=new T.Scene()
   S.environment=env.texture;S.environmentIntensity=.91
@@ -58,10 +101,10 @@ export function graphics(el){
   let skyTex=tex(sky);skyTex.wrapS=T.RepeatWrapping;skyTex.repeat.x=1;skyTex.offset.x=.25
   skybox=new T.Mesh(new T.CylinderGeometry(780,780,1300,96,1,true),basic(0xffffff,{side:T.BackSide,map:skyTex,fog:false,toneMapped:false}))
   S.add(skybox)
-  const asphalt=new T.TextureLoader().load('asphalt_02_diff_1k.jpg',()=>asphaltMat.map.needsUpdate=true)
+  const asphalt=new T.TextureLoader().load('asphalt_02_diff_1k.jpg',()=>{if(!S.userData.disposed)asphaltMat.map.needsUpdate=true})
   asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping;asphalt.anisotropy=8
-  const grass=new T.Mesh(new T.PlaneGeometry(2700,2700),new T.MeshStandardMaterial({color:0x493f50,map:asphalt.clone(),roughness:.8}))
-  asphaltMat=grass.material;grass.material.map.repeat.set(390,390);grass.rotation.x=-Math.PI/2;grass.position.y=-.09;grass.receiveShadow=true;S.add(grass)
+  const grass=new T.Mesh(new T.PlaneGeometry(4000,4000,80,80),new T.MeshStandardMaterial({color:0x493f50,map:asphalt.clone(),roughness:.8}))
+  asphaltMat=grass.material;grass.material.map.repeat.set(390,390);grass.rotation.x=-Math.PI/2;grass.position.y=-.18;grass.receiveShadow=true;S.add(grass)
   function strip(l,r,y,mat,span=1,skip=0,selector=()=>true){
    let vertices=[],indices=[],uv=[]
    for(let i=0;i<N;i+=span+skip){
@@ -105,7 +148,7 @@ export function graphics(el){
    for(let j=0;j<2;j++)strip(side*11.87,side*12.69,.02,basic(j?0xee3851:0xfff8ee,{side:T.DoubleSide}),1,0,i=>i%2===j)
   }
   const walk=new T.MeshStandardMaterial({color:0x827e81,roughness:.76,side:T.DoubleSide,map:asphalt})
-  const verge=new T.MeshStandardMaterial({color:0x244139,roughness:.96,side:T.DoubleSide})
+  const verge=new T.MeshStandardMaterial({color:coast?0x244139:ground,roughness:.96,side:T.DoubleSide})
   for(const side of [-1,1]){
    strip(side*12.7,side*19.3,.013,walk).receiveShadow=true
    strip(side*19.3,side*23.5,.008,verge).receiveShadow=true
@@ -115,7 +158,7 @@ export function graphics(el){
   for(let i=0;i<32;i++)for(let j=0;j<4;j++){g.fillStyle=(i+j)%2?'white':'#101325';g.fillRect(i*32,j*32,32,32)}
   const line=new T.Mesh(new T.PlaneGeometry(24,3),basic(0xffffff,{map:tex(tile)}));line.rotation.x=-Math.PI/2;line.position.y=.025;S.add(line)
   const banner=canvas(1536,128),ctx=banner.getContext('2d')
-  ctx.fillStyle='#100e25';ctx.fillRect(0,0,1536,128);ctx.fillStyle='#d6ff31';ctx.font='italic 900 93px Arial';ctx.textAlign='center';ctx.fillText('///   DUSK   MARINA   ///',768,99)
+  ctx.fillStyle='#100e25';ctx.fillRect(0,0,1536,128);ctx.fillStyle='#d6ff31';ctx.font='italic 900 93px Arial';ctx.textAlign='center';ctx.fillText('///   '+course.name.toUpperCase()+'   ///',768,99)
   let sign=new T.Mesh(new T.BoxGeometry(28,2.35,.48),basic(0xffffff,{map:tex(banner)}));sign.position.set(0,8,-26);S.add(sign)
   const templates=new Map(),cube=new T.BoxGeometry(),flat=new T.PlaneGeometry()
   function add(k,geo,m,x,y,z,a,w,h,l,rx=0){
@@ -133,6 +176,7 @@ export function graphics(el){
     add('post',cube,metal,x,4.3,z,a,.16,8.6,.16)
     const light=at(d,s*12.65)
     add('light',cube,lit,light.x,8.55,light.z,a,3.3,.14,.38)
+    if(!coast)continue
     const pos=at(d+8,s*(16+rand()*2)),h=10+rand()*6
     const tree=new T.Object3D()
     tree.position.set(pos.x,0,pos.z);tree.rotation.y=rand()*6.28;tree.scale.setScalar(h/12);tree.updateMatrix();trees.push(tree)
@@ -144,8 +188,11 @@ export function graphics(el){
   for(const {geo,m,ms} of templates.values()){
    let mesh=new T.InstancedMesh(geo,m,ms.length);ms.forEach((q,i)=>mesh.setMatrixAt(i,q));S.add(mesh)
   }
-  let sea=new T.Mesh(new T.PlaneGeometry(600,755),new T.MeshStandardMaterial({color:0x39436c,roughness:.17,metalness:.72}))
-  sea.rotation.x=-Math.PI/2;sea.position.set(-348,-.06,-64);S.add(sea)
+  if(coast){
+   const sea=new T.Mesh(new T.PlaneGeometry(600,755),new T.MeshStandardMaterial({color:course.theme==="summer"?0x1597b2:0x39436c,roughness:.17,metalness:.72}))
+   sea.rotation.x=-Math.PI/2;sea.position.set(-325,-.06,-64);sea.scale.y=2;S.add(sea)
+  }
+  weather=landscape(S)
  }
  function lineup(all){
   if(!scene)setup()
@@ -159,10 +206,12 @@ export function graphics(el){
   rim.intensity=day?0:98
   wetMat.uniforms.daylight.value=Number(day)
   asphaltMat.color.set(day?0xb4ae9e:0x493f50)
-  rigs.forEach(r=>{
-   scene.remove(r.group)
-   for(const o of r.group.children)if(o.isMesh||o.isSprite){if(o.isMesh)o.geometry.dispose();o.material.dispose()}
-  })
+  if(course.theme!=='marina'){
+   asphaltMat.color.set(groundColor(course.theme)).multiplyScalar(day?1.65:.72)
+   scene.fog.color.set(course.color).lerp(new T.Color(day?0xe1e8ef:0x15132e),day?.65:.84)
+   sun.color.set(course.color).lerp(new T.Color(0xfff6ed),.72)
+  }
+  clearCars()
   yaw=all[0].a
   rigs=all.map(b=>{
    let group=new T.Group();scene.add(group)
@@ -178,7 +227,7 @@ export function graphics(el){
     flare.position.set(side*.69,.66,b.h+.02);group.add(flare);flares.push(flare)
    }
    const boost=plane(group,1.8,6,0,.087,b.h+1.8,0x20bfff,1,true)
-   return {group,tails,flares,boost}
+   return {group,car:b.car,tails,flares,boost}
   })
  }
  function applyQuality(profile){
@@ -193,13 +242,14 @@ export function graphics(el){
    sun.shadow.mapSize.setScalar(profile.shadows)
   }
  }
- function drive(all,dt,w,h,film,profile){
+ function drive(all,dt,w,h,film,profile,view=0){
   applyQuality(profile)
   const player=all[0]
   yaw+=wrap(player.a-yaw)*(1-Math.exp(-dt*7))
-  const s=Math.sin(yaw),c=Math.cos(yaw),{x,z}=player
+  const heading=yaw+view
+  const s=Math.sin(heading),c=Math.cos(heading),{x,z}=player
   const zoom=film?0:player.zoom??0,back=(w/h<1?9:7.4)+zoom*1.04
-  C.position.set(x-s*back,3.04+zoom*.19,z+c*back);C.lookAt(x+s*7,.91,z-c*7)
+  C.position.set(x-s*back,3.04+zoom*.19+.35*Math.abs(Math.sin(view*.5)),z+c*back);C.lookAt(x+s*7,.91,z-c*7)
   C.fov=54+(player.cameraSpeed??0)*.085+zoom*3.35
   if(film){
    const {shot,u,side}=film
@@ -208,6 +258,7 @@ export function graphics(el){
    if(shot===2)C.position.set(x+side*(4+u*4),5+u*6,z+6+u*7)
    C.lookAt(x,.66,z);C.fov=(w<h?68:42)+[2,-2,6][shot]
   }
+  weather(x,z,performance.now()/1000,profile?.range??350)
   skybox.position.set(x,628,z)
   sun.position.set(x-35,day?82:46,z-68);sun.target.position.set(x,0,z);rim.position.set(x+6,7,z-3)
   decor(player,performance.now()/1000,profile?.range??405)
@@ -226,5 +277,5 @@ export function graphics(el){
   }
   draw(scene,w,h)
  }
- return {showroom,lineup,drive}
+ return {showroom,lineup,drive,clearCars,clearTrack}
 }
