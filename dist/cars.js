@@ -38,3 +38,22 @@ export const cars=[
 export const tiers=['Street','Sport','Rare','Elite','Legend','GOD','Formula']
 
 export const acceleration=tier=>tier===6?14:tier===5?21:10+tier*1.04
+
+// Handling identity. mass in kg, grip scales lateral hold, drift is how long and how
+// controllably the car holds a slide (0 snaps back to grip, 1 is a natural drifter).
+// Hypercars are fast but stiff in a slide; front-engine and muscle cars are the drift kings.
+const feel={
+ 'mclaren-p1':[1490,1.05,.55],'ferrari-laferrari':[1585,1.05,.6],'koenigsegg-jesko':[1420,1.1,.45],
+ 'porsche-gt3-rs':[1450,1.12,.7],'bmw-m4-csl':[1625,.98,.9],'audi-r8':[1595,1,.68],
+ 'aston-martin-vantage':[1570,.95,.86],'chevrolet-corvette-c8':[1655,.98,.78],'ferrari-sf90-xx':[1570,1.1,.5],
+ 'ford-mustang-shelby':[1890,.88,.96],'mclaren-570s':[1450,.98,.72],'mclaren-18-senna':[1200,1.16,.48],
+ 'bugatti-chiron':[1995,1.02,.32],'bmw-g82-m4':[1700,.92,1],'aston-martin-db11':[1875,.9,.84],
+ 'bugatti-bolide':[1450,1.25,.24],'bugatti-tourbillon':[1995,1.05,.34],'koenigsegg-one':[1360,1.08,.44],
+ 'pagani-utopia':[1280,1.02,.62],'lamborghini-v12-vision':[1300,1.2,.4],'ferrari-vision-gt':[1250,1.2,.36],
+ 'dodge-srt-tomahawk':[1000,1.28,.3],'ferrari-499p':[1030,1.26,.26],'lamborghini-centenario-roadster':[1570,1,.6],
+ 'porsche-mission':[1500,1.08,.55],'dodge-viper-srt':[1520,.92,.92]
+}
+export function handling(index){
+ const [mass,grip,drift]=feel[cars[index][0]]||(cars[index][4]===6?[798,1.35,.14]:[1500,1,.6])
+ return {mass,grip,drift}
+}

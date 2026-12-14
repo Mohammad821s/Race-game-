@@ -1,5 +1,5 @@
 import {course,difficulty,drivers} from './tour.js'
-import {cars,acceleration,heavyCarId} from './cars.js'
+import {cars,acceleration,heavyCarId,handling} from './cars.js'
 export const clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const road=12
 export let laps,length,N,step,points,panel,bottles
@@ -111,6 +111,7 @@ export function wallContact(b,n){
  if(speed>0){
   b.vx-=nx*speed*1.18;b.vz-=nz*speed*1.18
   if(speed>2){b.hit=.23;b.vx*=.985;b.vz*=.985}
+  if(speed>7)b.loose=Math.max(b.loose||0,Math.min(.6,speed*.035))
   b.yaw-=side*Math.min(.38,speed*.027)
  }
 }
@@ -127,9 +128,14 @@ export function grid(id){
   const options=unique.length?unique:pool.length?pool:legal
   list.push(options[Math.floor(Math.random()*options.length)])
  }
+ // Rival nitro rights: Hard gives half the field nitro, Impossible gives everyone.
+ const rivals=list.length-1,armed=new Set([0])
+ const share=Math.round([0,.2,.5,1][difficulty]*rivals)
+ const order=Array.from({length:rivals},(_,i)=>i+1).sort(()=>Math.random()-.5)
+ for(const i of order.slice(0,share))armed.add(i)
  return list.map((id,i)=>{
-  const line=(i%2?1:-1)*3.5,start=-Math.floor(i/2)*8
-  return {...at(start,line),i,id,line,charge:1,picked:new Float32Array(18),flash:0,wait:0,locked:false,lane:line,w:.98,h:cars[id][5]/2,inv:1,vx:0,vz:0,yaw:0,v:0,time:0,s:start,valid:start,gate:1,off:false,wrong:false,miss:false,hit:0,cool:0,stuck:0,steer:0,passLane:null,avoidUntil:0}
+  const line=(i%2?1:-1)*3.5,start=-Math.floor(i/2)*8,feel=handling(id)
+  return {...at(start,line),i,id,line,charge:1,picked:new Float32Array(18),flash:0,wait:0,locked:false,lane:line,w:.98,h:cars[id][5]/2,inv:1500/feel.mass,feel,canNitro:armed.has(i),loose:0,drift:false,burn:0,slip:0,draft:0,throttle:false,mistake:0,mistakeKind:0,mistakeSide:1,vx:0,vz:0,yaw:0,v:0,time:0,s:start,valid:start,gate:1,off:false,wrong:false,miss:false,hit:0,cool:0,stuck:0,steer:0,passLane:null,avoidUntil:0}
  })
 }
 // Oriented footprints. Resolve the shallowest separating axis, then normal and friction impulses.
@@ -149,10 +155,20 @@ export function collide(A,B){
  if(B.inv){B.x+=nx*depth*B.inv/mass;B.z+=nz*depth*B.inv/mass}
  const x=(B.vx||0)-A.vx,z=(B.vz||0)-A.vz,closing=-(x*nx+z*nz)
  if(closing>0){
-  const j=1.075*closing/mass,k=clamp((x*nz-z*nx)/mass,-j*.31,j*.31)
+  // Restitution is low: cars shove rather than bounce. A rub transfers little.
+  const j=1.08*closing/mass,k=clamp((x*nz-z*nx)/mass,-j*.31,j*.31)
+  // Contact point: on A's face along the normal, midway between the cars along the face.
+  const reach=A.w*Math.abs(nx*u+nz*v)+A.h*Math.abs(nz*u-nx*v),along=(dx*-nz+dz*nx)/2
+  const contactX=A.x+nx*reach-nz*along,contactZ=A.z+nz*reach+nx*along
   for(const [b,sign] of [[A,-1],[B,1]])if(b.inv){
-   b.vx+=sign*(nx*j-nz*k);b.vz+=sign*(nz*j+nx*k)
-   b.yaw+=sign*clamp((nx*Math.cos(b.a)+nz*Math.sin(b.a))*j*.012,-.48,.48)
+   const px=sign*(nx*j-nz*k),pz=sign*(nz*j+nx*k)
+   b.vx+=px*b.inv;b.vz+=pz*b.inv
+   const cx=contactX-b.x,cz=contactZ-b.z
+   // A hit behind the axle line turns the car: the PIT manoeuvre works.
+   const torque=cx*pz-cz*px
+   b.yaw+=clamp(torque*b.inv*.085/Math.max(1.6,b.h),-1.25,1.25)
+   const share=b.inv/mass*2
+   if(closing>5)b.loose=Math.max(b.loose,clamp((closing-5)*.05*share,0,.85))
    if(closing>4)b.hit=Math.min(.42,closing*.018)
   }
  }
@@ -185,15 +201,25 @@ function pilot(b,all){
   }
  }
  if(b.passLane!=null)lane=b.passLane
- const target=at(b.s+look,clamp(lane,-8,8))
+ // Human errors. Easy drivers misjudge often; Impossible drivers almost never do.
+ if(b.mistake>0)b.mistake-=1/120
+ else if(sp>24&&Math.random()<[.1,.055,.022,.005][difficulty]/120){
+  b.mistake=.55+Math.random()*.9;b.mistakeKind=Math.floor(Math.random()*3);b.mistakeSide=Math.random()<.5?-1:1
+ }
+ const erring=b.mistake>0
+ if(erring&&b.mistakeKind===1)lane+=b.mistakeSide*7
+ const target=at(b.s+look,clamp(lane,erring&&b.mistakeKind===1?-11:-8,erring&&b.mistakeKind===1?11:8))
  const err=wrap(Math.atan2(target.x-b.x,b.z-target.z)-b.a)
  let limit=cars[b.id][3]/3.6*([.8,.93,1.06,1.18][difficulty]-.009*(b.i%4))
  for(let j=0;j<145;j+=16){
   const curve=Math.abs(wrap(at(b.s+j+26).a-at(b.s+j).a))/26
   limit=Math.min(limit,Math.sqrt([400,570,820,1080][difficulty]/(curve*26+.00001)+j*[34,42,48,52][difficulty]))
  }
+ if(erring&&b.mistakeKind===0)limit*=1.32
  if(Math.abs(err)>.6)limit=15
- return {turn:clamp(err*[2.45,2.8,3.2,3.6][difficulty],-1,1),gas:sp<limit,brake:sp>limit+2,nitro:limit>[75,63,53,40][difficulty]&&sp<limit-3&&Math.abs(err)<.24}
+ let turn=clamp(err*[2.45,2.8,3.2,3.6][difficulty],-1,1)
+ if(erring&&b.mistakeKind===2)turn=clamp(turn+Math.sin(b.mistake*11)*.45,-1,1)
+ return {turn,gas:sp<limit,brake:sp>limit+2,nitro:b.canNitro&&limit>[75,63,53,40][difficulty]&&sp<limit-3&&Math.abs(err)<.24}
 }
 // Wheel shaping only. No racing line, target lane, speed limit or pedal commands.
 export function wheelInput(b,raw){
@@ -201,7 +227,7 @@ export function wheelInput(b,raw){
  const x=clamp((Math.abs(raw)-.04)/.96,0,1)
  const gain=clamp(v/90,0,1)
  const hand=Math.sign(raw)*x*(1-(.23+.43*gain)*(1-x))
- if(v<5||b.off||b.wrong||b.miss)return hand
+ if(v<5||b.off||b.wrong||b.miss||b.loose>.2)return hand
  // Trim outward drift close to the shoulder. A deliberate turn always wins.
  const error=wrap(b.a-at(b.s).a)
  const side=Math.sign(b.lane)
@@ -209,29 +235,78 @@ export function wheelInput(b,raw){
  const trim=clamp(error*1.5+side*.24,-.5,.5)*risk
  return clamp(hand-trim*(1-x),-1,1)
 }
+// Slipstream: a car tucked in behind another meets less air and gains pace.
+function slipstream(b,all){
+ if(b.v<18)return 0
+ const s=Math.sin(b.a),c=Math.cos(b.a)
+ let best=0
+ for(const o of all){
+  if(o===b||o.time||o.v<15||Math.cos(o.a-b.a)<.9)continue
+  const dx=o.x-b.x,dz=o.z-b.z,along=dx*s-dz*c,side=Math.abs(dx*c+dz*s)
+  if(along<3.5||along>32||side>1.9)continue
+  best=Math.max(best,(1-(along-3.5)/28.5)*(1-side/1.9))
+ }
+ return best
+}
 export function simulate(all,keys,dt,clock){
  for(const b of all){
   if(b.time)continue
   const input=b.i?pilot(b,all):keys
   const soft=!b.i&&keys.assist!==false
-  const turn=soft?wheelInput(b,keys.turn||0):input.turn
-  const {gas,brake,nitro}=input
+  const feel=b.feel||handling(b.id)
+  const {gas,nitro}=input
+  // Gas and brake together is the drift input: a handbrake slide when moving, a burnout when still.
+  const sliding=!b.i&&gas&&input.brake
+  const brake=input.brake&&!sliding
+  let turn=soft&&!sliding?wheelInput(b,keys.turn||0):input.turn||0
   b.hit=Math.max(0,b.hit-dt);b.cool=Math.max(0,b.cool-dt)
   b.steer+=(turn-b.steer)*(1-Math.exp(-dt*(soft?(Math.abs(turn)<Math.abs(b.steer)?17:10):b.i?11:15)))
   const forward=b.vx*Math.sin(b.a)-b.vz*Math.cos(b.a),speed=Math.abs(forward)
-  const rate=soft?clamp(forward*.16,-1.56,1.56)/(1+speed*.003):b.i?clamp(forward*.18,-1.7,1.7)/(1+speed*.005):clamp(forward*.185,-1.66,1.66)/(1+speed*.013)
-  b.a=wrap(b.a+dt*(b.yaw+b.steer*rate))
-  b.yaw*=Math.exp(-dt*5)
+  const burnout=sliding&&speed<6
+  if(sliding&&!burnout&&!b.drift&&speed>8)b.yaw+=Math.sign(b.steer||turn||1)*(.3+.55*feel.drift)
+  b.drift=sliding&&!burnout
+  b.burn=burnout?Math.min(1,b.burn+dt*3):Math.max(0,b.burn-dt*2)
+  b.loose=b.drift?Math.min(1,b.loose+dt*6):Math.max(0,b.loose-dt*(1.4+2.2*(1-feel.drift)))
+  let rate=soft?clamp(forward*.16,-1.56,1.56)/(1+speed*.003):b.i?clamp(forward*.18,-1.7,1.7)/(1+speed*.005):clamp(forward*.185,-1.66,1.66)/(1+speed*.013)
+  rate*=1+b.loose*(.35+.6*feel.drift)
+  if(burnout)rate=1.7*b.burn
+  // Self-aligning limit: past the car's best slide angle the rear bites and pulls the nose back.
+  let align=0
+  if(b.loose>.05&&speed>4){
+   const slipAngle=Math.atan2(b.vx*Math.cos(b.a)+b.vz*Math.sin(b.a),Math.max(1,forward))
+   const limitAngle=.42+.4*feel.drift
+   const over=Math.max(0,Math.abs(slipAngle)-limitAngle)
+   align=Math.sign(slipAngle)*over*(16-6*feel.drift)*b.loose
+   // Steering into a slide that is already at its limit has little left to give.
+   if(over>0&&Math.sign(b.steer)===-Math.sign(slipAngle))rate*=Math.max(.15,1-over*3)
+  }
+  b.a=wrap(b.a+dt*(b.yaw+b.steer*rate+align))
+  b.yaw*=Math.exp(-dt*(b.loose>.3?2.6:5))
   const s=Math.sin(b.a),c=Math.cos(b.a)
-  let v=b.vx*s-b.vz*c,side=(b.vx*c+b.vz*s)*Math.exp(-dt*(b.off?3.6:soft?19:b.i?14+difficulty*3:12))
-  nitrous(b,nitro&&!brake,dt);b.brake=brake
-  const top=cars[b.id][3]/3.6*(b.boost?1.19:1),acc=acceleration(cars[b.id][4])
-  if(brake)v=b.i?Math.max(0,v-31*dt):Math.max(-11,v-(v>0?35:7)*dt)
+  // Lateral grip. A loose car keeps its sideways momentum, longer for natural drifters.
+  const hold=(b.off?3.6:soft?19:b.i?14+difficulty*3:12)*feel.grip
+  const slide=.85+2.8*(1-feel.drift)
+  const side0=b.vx*c+b.vz*s
+  const v0=b.vx*s-b.vz*c
+  let v=v0,side=side0*Math.exp(-dt*(hold+(slide-hold)*b.loose))
+  b.slip=Math.max(b.burn,clamp(Math.abs(side)/(b.drift?4:6),0,1))
+  nitrous(b,nitro&&!brake&&(!b.i||b.canNitro),dt);b.brake=brake||sliding;b.throttle=!!(gas||b.boost)
+  b.draft+=(slipstream(b,all)-b.draft)*(1-Math.exp(-dt*4))
+  const top=cars[b.id][3]/3.6*(b.boost?1.19:1)*(1+.07*b.draft),acc=acceleration(cars[b.id][4])
+  if(burnout)v=Math.max(0,Math.abs(v)-dt*9)*Math.sign(v)
+  else if(brake)v=b.i?Math.max(0,v-31*dt):Math.max(-11,v-(v>0?35:7)*dt)
   else if(gas||b.boost){
-   const thrust=acc*(1-.55*Math.max(0,v)/top)+(b.boost?12:0)
+   const thrust=(acc*(1-.55*Math.max(0,v)/top)+(b.boost?12:0)+5*b.draft)*(b.drift?.62:1)
    v=v<top?Math.min(top,v+dt*thrust):Math.max(top,v-dt*12)
   }
-  else v=Math.sign(v)*Math.max(0,Math.abs(v)-dt*(2+.0009*v*v))
+  else v=Math.sign(v)*Math.max(0,Math.abs(v)-dt*(2+.0009*v*v*(1-.35*b.draft)))
+  if(b.loose>.05&&v>0){
+   // Momentum carries through the slide: the scrubbed sideways speed swings into the new heading.
+   // Natural drifters keep more of it; tyre scrub always takes a little.
+   const before=Math.hypot(v0,side0),keep=b.loose*(.5+.42*feel.drift)
+   const carried=Math.sqrt(Math.max(0,before*before-side*side))*(1-dt*(.35+1.4*(1-feel.drift)))
+   if(carried>v)v+=(Math.min(top,carried)-v)*keep
+  }
   if(b.off)v*=Math.exp(-dt*.72)
   b.vx=s*v+c*side;b.vz=-c*v+s*side;b.v=v
   b.x+=dt*b.vx;b.z+=dt*b.vz

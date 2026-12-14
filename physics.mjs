@@ -1,9 +1,10 @@
-import {grid,simulate,length,collide,buildings} from './dist/circuit.js'
+import {grid,simulate,length,collide,buildings,wrap} from './dist/circuit.js'
 import assert from 'node:assert/strict'
 console.log(length,buildings.length)
 for(let a of [0,1.57,.6]){
  let [x,y]=grid(0);Object.assign(x,{x:0,z:0,a:0,vz:-30});Object.assign(y,{x:.3,z:-3.12,a,vz:28})
- assert(collide(x,y));assert(x.vz>-30);assert(Math.abs(x.vz+y.vz+2)<.001)
+ const before=-30/x.inv+28/y.inv
+ assert(collide(x,y));assert(x.vz>-30);assert(Math.abs(x.vz/x.inv+y.vz/y.inv-before)<.001)
 }
 for(let k of [0,14,6]){
  let a=grid(k)
@@ -37,3 +38,34 @@ for(let d of [0,22,500,1490,length-55]){
  }
 }
 console.log('Nitro and guard tests passed',barriers.filter(Boolean).length)
+
+// Drift, burnout, slipstream, impact torque and rival nitro rights.
+{
+ const [d]=grid(13)
+ const st=at(300)
+ Object.assign(d,st,{s:300,gate:9,valid:300,v:40,vx:40*Math.sin(st.a),vz:-40*Math.cos(st.a),lane:0})
+ for(let i=0;i<120;i++)simulate([d],{gas:true,brake:true,turn:1,assist:true},1/120,5+i/120)
+ const slip=Math.abs(d.vx*Math.cos(d.a)+d.vz*Math.sin(d.a))
+ assert(d.drift&&d.slip>.3&&slip>2,'handbrake slide holds sideways speed')
+ assert(Math.hypot(d.vx,d.vz)>28,'a drift carries its momentum')
+ const [g]=grid(13);Object.assign(g,at(20),{s:20,gate:1,v:0,vx:0,vz:0})
+ const a0=g.a
+ for(let i=0;i<120;i++)simulate([g],{gas:true,brake:true,turn:1},1/120,5+i/120)
+ assert(g.burn>.9&&Math.abs(g.v)<1&&Math.abs(wrap(g.a-a0))>.5,'burnout spins in place')
+ const pair=grid(5),[lead,tail]=pair,p0=at(160)
+ Object.assign(lead,p0,{s:160,gate:5,valid:160,v:60,vx:60*Math.sin(p0.a),vz:-60*Math.cos(p0.a)})
+ const p1=at(150);Object.assign(tail,p1,{s:150,gate:5,valid:150,v:60,vx:60*Math.sin(p1.a),vz:-60*Math.cos(p1.a),a:lead.a,lane:0,line:0})
+ for(let i=0;i<24;i++)simulate([pair[0],pair[1]],{gas:true,turn:0},1/120,5+i/120)
+ assert(tail.draft>.2,'car behind is in the slipstream '+tail.draft)
+ const [h1,h2]=grid(4)
+ Object.assign(h1,{x:0,z:0,a:0,vx:0,vz:-30,yaw:0});Object.assign(h2,{x:1.6,z:2.6,a:0,vx:-6,vz:-30,yaw:0})
+ collide(h1,h2)
+ assert(Math.abs(h1.yaw)>.02||Math.abs(h2.yaw)>.02,'an off-centre hit turns the car')
+}
+import {configureRace,events} from './dist/tour.js'
+for(const [level,expected] of [[2,.5],[3,1]]){
+ configureRace(events[0],level,10)
+ const field=grid(4).slice(1)
+ assert.equal(field.filter(b=>b.canNitro).length,Math.round(expected*9))
+}
+console.log('Drift, burnout, slipstream, impact and nitro rights passed')
