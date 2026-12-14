@@ -1,0 +1,324 @@
+import { grove, blossoms } from "./grove.js";
+import * as T from "three";
+import { GLTFLoader } from "./GLTFLoader.js";
+import { course } from "./tour.js";
+import { length, at, nearest } from "./circuit.js";
+import { seed } from "./art.js";
+export const isCoastal = theme => theme === "summer" || theme === "marina";
+export const groundColor = theme => ({
+  winter: 0xe7f4ff,
+  desert: 0xe29758,
+  autumn: 0xa87c40,
+  spring: 0x91ac65,
+  summer: 0x93b49b
+}[theme] ?? 0x619452);
+
+export function landscape(S) {
+  const theme = course.theme;
+  const snow = theme === "winter";
+  const sand = theme === "desert";
+  const sea = theme === "summer";
+  const pink = theme === "spring";
+  const fall = theme === "autumn";
+  if (theme === "marina") return () => {};
+  const trees = [],
+    updates = [];
+  const rand = seed(1776),
+    sets = new Map(),
+    assets = new Map(),
+    dummy = new T.Object3D();
+  const ridge = new T.IcosahedronGeometry(1, 5);
+  const verticesR = ridge.attributes.position;
+  for (let i = 0; i < verticesR.count; i++) {
+    const x = verticesR.getX(i),
+      y = verticesR.getY(i),
+      z = verticesR.getZ(i);
+    const noise =
+      0.09 * Math.sin(9 * x + 3 * z) * Math.cos(7 * z) +
+      0.052 * Math.sin(19 * z - 9 * y) +
+      0.04 * Math.sin(39 * x + 16 * z);
+    verticesR.setXYZ(
+      i,
+      x * (0.94 + noise),
+      y * (0.86 + noise),
+      z * (0.94 + noise),
+    );
+  }
+  ridge.computeVertexNormals();
+  const box = new T.BoxGeometry(),
+    rock = new T.DodecahedronGeometry(1, 0),
+    crown = new T.IcosahedronGeometry(1, 1),
+    cone = new T.ConeGeometry(1, 1, 9),
+    wood = new T.CylinderGeometry(0.68, 1, 1, 7);
+  function put(g, p, y, w, h, d, color, a = 0, lean = 0) {
+    if (!sets.has(g)) sets.set(g, []);
+    dummy.position.set(p.x, y, p.z);
+    dummy.rotation.set(0, a, lean);
+    dummy.scale.set(w, h, d);
+    dummy.updateMatrix();
+    sets.get(g).push([dummy.matrix.clone(), color]);
+  }
+  function asset(name, p, width, angle) {
+    if (!assets.has(name)) assets.set(name, []);
+    assets.get(name).push({ p, width, angle });
+  }
+  for (let side of [-1, 1]) {
+    for (let i = 0; i < length; i += sea ? 70 : 36) {
+      const p = at(i, side * (66 + rand() * 60));
+      if (nearest(p.x, p.z).dist < 53 || (sea && p.x < 0)) continue;
+      if (sand) {
+        const h = 12 + rand() ** 2 * 68;
+        for (let j = 0; j < 5; j++)
+          put(
+            rock,
+            p,
+            j * h * 0.19,
+            38 - j * 3,
+            h * 0.37,
+            36 - j * 3,
+            [0x8c4536, 0xb5623a, 0xd5854c, 0xa64e30, 0xe49960][j],
+            p.a,
+          );
+      } else if (snow || sea || pink) {
+        const h = 18 + rand() ** 2 * (snow ? 138 : 47);
+        put(
+          ridge,
+          p,
+          0,
+          49,
+          h,
+          50,
+          sea ? 0xc2a679 : snow ? 0x627388 : 0x304840,
+          i,
+        );
+        if (snow) put(ridge, p, h * 0.31, 30, h * 0.73, 31, 0xf7fdff, i);
+      }
+    }
+    for (let i = 0; i < length; i += (pink ? 8 : 11) + rand() * 7) {
+      const q = at(i, side * (pink ? 17.5 + rand() * 5 : 19 + rand() * 10)),
+        h = 6 + rand() * 7;
+      if (nearest(q.x, q.z).dist < 17) continue;
+      if (sand) {
+        asset(
+          rand() > 0.5 ? "rock_largeD" : "rock_largeA",
+          q,
+          5 + rand() * 10,
+          rand() * 6,
+        );
+        continue;
+      }
+      if (sea) {
+        if (q.x > 30 && rand() < 0.23) trees.push({ q, h });
+        continue;
+      }
+      if (course.formula && (i < 305 || i > length - 110)) continue;
+      trees.push({ q, h });
+    }
+    if (course.formula) {
+      for (let i = -75; i < 245; i += 20) {
+        const p = at(i, side * 29);
+        asset(
+          side < 0 ? "grandStandCovered" : "pitsGarage",
+          p,
+          19.9,
+          -p.a - (side * Math.PI) / 2,
+        );
+        if (side > 0)
+          asset(
+            "pitsOffice",
+            { ...p, y: 12.7 },
+            19.9,
+            -p.a - (side * Math.PI) / 2,
+          );
+      }
+      for (let i = 360; i < length - 170; i += 370)
+        for (let j = 0; j < 4; j++) {
+          const p = at(i + j * 22, side * 35);
+          asset("grandStand", p, 20, -p.a - (side * Math.PI) / 2);
+        }
+    } else {
+      if (fall || snow)
+        for (let k = 20; k < length; k += 54)
+          asset("lantern", at(k, side * 15.5), 0.61, -at(k).a);
+      const homes = pink
+        ? [
+            "japanese-ryokan-inn",
+            "japanese-wooden-house",
+            "japanese-tea-house",
+            "japanese-buddhist-temple",
+            "japanese-castle",
+          ]
+        : sea
+          ? ["mediterranean-villa", "modern-minimalist-villa"]
+          : sand
+            ? ["moroccan-kasbah-fortress", "arabian-palace"]
+            : ["a-frame-cabin", "cabin-in-the-woods"];
+      let j = side > 0 ? 0 : 2;
+      for (
+        let i = 38;
+        i < length;
+        i += (sand ? 345 : pink ? 86 : 132) + rand() * 50
+      ) {
+        const name = homes[j++ % homes.length],
+          big = sand || /temple|castle/.test(name);
+        const p = at(i, side * ((big ? 56 : 35) + rand() * 14));
+        if (nearest(p.x, p.z).dist > (big ? 46 : 29) && (!sea || p.x > 0))
+          asset(
+            name,
+            p,
+            (big ? 38 : 19) + rand() * 6,
+            -p.a - (side * Math.PI) / 2,
+          );
+      }
+    }
+  }
+  if (trees.length) updates.push(grove(S, theme, trees));
+  if (pink) updates.push(blossoms(S));
+  if (pink)
+    for (let i = 80; i < length; i += 530) {
+      for (const side of [-1, 1]) {
+        asset("Lamp01", { ...at(i, side * 10), y: 6.15 }, 1.15, -at(i).a);
+        asset(
+          "BellStructure",
+          at(i + 29, side * 25),
+          6,
+          -at(i).a - (side * Math.PI) / 2,
+        );
+      }
+      for (const s of [-1, 1])
+        put(wood, at(i, 14 * s), 5, 0.56, 10, 0.56, 0xc33822);
+      for (const [y, w, col] of [
+        [8, 32, 0xba2811],
+        [10, 35, 0xe64828],
+        [10.55, 36, 0x29212c],
+      ])
+        put(box, at(i), y, w, 0.58, 1, col, -at(i).a);
+    }
+  if (sea)
+    for (let j = 0; j < 35; j++) {
+      const p = { x: -55 - rand() * 195, z: rand() * 1200 - 600 };
+      put(rock, p, 0.4, 2, 1.2, 6, 0xffffff, j);
+      put(cone, p, 6, 0.42, 11, 3, 0xfff1d4, j, 0.14);
+    }
+  const mat = new T.MeshStandardMaterial({
+    flatShading: true,
+    roughness: 0.89,
+  });
+  for (const [g, items] of sets) {
+    const inst = new T.InstancedMesh(g, mat, items.length);
+    items.forEach(([m, c], i) => {
+      inst.setMatrixAt(i, m);
+      inst.setColorAt(i, new T.Color(c));
+    });
+    inst.castShadow = g !== rock && g !== ridge;
+    inst.receiveShadow = true;
+    S.add(inst);
+  }
+  for (const [name, items] of assets)
+    new GLTFLoader().load("tour/" + name + ".glb", ({ scene }) => {
+      scene.updateMatrixWorld(true);
+      const bounds = new T.Box3().setFromObject(scene),
+        mid = bounds.getCenter(new T.Vector3()),
+        size = bounds.getSize(new T.Vector3());
+      scene.traverse((o) => {
+        if (!o.isMesh) return;
+        if (S.userData.disposed) {
+          o.geometry.dispose();
+          for (const value of Object.values(o.material)) if (value?.isTexture) value.dispose();
+          o.material.dispose();
+          return;
+        }
+        const inst = new T.InstancedMesh(o.geometry, o.material, items.length);
+        if (name === "Lamp01") {
+          o.material.emissive?.set(0xff6020);
+          o.material.emissiveIntensity = 0.6;
+        }
+        if (sand) o.material.color.set(0xd98958);
+        const placements = [];
+        items.forEach(({ p, width, angle }, i) => {
+          const k = width / Math.max(size.x, size.z);
+          dummy.position.set(p.x, p.y ?? -0.05, p.z);
+          dummy.rotation.set(0, angle, 0);
+          dummy.scale.setScalar(k);
+          dummy.updateMatrix();
+          dummy.matrix
+            .multiply(
+              new T.Matrix4().makeTranslation(-mid.x, -bounds.min.y, -mid.z),
+            )
+            .multiply(o.matrixWorld);
+          placements.push([p, dummy.matrix.clone()]);
+        });
+        inst.castShadow = inst.receiveShadow = true;
+        inst.frustumCulled = false;
+        inst.count = 0;
+        S.add(inst);
+        updates.push((x, z, t, range) => {
+          let count = 0;
+          for (const [p, matrix] of placements)
+            if ((x - p.x) ** 2 + (z - p.z) ** 2 < Math.min(340, range) ** 2)
+              inst.setMatrixAt(count++, matrix);
+          inst.count = count;
+          inst.instanceMatrix.needsUpdate = true;
+        });
+      });
+    });
+  const update = (...args) => {
+    for (const fn of updates) fn(...args);
+  };
+  if (!(fall || snow || sand)) return update;
+  const geo = new T.BufferGeometry(),
+    vertices = [];
+  for (let i = 0; i < (snow ? 2000 : 750); i++)
+    vertices.push(rand() * 60, rand() * 19, rand() * 60);
+  geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  const uniforms = {
+    t: { value: 0 },
+    center: { value: new T.Vector3() },
+    tone: { value: new T.Color(snow ? 0xffffff : course.color) },
+  };
+  const fx = new T.Points(
+    geo,
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms,
+      vertexShader: `
+ uniform float t;uniform vec3 center;varying float phase;
+ // gokayfem/glsl-studies, fn-021-hash12 (MIT, tour/shader-license.txt)
+uint pcgHash(uint v) {
+    uint state = v * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+float uintToUnit(uint h) { return float(h >> 8u) * (1.0 / 16777216.0); }
+float hash12(vec2 p) {
+    uvec2 q = uvec2(ivec2(floor(p)));
+    return uintToUnit(pcgHash(q.x + pcgHash(q.y)));
+}
+ void main(){
+  float f=hash12(position.xz);
+  phase=t*(1.5+f)+position.y;
+  vec3 p=position+vec3(t* ${sand ? "7.0" : "1.7"}+sin(phase),-t*(1.1+f),cos(phase));
+  p.xz=mod(p.xz-center.xz+30.,60.)-30.;
+  p.y=mod(p.y,19.);
+  vec4 v=viewMatrix*vec4(p+center,1.);
+  gl_Position=projectionMatrix*v;
+  gl_PointSize=clamp(${snow || sand ? "31." : "85."}/max(.1,-v.z),1.,14.);
+ }`,
+      fragmentShader: `uniform vec3 tone; varying float phase;
+ void main(){
+ vec2 q=gl_PointCoord-.5; q=mat2(cos(phase),sin(phase),-sin(phase),cos(phase))*q;
+ q.x*=${snow ? "1." : "1.3+abs(sin(phase))"};
+ gl_FragColor=vec4(tone,(1.-smoothstep(.26,.5,length(q)))*${sand ? ".4" : ".92"});
+ #include <colorspace_fragment>
+ }`,
+    }),
+  );
+  fx.frustumCulled = false;
+  S.add(fx);
+  return (x, z, t, r) => {
+    update(x, z, t, r);
+    uniforms.t.value = t;
+    uniforms.center.value.set(x, 0, z);
+  };
+}

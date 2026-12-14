@@ -4,6 +4,7 @@ import {at,barriers,panel,buildings,bottles} from './circuit.js'
 import {day,decals,slices,meshes,cityReady,stripe} from './art.js'
 export const bottleReady=new GLTFLoader().loadAsync('nitro.glb').then(a=>a.scene)
 export function raceDecor(S,pool,trees){
+ const trackBuildings=buildings.slice(),trackBottles=bottles.slice()
  const verts=[],texcoords=[],indices=[]
  for(let side of [-1,1])for(const b of barriers){
   if(!b)continue
@@ -54,9 +55,15 @@ export function raceDecor(S,pool,trees){
  }
  // Split the promenade into small batches so hidden groves cost no triangles.
  const groves=[],foliage=[]
- new GLTFLoader().load('palm.glb',({scene})=>{
+ if(trees.length)new GLTFLoader().load('palm.glb',({scene})=>{
   scene.traverse(node=>{
    if(!node.isMesh)return
+   if(S.userData.disposed){
+    node.geometry.dispose()
+    node.material.map?.dispose()
+    node.material.dispose()
+    return
+   }
    const mat=node.material
    mat.emissiveMap=mat.map;mat.map.anisotropy=4
    foliage.push(mat)
@@ -68,16 +75,20 @@ export function raceDecor(S,pool,trees){
   })
  })
  cityReady.then(()=>{
-  for(let b of buildings){
+  if(S.userData.disposed)return
+  for(let b of trackBuildings){
    const g=meshes[b.type];if(!g)continue
    const dim=g.boundingBox.getSize(new T.Vector3())
    const o=new T.Mesh(g,glass);o.position.set(b.x,-.12,b.z);o.scale.set(2*b.w/dim.x,b.height/dim.y,2*b.h/dim.z);o.rotation.y=-b.a
+   o.userData.sharedTrackGeometry=true
    o.castShadow=o.receiveShadow=true;S.add(o);towers.push(o)
   }
  })
  bottleReady.then(model=>{
-  for(let p of bottles){
+  if(S.userData.disposed)return
+  for(let p of trackBottles){
    const group=new T.Group(),can=model.clone()
+   can.traverse(object=>{object.userData.sharedTrackAsset=true})
    group.add(can);can.scale.setScalar(1.16);can.rotation.z=-.17
    const aura=new T.Sprite(new T.SpriteMaterial({map:pool,color:0x1adfff,transparent:true,opacity:.46,blending:T.AdditiveBlending,depthWrite:false}))
    aura.scale.set(3.6,3.9,1);group.add(aura)

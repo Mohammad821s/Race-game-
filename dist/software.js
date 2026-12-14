@@ -1,3 +1,4 @@
+import {course} from './tour.js'
 import {day,icons,decals,slices,stripe} from './art.js'
 import {barriers,panel,bottles} from './circuit.js'
 import {bottleReady} from './track.js'
@@ -42,13 +43,13 @@ export function software(el){
    delete b.car.render;delete b.car.angles
   }
  }
- function drive(all,dt,w,h,film,profile){
+ function drive(all,dt,w,h,film,profile,view=0){
   size(w,h)
   const b=all[0]
   yaw+=wrap(b.a-yaw)*(1-Math.exp(-dt*7))
-  if(film)yaw=film.side*[2.62,1.57,.67][film.shot]
+  const heading=film?film.side*[2.62,1.57,.67][film.shot]:yaw+view
   const zoom=film?0:b.zoom??0
-  const s=Math.sin(yaw),c=Math.cos(yaw),f=h*(.99-(film?Math.max(0,b.v):b.cameraSpeed??0)*.0016-zoom*.044),horizon=h*(film?.shot===2?.15:film?.34:.359),back=film?(w<h?13:8)+film.u*1.35:(w/h<1?10:7.55)+zoom*1.06
+  const s=Math.sin(heading),c=Math.cos(heading),f=h*(.99-(film?Math.max(0,b.v):b.cameraSpeed??0)*.0016-zoom*.044),horizon=h*(film?.shot===2?.15:film?.34:.359),back=film?(w<h?13:8)+film.u*1.35:(w/h<1?10:7.55)+zoom*1.06
   const P=(x,z,y=0)=>{
    let a=x-b.x,d=z-b.z,depth=back+a*s-d*c,k=f/Math.max(.1,depth)
    return [w/2+(a*c+d*s)*k,horizon+((film?[1.7,1.95,4.3][film.shot]:3.05)-y)*k,depth,k]
@@ -56,7 +57,7 @@ export function software(el){
   const poly=(col,...p)=>{
    g.fillStyle=col;g.beginPath();for(let q of p)g.lineTo(q[0],q[1]);g.closePath();g.fill()
   }
-  let skyW=Math.max(w*1.4,h*4.1),left=w*.5-skyW*(.5+yaw/(Math.PI*2)%1)
+  let skyW=Math.max(w*1.4,h*4.1),left=w*.5-skyW*(.5+heading/(Math.PI*2)%1)
   for(let j=-1;j<=1;j++)g.drawImage(sky,left+skyW*j,0,skyW+1,horizon+2)
   day?fade(g,horizon,h,'#88acc4','#577489','#51606d'):fade(g,horizon,h,'#3b344e','#212033','#121424');g.fillRect(0,horizon,w,h)
   const objects=[],vehicles=[],t=performance.now()*.001
@@ -79,7 +80,9 @@ export function software(el){
    let p=at(i+8,sign*15.8),[x,y,d,k]=P(p.x,p.z)
    if(d<1||d>320||x+k*5<0||x-k*5>w)continue
    objects.push({d,draw(){
-    g.drawImage(palm,x-k*4,y-k*13,k*9.75,k*13)
+    if(!['marina','summer'].includes(course.theme)){
+     g.fillStyle=course.color;g.beginPath();g.arc(x,y-k*6,3*k,0,7);g.fill()
+    }else g.drawImage(palm,x-k*4,y-k*13,k*9.75,k*13)
     g.fillStyle='#131124';g.fillRect(x,y-k*8,Math.max(.7,k*.14),k*8)
     g.fillStyle=day?'#292a35':'#e1d2af';g.fillRect(x-k,y-k*8,k*2,k*.16)
     if(!day)glow(g,x,y-k*8,k*1.9,'#ffb46663')
@@ -145,13 +148,20 @@ export function software(el){
     if(film){
      const key=film.shot+':'+film.side
      a.car.angles??={}
-     pic=a.car.angles[key]??=sprite(a.car,-yaw,a.i?400:820,a.i?260:530,[.12,.17,.47][film.shot])
+     pic=a.car.angles[key]??=sprite(a.car,-heading,a.i?400:820,a.i?260:530,[.12,.17,.47][film.shot])
+    }
+    if(!film&&!a.i&&Math.abs(wrap(view))>.18){
+     const step=Math.PI/6
+     const angle=Math.round(wrap(view)/step)*step
+     const key=Math.abs(angle)===Math.PI?'rear':'orbit:'+angle
+     a.car.angles??={}
+     pic=a.car.angles[key]??=sprite(a.car,-angle,480,408,.267)
     }
     const W=k*5.95,H=W*pic.height/pic.width
     g.save();g.translate(x,y);g.rotate(-a.steer*.025)
     glow(g,0,0,k*1.82,'#070716',k*.68)
     g.globalAlpha=.17;g.scale(1,-.68);g.drawImage(pic,-W/2,-H*.74,W,H);g.scale(1,-1/.68);g.globalAlpha=1
-    if(!film||film.shot===2)for(let sign of [-1,1])glow(g,sign*k*.7,k*.62,k*.64,a.brake?'#ff0923':'#fa003a9a',k*1.15)
+    if((!film&&Math.abs(wrap(view))<1.1)||film?.shot===2)for(let sign of [-1,1])glow(g,sign*k*.7,k*.62,k*.64,a.brake?'#ff0923':'#fa003a9a',k*1.15)
     g.globalAlpha=a.i||film?Number(!!a.boost):zoom
     if(g.globalAlpha>.01)glow(g,0,k*.64,k*.68,'#36dfff',k)
     g.globalAlpha=1
@@ -173,7 +183,7 @@ export function software(el){
    const [x,y,d,k]=gate;g.fillStyle='#19172b'
    for(let a of [-13,13])g.fillRect(x+k*a,y,k*.44,7.2*k)
    g.fillRect(x-13*k,y-2.1*k,k*26,2.2*k)
-   g.fillStyle='#d4ff36';g.textAlign='center';g.font='italic 900 '+1.46*k+'px Arial';g.fillText('///    DUSK  MARINA    ///',x,y-.49*k)
+   g.fillStyle='#d4ff36';g.textAlign='center';g.font='italic 900 '+1.46*k+'px Arial';g.fillText(course.name.toUpperCase(),x,y-.49*k)
   }
   for(const o of vehicles.sort((a,b)=>b.d-a.d))o.draw()
   glow(g,w*.56,horizon,h*.46,'#bb58b01c')

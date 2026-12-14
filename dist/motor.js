@@ -6,10 +6,10 @@ export function transmission(speed){
 }
 const recordings=fetch('./audio/manifest.json').then(r=>r.json()).then(({loops})=>Promise.all(loops.map(async l=>({...l,bytes:await (await fetch('./audio/'+l.file)).arrayBuffer()}))))
 export function createMotor(ctx){
- const bus=ctx.createGain(),banks={on:[],off:[]},limit=ctx.createDynamicsCompressor()
+ const output=ctx.createGain(),bus=ctx.createGain(),banks={on:[],off:[]},limit=ctx.createDynamicsCompressor()
  bus.gain.value=0
  limit.threshold.value=-9;limit.ratio.value=5
- limit.connect(bus).connect(ctx.destination)
+ limit.connect(bus).connect(output).connect(ctx.destination)
  // Decoding is independent of race state. Loading a clip never starts it.
  recordings.then(loops=>Promise.all(loops.map(async l=>{
    const buffer=await ctx.decodeAudioData(l.bytes)
@@ -53,6 +53,7 @@ export function createMotor(ctx){
   bus.gain.setTargetAtTime(boost?.95:power?.77:.48,now,.035)
   blend(lastRPM,power,now)
  }
+ run.volume=value=>output.gain.setTargetAtTime(value,ctx.currentTime,.05)
  run.stop=stop
  run.finish=()=>{
   if(!live)return

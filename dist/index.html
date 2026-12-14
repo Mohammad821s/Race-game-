@@ -1,30 +1,59 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Baghdad Rush • Dusk Circuit</title>
-<meta name="theme-color" content="#0d0d1b"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/app-192.png"><link rel="apple-touch-icon" href="icons/app-192.png"><link rel="stylesheet" href="garage.css"><script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Baghdad Rush • World Tour</title>
+<meta name="theme-color" content="#0d0d1b"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/app-192.png"><link rel="apple-touch-icon" href="icons/app-192.png"><link rel="stylesheet" href="garage.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="soundtrack.css"><script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script></head>
 <body>
 <canvas id="bay"></canvas><div id="stage"></div>
-<header><div class="brand"><i></i>BAGHDAD <em>RUSH</em></div><nav><div id="light"><button id="day">Day</button><button id="night">Night</button></div>
+<header><div class="brand"><svg viewBox="0 0 55 34"><path d="M13 1H51L44 14H33L36 9H19L9 33H0ZM20 14H30L22 33H12ZM31 18H42L48 33H36Z"/></svg>BAGHDAD<em>RUSH</em></div><div class="collection"><button id="roster"><svg viewBox="0 0 20 20"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg><b id="seriesName">Garage</b> <span>26</span></button><button id="switch"></button></div><nav><div class="money"><img src="tour/cash.webp" alt=""><b id="cash"></b></div><div id="light"><button id="day">Day</button><button id="night">Night</button></div>
 <a href="credits.html" target="_blank" id="credits">Credits</a>
-<button id="help" aria-label="Controls">?</button>
-<button id="sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M15 9Q18 12 15 15M18 6Q24 12 18 18"/><path id="mute" d="M16 9L22 15M22 9L16 15"/></svg></button>
+<button id="music" title="Music" aria-label="Music"><span aria-hidden="true">♫</span></button>
+<button id="help" title="Settings" aria-label="Settings">?</button>
+<button id="sound" aria-label="Mute game audio" title="Mute game audio"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M15 9Q18 12 15 15M18 6Q24 12 18 18"/><path id="mute" d="M16 9L22 15M22 9L16 15"/></svg></button>
 <button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
+<button id="lookBack" type="button" tabindex="-1" title="Hold to look back" aria-label="Hold to look back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a5 5 0 1 0 0-10"/></svg></button>
 <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" style="stroke-width:4"><path d="M8 5V19M16 5V19"/></svg></button></nav></header>
 <main id="garage">
 <div id="data"><div class="meta"><b id="tier"></b><span id="count"></span></div>
 <h2 id="make"></h2><h1 id="model"></h1>
 <div class="stats"><div><label>TOP SPEED</label><strong id="top"></strong> km/h</div><div><label>0 – 100 KM/H</label><strong id="acc"></strong> s</div></div>
-<label id="paintlabel">FINISH &nbsp; / &nbsp; <span id="paintname">Signature</span></label><div id="paints"></div>
-<button id="roster">▦ &nbsp; All cars <span>19</span></button></div>
-<div class="orbit"><button id="prev" aria-label="Previous car">‹</button><span id="drag">↔ &nbsp; DRAG TO ROTATE</span><button id="next" aria-label="Next car">›</button></div>
-<footer><canvas id="route" width="170" height="140"></canvas><div><label>CIRCUIT RACE</label><h3>Dusk Marina</h3><small>6.62 km &nbsp; / &nbsp; 2 laps &nbsp; / &nbsp; 6 drivers</small></div><button id="start" disabled>Loading</button></footer>
+<label id="paintlabel">Body finish &nbsp; <b>•</b> &nbsp; <span id="paintname">Signature</span></label><div id="paints"></div>
+</div>
+<div class="orbit"><button id="prev" aria-label="Previous car">‹</button><span id="drag">360° &nbsp; / &nbsp; Drag to rotate</span><button id="next" aria-label="Next car">›</button></div>
+<footer><canvas id="route" width="170" height="140"></canvas><div class="event"><label id="venue"></label><h3 id="eventName"></h3><small id="details"></small></div><button id="setup"><svg viewBox="0 0 24 24"><path d="M2 6h5m4 0h11M2 17h11m4 0h5"/><circle cx="9" cy="6" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Race setup</button><div class="prize"><label>First prize</label><strong id="earn"></strong></div><button id="start" disabled>Loading</button></footer>
 </main>
 <section id="race" hidden><canvas id="streaks" aria-hidden="true"></canvas>
 <div id="hud"><div><label>POS</label><strong id="rank">1</strong> / 6</div><div><label>LAP</label><strong id="lap">1</strong> / 2</div><div><label>TIME</label><strong id="time">0:00.00</strong></div><span id="fps-counter" hidden><span id="fps-value">—</span> FPS</span></div>
 <canvas id="map" width="360" height="330"></canvas>
-<div id="speedo"><strong id="speed">0</strong><label>KM/H</label><div id="gear"></div></div>
+<div id="speedo"><strong id="speed">0</strong><label>KM/H</label><div id="gear"></div><small id="padGauge"></small></div>
 <div id="notice"></div><div id="signal"></div><button id="recover" aria-label="Return to track">↶ &nbsp; Reset</button>
 <div id="wheel" role="slider" aria-label="Steering" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
 <svg viewBox="-100 -100 200 200"><circle r="88" stroke="#060712" stroke-width="22"/><circle r="88" stroke="#b3bdd4" stroke-opacity=".45" stroke-width="14"/><path d="M-88 -6L-23 -15H23L88 -6V9L29 20L13 88H-13L-29 20L-88 9Z" fill="#151827" stroke="#99a1b2" stroke-width="2"/><circle r="31" fill="#161626" stroke="#656978" stroke-width="4"/><path d="M-15 10L-6 -10H2L-7 10ZM-3 10L6 -10H14L5 10Z" fill="currentColor" stroke="none"/><path d="M0 -97V-79" stroke="currentColor" stroke-width="9"/></svg></div>
 <div id="pedals"><button id="boost">NITRO <small id="fuel">100%</small><span><b id="tank"></b></span></button><button id="brake">Brake</button><button id="gas">Gas</button></div></section>
 <div id="film" hidden><strong><small id="shot"></small><span id="placing"></span></strong><button id="skip">Skip  »</button></div>
-<aside id="overlay" hidden><article><button id="close" aria-label="Close">×</button><h3 id="title"></h3><div id="info"></div><button id="resume">Resume</button><button id="back">Garage</button></article></aside>
-<script type="module" src="race.js"></script></body></html>
+<aside id="overlay" hidden><article><button id="close" aria-label="Close">×</button><h3 id="title"></h3><div id="info"></div><button id="resume" data-pad-right="back">Resume</button><button id="back" data-pad-left="resume">Garage</button></article></aside>
+<dialog id="tour" aria-label="Race setup">
+<div class="bar"><strong>Race setup</strong><div><button id="series0">Road</button><button id="series1">Formula</button></div><button id="cancelTour" aria-label="Cancel">×</button></div>
+<div class="sheet"><div id="tracks"></div>
+<div id="atlas"><label id="region"></label><svg id="trace"><path id="outline" stroke-linejoin="round" stroke-width="20"/><circle r="32" fill="#fff"/></svg><small id="distance"></small></div>
+<div class="settings">
+<label>Opponents</label><div><button id="easier" data-pad-down="minus plus" aria-label="Previous difficulty">‹</button><strong id="level"></strong><button id="harder" data-pad-down="plus minus" aria-label="Next difficulty">›</button></div>
+<label>Drivers including you</label><div><button id="minus" data-pad-down="apply" data-pad-up="easier" aria-label="Fewer drivers">−</button><strong id="countGrid"></strong><button id="plus" data-pad-down="apply" data-pad-up="harder" aria-label="More drivers">+</button></div>
+<label>First prize</label><div class="money"><img src="tour/cash.webp" alt=""><strong id="reward"></strong></div>
+<small id="paid"></small></div></div>
+<div class="tour-actions"><small class="tour-pad-hint">Y / Triangle to apply</small><button id="apply" data-pad-up="plus minus">Apply Changes</button></div>
+</dialog><dialog class="rush-panel" id="musicPanel" aria-labelledby="musicHeading">
+ <div class="panel-header"><h3 id="musicHeading">Music</h3><button id="musicAuto" aria-pressed="true">Auto</button><button id="musicClose" aria-label="Close music">×</button></div>
+ <div class="now-playing"><div><small>Soundtrack</small><strong id="musicTitle"></strong></div>
+ <div class="transport"><button id="musicPrev" aria-label="Previous track">‹</button><button id="musicPlay">Play</button><button id="musicNext" aria-label="Next track">›</button></div></div>
+ <p id="musicStatus" aria-live="polite"></p><div id="album" aria-label="Full album" hidden></div>
+</dialog>
+<dialog class="rush-panel" id="settingsPanel" aria-labelledby="settingsHeading">
+ <div class="panel-header"><h3 id="settingsHeading">Settings</h3><button id="settingsClose" aria-label="Close settings">×</button></div>
+ <div class="settings-tabs" role="group" aria-label="Settings section"><button id="audioTab" aria-pressed="true" aria-controls="settingsOptions">Audio</button><button id="graphicsTab" aria-pressed="false" aria-controls="settingsOptions">Graphics</button></div>
+ <div id="settingsOptions"></div>
+ <details class="controller-help"><summary>Controls</summary>
+ <p><b>Controller</b> · D-pad or left stick to move between buttons. A / Cross selects. B / Circle goes back. Right stick rotates the car. In a race, RT / R2 accelerates, LT / L2 brakes, A / Cross boosts, Y / Triangle resets, Menu / Options pauses. Use the right stick to look around and hold R3 / RS for a rear view.</p>
+ <p><b>Keyboard</b> · WASD or arrow keys to drive. Space boosts, R resets, P pauses. Hold Q / E to look sideways or C to look back. Tab and Enter to use menus.</p>
+ <p><b>Touch</b> · Drag the view left or right to look around. Hold the rear-view button to look back.</p>
+ </details>
+ <div id="settingsApp"></div>
+</dialog>
+<script type="module" src="race.js"></script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6a088afc9c3d6b1',t:'MTc5NzI4NjE3Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6a088afc9c3d6b1',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>
