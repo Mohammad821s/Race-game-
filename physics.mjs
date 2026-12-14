@@ -63,7 +63,7 @@ console.log('Nitro and guard tests passed',barriers.filter(Boolean).length)
  assert(Math.abs(h1.yaw)>.02||Math.abs(h2.yaw)>.02,'an off-centre hit turns the car')
 }
 import {configureRace,events} from './dist/tour.js'
-for(const [level,expected] of [[2,.5],[3,1]]){
+for(const [level,expected] of [[1,.3],[2,.5],[3,1]]){
  configureRace(events[0],level,10)
  const field=grid(4).slice(1)
  assert.equal(field.filter(b=>b.canNitro).length,Math.round(expected*9))
