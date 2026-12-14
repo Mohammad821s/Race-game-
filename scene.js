@@ -9,6 +9,7 @@ import {points,N,step,length,road,at,buildings,clamp,wrap,nearest} from './circu
 import {canvas,sky,wall,glow,seed} from './art.js'
 import {raceDecor} from './track.js'
 import {day} from './mode.js'
+import {createFx} from './fx.js'
 const basic=(color,opt)=>new T.MeshBasicMaterial({color,...opt})
 function tex(c){let m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return m}
 const blob=canvas(128,128)
@@ -36,7 +37,7 @@ export function graphics(el){
  floor.rotation.x=-Math.PI/2;floor.position.y=-.009;floor.material.transparent=true;floor.material.depthWrite=false
  floor.material.fragmentShader=floor.material.fragmentShader.replace('vec4( blendOverlay( base.rgb, color ), 1.0 )','vec4(base.rgb,base.a*.21)')
  garage.add(floor)
- let weather,scene,rigs=[],yaw=0,skybox,sun,decor,rim,hemi,postLight,asphaltMat,wetMat,wet,drawReflection,activeQuality
+ let fx,weather,scene,rigs=[],yaw=0,skybox,sun,decor,rim,hemi,postLight,asphaltMat,wetMat,wet,drawReflection,activeQuality
  function draw(S,w,h){
   if(el.width!==w||el.height!==h)R.setSize(w,h,false)
   C.aspect=w/h;C.updateProjectionMatrix();R.render(S,C)
@@ -68,6 +69,7 @@ export function graphics(el){
   if(!scene)return
   clearCars()
   scene.userData.disposed=true
+  fx?.dispose();fx=null
   const geometries=new Set(),materials=new Set(),textures=new Set()
   scene.traverse(object=>{
    if(object.isReflector)object.dispose()
@@ -229,6 +231,9 @@ export function graphics(el){
    const boost=plane(group,1.8,6,0,.087,b.h+1.8,0x20bfff,1,true)
    return {group,car:b.car,tails,flares,boost}
   })
+  fx??=createFx(scene,day)
+  fx.reset()
+  rigs.forEach((r,i)=>fx.attach(r,all[i]))
  }
  function applyQuality(profile){
   if(!profile||profile===activeQuality)return
@@ -258,6 +263,8 @@ export function graphics(el){
    if(shot===2)C.position.set(x+side*(4+u*4),5+u*6,z+6+u*7)
    C.lookAt(x,.66,z);C.fov=(w<h?68:42)+[2,-2,6][shot]
   }
+  fx?.setScale(h,C.fov)
+  fx?.update(all,dt,performance.now()/1000,player,profile?.range??245)
   weather(x,z,performance.now()/1000,profile?.range??350)
   skybox.position.set(x,628,z)
   sun.position.set(x-35,day?82:46,z-68);sun.target.position.set(x,0,z);rim.position.set(x+6,7,z-3)
@@ -277,5 +284,5 @@ export function graphics(el){
   }
   draw(scene,w,h)
  }
- return {showroom,lineup,drive,clearCars,clearTrack}
+ return {showroom,lineup,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[]}
 }
