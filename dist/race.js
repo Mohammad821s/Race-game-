@@ -7,7 +7,7 @@ import {appControls} from './app.js'
 import {profiles,resolution,adaptiveQuality} from './quality.js'
 import {chase,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
-import {cars,tiers,acceleration} from './cars.js'
+import {handling,cars,tiers,acceleration} from './cars.js'
 import {loadCar} from './vehicles.js'
 import {graphics} from './scene.js'
 import {software} from './software.js'
@@ -97,7 +97,7 @@ const specialIndex=palette.length
 palette.push(['Metallic','#222634'])
 const finishFor=i=>finishes[cars[i][0]]
 const defaultPaint=i=>finishFor(i)&&!finishFor(i).factoryLivery?specialIndex:0
-let state='garage',id=0,seq=0,active,angle=2.37,paints=cars.map((_,i)=>defaultPaint(i)),ctx,motor,muted=false,mode='',all=[],keys={},down={},clock=0,delay=0,accum=0,last=0,wheel=0,grip=null,drag=null,dirty=true,starting=false
+let lastHit=0,state='garage',id=0,seq=0,active,angle=2.37,paints=cars.map((_,i)=>defaultPaint(i)),ctx,motor,muted=false,mode='',all=[],keys={},down={},clock=0,delay=0,accum=0,last=0,wheel=0,grip=null,drag=null,dirty=true,starting=false
 try{let saved=JSON.parse(localStorage.marinaGarage);if(cars[saved.id]&&saved.paints.length<=cars.length&&saved.paints.every(i=>palette[i])){id=saved.id;saved.paints.forEach((value,i)=>{
  if(saved.finishVersion===2||!finishFor(i)||value!==0)paints[i]=value
 })}}catch{}
@@ -124,6 +124,7 @@ function audio(){
  if(!ctx){
   ctx=new AudioContext()
   motor=createMotor(ctx)
+  motor.setCar(cars[id][0])
   motor.volume(muted ? 0 : gameVolume)
   music.connect(ctx)
  }
@@ -220,6 +221,7 @@ async function choose(n){
  $('tier').textContent=tiers[tier];$('count').textContent=String(roster.indexOf(id)+1).padStart(2,'0')+' / '+roster.length
  $('model').textContent=name;$('model').style.setProperty('--size',Math.min(7.1,57/name.length)+'vw');$('model').style.setProperty('--portraitSize',Math.min(13,122/name.length)+'vw')
  $('make').textContent=make;$('top').textContent=top
+ {const f=handling(id);$('driftStat').textContent=(f.drift*10).toFixed(1);$('mass').textContent=f.mass.toLocaleString('en-US')}
  $('acc').textContent=(-Math.log(1-.55*100/top)*top/3.6/(.55*acceleration(tier))).toFixed(1)
  $('start').disabled=true;$('start').textContent='Loading';el.style.opacity=0
  try{
@@ -323,7 +325,7 @@ $('back').onclick=()=>{
 }
 function begin(){
  resetFps();auto.reset();nextHud=nextAudio=0
- motor?.stop()
+ motor?.stop();motor?.setCar(cars[id][0]);lastHit=0
  resetFilm()
  lastLapMusic=false
  music.setTheme(course.theme)
@@ -333,7 +335,7 @@ function begin(){
 }
 function gridForRestart(){
  const fresh=grid(id)
- return all.map((b,i)=>({...fresh[i],id:b.id,h:b.h,car:b.car}))
+ return all.map((b,i)=>{const feel=handling(b.id);return {...fresh[i],id:b.id,h:b.h,car:b.car,feel,inv:1500/feel.mass}})
 }
 $('start').onclick=async()=>{
  if(!active)return choose(id)
@@ -521,7 +523,7 @@ function hud(){
  $('fuel').textContent=Math.round(p.charge*100)+'%'
  $('padGauge').textContent='N₂O '+Math.round(p.charge*100)+'%'
  $('boost').classList.toggle('empty',p.locked)
- $('notice').textContent=p.miss?'Returning to track':p.off?'Off road · Return to track':p.returned>0?'Back on track':p.wrong?'Wrong way':p.flash>0?'Nitro full':p.hit>.15?'Contact':''
+ $('notice').textContent=p.miss?'Returning to track':p.off?'Off road · Return to track':p.returned>0?'Back on track':p.wrong?'Wrong way':p.flash>0?'Nitro full':p.hit>.15?'Contact':p.burn>.5?'Burnout':p.drift&&Math.abs(p.v)>8?'Drift':p.draft>.35?'Slipstream':''
  map($('map'),all)
 }
 let elapsed=0
@@ -584,8 +586,20 @@ function frame(ms){
  sampleFps(ms)
  if(ms>=nextAudio||p.time){
   nextAudio=ms+30
-  motor?.(state==='run',Math.min(320,Math.abs(p.v)*3.6),k.gas||p.boost,p.boost)
+  motor?.(state==='run',Math.abs(p.v)*3.6,k.gas||p.boost,p.boost)
+  const rolling=Math.abs(p.v)>2||p.burn>.3
+  motor?.tyres(state==='run'&&rolling?Math.max(p.burn,(p.slip-.3)/.7):0,Math.abs(p.v))
  }
+ if(motor&&state==='run'){
+  if(p.hit>lastHit+.02)motor.play('impact'+(1+Math.floor(Math.random()*4)),Math.min(1,.25+p.hit*2),.88+Math.random()*.24)
+  lastHit=p.hit
+  for(const e of display.takeEvents?.()??[]){
+   const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>70)continue
+   const g=(e.i===0?1:.55)*(1-d/70),pan=Math.sin(Math.atan2(e.x-p.x,p.z-e.z)-p.a)
+   if(e.type==='shift'&&e.i===0)motor.play('shift',.55)
+   motor.play('pop'+(1+Math.floor(Math.random()*4)),(e.type==='backfire'?.85:.5)*g,.9+Math.random()*.25,e.i?pan:0)
+  }
+ }else display.takeEvents?.()
  if(p.time)showFinish()
 }
 choose(id);requestAnimationFrame(frame)
