@@ -2,7 +2,7 @@ import {grid,simulate,length,collide,buildings,wrap} from './dist/circuit.js'
 import assert from 'node:assert/strict'
 console.log(length,buildings.length)
 for(let a of [0,1.57,.6]){
- let [x,y]=grid(0);Object.assign(x,{x:0,z:0,a:0,vz:-30});Object.assign(y,{x:.3,z:-3.12,a,vz:28})
+ let [x,y]=grid(0);Object.assign(x,{x:0,z:0,a:0,vz:-30,h:2.3});Object.assign(y,{x:.3,z:-3.12,a,vz:28,h:2.3})
  const before=-30/x.inv+28/y.inv
  assert(collide(x,y));assert(x.vz>-30);assert(Math.abs(x.vz/x.inv+y.vz/y.inv-before)<.001)
 }
