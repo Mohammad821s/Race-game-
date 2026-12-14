@@ -588,16 +588,16 @@ function frame(ms){
   nextAudio=ms+30
   motor?.(state==='run',Math.abs(p.v)*3.6,k.gas||p.boost,p.boost)
   const rolling=Math.abs(p.v)>2||p.burn>.3
-  motor?.tyres(state==='run'&&rolling?Math.max(p.burn,(p.slip-.3)/.7):0,Math.abs(p.v))
+  motor?.tyres(state==='run'&&rolling?Math.max(p.burn,(p.slip-.4)/.6):0,Math.abs(p.v))
+  motor?.rivals(state==='run'?all.filter(b=>b.i&&!b.time).map(b=>({id:cars[b.id][0],kmh:Math.abs(b.v)*3.6,dist:Math.hypot(b.x-p.x,b.z-p.z),pan:Math.sin(Math.atan2(b.x-p.x,p.z-b.z)-p.a)})).filter(r=>r.dist<90).sort((a,b)=>a.dist-b.dist).slice(0,2):[])
  }
  if(motor&&state==='run'){
   if(p.hit>lastHit+.02)motor.play('impact'+(1+Math.floor(Math.random()*4)),Math.min(1,.25+p.hit*2),.88+Math.random()*.24)
   lastHit=p.hit
   for(const e of display.takeEvents?.()??[]){
-   const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>70)continue
-   const g=(e.i===0?1:.55)*(1-d/70),pan=Math.sin(Math.atan2(e.x-p.x,p.z-e.z)-p.a)
-   if(e.type==='shift'&&e.i===0)motor.play('shift',.55)
-   motor.play('pop'+(1+Math.floor(Math.random()*4)),(e.type==='backfire'?.85:.5)*g,.9+Math.random()*.25,e.i?pan:0)
+   const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>40)continue
+   const g=(e.i===0?1:.45)*(1-d/40),pan=Math.sin(Math.atan2(e.x-p.x,p.z-e.z)-p.a)
+   motor.play('pop'+(1+Math.floor(Math.random()*4)),(e.type==='backfire'?.75:.4)*g,.92+Math.random()*.16,e.i?pan:0)
   }
  }else display.takeEvents?.()
  if(p.time)showFinish()

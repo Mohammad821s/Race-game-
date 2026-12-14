@@ -6,47 +6,46 @@ export function transmission(speed){
  return {gear,rev:Math.min(1.04,rev)}
 }
 
-// Each car has its own voice. Ten cars use real recordings of the same or a sibling engine
-// (rec-*: Wikimedia Commons, CC BY 3.0, packs from supercar-engine-sound); the rest use
-// steady-rpm engine-sim banks from Stunt Rally 3 (CC BY 4.0), matched by cylinder layout: its firing order relative to that
-// family (a V10 fires 10/12 as often as a V12, a W16 16/12), its rev range and its
-// exhaust tone. order scales the pitch; tone is the low-pass corner on full throttle.
+// Every combustion car uses a real recording (Wikimedia Commons, CC BY 3.0, packs from
+// supercar-engine-sound) of its own engine or the closest one by cylinder count and layout.
+// order scales the pitch by firing frequency (a V10 fires 10/12 as often as a V12, a W16 16/12);
+// tone is the exhaust low-pass corner, so cars sharing a recording still sound different.
 const voices={
- 'mclaren-p1':{family:'rec-765lt',order:.97,tone:6400,idle:900,redline:8500,gain:1,hybrid:.3},
- 'ferrari-laferrari':{family:'rec-svj',order:1.03,tone:8200,idle:1000,redline:9250,gain:1,hybrid:.25},
- 'koenigsegg-jesko':{family:'exh',order:1.04,tone:6800,idle:950,redline:8500,gain:1,turbo:.5},
+ 'mclaren-p1':{family:'rec-765lt',order:.97,tone:6400,idle:900,redline:8500,gain:1},
+ 'ferrari-laferrari':{family:'rec-svj',order:1.03,tone:8200,idle:1000,redline:9250,gain:1},
+ 'koenigsegg-jesko':{family:'rec-temerario',order:.95,tone:7000,idle:950,redline:8500,gain:1},
  'porsche-gt3-rs':{family:'rec-gt3rs',order:1,tone:9000,idle:900,redline:9000,gain:1},
- 'bmw-m4-csl':{family:'b-i6r',order:1,tone:4800,idle:800,redline:7200,gain:1,turbo:.35},
+ 'bmw-m4-csl':{family:'rec-turbos',order:1,tone:5200,idle:800,redline:7200,gain:1},
  'audi-r8':{family:'rec-sto',order:1,tone:7600,idle:1000,redline:8700,gain:1},
- 'aston-martin-vantage':{family:'ct-v8',order:1,tone:3900,idle:750,redline:7000,gain:1,turbo:.25},
- 'chevrolet-corvette-c8':{family:'b-v8',order:1,tone:3600,idle:700,redline:6500,gain:1},
- 'ferrari-sf90-xx':{family:'rec-temerario',order:1.02,tone:7800,idle:1000,redline:8200,gain:1,hybrid:.35},
- 'ford-mustang-shelby':{family:'gv8',order:1,tone:3200,idle:700,redline:6200,gain:1.05,whine:.3},
+ 'aston-martin-vantage':{family:'rec-765lt',order:.9,tone:4400,idle:750,redline:7000,gain:1},
+ 'chevrolet-corvette-c8':{family:'rec-temerario',order:.84,tone:3800,idle:700,redline:6500,gain:1.05},
+ 'ferrari-sf90-xx':{family:'rec-temerario',order:1.02,tone:7800,idle:1000,redline:8200,gain:1},
+ 'ford-mustang-shelby':{family:'rec-765lt',order:.84,tone:3300,idle:700,redline:6200,gain:1.1},
  'mclaren-570s':{family:'rec-765lt',order:.92,tone:5200,idle:850,redline:8000,gain:.95},
  'mclaren-18-senna':{family:'rec-765lt',order:1.05,tone:9000,idle:950,redline:8250,gain:1.05},
- 'bugatti-chiron':{family:'v12d',order:16/12,tone:3000,idle:700,redline:6700,gain:1.05,turbo:.6},
- 'bmw-g82-m4':{family:'tsu',order:1,tone:4200,idle:800,redline:7200,gain:1,turbo:.45},
- 'aston-martin-db11':{family:'v12d',order:.96,tone:3400,idle:700,redline:7000,gain:.95,turbo:.3},
- 'bugatti-bolide':{family:'v12d',order:16/12,tone:5600,idle:900,redline:7100,gain:1.05,turbo:.65},
- 'bugatti-tourbillon':{family:'v12d',order:16/12,tone:4300,idle:800,redline:9000,gain:1,hybrid:.4},
- 'koenigsegg-one':{family:'exh',order:.95,tone:5000,idle:900,redline:8250,gain:1,turbo:.55},
- 'pagani-utopia':{family:'v12d',order:1,tone:4600,idle:850,redline:6700,gain:1,turbo:.45},
+ 'bugatti-chiron':{family:'rec-svj',order:16/12,tone:3600,idle:700,redline:6700,gain:1.05},
+ 'bmw-g82-m4':{family:'rec-turbos',order:.95,tone:4400,idle:800,redline:7200,gain:1},
+ 'aston-martin-db11':{family:'rec-svj',order:.95,tone:4200,idle:700,redline:7000,gain:.95},
+ 'bugatti-bolide':{family:'rec-svj',order:16/12,tone:6400,idle:900,redline:7100,gain:1.05},
+ 'bugatti-tourbillon':{family:'rec-svj',order:16/12,tone:5000,idle:800,redline:9000,gain:1},
+ 'koenigsegg-one':{family:'rec-temerario',order:1,tone:8600,idle:900,redline:8250,gain:1},
+ 'pagani-utopia':{family:'rec-svj',order:.98,tone:5400,idle:850,redline:6700,gain:1},
  'lamborghini-v12-vision':{family:'rec-svj',order:1.06,tone:9500,idle:1000,redline:9500,gain:1},
- 'ferrari-vision-gt':{family:'tsp',order:1.05,tone:7000,idle:1000,redline:9500,gain:.95,hybrid:.35,turbo:.3},
- 'dodge-srt-tomahawk':{family:'tsu',order:1.15,tone:6500,idle:1100,redline:10000,gain:1,turbo:.5},
- 'ferrari-499p':{family:'tsp',order:.97,tone:5400,idle:1000,redline:9000,gain:1,hybrid:.3,turbo:.35},
+ 'ferrari-vision-gt':{family:'rec-gt3rs',order:1.1,tone:8000,idle:1000,redline:9500,gain:.95},
+ 'dodge-srt-tomahawk':{family:'rec-turbos',order:1.15,tone:7000,idle:1100,redline:10000,gain:1},
+ 'ferrari-499p':{family:'rec-turbos',order:1.05,tone:6200,idle:1000,redline:9000,gain:1},
  'lamborghini-centenario-roadster':{family:'rec-svj',order:.98,tone:7000,idle:950,redline:8600,gain:1.05},
- 'porsche-mission':{family:'electric',order:1.25,tone:9000,idle:400,redline:9000,gain:1.6},
+ 'porsche-mission':{family:'electric',order:1.25,tone:9000,idle:400,redline:9000,gain:1.4},
  'dodge-viper-srt':{family:'rec-sto',order:.86,tone:4200,idle:700,redline:6200,gain:1.1},
- 'ferrari-scuderia-f1':{family:'tsp',order:1,tone:7600,idle:4000,redline:12000,gain:.9,turbo:.3},
- 'mclaren-mcl60-f1':{family:'tsu',order:1,tone:6600,idle:4000,redline:12000,gain:.9,turbo:.3},
- 'aston-martin-f1-amr23':{family:'su-oe',order:1.5,tone:6900,idle:4000,redline:11500,gain:.9,turbo:.3},
- 'alpine-a523':{family:'su-mid',order:1.5,tone:6200,idle:4000,redline:11500,gain:.9,turbo:.35},
- 'red-bull-rb19':{family:'tsp',order:1.04,tone:8400,idle:4000,redline:12000,gain:.9,turbo:.25},
- 'alphatauri-at04':{family:'su-low',order:1.5,tone:5800,idle:4000,redline:11500,gain:.9,turbo:.3},
- 'mercedes-w14':{family:'su-sz',order:1.5,tone:6400,idle:4000,redline:12000,gain:.95,turbo:.3}
+ 'ferrari-scuderia-f1':{family:'rec-sto',order:1.02,tone:9000,idle:4000,redline:12000,gain:.95},
+ 'mclaren-mcl60-f1':{family:'rec-gt3rs',order:1.05,tone:8000,idle:4000,redline:12000,gain:.95},
+ 'aston-martin-f1-amr23':{family:'rec-sto',order:.96,tone:7400,idle:4000,redline:11500,gain:.95},
+ 'alpine-a523':{family:'rec-gt3rs',order:.98,tone:7000,idle:4000,redline:11500,gain:.95},
+ 'red-bull-rb19':{family:'rec-sto',order:1.08,tone:9500,idle:4000,redline:12000,gain:.95},
+ 'alphatauri-at04':{family:'rec-turbos',order:1.2,tone:7600,idle:4000,redline:11500,gain:.95},
+ 'mercedes-w14':{family:'rec-turbos',order:1.25,tone:8400,idle:4000,redline:12000,gain:.95}
 }
-const fallback={family:'v8f',order:1,tone:5000,idle:900,redline:8000,gain:1}
+const fallback={family:'rec-765lt',order:1,tone:5000,idle:900,redline:8000,gain:1}
 export const voiceOf=id=>voices[id]||fallback
 
 let families
@@ -72,10 +71,6 @@ export function createMotor(ctx){
  }
  const layers={on:[],off:[]}
  let voice=fallback,bank=[],token=0,live=false,lastRPM=900
- // Layers for forced induction whine and hybrid motor hum, built from the same loops.
- const whine=ctx.createGain();whine.gain.value=0;whine.connect(limit)
- const whineFilter=ctx.createBiquadFilter();whineFilter.type='bandpass';whineFilter.Q.value=6;whineFilter.connect(whine)
- let whineSrc=null
  function setCar(id){
   const next=voiceOf(id),mine=++token
   stop();voice=next
@@ -113,26 +108,15 @@ export function createMotor(ctx){
   }
   // Load: an open throttle is bright and loud, a closed one muffled.
   tone.frequency.setTargetAtTime(power||layers.off.length?voice.tone:voice.tone*.42,now,.06)
-  const extra=(voice.turbo||0)*(power?1:.15)+(voice.hybrid||0)+(voice.whine||0)*(power?1:.3)
-  if(extra>0&&bank.length){
-   if(!whineSrc){
-    whineSrc=ctx.createBufferSource();whineSrc.buffer=bank[bank.length-1].buffer;whineSrc.loop=true
-    whineSrc.connect(whineFilter);whineSrc.start()
-   }
-   const f=Math.min(9000,(voice.hybrid?1400:2200)+rpm*(voice.hybrid?.35:.55))
-   whineFilter.frequency.setTargetAtTime(f,now,.08)
-   whine.gain.setTargetAtTime(.18*extra*Math.min(1,rpm/voice.redline+.2),now,.1)
-  }
+
  }
  function stop(){
   live=false
   const now=ctx.currentTime
   bus.gain.cancelScheduledValues(now)
   bus.gain.setValueAtTime(0,now)
-  whine.gain.cancelScheduledValues(now);whine.gain.setValueAtTime(0,now)
-  if(whineSrc){whineSrc.stop();whineSrc.disconnect();whineSrc=null}
   for(const s of bank)if(s.src){s.src.stop(now);s.src.disconnect();s.src=null}
-  tyres(0,0)
+  tyres(0,0);rivals([])
   if(hiss)hiss.gain.setTargetAtTime(0,now,.05)
  }
  function run(audible,speed,power,boost){
@@ -147,7 +131,7 @@ export function createMotor(ctx){
  // One-shot and looping effects: recorded tyre squeal, impacts, scrapes, backfire pops,
  // nitrous and gear changes (Freesound, CC0 and CC BY; see credits).
  const shots={}
- for(const n of ['impact1','impact2','impact3','impact4','scrape','pop1','pop2','pop3','pop4','nitro','shift','squeal','squeal2','hiss'])
+ for(const n of ['impact1','impact2','impact3','impact4','scrape','pop1','pop2','pop3','pop4','nitro','squeal','squeal2','hiss'])
   shots[n]=decode('sfx/'+n+'.wav').catch(()=>null)
  function play(name,gain=1,rate=1,pan=0){
   shots[name].then(buffer=>{
@@ -189,6 +173,41 @@ export function createMotor(ctx){
   boosting=on
   if(hiss)hiss.gain.setTargetAtTime(on?.35:0,ctx.currentTime,on?.05:.2)
  }
+ // Nearby rivals: each of the two nearest cars plays its own recorded engine,
+ // pitched by its speed, faded by distance and panned by bearing.
+ const slots=[0,1].map(()=>{const g=ctx.createGain(),p=ctx.createStereoPanner?ctx.createStereoPanner():null;g.gain.value=0;if(p)g.connect(p).connect(limit);else g.connect(limit);return {g,p,src:null,key:null,rpm:1}})
+ const loopCache=new Map()
+ function rivalLoop(id){
+  if(!loopCache.has(id))loopCache.set(id,library().then(lib=>{
+   const v=voiceOf(id),fam=lib[v.family]||lib[fallback.family]
+   const on=fam.loops.filter(l=>(l.layer||'on')==='on'),pick=on.reduce((a,b)=>Math.abs(b.rpm-5000)<Math.abs(a.rpm-5000)?b:a)
+   return decode(pick.file).then(buffer=>({buffer,rpm:pick.rpm,voice:v,gain:fam.gain*(pick.gain||1)}))
+  }))
+  return loopCache.get(id)
+ }
+ function rivals(list){
+  const now=ctx.currentTime
+  slots.forEach((slot,i)=>{
+   const r=live?list[i]:null
+   if(!r){slot.g.gain.setTargetAtTime(0,now,.15);return}
+   if(slot.key!==r.id){
+    slot.key=r.id
+    rivalLoop(r.id).then(loop=>{
+     if(slot.key!==r.id)return
+     if(slot.src){slot.src.stop();slot.src.disconnect()}
+     slot.src=ctx.createBufferSource();slot.src.buffer=loop.buffer;slot.src.loop=true;slot.src.connect(slot.g)
+     slot.src.start(0,Math.random()*loop.buffer.duration);slot.loop=loop
+    })
+   }
+   if(!slot.src||!slot.loop)return
+   const v=slot.loop.voice,rpm=v.idle+(v.redline-v.idle)*transmission(r.kmh).rev
+   slot.src.playbackRate.setTargetAtTime(Math.max(.5,Math.min(2,rpm*v.order/slot.loop.rpm)),now,.08)
+   const near=Math.max(0,1-r.dist/90)
+   slot.g.gain.setTargetAtTime(.55*near*near*slot.loop.gain*v.gain,now,.1)
+   if(slot.p)slot.p.pan.setTargetAtTime(Math.max(-1,Math.min(1,r.pan)),now,.1)
+  })
+ }
+ run.rivals=rivals
  run.setCar=setCar
  run.tyres=tyres
  run.play=play
@@ -210,7 +229,6 @@ export function createMotor(ctx){
    blend(voice.idle+(lastRPM-voice.idle)*(1-t)**1.8,false,now+t*seconds)
   }
   for(const s of bank)if(s.src)s.src.stop(now+seconds)
-  if(whineSrc){whineSrc.stop(now+seconds);whineSrc=null}
  }
  return run
 }

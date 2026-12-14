@@ -120,8 +120,9 @@ export function grid(id){
  const legal=cars.map((_,i)=>i).filter(i=>i!==id&&cars[i][0]!==heavyCarId&&(cars[i][4]===6)===(tier===6))
  while(list.length<drivers){
   const n=list.length
-  const higher=difficulty===3&&tier<5&&n===1&&Math.random()<.85
-  let target=higher?tier+1:Math.random()<[.18,.47,.77,1][difficulty]?tier:Math.max(1,tier-1-(difficulty===0&&Math.random()<.5?1:0))
+  // Rivals come from your class. Hard adds the odd faster car, Impossible puts two above you.
+  const higher=tier<5&&(difficulty===3&&n<=2||difficulty===2&&Math.random()<.35)
+  let target=higher?tier+1:Math.random()<[.6,1,1,1][difficulty]?tier:Math.max(1,tier-1)
   if(tier===6)target=6
   const pool=legal.filter(i=>cars[i][4]===target)
   const unique=pool.filter(i=>!list.includes(i))
@@ -130,7 +131,7 @@ export function grid(id){
  }
  // Rival nitro rights: Hard gives half the field nitro, Impossible gives everyone.
  const rivals=list.length-1,armed=new Set([0])
- const share=Math.round([0,.2,.5,1][difficulty]*rivals)
+ const share=Math.round([0,.3,.5,1][difficulty]*rivals)
  const order=Array.from({length:rivals},(_,i)=>i+1).sort(()=>Math.random()-.5)
  for(const i of order.slice(0,share))armed.add(i)
  return list.map((id,i)=>{
@@ -203,14 +204,21 @@ function pilot(b,all){
  if(b.passLane!=null)lane=b.passLane
  // Human errors. Easy drivers misjudge often; Impossible drivers almost never do.
  if(b.mistake>0)b.mistake-=1/120
- else if(sp>24&&Math.random()<[.1,.055,.022,.005][difficulty]/120){
+ else if(sp>24&&Math.random()<[.06,.03,.01,.002][difficulty]/120){
   b.mistake=.55+Math.random()*.9;b.mistakeKind=Math.floor(Math.random()*3);b.mistakeSide=Math.random()<.5?-1:1
  }
  const erring=b.mistake>0
  if(erring&&b.mistakeKind===1)lane+=b.mistakeSide*7
  const target=at(b.s+look,clamp(lane,erring&&b.mistakeKind===1?-11:-8,erring&&b.mistakeKind===1?11:8))
  const err=wrap(Math.atan2(target.x-b.x,b.z-target.z)-b.a)
- let limit=cars[b.id][3]/3.6*([.8,.93,1.06,1.18][difficulty]-.009*(b.i%4))
+ let limit=cars[b.id][3]/3.6*([.92,1,1.09,1.18][difficulty]-.009*(b.i%4))
+ // Catch-up: a rival that falls behind you pushes harder; one far ahead eases off on easier levels.
+ const you=all.find(o=>!o.i)
+ if(you){
+  const gap=(you.off||you.miss?you.valid:you.s)-b.s
+  if(gap>25)limit*=1+clamp((gap-25)/500,0,1)*[.07,.11,.14,.17][difficulty]
+  else if(gap<-120)limit*=1-clamp((-gap-120)/700,0,1)*[.12,.07,.03,0][difficulty]
+ }
  for(let j=0;j<145;j+=16){
   const curve=Math.abs(wrap(at(b.s+j+26).a-at(b.s+j).a))/26
   limit=Math.min(limit,Math.sqrt([400,570,820,1080][difficulty]/(curve*26+.00001)+j*[34,42,48,52][difficulty]))
