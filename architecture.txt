@@ -1,0 +1,10 @@
+Near-detail architecture © 2026 Codriver, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Original geographic placement © OpenStreetMap contributors https://www.openstreetmap.org/copyright . Models centered, normalized, relit, converted to internal geometry format and relocated in the fictional circuit.
+https://github.com/codriver-io/codriver-3d-assets/blob/main/public/models/buildings/122-leadenhall-street-near.glb
+https://github.com/codriver-io/codriver-3d-assets/blob/main/public/models/buildings/20-fenchurch-street-near.glb
+https://github.com/codriver-io/codriver-3d-assets/blob/main/public/models/buildings/absolute-world-mississauga-near.glb
+https://github.com/codriver-io/codriver-3d-assets/blob/main/public/models/buildings/bella-sky-copenhagen-near.glb
+https://github.com/codriver-io/codriver-3d-assets/blob/main/public/models/buildings/marina-city-near.glb
+https://github.com/codriver-io/codriver-3d-assets/blob/main/public/models/buildings/salesforce-tower-near.glb
+https://github.com/codriver-io/codriver-3d-assets/blob/main/public/models/buildings/telus-sky-near.glb
+https://github.com/codriver-io/codriver-3d-assets/blob/main/public/models/buildings/the-gherkin-near.glb
+https://github.com/codriver-io/codriver-3d-assets/blob/main/public/models/buildings/the-shard-near.glb
