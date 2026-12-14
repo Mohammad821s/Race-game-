@@ -1,0 +1,103 @@
+import * as T from 'three'
+import {GLTFLoader} from './GLTFLoader.js'
+import {at,barriers,panel,buildings,bottles} from './circuit.js'
+import {day,decals,slices,meshes,cityReady,stripe} from './art.js'
+export const bottleReady=new GLTFLoader().loadAsync('nitro.glb').then(a=>a.scene)
+export function raceDecor(S,pool,trees){
+ const verts=[],texcoords=[],indices=[]
+ for(let side of [-1,1])for(const b of barriers){
+  if(!b)continue
+  const k=verts.length/3,index=stripe(b,side),[lo,h]=slices[index]
+  for(let end of [-1,1]){
+   const d=b.d+end*panel*.5
+   const pos=at(d),f=at(d+.6),r=at(d-.6),a=Math.atan2(f.x-r.x,r.z-f.z)
+   const x=pos.x+Math.cos(a)*side*12.23,z=pos.z+Math.sin(a)*side*12.23
+   const u=(index===2?b.bend>0:side<0)?(end+1)*.5:(1-end)*.5
+   for(let y of [0,1]){verts.push(x,y*1.24-.045,z);texcoords.push(.003+u*.994,1-(lo+h*(1-y))/724)}
+  }
+  indices.push(k,k+2,k+1,k+1,k+2,k+3)
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(texcoords,2));geo.setIndex(indices)
+ const map=new T.Texture(decals);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;decals.decode().then(()=>map.needsUpdate=true)
+ const ad=new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false,color:0xd6d8dd})
+ S.add(new T.Mesh(geo,ad))
+ const pickups=[],towers=[],night={value:0}
+ const glass=new T.MeshStandardMaterial({vertexColors:true,roughness:.31,metalness:.32,side:T.DoubleSide,flatShading:true})
+ glass.onBeforeCompile=s=>{
+  s.uniforms.evening=night
+  const varying='varying float towerSeed;varying vec3 blockLocal; varying vec3 blockWorld; varying float surfaceId;\n'
+  s.vertexShader='attribute float surfaceKind;'+varying+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntowerSeed=modelMatrix[3].x;blockLocal=position;blockWorld=(modelMatrix*vec4(position,1.)).xyz;surfaceId=surfaceKind;')
+  s.fragmentShader=varying+'uniform float evening;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   float glazing=1.-step(.4,abs(surfaceId-1.));
+   float trim=1.-step(.4,abs(surfaceId-2.));
+   float metalTrim=step(2.6,surfaceId);
+   vec2 axis=abs(dFdx(blockWorld.xz))+abs(dFdy(blockWorld.xz));
+   float across=axis.x>axis.y?blockWorld.x:blockWorld.z;
+   float storey=blockWorld.y/3.45;
+   vec2 room=vec2(across*.43,storey);
+   vec2 cell=fract(room);
+   float floorSeed=fract(sin(floor(storey)*74.64+towerSeed*.81)*1845.24);
+   float lampSeed=fract(sin(dot(floor(room),vec2(14.65,91.7)))*1456.15);
+   float litRoom=smoothstep(.44,.55,lampSeed*.54+floorSeed*.65);
+   float pane=smoothstep(.035,.095,cell.x)*smoothstep(.07,.15,cell.y)*(1.-smoothstep(.73,.88,cell.y));
+   float edge=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),3.);
+   vec3 tint=mix(vec3(.025,.065,.135),vec3(.14,.33,.47),blockLocal.y);
+   vec3 sunset=mix(vec3(.36,.135,.084),vec3(.065,.18,.38),smoothstep(.04,.65,blockLocal.y));
+   vec3 interior=mix(vec3(.95,.51,.215),vec3(.27,.62,.92),smoothstep(.58,.84,floorSeed));
+   vec3 enamel=mix(vec3(.095,.54,.8),vec3(.91,.53,.25),step(.5,fract(towerSeed*.038)));
+   vec3 afterDark=outgoingLight*.28+vec3(.007,.013,.034)+metalTrim*vec3(.03,.037,.065);
+   afterDark+=glazing*(sunset*(.23+.64*edge)+litRoom*pane*interior*(.34+.85*cell.y));
+   afterDark+=enamel*(trim*1.16+smoothstep(.965,.993,blockLocal.y)*.76);
+   afterDark+=exp(-blockWorld.y*.32)*vec3(.62,.27,.086)*(.4+.5*pow(abs(cos(across*.44)),6.));
+   outgoingLight=mix(outgoingLight*.86+glazing*(tint+edge*.31),afterDark,evening);
+   #include <opaque_fragment>`)
+ }
+ // Split the promenade into small batches so hidden groves cost no triangles.
+ const groves=[],foliage=[]
+ new GLTFLoader().load('palm.glb',({scene})=>{
+  scene.traverse(node=>{
+   if(!node.isMesh)return
+   const mat=node.material
+   mat.emissiveMap=mat.map;mat.map.anisotropy=4
+   foliage.push(mat)
+   for(let i=0;i<trees.length;i+=7){
+    const group=trees.slice(i,i+7),inst=new T.InstancedMesh(node.geometry,mat,group.length)
+    group.forEach((tree,j)=>inst.setMatrixAt(j,tree.matrix))
+    inst.castShadow=inst.receiveShadow=true;S.add(inst);groves.push([inst,group[group.length>>1].position])
+   }
+  })
+ })
+ cityReady.then(()=>{
+  for(let b of buildings){
+   const g=meshes[b.type];if(!g)continue
+   const dim=g.boundingBox.getSize(new T.Vector3())
+   const o=new T.Mesh(g,glass);o.position.set(b.x,-.12,b.z);o.scale.set(2*b.w/dim.x,b.height/dim.y,2*b.h/dim.z);o.rotation.y=-b.a
+   o.castShadow=o.receiveShadow=true;S.add(o);towers.push(o)
+  }
+ })
+ bottleReady.then(model=>{
+  for(let p of bottles){
+   const group=new T.Group(),can=model.clone()
+   group.add(can);can.scale.setScalar(1.16);can.rotation.z=-.17
+   const aura=new T.Sprite(new T.SpriteMaterial({map:pool,color:0x1adfff,transparent:true,opacity:.46,blending:T.AdditiveBlending,depthWrite:false}))
+   aura.scale.set(3.6,3.9,1);group.add(aura)
+   const ring=new T.Mesh(new T.RingGeometry(.82,.91,36),new T.MeshBasicMaterial({color:0x5bf6ff,side:T.DoubleSide,toneMapped:false}))
+   ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.061,p.z)
+   S.add(group,ring);pickups.push({p,group,ring,can})
+  }
+ })
+ return (driver,t,range)=>{
+  for(const m of foliage)m.emissive.set(day?0x000000:m.alphaTest?0x8aaf9c:0xffbc86)
+  for(const [mesh,p] of groves){
+   const d=(p.x-driver.x)**2+(p.z-driver.z)**2
+   mesh.visible=d<Math.min(340,range)**2;mesh.castShadow=d<135**2
+  }
+  night.value=day?0:1
+  for(const o of towers)o.visible=(driver.x-o.position.x)**2+(driver.z-o.position.z)**2<range**2
+  for(let {p,group,ring,can} of pickups){
+   group.visible=ring.visible=driver.picked[p.i]<=0&&Math.hypot(p.x-driver.x,p.z-driver.z)<250
+   group.position.set(p.x,1.55+.19*Math.sin(t*3+p.i),p.z)
+   can.rotation.y=t*1.8+p.i
+  }
+ }
+}
