@@ -3,7 +3,9 @@ const prefix='baghdad-rush:'+scope.pathname+':'
 const assetCache=prefix+'assets-v1'
 
 function assetUrl(file){
- const url=new URL(file,scope)
+ // The host redirects /index.html to /. A redirected cached response
+ // cannot be returned to a navigation with redirect mode manual.
+ const url=new URL(file==='index.html'?'./':file,scope)
  url.searchParams.set('br',ASSETS[file])
  return url.href
 }
@@ -16,7 +18,7 @@ self.addEventListener('install',event=>{
    await Promise.all(SHELL.slice(i,i+6).map(async file=>{
     const key=assetUrl(file)
     if(await assets.match(key))return
-    const response=await fetch(key,{cache:'reload'})
+    const response=await fetch(key,{cache:'reload',redirect:'error'})
     if(!response.ok)throw Error('Could not download '+file)
     await assets.put(key,response)
    }))
@@ -45,13 +47,13 @@ self.addEventListener('fetch',event=>{
  if(request.method!=='GET'||url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname)||request.headers.has('range'))return
  let file=url.pathname.slice(scope.pathname.length)
  if(!file&&request.mode==='navigate')file='index.html'
- if(!Object.hasOwn(ASSETS,file))return
+ if(!Object.hasOwn(ASSETS,file)||(file!=='index.html'&&file.endsWith('.html')))return
  event.respondWith((async()=>{
   const key=assetUrl(file)
   const assets=await caches.open(assetCache)
   const cached=await assets.match(key)
   if(cached)return cached
-  const response=await fetch(key)
+  const response=await fetch(key,{redirect:'error'})
   if(response.ok)await assets.put(key,response.clone()).catch(()=>{})
   return response
  })())
