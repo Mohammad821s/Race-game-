@@ -84,55 +84,36 @@ export function createMotor(ctx){
    bank=loops;layers.on=loops.filter(l=>l.layer==='on');layers.off=loops.filter(l=>l.layer==='off')
   }).catch(console.warn)
  }
- // Granular playback. The recorded packs hold short constant-rpm excerpts (0.15-1 s);
- // looping one repeats it several times a second and buzzes like a synth. Instead,
- // overlapping 90 ms grains from random points of each excerpt keep the recorded
- // timbre with no repetition. Triangular windows at 50% overlap sum to a flat level.
- const GRAIN=.09,HOP=.045
- let nextGrain=0,target=[]
- function grain(buffer,w,rate,t,dest=tone){
-  const src=ctx.createBufferSource(),g=ctx.createGain()
-  src.buffer=buffer;src.playbackRate.value=rate
-  const span=GRAIN*rate,dur=buffer.duration
-  if(dur<span+.01)src.loop=true
-  const off=dur>span?Math.random()*(dur-span):Math.random()*dur
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(w,t+GRAIN/2);g.gain.linearRampToValueAtTime(0,t+GRAIN)
-  src.connect(g).connect(dest);src.start(t,off);src.stop(t+GRAIN+.02)
-  src.onended=()=>{src.disconnect();g.disconnect()}
+ // Each excerpt was rendered offline into a 4 s seamless loop from random grains of the
+ // original recording, so playback is continuous and never depends on the frame rate.
+ function start(s){
+  const src=ctx.createBufferSource(),mix=ctx.createGain()
+  src.buffer=s.buffer;src.loop=true;mix.gain.value=0
+  src.connect(mix).connect(tone)
+  src.onended=()=>{src.disconnect();mix.disconnect();if(s.src===src)s.src=null}
+  src.start(0,Math.random()*s.buffer.duration);s.src=src;s.mix=mix
  }
- function weights(rpm,power){
-  const eff=rpm*voice.order,out=[]
-  // Recorded packs have separate on- and off-throttle excerpts.
+ function blend(rpm,power,now){
+  const eff=rpm*voice.order
   const load=power?1:Math.min(1,Math.max(0,(2000-eff)/1050))
   const sets=layers.off.length?[[layers.on,load],[layers.off,1-load]]:[[layers.on,1]]
   for(const [list,weight] of sets)for(let i=0;i<list.length;i++){
    const s=list[i],next=list[eff>s.rpm?i+1:i-1]
    const distance=next?Math.min(1,Math.abs((eff-s.rpm)/(next.rpm-s.rpm))):Math.min(1,Math.abs(eff-s.rpm)/1000)
    const w=weight*Math.cos(distance*Math.PI/2)*s.gain*voice.gain
-   if(w>.01)out.push({buffer:s.buffer,w,rate:Math.max(.5,Math.min(2,eff/s.rpm))})
+   if(w<.01&&!s.src)continue
+   if(!s.src)start(s)
+   s.mix.gain.setTargetAtTime(w,now,.06)
+   s.src.playbackRate.setTargetAtTime(Math.max(.5,Math.min(2,eff/s.rpm)),now,.05)
   }
-  return out
- }
- function pump(now){
-  if(nextGrain<now)nextGrain=now+.01
-  while(nextGrain<now+.12){
-   for(const x of target)grain(x.buffer,x.w,x.rate,nextGrain)
-   for(const slot of slots)if(slot.on&&slot.loop)grain(slot.loop.buffer,slot.loop.gain*slot.loop.voice.gain,slot.rate,nextGrain,slot.g)
-   nextGrain+=HOP
-  }
- }
- function blend(rpm,power,now){
-  target=weights(rpm,power)
-  // Load: an open throttle is bright and loud, a closed one muffled.
   tone.frequency.setTargetAtTime(power||layers.off.length?voice.tone:voice.tone*.42,now,.06)
-  pump(now)
  }
  function stop(){
   live=false
   const now=ctx.currentTime
   bus.gain.cancelScheduledValues(now)
   bus.gain.setValueAtTime(0,now)
-  target=[];nextGrain=0
+  for(const s of bank)if(s.src){s.src.stop(now);s.src.disconnect();s.src=null}
   tyres(0,0);rivals([])
   if(hiss)hiss.gain.setTargetAtTime(0,now,.05)
  }
@@ -180,7 +161,7 @@ export function createMotor(ctx){
  let hiss=null,hissSrc=null,boosting=false
  function nitrous(on){
   if(on&&!boosting){
-   play('nitro',.7)
+   play('nitro',.4)
    shots.hiss.then(buffer=>{
     if(!buffer||hissSrc)return
     hiss=ctx.createGain();hiss.gain.value=0;hiss.connect(fxBus)
@@ -188,11 +169,11 @@ export function createMotor(ctx){
    })
   }
   boosting=on
-  if(hiss)hiss.gain.setTargetAtTime(on?.35:0,ctx.currentTime,on?.05:.2)
+  if(hiss)hiss.gain.setTargetAtTime(on?.14:0,ctx.currentTime,on?.05:.2)
  }
  // Nearby rivals: each of the two nearest cars plays its own recorded engine,
  // pitched by its speed, faded by distance and panned by bearing.
- const slots=[0,1].map(()=>{const g=ctx.createGain(),p=ctx.createStereoPanner?ctx.createStereoPanner():null;g.gain.value=0;if(p)g.connect(p).connect(limit);else g.connect(limit);return {g,p,key:null,loop:null,on:false,rate:1}})
+ const slots=[0,1].map(()=>{const g=ctx.createGain(),p=ctx.createStereoPanner?ctx.createStereoPanner():null;g.gain.value=0;if(p)g.connect(p).connect(limit);else g.connect(limit);return {g,p,src:null,key:null,loop:null}})
  const loopCache=new Map()
  function rivalLoop(id){
   if(!loopCache.has(id))loopCache.set(id,library().then(lib=>{
@@ -206,15 +187,19 @@ export function createMotor(ctx){
   const now=ctx.currentTime
   slots.forEach((slot,i)=>{
    const r=live?list[i]:null
-   if(!r){slot.on=false;slot.g.gain.setTargetAtTime(0,now,.15);return}
+   if(!r){slot.g.gain.setTargetAtTime(0,now,.15);return}
    if(slot.key!==r.id){
-    slot.key=r.id;slot.loop=null
-    rivalLoop(r.id).then(loop=>{if(slot.key===r.id)slot.loop=loop})
+    slot.key=r.id
+    rivalLoop(r.id).then(loop=>{
+     if(slot.key!==r.id)return
+     if(slot.src){slot.src.stop();slot.src.disconnect()}
+     slot.src=ctx.createBufferSource();slot.src.buffer=loop.buffer;slot.src.loop=true;slot.src.connect(slot.g)
+     slot.src.start(0,Math.random()*loop.buffer.duration);slot.loop=loop
+    })
    }
-   slot.on=!!slot.loop
-   if(!slot.loop)return
+   if(!slot.src||!slot.loop)return
    const v=slot.loop.voice,rpm=v.idle+(v.redline-v.idle)*transmission(r.kmh).rev
-   slot.rate=Math.max(.5,Math.min(2,rpm*v.order/slot.loop.rpm))
+   slot.src.playbackRate.setTargetAtTime(Math.max(.5,Math.min(2,rpm*v.order/slot.loop.rpm)),now,.08)
    const near=Math.max(0,1-r.dist/90)
    slot.g.gain.setTargetAtTime(.55*near*near*slot.loop.gain*v.gain,now,.1)
    if(slot.p)slot.p.pan.setTargetAtTime(Math.max(-1,Math.min(1,r.pan)),now,.1)
@@ -237,12 +222,11 @@ export function createMotor(ctx){
   bus.gain.linearRampToValueAtTime(gain*.52,now+.35)
   bus.gain.linearRampToValueAtTime(gain*.13,now+1.05)
   bus.gain.linearRampToValueAtTime(0,now+seconds)
-  target=[]
-  for(let t=0;t<seconds;t+=HOP){
-   const u=t/seconds
-   for(const x of weights(voice.idle+(lastRPM-voice.idle)*(1-u)**1.8,false))grain(x.buffer,x.w,x.rate,now+t)
+  for(let i=0;i<=32;i++){
+   const t=i/32
+   blend(voice.idle+(lastRPM-voice.idle)*(1-t)**1.8,false,now+t*seconds)
   }
-  nextGrain=now+seconds
+  for(const s of bank)if(s.src)s.src.stop(now+seconds)
  }
  return run
 }

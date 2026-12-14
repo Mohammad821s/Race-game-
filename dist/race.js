@@ -97,7 +97,7 @@ const specialIndex=palette.length
 palette.push(['Metallic','#222634'])
 const finishFor=i=>finishes[cars[i][0]]
 const defaultPaint=i=>finishFor(i)&&!finishFor(i).factoryLivery?specialIndex:0
-let lastHit=0,state='garage',id=0,seq=0,active,angle=2.37,paints=cars.map((_,i)=>defaultPaint(i)),ctx,motor,muted=false,mode='',all=[],keys={},down={},clock=0,delay=0,accum=0,last=0,wheel=0,grip=null,drag=null,dirty=true,starting=false
+let lastHit=0,lastImpact=-9,state='garage',id=0,seq=0,active,angle=2.37,paints=cars.map((_,i)=>defaultPaint(i)),ctx,motor,muted=false,mode='',all=[],keys={},down={},clock=0,delay=0,accum=0,last=0,wheel=0,grip=null,drag=null,dirty=true,starting=false
 try{let saved=JSON.parse(localStorage.marinaGarage);if(cars[saved.id]&&saved.paints.length<=cars.length&&saved.paints.every(i=>palette[i])){id=saved.id;saved.paints.forEach((value,i)=>{
  if(saved.finishVersion===2||!finishFor(i)||value!==0)paints[i]=value
 })}}catch{}
@@ -592,12 +592,13 @@ function frame(ms){
   motor?.rivals(state==='run'?all.filter(b=>b.i&&!b.time).map(b=>({id:cars[b.id][0],kmh:Math.abs(b.v)*3.6,dist:Math.hypot(b.x-p.x,b.z-p.z),pan:Math.sin(Math.atan2(b.x-p.x,p.z-b.z)-p.a)})).filter(r=>r.dist<90).sort((a,b)=>a.dist-b.dist).slice(0,2):[])
  }
  if(motor&&state==='run'){
-  if(p.hit>lastHit+.02)motor.play('impact'+(1+Math.floor(Math.random()*4)),Math.min(1,.25+p.hit*2),.88+Math.random()*.24)
+  // Only a fresh, real impact makes a sound, at most every 0.6 s; rubbing a wall stays quiet.
+  if(p.hit>lastHit+.08&&clock-lastImpact>.6){lastImpact=clock;motor.play('impact'+(1+Math.floor(Math.random()*4)),Math.min(.7,.12+p.hit*1.3),.9+Math.random()*.2)}
   lastHit=p.hit
   for(const e of display.takeEvents?.()??[]){
    const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>40)continue
    const g=(e.i===0?1:.45)*(1-d/40),pan=Math.sin(Math.atan2(e.x-p.x,p.z-e.z)-p.a)
-   motor.play('pop'+(1+Math.floor(Math.random()*4)),(e.type==='backfire'?.75:.4)*g,.92+Math.random()*.16,e.i?pan:0)
+   motor.play('pop'+(1+Math.floor(Math.random()*4)),(e.type==='backfire'?.45:.25)*g,.92+Math.random()*.16,e.i?pan:0)
   }
  }else display.takeEvents?.()
  if(p.time)showFinish()

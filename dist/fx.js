@@ -163,7 +163,7 @@ export function createFx(scene,day){
    // Backfire on a lift at high revs and on each upshift; a steady flame under nitro.
    const kmh=Math.abs(b.v)*3.6,gear=transmission(kmh).gear
    // Real cars crackle on a sharp lift at high revs; an upshift only rarely spits a flame.
-   if(s.throttle&&!b.throttle&&kmh>120&&!b.boost&&Math.random()<(b.i?.25:.7)){s.pop=.16+Math.random()*.14;events.push({type:'backfire',i:b.i,x:b.x,z:b.z})}
+   if(s.throttle&&!b.throttle&&kmh>120&&!b.boost&&Math.random()<(b.i?.15:.4)){s.pop=.16+Math.random()*.14;events.push({type:'backfire',i:b.i,x:b.x,z:b.z})}
    else if(gear>s.gear&&gear>=3&&b.throttle&&Math.random()<(b.i?.06:.2)){s.pop=.1+Math.random()*.08;events.push({type:'shift',i:b.i,x:b.x,z:b.z})}
    s.throttle=b.throttle;s.gear=gear
    s.pop=Math.max(0,s.pop-dt)
