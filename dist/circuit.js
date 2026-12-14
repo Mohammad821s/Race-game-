@@ -297,7 +297,9 @@ export function simulate(all,keys,dt,clock){
   const side0=b.vx*c+b.vz*s
   const v0=b.vx*s-b.vz*c
   let v=v0,side=side0*Math.exp(-dt*(hold+(slide-hold)*b.loose))
-  b.slip=Math.max(b.burn,clamp(Math.abs(side)/(b.drift?4:6),0,1))
+  // Tyres squeal by slip angle, not by raw sideways speed: a 0.5 m/s correction at 100 m/s is silent.
+  const slipAngle=Math.atan2(Math.abs(side),Math.max(4,Math.abs(v)))
+  b.slip=Math.max(b.burn,clamp((slipAngle-.09)/(b.drift?.22:.3),0,1))
   nitrous(b,nitro&&!brake&&(!b.i||b.canNitro),dt);b.brake=brake||sliding;b.throttle=!!(gas||b.boost)
   b.draft+=(slipstream(b,all)-b.draft)*(1-Math.exp(-dt*4))
   const top=cars[b.id][3]/3.6*(b.boost?1.19:1)*(1+.07*b.draft),acc=acceleration(cars[b.id][4])

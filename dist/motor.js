@@ -99,12 +99,15 @@ export function createMotor(ctx){
   const sets=layers.off.length?[[layers.on,load],[layers.off,1-load]]:[[layers.on,1]]
   for(const [list,weight] of sets)for(let i=0;i<list.length;i++){
    const s=list[i],next=list[eff>s.rpm?i+1:i-1]
-   const distance=next?Math.min(1,Math.abs((eff-s.rpm)/(next.rpm-s.rpm))):Math.min(1,Math.abs(eff-s.rpm)/1000)
+   // Past the highest (or below the lowest) recording, that recording carries the sound alone
+   // and only its pitch moves. It never fades out at top speed.
+   const edge=(i===list.length-1&&eff>=s.rpm)||(i===0&&eff<=s.rpm)
+   const distance=edge?0:next?Math.min(1,Math.abs((eff-s.rpm)/(next.rpm-s.rpm))):1
    const w=weight*Math.cos(distance*Math.PI/2)*s.gain*voice.gain
    if(w<.01&&!s.src)continue
    if(!s.src)start(s)
    s.mix.gain.setTargetAtTime(w,now,.06)
-   s.src.playbackRate.setTargetAtTime(Math.max(.5,Math.min(2,eff/s.rpm)),now,.05)
+   s.src.playbackRate.setTargetAtTime(Math.max(.5,Math.min(2.2,eff/s.rpm)),now,.05)
   }
   tone.frequency.setTargetAtTime(power||layers.off.length?voice.tone:voice.tone*.42,now,.06)
  }
