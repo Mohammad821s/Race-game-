@@ -96,7 +96,8 @@ function autoWheels(obj,paints){
    const b=new T.Box3()
    for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1],z=pts[i+2];if(Math.abs(x-xc)<.3&&Math.abs(z-zc)<.55&&y<y0+.95)b.expandByPoint(v.set(x,y,z))}
    const h=b.max.y-b.min.y,l=b.max.z-b.min.z
-   if(h>.45&&h<.9&&Math.abs(h-l)<.12){r=h/2;c.set(xc,(b.min.y+b.max.y)/2,(b.min.z+b.max.z)/2)}
+   // Trust the part bounds only when they agree with the tread fit.
+   if(h>.45&&h<.9&&Math.abs(h-l)<.12&&Math.abs(h/2-r)<.04){r=h/2;c.set(xc,(b.min.y+b.max.y)/2,(b.min.z+b.max.z)/2)}
   }
   found.push({c,r})
  }
@@ -203,7 +204,8 @@ export function prepare(root,i){
   axle.userData.radius=axle.position.y
   wheels.push(axle)
  }
- if(!wheels.length)try{wheels.push(...autoWheels(obj,paints))}catch(e){console.warn('wheels',e)}
+ // The GT3 RS body wraps its tyres too tightly to separate cleanly.
+ if(!wheels.length&&cars[i][0]!=='porsche-gt3-rs')try{wheels.push(...autoWheels(obj,paints))}catch(e){console.warn('wheels',e)}
  obj.updateMatrixWorld(true)
  const car={finish,obj,paints,lamps,wheels,keepMeshes:cars[i][0]===heavyCarId,paint(hex){
   delete this.render
