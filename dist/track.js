@@ -1,9 +1,10 @@
+import {bakeImpostor,impostorField} from './impostor.js'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {at,barriers,panel,buildings,bottles} from './circuit.js'
 import {day,decals,slices,meshes,cityReady,stripe} from './art.js'
 export const bottleReady=new GLTFLoader().loadAsync('nitro.glb').then(a=>a.scene)
-export function raceDecor(S,pool,trees){
+export function raceDecor(S,pool,trees,renderer){
  const trackBuildings=buildings.slice(),trackBottles=bottles.slice()
  const verts=[],texcoords=[],indices=[]
  for(let side of [-1,1])for(const b of barriers){
@@ -61,7 +62,8 @@ export function raceDecor(S,pool,trees){
    #include <opaque_fragment>`)
  }
  // Split the promenade into small batches so hidden groves cost no triangles.
- const groves=[],foliage=[]
+ const groves=[],foliage=[],NEAR=110
+ let impostors=null
  if(trees.length)new GLTFLoader().load('palm.glb',({scene})=>{
   scene.traverse(node=>{
    if(!node.isMesh)return
@@ -80,6 +82,14 @@ export function raceDecor(S,pool,trees){
     inst.castShadow=inst.receiveShadow=true;S.add(inst);groves.push([inst,group[group.length>>1].position])
    }
   })
+  // Far palms become impostors: one baked strip of 8 views, one card per tree.
+  if(renderer&&!S.userData.disposed&&trees.length){
+   const baked=bakeImpostor(renderer,scene,8,256)
+   impostors=impostorField(baked,trees.map(t=>t.matrix),NEAR)
+   impostors.userData.sharedTrackGeometry=false
+   S.add(impostors)
+   S.userData.impostorTargets=(S.userData.impostorTargets||[]).concat(baked.target)
+  }
  })
  cityReady.then(()=>{
   if(S.userData.disposed)return
@@ -108,9 +118,13 @@ export function raceDecor(S,pool,trees){
   for(const m of foliage)m.emissive.set(day?0x000000:m.alphaTest?0x8aaf9c:0xffbc86)
   for(const [mesh,p] of groves){
    const d=(p.x-driver.x)**2+(p.z-driver.z)**2
-   mesh.visible=d<Math.min(340,range)**2;mesh.castShadow=d<135**2
+   mesh.visible=d<(impostors?NEAR+30:Math.min(340,range))**2;mesh.castShadow=d<135**2
   }
   night.value=day?0:1
+  if(impostors){
+   impostors.material.uniforms.light.value.setScalar(day?1:.32)
+   impostors.material.uniforms.glow.value.set(day?0x000000:0x2a3a34)
+  }
   for(const o of towers)o.visible=(driver.x-o.position.x)**2+(driver.z-o.position.z)**2<range**2
   for(let {p,group,ring,can} of pickups){
    group.visible=ring.visible=driver.picked[p.i]<=0&&Math.hypot(p.x-driver.x,p.z-driver.z)<250
