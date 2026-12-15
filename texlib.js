@@ -37,7 +37,7 @@ export function surface(material, name, scale = 0.35, bump = 0.8, mask = "1.") {
       .replace(
         "#include <map_fragment>",
         `#include <map_fragment>
- vec3 triW = pow(abs(normalize(triNormal)), vec3(4.)); triW /= triW.x + triW.y + triW.z;
+ vec3 triW = pow(abs(triNormal) / max(length(triNormal), 1e-4), vec3(4.)); triW += 1e-4; triW /= triW.x + triW.y + triW.z;
  vec3 tp = triPos * ${scale.toFixed(3)};
  vec3 triC = texture2D(triDiff, tp.zy).rgb * triW.x + texture2D(triDiff, tp.xz).rgb * triW.y + texture2D(triDiff, tp.xy).rgb * triW.z;
  vec3 triAvg = textureLod(triDiff, vec2(.5), 12.).rgb;
@@ -50,9 +50,9 @@ export function surface(material, name, scale = 0.35, bump = 0.8, mask = "1.") {
         `#include <normal_fragment_maps>
  {
   vec3 nx = texture2D(triNor, tp.zy).xyz * 2. - 1., ny = texture2D(triNor, tp.xz).xyz * 2. - 1., nz = texture2D(triNor, tp.xy).xyz * 2. - 1.;
-  vec3 wn = normalize(triNormal);
+  vec3 wn = triNormal / max(length(triNormal), 1e-4);
   vec3 bent = wn + triMask * ${bump.toFixed(2)} * (triW.x * vec3(0., nx.y, nx.x) * sign(wn.x) + triW.y * vec3(ny.x, 0., ny.y) + triW.z * vec3(nz.x, nz.y, 0.));
-  normal = normalize((viewMatrix * vec4(normalize(bent), 0.)).xyz);
+  if (length(bent) > 1e-3 && !any(isnan(bent))) normal = normalize((viewMatrix * vec4(normalize(bent), 0.)).xyz);
  }`,
       );
   };

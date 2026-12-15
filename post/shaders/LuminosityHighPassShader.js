@@ -52,6 +52,9 @@ const LuminosityHighPassShader = {
 		void main() {
 
 			vec4 texel = texture2D( tDiffuse, vUv );
+			// A single NaN or infinite pixel would smear over the whole frame through the blur.
+			if ( any( isnan( texel ) ) || any( isinf( texel ) ) ) texel = vec4( 0.0 );
+			texel = min( texel, vec4( 64.0 ) );
 
 			float v = luminance( texel.xyz );
 

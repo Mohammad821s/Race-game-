@@ -12,7 +12,7 @@ export function bakeImpostor(renderer,model,frames=8,size=256){
  const sun=new T.DirectionalLight(0xffffff,1.6);sun.position.set(2,4,3);scene.add(sun)
  const holder=model.clone();holder.position.sub(centre).setY(-box.min.y);scene.add(holder)
  const camera=new T.OrthographicCamera(-half,half,height,0,.1,half*8)
- const previous={target:renderer.getRenderTarget(),colour:renderer.getClearColor(new T.Color()),alpha:renderer.getClearAlpha(),scissor:renderer.getScissorTest(),tone:renderer.toneMapping}
+ const previous={target:renderer.getRenderTarget(),colour:renderer.getClearColor(new T.Color()),alpha:renderer.getClearAlpha(),scissor:renderer.getScissorTest(),tone:renderer.toneMapping,viewport:renderer.getViewport(new T.Vector4()),box:renderer.getScissor(new T.Vector4())}
  renderer.setRenderTarget(target);renderer.setClearColor(0x000000,0);renderer.toneMapping=T.NoToneMapping;renderer.clear()
  renderer.setScissorTest(true)
  const h=target.height
@@ -22,7 +22,8 @@ export function bakeImpostor(renderer,model,frames=8,size=256){
   renderer.setViewport(i*size,0,size,h);renderer.setScissor(i*size,0,size,h)
   renderer.render(scene,camera)
  }
- renderer.setScissorTest(previous.scissor);renderer.setRenderTarget(previous.target)
+ // Hand the renderer back exactly as found: a leftover viewport squeezes the game into one strip.
+ renderer.setRenderTarget(previous.target);renderer.setViewport(previous.viewport);renderer.setScissor(previous.box);renderer.setScissorTest(previous.scissor)
  renderer.setClearColor(previous.colour,previous.alpha);renderer.toneMapping=previous.tone
  return {texture:target.texture,target,frames,width:half*2,height}
 }
