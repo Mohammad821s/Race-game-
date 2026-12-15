@@ -429,16 +429,29 @@ window.addEventListener('gamepaddisconnected', () => {
 
 function poll() {
  let controller
- try { controller = Array.from(navigator.getGamepads?.() || []).find(p => p?.mapping === 'standard') } catch {}
+ // Prefer a standard-mapped pad, but accept any connected one: many Bluetooth
+ // controllers on Android tablets report no standard mapping.
+ try {
+  const pads = Array.from(navigator.getGamepads?.() || []).filter(p => p && p.connected !== false)
+  controller = pads.find(p => p.mapping === 'standard') || pads.find(p => p.buttons.length >= 4)
+ } catch {}
  if (!controller) { pad = {}; was = []; return }
  const pressed = controller.buttons.map(button => button.pressed || button.value > .14)
+ if (controller.mapping !== 'standard') {
+  // Generic HID pads often send triggers as axes (resting at -1 or 0) and the D-pad as a hat.
+  const ax = controller.axes
+  const trig = i => ax.length > i && ax[i] > .3
+  pressed[6] = pressed[6] || trig(4) || trig(6)
+  pressed[7] = pressed[7] || trig(5) || trig(7)
+ }
  const tap = index => pressed[index] && !was[index]
  const steering = controller.axes[0] || 0
  const modal = activeModal()
  const driving = !modal && (state === 'run' || state === 'count')
  pad = driving ? {
   turn: Math.abs(steering) > .13 ? Math.sign(steering) * (Math.abs(steering)-.13)/.87 : Number(pressed[15])-Number(pressed[14]),
-  gas: pressed[7], brake: pressed[6], nitro: pressed[0] && was[0],
+  // Triggers, or the left stick pushed forward / back, for pads without analog triggers.
+  gas: pressed[7] || (controller.axes[1] ?? 0) < -.55, brake: pressed[6] || (controller.axes[1] ?? 0) > .55, nitro: pressed[0] && was[0],
   look: stickView(controller.axes[2],controller.axes[3]), rear: pressed[11]
  } : {}
  if (pressed.some(Boolean) || controller.axes.some(axis => Math.abs(axis) > .2)) {
