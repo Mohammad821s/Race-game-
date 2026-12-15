@@ -134,8 +134,11 @@ export function grid(id){
  const share=Math.round([0,.3,.5,1][difficulty]*rivals)
  const order=Array.from({length:rivals},(_,i)=>i+1).sort(()=>Math.random()-.5)
  for(const i of order.slice(0,share))armed.add(i)
+ // Grid slots stay in order for the rivals; you drop into a random slot each race.
+ const mine=Math.floor(Math.random()*list.length)
+ const slotOf=i=>i===0?mine:i<=mine?i-1:i
  return list.map((id,i)=>{
-  const line=(i%2?1:-1)*3.5,start=-Math.floor(i/2)*8,feel=handling(id)
+  const k=slotOf(i),line=(k%2?1:-1)*3.5,start=-Math.floor(k/2)*8,feel=handling(id)
   return {...at(start,line),i,id,line,charge:1,picked:new Float32Array(18),flash:0,wait:0,locked:false,lane:line,w:.98,h:cars[id][5]/2,inv:1500/feel.mass,feel,canNitro:armed.has(i),loose:0,drift:false,burn:0,slip:0,draft:0,throttle:false,mistake:0,mistakeKind:0,mistakeSide:1,vx:0,vz:0,yaw:0,v:0,time:0,s:start,valid:start,gate:1,off:false,wrong:false,miss:false,hit:0,cool:0,stuck:0,steer:0,passLane:null,avoidUntil:0}
  })
 }
