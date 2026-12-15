@@ -21,9 +21,18 @@ async function loadMercedes(){
  }))
  return loader.parseAsync(original.buffer,'')
 }
+// Ultra loads the original Sketchfab models (geometry and textures at full size,
+// only losslessly packed). The W14 is already the untouched original.
+let hq=false
+export const setCarQuality=v=>{hq=!!v}
+export const carQuality=()=>hq
+export const hqBase=new URL('./fleet-hq/',import.meta.url).href
 export async function loadCar(i){
  const id=cars[i][0]
- const gltf=id===heavyCarId?await loadMercedes():await loader.loadAsync('fleet/'+id+'.glb')
+ let gltf
+ if(id===heavyCarId)gltf=await loadMercedes()
+ else if(hq)gltf=await loader.loadAsync(hqBase+id+'.glb').catch(e=>{console.warn('ultra model missing',id,e);return loader.loadAsync('fleet/'+id+'.glb')})
+ else gltf=await loader.loadAsync('fleet/'+id+'.glb')
  return prepare(gltf.scene,i)
 }
 // Bolide wheels have green inserts baked into the texture. Preserve tyre lettering,
