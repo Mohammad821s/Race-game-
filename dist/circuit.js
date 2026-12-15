@@ -211,17 +211,27 @@ function pilot(b,all){
  if(erring&&b.mistakeKind===1)lane+=b.mistakeSide*7
  const target=at(b.s+look,clamp(lane,erring&&b.mistakeKind===1?-11:-8,erring&&b.mistakeKind===1?11:8))
  const err=wrap(Math.atan2(target.x-b.x,b.z-target.z)-b.a)
- let limit=cars[b.id][3]/3.6*([.92,1,1.09,1.18][difficulty]-.009*(b.i%4))
+ const you0=all.find(o=>!o.i),baseTop=Math.max(cars[b.id][3],you0?cars[you0.id][3]*[.9,.96,1,1.04][difficulty]:0)
+ let limit=baseTop/3.6*([.92,1,1.09,1.18][difficulty]-.009*(b.i%4))
  // Catch-up: a rival that falls behind you pushes harder; one far ahead eases off on easier levels.
  const you=all.find(o=>!o.i)
  if(you){
   const gap=(you.off||you.miss?you.valid:you.s)-b.s
-  if(gap>25)limit*=1+clamp((gap-25)/500,0,1)*[.07,.11,.14,.17][difficulty]
-  else if(gap<-120)limit*=1-clamp((-gap-120)/700,0,1)*[.12,.07,.03,0][difficulty]
+  // The push raises the car's real pace in simulate, not just the target speed.
+  b.push=gap>20?1+clamp((gap-20)/400,0,1)*[.05,.08,.11,.14][difficulty]:gap<-120?1-clamp((-gap-120)/700,0,1)*[.1,.06,.02,0][difficulty]:1
+  limit*=b.push
  }
- for(let j=0;j<145;j+=16){
-  const curve=Math.abs(wrap(at(b.s+j+26).a-at(b.s+j).a))/26
-  limit=Math.min(limit,Math.sqrt([400,570,820,1080][difficulty]/(curve*26+.00001)+j*[34,42,48,52][difficulty]))
+ // Corner speed from what the car can actually turn: the yaw rate the physics allows at speed v,
+ // against the curvature ahead, plus the braking distance to reach it. Higher levels drive
+ // closer to the true limit; the margin is the only thing that makes a rival cautious.
+ const margin=[.75,.93,1.1,1.25][difficulty]
+ for(let j=0;j<200;j+=10){
+  // Curvature over 60 m, as a racing line sees a corner rather than the centre line's kinks.
+  const curve=Math.abs(wrap(at(b.s+j+60).a-at(b.s+j).a))/60
+  if(curve<1e-4)continue
+  // Same model as the player: yaw rate 1.56/(1+0.003v) above 9.75 m/s.
+  const v=Math.max(9,(-1+Math.sqrt(1+.012*1.56*margin/curve))/.006)
+  limit=Math.min(limit,Math.sqrt(v*v+2*27*Math.max(0,j-6)))
  }
  if(erring&&b.mistakeKind===0)limit*=1.32
  if(Math.abs(err)>.6)limit=15
@@ -257,6 +267,7 @@ function slipstream(b,all){
  return best
 }
 export function simulate(all,keys,dt,clock){
+ const you=all.find(o=>!o.i)
  for(const b of all){
   if(b.time)continue
   const input=b.i?pilot(b,all):keys
@@ -275,7 +286,8 @@ export function simulate(all,keys,dt,clock){
   b.drift=sliding&&!burnout
   b.burn=burnout?Math.min(1,b.burn+dt*3):Math.max(0,b.burn-dt*2)
   b.loose=b.drift?Math.min(1,b.loose+dt*6):Math.max(0,b.loose-dt*(1.4+2.2*(1-feel.drift)))
-  let rate=soft?clamp(forward*.16,-1.56,1.56)/(1+speed*.003):b.i?clamp(forward*.18,-1.7,1.7)/(1+speed*.005):clamp(forward*.185,-1.66,1.66)/(1+speed*.013)
+  // Rivals drive the same car physics as an assisted player: same turn rate and grip.
+  let rate=soft||b.i?clamp(forward*.16,-1.56,1.56)/(1+speed*.003):clamp(forward*.185,-1.66,1.66)/(1+speed*.013)
   rate*=1+b.loose*(.35+.6*feel.drift)
   if(burnout)rate=1.7*b.burn
   // Self-aligning limit: past the car's best slide angle the rear bites and pulls the nose back.
@@ -292,7 +304,7 @@ export function simulate(all,keys,dt,clock){
   b.yaw*=Math.exp(-dt*(b.loose>.3?2.6:5))
   const s=Math.sin(b.a),c=Math.cos(b.a)
   // Lateral grip. A loose car keeps its sideways momentum, longer for natural drifters.
-  const hold=(b.off?3.6:soft?19:b.i?14+difficulty*3:12)*feel.grip
+  const hold=(b.off?3.6:soft||b.i?19:12)*feel.grip
   const slide=.85+2.8*(1-feel.drift)
   const side0=b.vx*c+b.vz*s
   const v0=b.vx*s-b.vz*c
@@ -302,7 +314,12 @@ export function simulate(all,keys,dt,clock){
   b.slip=Math.max(b.burn,clamp((slipAngle-.09)/(b.drift?.22:.3),0,1))
   nitrous(b,nitro&&!brake&&(!b.i||b.canNitro),dt);b.brake=brake||sliding;b.throttle=!!(gas||b.boost)
   b.draft+=(slipstream(b,all)-b.draft)*(1-Math.exp(-dt*4))
-  const top=cars[b.id][3]/3.6*(b.boost?1.19:1)*(1+.07*b.draft),acc=acceleration(cars[b.id][4])
+  // Rival pace: Hard and Impossible rivals run a tuned car slightly beyond showroom top speed.
+  // Performance balance: a rival's top speed is at least a share of yours, so the fastest
+  // car in a class still meets real opposition.
+  const pace=b.i?[.95,1,1.04,1.08][difficulty]*(b.push||1):1
+  const floor=b.i&&you?cars[you.id][3]*[.9,.96,1,1.04][difficulty]:0
+  const top=Math.max(cars[b.id][3],floor)/3.6*(b.boost?1.19:1)*(1+.07*b.draft)*pace,acc=acceleration(cars[b.id][4])*(b.i?[.95,1,1.05,1.1][difficulty]:1)
   if(burnout)v=Math.max(0,Math.abs(v)-dt*9)*Math.sign(v)
   else if(brake)v=b.i?Math.max(0,v-31*dt):Math.max(-11,v-(v>0?35:7)*dt)
   else if(gas||b.boost){
