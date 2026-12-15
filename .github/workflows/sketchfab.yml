@@ -1,0 +1,48 @@
+# Downloads Sketchfab models with the owner's API token (kept as a repository
+# secret, never in the code or the chat) and drops them on the "inbox" branch.
+# Run from the Actions tab or through the API with a list like:
+#   mclaren-p1=adae2edc721e4ce7b31c1d06a581e30a,audi-r8=e17e438f076f4427a58d93aa779edaed
+name: Fetch Sketchfab models
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "name=uid pairs, comma separated"
+        required: true
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Download
+        env:
+          TOKEN: ${{ secrets.SKETCHFAB_TOKEN }}
+          MODELS: ${{ inputs.models }}
+        run: |
+          set -u
+          if [ -z "$TOKEN" ]; then echo "SKETCHFAB_TOKEN secret is missing"; exit 1; fi
+          mkdir -p out
+          IFS=',' read -ra LIST <<< "$MODELS"
+          for pair in "${LIST[@]}"; do
+            name="${pair%%=*}"; uid="${pair##*=}"
+            name="$(echo "$name" | tr -cd 'a-zA-Z0-9._-')"; uid="$(echo "$uid" | tr -cd 'a-f0-9')"
+            json=$(curl -sf -H "Authorization: Token $TOKEN" "https://api.sketchfab.com/v3/models/$uid/download") || { echo "FAILED $name (no download access)" | tee -a out/report.txt; continue; }
+            url=$(echo "$json" | jq -r '.glb.url // empty'); ext=glb
+            if [ -z "$url" ]; then url=$(echo "$json" | jq -r '.gltf.url // empty'); ext=zip; fi
+            if [ -z "$url" ]; then echo "FAILED $name (no glTF)" | tee -a out/report.txt; continue; fi
+            curl -sfL -o "out/$name.$ext" "$url" && echo "OK $name $(du -h "out/$name.$ext" | cut -f1)" | tee -a out/report.txt || echo "FAILED $name (download)" | tee -a out/report.txt
+          done
+          # GitHub refuses files over 100 MB: split big ones into 90 MB parts.
+          for f in out/*.glb out/*.zip; do
+            [ -e "$f" ] || continue
+            if [ $(stat -c%s "$f") -gt 94000000 ]; then split -b 90m -d -a 2 "$f" "$f.part"; rm "$f"; fi
+          done
+      - name: Publish to inbox branch
+        run: |
+          cd out
+          git init -q -b inbox
+          git config user.name "sketchfab-fetch"; git config user.email "actions@github.com"
+          git add -A && git commit -qm "Sketchfab models"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" inbox
