@@ -125,7 +125,7 @@ function findSeat(car,b){
  // A centre-seat car has its cushion on the middle line and only floor at the left-hand spot.
  const mid=from(0),right=from(-x)
  // Centre seat only when the middle cushion stands above BOTH side spots (a two-seater is symmetric).
- if(mid&&!open&&mid.y-Math.max(seat?seat.y:-9,right?right.y:-9)>.08){seat=mid;x=0}
+ if(mid&&!open&&mid.y-Math.max(seat?seat.y:-9,right?right.y:-9)>.08){seat=mid;x=0;best.z-=.2}
  return {x,z:best.z,seat:Math.max(.12,seat?seat.y:.3),roof:best.roof}
 }
 
