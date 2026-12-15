@@ -17,6 +17,13 @@ export function wind(canvas){
   rate:.82+.35*((i*.14159)%1)
  }))
  let visible=false
+ // Size the overlay once (and on resize), never in the middle of a boost.
+ const fit=()=>{
+  const scale=Math.min(devicePixelRatio,1.5,1500/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*scale);canvas.height=Math.round(innerHeight*scale)
+  g.strokeStyle='#bfefff';g.lineCap='round'
+ }
+ fit();addEventListener('resize',fit)
  return (p,dt,limit=rays.length,view=0)=>{
   const z=(p.zoom??0)*Math.max(0,Math.cos(view))**2
   if(z<.008){
@@ -24,9 +31,7 @@ export function wind(canvas){
    visible=false;return
   }
   visible=true
-  const scale=Math.min(devicePixelRatio,1.5,1500/Math.max(innerWidth,innerHeight))
-  const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale)
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  const w=canvas.width,h=canvas.height,scale=w/Math.max(1,innerWidth)
   g.clearRect(0,0,w,h)
   const speed=Math.min(1,p.cameraSpeed/115)
   const cx=w*.5,cy=h*.39
@@ -38,12 +43,9 @@ export function wind(canvas){
    const dx=r.side*w*.5,dy=r.slope*h
    const x=cx+dx*front,y=cy+dy*front
    const tailX=cx+dx*rear,tailY=cy+dy*rear
-   const light=g.createLinearGradient(tailX,tailY,x,y)
-   light.addColorStop(0,'rgba(114,220,255,0)')
-   light.addColorStop(.8,'rgba(168,234,255,.66)')
-   light.addColorStop(1,'#f0fcff')
-   g.globalAlpha=z*r.strength*Math.min(1,t*t*2.3)*.87
-   g.strokeStyle=light;g.lineWidth=(.4+1.65*t*t*r.strength)*scale
+   // One flat colour per stroke: building 76 gradients a frame stalled phone GPUs.
+   g.globalAlpha=z*r.strength*Math.min(1,t*t*2.3)*.62
+   g.lineWidth=(.4+1.65*t*t*r.strength)*scale
    g.beginPath();g.moveTo(tailX,tailY);g.lineTo(x,y);g.stroke()
   }
  }
