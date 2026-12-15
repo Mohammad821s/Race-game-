@@ -209,7 +209,8 @@ export function landscape(S) {
     S.add(inst);
   }
   for (const [name, items] of assets)
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load("tour/" + name + ".glb", ({ scene }) => {
+    // Each piece of scenery reports when it is in place, so a race can wait for it.
+    (S.userData.loads ||= []).push(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("tour/" + name + ".glb").then(({ scene }) => {
       scene.updateMatrixWorld(true);
       const bounds = new T.Box3().setFromObject(scene),
         mid = bounds.getCenter(new T.Vector3()),
@@ -279,7 +280,7 @@ export function landscape(S) {
           inst.instanceMatrix.needsUpdate = true;
         });
       });
-    });
+    }).catch((e) => console.warn("scenery", name, e)));
   const update = (...args) => {
     for (const fn of updates) fn(...args);
   };

@@ -31,5 +31,9 @@ export function configureRace(track, level, count){
 export function prize(tier,e,level,count,place){
  if(place>=count||place>3)return 0
  const cap=[15000,15000,42000,95000,215000,500000,300000][tier]
- return Math.round(cap*Math.min(1,e.km/5)*(e.laps/3)*[.33,.53,.76,1][level]*[0,1,.55,.28][place])
+ const base=cap*Math.min(1,e.km/5)*(e.laps/3)*[.33,.53,.76,1][level]
+ // Impossible: the two-driver purse, plus the same fixed amount for every extra rival.
+ const field=level===3?1+FIELD_BONUS*(count-2):1
+ return Math.round(base*field*[0,1,.55,.28][place])
 }
+export const FIELD_BONUS=.25
