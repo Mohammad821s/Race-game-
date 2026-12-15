@@ -76,7 +76,8 @@ export function prepare(root,i){
   if(!o.isMesh)return
   let m=o.material
   if(finish)refineTrim(m,cars[i][0])
-  if(fragmented)simplifyGlass(m)
+  // Transmissive glass makes three.js render the whole scene again every frame. Every car uses blended glass instead.
+  simplifyGlass(m)
   if(cars[i][0]==='bugatti-bolide'&&m.name.includes('_Wheel1A_')){
    // Three wheels use BLEND in the GLB. The tyre and the outer cover share
    // one mesh, so both surfaces need depth writes before reflections render.
