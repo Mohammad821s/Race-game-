@@ -108,19 +108,24 @@ export function landscape(S) {
       for (let i = -75; i < 245; i += 20) {
         const p = at(i, side * 29);
         if (side < 0) stand(i, side, true);
-        else asset("pitsGarage", p, 19.9, -p.a - (side * Math.PI) / 2);
-        if (side > 0)
-          asset(
-            "pitsOffice",
-            { ...p, y: 12.7 },
-            19.9,
-            -p.a - (side * Math.PI) / 2,
-          );
-      }
-      for (let i = 360; i < length - 170; i += 370)
-        for (let j = 0; j < 4; j++) {
-          stand(i + j * 22, side, false);
+        else {
+          // Four-door steel garages along the pit lane (Sketchfab, CC BY).
+          const g = at(i, side * 27);
+          asset("sk_warehouse", g, 19.9, -p.a - (side * Math.PI) / 2 + Math.PI / 2);
+          if ((i + 75) % 60 === 0) {
+            const t = at(i, side * 52);
+            asset("sk_blue", { ...t, y: -1 }, 22, -p.a - (side * Math.PI) / 2);
+          }
         }
+      }
+      // Steel grandstands with plastic seats (Sketchfab, CC BY), front edge behind the barrier.
+      for (let i = 400; i < length - 170; i += 370) {
+        const c = at(i, side * 36), o = at(i);
+        // The model's low front faces its local -x: turn that toward the track.
+        const dx = o.x - c.x, dz = o.z - c.z, l = Math.hypot(dx, dz);
+        if (nearest(c.x, c.z).dist > 30)
+          asset("sk_stand", c, 60, Math.atan2(dz / l, -dx / l));
+      }
     } else {
       if (fall || snow)
         for (let k = 20; k < length; k += 54)
@@ -134,7 +139,7 @@ export function landscape(S) {
             "japanese-castle",
           ]
         : sea
-          ? ["mediterranean-villa", "modern-minimalist-villa"]
+          ? ["sk_villa", "sk_villa_home"]
           : sand
             ? ["moroccan-kasbah-fortress", "arabian-palace"]
             : ["a-frame-cabin", "cabin-in-the-woods"];
@@ -145,7 +150,7 @@ export function landscape(S) {
         i += (sand ? 345 : pink ? 86 : 132) + rand() * 50
       ) {
         const name = homes[j++ % homes.length],
-          big = sand || /temple|castle/.test(name);
+          big = sand || /temple|castle|sk_villa/.test(name);
         const p = at(i, side * ((big ? 56 : 35) + rand() * 14));
         if (nearest(p.x, p.z).dist > (big ? 46 : 29) && (!sea || p.x > 0))
           asset(
@@ -157,6 +162,15 @@ export function landscape(S) {
       }
     }
   }
+  if (sea)
+    // A real skyline inland (Sketchfab, CC BY): office towers and a downtown block.
+    for (let i = 150, k = 0; i < length; i += 330, k++) {
+      const name = ["sk_singapore", "sk_atlanta", "sk_downtown"][k % 3],
+        w = name === "sk_downtown" ? 240 : 58;
+      const p = at(i, (k % 2 ? 1 : -1) * (w / 2 + 120 + rand() * 80));
+      if (p.x > w / 2 + 40 && nearest(p.x, p.z).dist > w / 2 + 60)
+        asset(name, p, w, rand() * 6.28);
+    }
   if (stands.length) updates.push(grandstands(S, stands, theme));
   if (trees.length) updates.push(grove(S, theme, trees));
   if (pink) updates.push(blossoms(S));
@@ -179,12 +193,6 @@ export function landscape(S) {
         [10.55, 36, 0x29212c],
       ])
         put(box, at(i), y, w, 0.58, 1, col, -at(i).a);
-    }
-  if (sea)
-    for (let j = 0; j < 35; j++) {
-      const p = { x: -55 - rand() * 195, z: rand() * 1200 - 600 };
-      put(rock, p, 0.4, 2, 1.2, 6, 0xffffff, j);
-      put(cone, p, 6, 0.42, 11, 3, 0xfff1d4, j, 0.14);
     }
   const mat = new T.MeshStandardMaterial({
     flatShading: true,
@@ -264,7 +272,7 @@ export function landscape(S) {
         updates.push((x, z, t, range) => {
           let count = 0;
           for (const [p, matrix] of placements)
-            if ((x - p.x) ** 2 + (z - p.z) ** 2 < Math.min(340, range) ** 2)
+            if ((x - p.x) ** 2 + (z - p.z) ** 2 < (/sk_(singapore|atlanta|downtown)/.test(name) ? 1300 : Math.min(340, range)) ** 2)
               inst.setMatrixAt(count++, matrix);
           inst.count = count;
           inst.instanceMatrix.needsUpdate = true;
