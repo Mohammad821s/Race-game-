@@ -10,6 +10,11 @@ import {canvas,sky,wall,glow,seed} from './art.js'
 import {raceDecor} from './track.js'
 import {day} from './mode.js'
 import {createFx} from './fx.js'
+import {EffectComposer} from './post/postprocessing/EffectComposer.js'
+import {RenderPass} from './post/postprocessing/RenderPass.js'
+import {UnrealBloomPass} from './post/postprocessing/UnrealBloomPass.js'
+import {OutputPass} from './post/postprocessing/OutputPass.js'
+import {HDRLoader} from './HDRLoader.js'
 const basic=(color,opt)=>new T.MeshBasicMaterial({color,...opt})
 function tex(c){let m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return m}
 const blob=canvas(128,128)
@@ -37,11 +42,29 @@ export function graphics(el){
  floor.rotation.x=-Math.PI/2;floor.position.y=-.009;floor.material.transparent=true;floor.material.depthWrite=false
  floor.material.fragmentShader=floor.material.fragmentShader.replace('vec4( blendOverlay( base.rgb, color ), 1.0 )','vec4(base.rgb,base.a*.21)')
  garage.add(floor)
+ const waveTime={value:0}
  let fx,weather,scene,rigs=[],yaw=0,skybox,sun,decor,rim,hemi,postLight,asphaltMat,wetMat,wet,drawReflection,activeQuality
  function draw(S,w,h){
   if(el.width!==w||el.height!==h)R.setSize(w,h,false)
   C.aspect=w/h;C.updateProjectionMatrix();R.render(S,C)
  }
+ // Night races go through a half-resolution bloom so neon, tail lights and flames glow.
+ let composer,renderPass,bloom
+ function glowDraw(S,w,h){
+  if(el.width!==w||el.height!==h)R.setSize(w,h,false)
+  C.aspect=w/h;C.updateProjectionMatrix()
+  if(!composer){
+   composer=new EffectComposer(R);composer.setPixelRatio(1)
+   renderPass=new RenderPass(S,C);bloom=new UnrealBloomPass(new T.Vector2(w/2,h/2),.55,.4,1.7)
+   composer.addPass(renderPass);composer.addPass(bloom);composer.addPass(new OutputPass())
+  }
+  renderPass.scene=S
+  if(composer.width!==w||composer.height!==h){composer.setSize(w,h);bloom.resolution.set(w/2,h/2);composer.width=w;composer.height=h}
+  composer.render()
+ }
+ // Real night-city light (Shanghai Bund, Poly Haven, CC0) for reflections in the city at night.
+ let nightCity=null
+ new HDRLoader().load('tour/night_city.hdr',t=>{nightCity=pm.fromEquirectangular(t).texture;t.dispose()})
  function showroom(car,angle,w,h){
   if(car.obj.parent!==platform){platform.children.filter(a=>a.isGroup).forEach(a=>platform.remove(a));platform.add(car.obj)}
   // The transmission pass may leave its white half-alpha clear on a model switch.
@@ -191,7 +214,21 @@ export function graphics(el){
    let mesh=new T.InstancedMesh(geo,m,ms.length);ms.forEach((q,i)=>mesh.setMatrixAt(i,q));S.add(mesh)
   }
   if(coast){
-   const sea=new T.Mesh(new T.PlaneGeometry(600,755),new T.MeshStandardMaterial({color:course.theme==="summer"?0x1597b2:0x39436c,roughness:.17,metalness:.72}))
+   // Moving water: layered travelling ripples bend the normal, so the city lights break up on it.
+   const seaMat=new T.MeshStandardMaterial({color:course.theme==="summer"?0x1597b2:0x0b1024,roughness:.12,metalness:.85,envMapIntensity:course.theme==="summer"?1:.45})
+   seaMat.onBeforeCompile=sh=>{
+    sh.uniforms.waveTime=waveTime
+    sh.vertexShader='varying vec3 seaWorld;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nseaWorld=(modelMatrix*vec4(transformed,1.)).xyz;')
+    sh.fragmentShader='varying vec3 seaWorld;uniform float waveTime;\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+     vec2 q=seaWorld.xz;float t=waveTime;
+     vec2 g=vec2(0.);
+     g+=vec2(.8,.3)*cos(dot(q,vec2(.8,.3))*.9+t*1.3)*.09;
+     g+=vec2(-.4,.9)*cos(dot(q,vec2(-.4,.9))*1.7+t*1.9)*.06;
+     g+=vec2(.6,-.8)*cos(dot(q,vec2(.6,-.8))*3.1+t*2.6)*.035;
+     g+=vec2(-.9,-.2)*cos(dot(q,vec2(-.9,-.2))*5.3+t*3.4)*.02;
+     normal=normalize(normal+(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz);`)
+   }
+   const sea=new T.Mesh(new T.PlaneGeometry(600,755),seaMat)
    sea.rotation.x=-Math.PI/2;sea.position.set(-325,-.06,-64);sea.scale.y=2;S.add(sea)
   }
   weather=landscape(S)
@@ -202,9 +239,13 @@ export function graphics(el){
   skybox.material.map.needsUpdate=true
   scene.fog.color.set(day?0xb6cfe1:0x362e58)
   scene.environmentIntensity=day?.96:.59
+  const neonCity=course.theme==='marina'&&!day
+  scene.environment=neonCity&&nightCity?nightCity:env.texture
+  if(neonCity){scene.environmentIntensity=.8;scene.fog.color.set(0x1a0f33)}
+  skybox.material.color.set(neonCity?0x5a4a8a:0xffffff)
   hemi.color.set(day?0xeefaff:0xffdcff);hemi.intensity=day?1.72:.85
   sun.color.set(day?0xffefd2:0xf8ad93);sun.intensity=day?3.15:1.26
-  postLight.color.set(day?0x424756:0xe2ceae)
+  postLight.color.set(day?0x424756:course.theme==='marina'?0x9ef3ff:0xe2ceae)
   rim.intensity=day?0:98
   wetMat.uniforms.daylight.value=Number(day)
   asphaltMat.color.set(day?0xb4ae9e:0x493f50)
@@ -263,6 +304,7 @@ export function graphics(el){
    if(shot===2)C.position.set(x+side*(4+u*4),5+u*6,z+6+u*7)
    C.lookAt(x,.66,z);C.fov=(w<h?68:42)+[2,-2,6][shot]
   }
+  waveTime.value=performance.now()/1000%600
   fx?.setScale(h,C.fov)
   fx?.update(all,dt,performance.now()/1000,player,profile?.range??245)
   weather(x,z,performance.now()/1000,profile?.range??350)
@@ -282,7 +324,7 @@ export function graphics(el){
    r.boost.visible=b.i||film?!!b.boost:zoom>.01
    r.boost.material.opacity=b.i||film?1:zoom
   }
-  draw(scene,w,h)
+  if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
  }
  return {showroom,lineup,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[]}
 }
