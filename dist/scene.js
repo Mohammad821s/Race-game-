@@ -241,7 +241,12 @@ vec2 swWind(vec2 p,float foot){vec4 a=sin(swSea(p));vec2 q=p+vec2(dot(a,vec4(-.1
      float foot=length(fwidth(sp));
      vec2 g=swSlope(sp)*.35+swWind(sp,foot)*.9;
      float waveGain=${course.theme==="summer"?".55":".22"};
-     normal=normalize(normal+(viewMatrix*vec4(-g.x,0.,-g.y,0.)).xyz*(waveGain));`)
+     vec3 bentN=normal+(viewMatrix*vec4(-g.x,0.,-g.y,0.)).xyz*(waveGain);
+     vec3 viewDirN=normalize(vViewPosition);
+     // Never let a wave face away from the eye: that is where glossy maths turns to NaN.
+     if(dot(bentN,viewDirN)<.05)bentN+=viewDirN*(.05-dot(bentN,viewDirN));
+     if(!any(isnan(bentN))&&length(bentN)>1e-3)normal=normalize(bentN);`)
+    .replace('#include <dithering_fragment>','#include <dithering_fragment>\n     if(any(isnan(gl_FragColor))||any(isinf(gl_FragColor)))gl_FragColor=vec4(0.,0.,0.,1.);')
    }
    const sea=new T.Mesh(new T.PlaneGeometry(600,755),seaMat)
    sea.rotation.x=-Math.PI/2;sea.position.set(-325,-.06,-64);sea.scale.y=2;S.add(sea)
