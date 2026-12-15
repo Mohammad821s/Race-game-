@@ -593,3 +593,26 @@ body:not(.play) #tour #tracks button {
     font-size: 8.5px;
   }
 }
+
+/* Loading states. One ring language everywhere: a progress arc that fills with real
+   work (bytes of a car, rivals on the grid), a slow sweep only when the share is unknown. */
+.ring{display:inline-grid;flex:none;width:1em;height:1em}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.ring circle{fill:none;stroke:currentColor;stroke-width:3.4}
+.ring .track{opacity:.26}
+.ring .arc{stroke-linecap:round;transition:stroke-dasharray .4s cubic-bezier(.2,.8,.2,1)}
+.ring.spin svg{animation:ring-sweep 1.1s cubic-bezier(.5,.15,.5,.85) infinite}
+@keyframes ring-sweep{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+button.loading{display:inline-flex;align-items:center;gap:.55em;cursor:progress;white-space:nowrap}
+button.loading:after{content:none!important}
+button.loading .ring{width:.9em;height:.9em}
+.busy-label{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+#garage #start.loading{background:linear-gradient(105deg,#c91d2a,#e8443a)}
+/* Where the car appears: the ring on a faint turntable shadow, in the garage accent. */
+#carLoad{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .25s ease}
+#carLoad.shown{opacity:1}
+#carLoad .ring{width:clamp(44px,6vmin,68px);height:clamp(44px,6vmin,68px);color:#ff5143;grid-area:1/1;transform:translateY(-6%)}
+#carLoad .pad{grid-area:1/1;width:clamp(180px,30vmin,340px);aspect-ratio:4/1;border-radius:50%;background:radial-gradient(closest-side,#ff434b26,transparent);transform:translateY(80%)}
+@media (prefers-reduced-motion:reduce){.ring.spin svg{animation:none}.ring .arc{transition:none}#carLoad{transition:none}}
+/* A loading button is busy, not unavailable: keep it at full strength. */
+button.loading:disabled{opacity:1}

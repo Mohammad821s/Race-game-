@@ -46,13 +46,8 @@ function sampleFps(ms,parts=''){
  if(ms-worstAt>2000){worst=0;worstParts='';worstAt=ms}
 }
 
-// Ultra is for computers. A phone or tablet is a device whose main pointer is a finger,
-// or that names itself as mobile (iPads report a Mac browser but have a touch screen).
-// Laptops count as computers whichever GPU the browser ends up using.
-const handheld=matchMedia('(pointer: coarse)').matches||navigator.userAgentData?.mobile===true||
- /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)
-const modes=handheld?['Auto','High','Balanced','Performance']:['Auto','Ultra','High','Balanced','Performance']
-try{const saved=localStorage.marinaQuality;if(modes.includes(saved))quality=saved;else if(saved==='Ultra')quality='High'}catch{}
+const modes=['Auto','Ultra','High','Balanced','Performance']
+try{if(modes.includes(localStorage.marinaQuality))quality=localStorage.marinaQuality}catch{}
 setCarQuality(quality==='Ultra')
 // One place applies a graphics setting, from the settings panel or the overload popup.
 function setQuality(mode){
@@ -225,6 +220,26 @@ palette.forEach(([name,color],i)=>{
  const btn=document.createElement('button');btn.title=name;btn.setAttribute('aria-label',name);btn.style.setProperty('--p',color)
  btn.onclick=()=>{if(!active||starting)return;paints[id]=i;finishColor()};$('paints').append(btn)
 })
+// Loading ring: a real progress arc where the share is known, a slow sweep where it isn't.
+const ringMarkup='<span class="ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="track" cx="18" cy="18" r="15"/><circle class="arc" cx="18" cy="18" r="15" pathLength="100"/></svg></span>'
+function ring(host,p){
+ let r=host.querySelector('.ring')
+ if(!r){host.insertAdjacentHTML('afterbegin',ringMarkup);r=host.querySelector('.ring')}
+ r.classList.toggle('spin',p==null)
+ r.querySelector('.arc').style.strokeDasharray=p==null?'26 100':Math.max(4,Math.min(100,p*100))+' 100'
+}
+function busy(button,label,p){
+ if(!button.classList.contains('loading')){button.classList.add('loading');button.setAttribute('aria-busy','true');button.replaceChildren();const l=document.createElement('span');l.className='busy-label';button.append(l)}
+ ring(button,p);button.querySelector('.busy-label').textContent=label
+}
+function idle(button,text){button.classList.remove('loading');button.removeAttribute('aria-busy');button.textContent=text}
+// A rival's colour: mostly a garage colour, sometimes its own signature or special finish.
+function rivalPaint(i){
+ const r=Math.random(),special=finishFor(i)
+ if(special&&r<.18)return special.color
+ if(r<.38)return signature[i]
+ return palette[1+Math.floor(Math.random()*(palette.length-1))][1]
+}
 async function choose(n){
  if(starting||state!=='garage')return
  const token=++seq
@@ -240,12 +255,16 @@ async function choose(n){
  $('make').textContent=make;$('top').textContent=top
  {const f=handling(id);$('driftStat').textContent=(f.drift*10).toFixed(1);$('mass').textContent=f.mass.toLocaleString('en-US')}
  $('acc').textContent=(-Math.log(1-.55*100/top)*top/3.6/(.55*acceleration(tier))).toFixed(1)
- $('start').disabled=true;$('start').textContent='Loading';el.style.opacity=0
+ $('start').disabled=true;busy($('start'),'Loading car',null);el.style.opacity=0
+ // The ring sits where the car will appear; it only shows if loading takes a moment.
+ const holder=$('carLoad');ring(holder,null);holder.classList.remove('shown');holder.hidden=false
+ const reveal=setTimeout(()=>holder.classList.add('shown'),160)
  try{
-  let car=await loadCar(id)
+  let car=await loadCar(id,p=>{if(token===seq)ring(holder,p)})
   if(token!==seq){car.release();return}
-  active=car;finishColor();el.style.opacity=1;$('start').disabled=false;$('start').textContent='Start race'
- }catch(e){console.error(e);if(token===seq){$('start').disabled=false;$('start').textContent='Retry'}}
+  active=car;finishColor();el.style.opacity=1;$('start').disabled=false;idle($('start'),'Start race')
+ }catch(e){console.error(e);if(token===seq){$('start').disabled=false;idle($('start'),'Retry')}}
+ finally{if(token===seq){clearTimeout(reveal);holder.hidden=true;holder.classList.remove('shown')}}
 }
 const step=d=>roster[(roster.indexOf(id)+d+roster.length)%roster.length]
 $('prev').onclick=()=>choose(step(-1));$('next').onclick=()=>choose(step(1))
@@ -335,12 +354,40 @@ function pause(){
 }
 $('pause').onclick=pause
 function resume(){
+ if(starting)return
+ if(state==='finish')return rerun($('resume'),'Race again')
  $('overlay').hidden=true
  if(state==='pause'){auto.reset();resetFps();last=performance.now();state=delay>0?'count':'run'}
- else if(state==='finish')begin()
 }
 $('close').onclick=$('resume').onclick=resume
-$('restart').onclick=()=>{if(state!=='pause')return;$('overlay').hidden=true;begin()}
+$('restart').onclick=()=>{if(state!=='pause'||starting)return;rerun($('restart'),'Restart')}
+// Race again and Restart: a new field of rivals, loaded behind a ring on the button pressed.
+async function rerun(button,text){
+ starting=true
+ for(const b of $('overlay').querySelectorAll('button'))b.disabled=true
+ try{
+  await prepareRace(button)
+  $('overlay').hidden=true;begin()
+ }catch(e){console.error(e);idle(button,'Try again')}
+ finally{starting=false;for(const b of $('overlay').querySelectorAll('button'))b.disabled=false;if(button.classList.contains('loading'))idle(button,text)}
+}
+// Picks the field, loads each rival in its own colour, then readies the track and the GPU.
+async function prepareRace(button){
+ const rivals=drivers-1,total=rivals+1
+ busy(button,'Rivals 0 / '+rivals,0)
+ for(const b of all.slice(1)){b.car?.obj.removeFromParent();b.car?.release()}
+ display.clearCars?.()
+ const slots=grid(id);slots[0].car=active
+ let done=0
+ await Promise.all(slots.slice(1).map(async b=>{
+  b.car=await loadCar(b.id);b.car.paint(rivalPaint(b.id))
+  done++;busy(button,'Rivals '+done+' / '+rivals,done/total)
+ }))
+ all=slots
+ busy(button,'Preparing track',rivals/total+.5/total)
+ await display.prepare(all,currentProfile())
+ busy(button,'Ready',1)
+}
 $('back').onclick=()=>{
  motor?.stop()
  $('overlay').hidden=true;state='garage';document.body.classList.remove('play');$('race').hidden=true;$('garage').hidden=false
@@ -355,29 +402,21 @@ function begin(){
  resetFilm()
  lastLapMusic=false
  music.setTheme(course.theme)
- all=gridForRestart()
  clear();document.body.classList.add('play');$('garage').hidden=true;$('race').hidden=false;state='count';delay=3;clock=accum=0
- display.lineup(all);last=performance.now();hud()
-}
-function gridForRestart(){
- const fresh=grid(id)
- return all.map((b,i)=>{const feel=handling(b.id);return {...fresh[i],id:b.id,h:b.h,car:b.car,feel,inv:1500/feel.mass}})
+ last=performance.now();hud()
 }
 $('start').onclick=async()=>{
  if(!active)return choose(id)
  if(starting)return
  starting=true;document.querySelector('.collection').inert=true;audio()
- const current=id,slots=grid(current);slots[0].car=active
- $('start').disabled=true;$('start').textContent='Grid 1 / '+drivers
- $('garage').inert=true
+ $('start').disabled=true;$('garage').inert=true
+ // The garage stops drawing while the grid is built, so it never takes the car back.
+ state='loading'
  try{
-  let count=1
-  await Promise.all(slots.slice(1).map(async b=>{
-   b.car=await loadCar(b.id);b.car.paint(defaultPaint(b.id)===specialIndex?finishFor(b.id).color:signature[b.id])
-   $('start').textContent='Grid '+(++count)+' / '+drivers
-  }))
-  all=slots;begin();$('start').textContent='Start race'
- }catch(e){console.error(e);$('start').textContent='Retry race'}
+  all=[]
+  await prepareRace($('start'))
+  begin();idle($('start'),'Start race')
+ }catch(e){console.error(e);state='garage';dirty=true;idle($('start'),'Retry race')}
  finally{document.querySelector('.collection').inert=false;starting=false;$('start').disabled=false;$('garage').inert=false}
 }
 function reset(){if(state==='run'&&all[0].cool===0)recover(all[0],all)}
@@ -617,7 +656,7 @@ function frame(ms){
   return
  }
  if(state==='film')return playFinish(dt)
- if(state==='pause'||state==='finish')return
+ if(state==='pause'||state==='finish'||state==='loading')return
  if(display.lost?.()||!$('gpuPopup').hidden){
   // Graphics dropped out: hold the race still while the screen is frozen, then ask
   // which setting to continue with.

@@ -304,6 +304,28 @@ export function graphics(el){
    for(const r of rigs)warm(r.group)
   }).catch(e=>console.warn('drivers',e))
  }
+ // Everything a race needs, done behind the loading ring before the countdown:
+ // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
+ async function prepare(all,profile){
+  lineup(all)
+  const S=scene
+  await Promise.race([Promise.allSettled(S.userData.loads||[]),new Promise(r=>setTimeout(r,15000))])
+  if(scene!==S||lost)return
+  applyQuality(profile)
+  if(seaPending&&seaPending.S===scene){
+   sea=createSea(scene,R,{tier:Math.max(0,profiles.indexOf(profile)),night:seaPending.night,summer:seaPending.summer});seaPending=null
+  }
+  const player=all[0]
+  C.position.set(player.x,3,player.z+7);C.lookAt(player.x,.9,player.z-7)
+  const hidden=[]
+  scene.traverse(o=>{
+   if(!o.visible){hidden.push(o);o.visible=true}
+   const mats=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]
+   for(const m of mats)for(const k in m){const t=m[k];if(t?.isTexture&&!warmed.has(t)&&(t.image||t.isRenderTargetTexture)){try{R.initTexture(t)}catch{}warmed.add(t)}}
+  })
+  try{R.compileAsync?await R.compileAsync(scene,C):R.compile(scene,C)}catch(e){console.warn('prepare',e)}
+  for(const o of hidden)o.visible=false
+ }
  function applyQuality(profile){
   if(!profile||profile===activeQuality)return
   activeQuality=profile
@@ -359,5 +381,5 @@ export function graphics(el){
   }
   if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
  }
- return {showroom,lineup,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
+ return {showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
 }
