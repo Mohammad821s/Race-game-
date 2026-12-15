@@ -296,6 +296,19 @@ $('roster').onclick=()=>{
   b.onclick=()=>{$('overlay').hidden=true;choose(i)};$('info').append(b)
  })
 }
+let cameraMode='normal'
+try{if(localStorage.marinaCamera==='immersive')cameraMode='immersive'}catch{}
+display.camera?.(cameraMode)
+function setCamera(mode){
+ cameraMode=mode;display.camera?.(mode)
+ try{localStorage.marinaCamera=mode}catch{}
+}
+function cameraControl(target){
+ const button=document.createElement('button')
+ const sync=()=>{button.innerHTML='Camera <span>'+(cameraMode==='immersive'?'IMMERSIVE':'NORMAL')+'</span>';button.setAttribute('aria-pressed',String(cameraMode==='immersive'));button.title='Switch in a race with V'}
+ button.onclick=()=>{setCamera(cameraMode==='immersive'?'normal':'immersive');sync()}
+ sync();target.append(button)
+}
 let assist=true
 try{assist=localStorage.marinaAssist!=='off'}catch{}
 function assistControl(target){
@@ -316,6 +329,7 @@ function switchSettings(section) {
  if (isAudio) music.settings(options)
  else {
   qualityControl(options)
+  cameraControl(options)
   assistControl(options)
  }
 }
@@ -567,12 +581,13 @@ window.onkeydown = event => {
   if (code === 'Enter' && event.target === document.body) $('start').click()
   return
  }
- if (/^(Arrow|Key[ASDWQEC]|Space)/.test(code)) external(true)
+ if (/^(Arrow|Key[ASDWQECV]|Space)/.test(code)) external(true)
  if (['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(code)) event.preventDefault()
  keys[code] = true
  if (event.repeat) return
  if (code === 'KeyP' || code === 'Escape') pause()
  if (code === 'KeyR') reset()
+ if (code === 'KeyV') setCamera(cameraMode==='immersive'?'normal':'immersive')
 }
 window.onkeyup = event => keys[event.code] = false
 window.onblur = pause
