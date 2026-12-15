@@ -241,6 +241,8 @@ function dialog(type,title){
  mode=type;$('title').textContent=title;$('info').replaceChildren();$('overlay').hidden=false
  const menu=type==='help'||type==='cars'
  $('back').hidden=$('resume').hidden=menu;$('close').hidden=type==='finish'
+ // Restart only from the pause menu; after the finish "Race again" does the same.
+ $('restart').hidden=type!=='pause'
  $('resume').textContent=type==='finish'?'Race again':'Resume'
  if(!menu)$('resume').focus()
 }
@@ -320,6 +322,7 @@ function resume(){
  else if(state==='finish')begin()
 }
 $('close').onclick=$('resume').onclick=resume
+$('restart').onclick=()=>{if(state!=='pause')return;$('overlay').hidden=true;begin()}
 $('back').onclick=()=>{
  motor?.stop()
  $('overlay').hidden=true;state='garage';document.body.classList.remove('play');$('race').hidden=true;$('garage').hidden=false

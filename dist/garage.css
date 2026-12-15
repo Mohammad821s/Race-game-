@@ -37,7 +37,7 @@ article{position:relative;background:#151521;width:min(600px,93vw);padding:3.5vm
 #info{margin:18px 0;max-height:55vh;overflow:auto;touch-action:pan-y;line-height:1.7}#info *{touch-action:pan-y}
 #info button,#info p{display:flex;justify-content:space-between;align-items:center;margin:5px 0;width:100%;text-align:left;font-size:18px}
 #info span{font:700 11px Arial;color:var(--acid)}#close{position:absolute;right:3%;top:2vh}
-#back{margin-left:8px}
+#back,#restart{margin-left:8px}
 .play #bay,.play .brand,.play #credits,.play #help{display:none}.play #stage{inset:0;width:100%;height:100%;cursor:auto}.play #pause{display:grid}.play header{left:auto}
 #race{background:radial-gradient(ellipse,#05021a00 51%,#07031870);text-shadow:0 1px 8px #050515}
 #hud{position:absolute;left:var(--m);top:4%;gap:2.6vw;font:18px Rush}#hud strong{font-size:clamp(24px,3vw,60px)}#rank{color:var(--acid)}
