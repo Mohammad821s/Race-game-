@@ -1,7 +1,9 @@
 export const profiles = [
  {label:'Performance', scale:.80, pixels:960000, reflection:0, shadows:0, range:280, trails:34},
  {label:'Balanced', scale:1.10, pixels:1500000, reflection:448, shadows:1024, range:350, trails:54},
- {label:'High', scale:1.55, pixels:2400000, reflection:768, shadows:2048, range:405, trails:76}
+ {label:'High', scale:1.55, pixels:2400000, reflection:768, shadows:2048, range:405, trails:76},
+ // Ultra: full-quality original car models, sharper reflections and shadows. Never chosen by Auto.
+ {label:'Ultra', scale:2, pixels:4200000, reflection:1024, shadows:4096, range:520, trails:96, cars:'hq'}
 ]
 export function resolution(width,height,dpr,profile,gpu){
  const budget=profile.pixels*(gpu?1:.62)

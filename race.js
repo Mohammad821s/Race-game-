@@ -8,7 +8,7 @@ import {profiles,resolution,adaptiveQuality} from './quality.js'
 import {chase,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
 import {handling,cars,tiers,acceleration} from './cars.js'
-import {loadCar} from './vehicles.js'
+import {loadCar,setCarQuality,carQuality} from './vehicles.js'
 import {graphics} from './scene.js'
 import {software} from './software.js'
 import {marina,canvas,lighting,day} from './art.js'
@@ -40,8 +40,9 @@ function sampleFps(ms){
  fpsStart=ms;fpsFrames=0
 }
 
-const modes=['Auto','High','Balanced','Performance']
+const modes=['Auto','Ultra','High','Balanced','Performance']
 try{if(modes.includes(localStorage.marinaQuality))quality=localStorage.marinaQuality}catch{}
+setCarQuality(quality==='Ultra')
 function currentProfile(){
  return quality==='Auto'?profiles[auto.level]:profiles.find(p=>p.label===quality)
 }
@@ -62,6 +63,9 @@ function qualityControl(target){
    quality=mode;auto.reset();resetFps()
    for(const option of row.querySelectorAll('button[data-quality]'))option.setAttribute('aria-pressed',String(option===button))
    try{localStorage.marinaQuality=quality}catch{}
+   // Switching in or out of Ultra swaps the garage car for its other model.
+   const hq=quality==='Ultra'
+   if(hq!==carQuality()){setCarQuality(hq);if(state==='garage')choose(id)}
   }
   row.append(button)
  }
