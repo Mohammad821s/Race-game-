@@ -42,6 +42,10 @@ function sampleFps(ms){
 
 const modes=['Auto','Ultra','High','Balanced','Performance']
 try{if(modes.includes(localStorage.marinaQuality))quality=localStorage.marinaQuality}catch{}
+// Ultra is for computers: phones and tablets share their RAM with the GPU and drop
+// the graphics when the original car models fill it.
+const handheld=matchMedia('(pointer: coarse)').matches||(navigator.deviceMemory??8)<8
+if(handheld&&quality==='Ultra'){quality='Auto';try{localStorage.marinaQuality=quality}catch{}}
 setCarQuality(quality==='Ultra')
 function currentProfile(){
  return quality==='Auto'?profiles[auto.level]:profiles.find(p=>p.label===quality)
@@ -59,6 +63,7 @@ function qualityControl(target){
   button.textContent=mode
   button.dataset.quality=mode
   button.setAttribute('aria-pressed',String(mode===quality))
+  if(mode==='Ultra'&&handheld){button.disabled=true;button.title='Ultra needs a computer with a dedicated graphics card';button.textContent='Ultra (PC)'}
   button.onclick=()=>{
    quality=mode;auto.reset();resetFps()
    for(const option of row.querySelectorAll('button[data-quality]'))option.setAttribute('aria-pressed',String(option===button))
