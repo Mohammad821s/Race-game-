@@ -11,7 +11,8 @@ export function chase(p,dt){
 // Each trail has its own depth phase, so no frame needs fresh random positions.
 export function wind(canvas){
  const g=canvas.getContext('2d')
- const rays=Array.from({length:76},(_,i)=>({
+ // Enough trails for the highest quality setting (Ultra asks for 96).
+ const rays=Array.from({length:128},(_,i)=>({
   side:i%2?1:-1, slope:((i*.61803399)%1)*1.32-.49,
   depth:(i*.37127)%1, strength:.35+.65*((i*.2741)%1),
   rate:.82+.35*((i*.14159)%1)
@@ -31,6 +32,7 @@ export function wind(canvas){
    visible=false;return
   }
   visible=true
+  limit=Math.min(limit,rays.length)
   const w=canvas.width,h=canvas.height,scale=w/Math.max(1,innerWidth)
   g.clearRect(0,0,w,h)
   const speed=Math.min(1,p.cameraSpeed/115)
