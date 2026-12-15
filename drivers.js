@@ -125,7 +125,10 @@ function findSeat(car,b){
  // A centre-seat car has its cushion on the middle line and only floor at the left-hand spot.
  const mid=from(0),right=from(-x)
  // Centre seat only when the middle cushion stands above BOTH side spots (a two-seater is symmetric).
- if(mid&&!open&&mid.y-Math.max(seat?seat.y:-9,right?right.y:-9)>.08){seat=mid;x=0;best.z-=.2}
+ const side=Math.max(seat?seat.y:-9,right?right.y:-9),rise=mid?mid.y-side:0
+ if(mid&&!open&&rise>.08&&rise<.35&&mid.y<.7){seat=mid;x=0;best.z-=.2
+  // Canopy height over the middle line (the left-hand roof scan can hit a low side rail).
+  const top=cast(W(0,2.5,best.z),dirW(0,-1,0),2.5);if(top&&top.y<1.6&&top.y>best.roof)best.roof=top.y}
  return {x,z:best.z,seat:Math.max(.12,seat?seat.y:.3),roof:best.roof}
 }
 
