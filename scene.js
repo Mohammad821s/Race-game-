@@ -220,7 +220,7 @@ export function graphics(el){
    // Sea surface: the deep-water swell study from glsl-studies (liquids/12_deep_water_swell,
    // MIT, hash by David Hoskins): a second-order swell plus eleven bands of wind waves,
    // filtered by pixel footprint, bend the normal so the sky and city lights break on it.
-   const seaMat=new T.MeshStandardMaterial({color:course.theme==="summer"?0x0f5f78:0x0b1024,roughness:.06,metalness:.9,envMapIntensity:course.theme==="summer"?1.1:.2})
+   const seaMat=new T.MeshStandardMaterial({color:course.theme==="summer"?0x0a6f8c:0x0b1024,roughness:.14,metalness:course.theme==="summer"?.25:.9,envMapIntensity:course.theme==="summer"?.8:.2})
    seaMat.onBeforeCompile=sh=>{
     sh.uniforms.waveTime=waveTime
     sh.vertexShader='varying vec3 seaWorld;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nseaWorld=(modelMatrix*vec4(transformed,1.)).xyz;')
@@ -237,10 +237,14 @@ vec2 swWind(vec2 p,float foot){vec4 a=sin(swSea(p));vec2 q=p+vec2(dot(a,vec4(-.1
  float gust=swTerrain(q*.96);return g*(.51+gust*1.1);}
 `+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
      phase=waveTime*.9;
-     vec2 sp=seaWorld.xz*.11;
+     vec2 sp=seaWorld.xz*.32;
      float foot=length(fwidth(sp));
      vec2 g=swSlope(sp)*.35+swWind(sp,foot)*.9;
-     float waveGain=${course.theme==="summer"?".55":".22"};
+     float waveGain=${course.theme==="summer"?".9":".45"};
+     float crest=swHeight(sp);
+     diffuseColor.rgb*=.5+.9*smoothstep(-.5,.7,crest);
+     float foam=smoothstep(.62,.9,crest+.25*swTerrain(sp*3.1+phase*.3))*smoothstep(.8,.1,foot);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.85,.92,.95),foam*${course.theme==="summer"?".7":".15"});
      vec3 bentN=normal+(viewMatrix*vec4(-g.x,0.,-g.y,0.)).xyz*(waveGain);
      vec3 viewDirN=normalize(vViewPosition);
      // Never let a wave face away from the eye: that is where glossy maths turns to NaN.
