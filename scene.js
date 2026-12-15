@@ -217,19 +217,31 @@ export function graphics(el){
    let mesh=new T.InstancedMesh(geo,m,ms.length);ms.forEach((q,i)=>mesh.setMatrixAt(i,q));S.add(mesh)
   }
   if(coast){
-   // Moving water: layered travelling ripples bend the normal, so the city lights break up on it.
-   const seaMat=new T.MeshStandardMaterial({color:course.theme==="summer"?0x1597b2:0x0b1024,roughness:.12,metalness:.85,envMapIntensity:course.theme==="summer"?1:.45})
+   // Sea surface: the deep-water swell study from glsl-studies (liquids/12_deep_water_swell,
+   // MIT, hash by David Hoskins): a second-order swell plus eleven bands of wind waves,
+   // filtered by pixel footprint, bend the normal so the sky and city lights break on it.
+   const seaMat=new T.MeshStandardMaterial({color:course.theme==="summer"?0x0f5f78:0x0b1024,roughness:.06,metalness:.9,envMapIntensity:course.theme==="summer"?1.1:.2})
    seaMat.onBeforeCompile=sh=>{
     sh.uniforms.waveTime=waveTime
     sh.vertexShader='varying vec3 seaWorld;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nseaWorld=(modelMatrix*vec4(transformed,1.)).xyz;')
-    sh.fragmentShader='varying vec3 seaWorld;uniform float waveTime;\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-     vec2 q=seaWorld.xz;float t=waveTime;
-     vec2 g=vec2(0.);
-     g+=vec2(.8,.3)*cos(dot(q,vec2(.8,.3))*.9+t*1.3)*.09;
-     g+=vec2(-.4,.9)*cos(dot(q,vec2(-.4,.9))*1.7+t*1.9)*.06;
-     g+=vec2(.6,-.8)*cos(dot(q,vec2(.6,-.8))*3.1+t*2.6)*.035;
-     g+=vec2(-.9,-.2)*cos(dot(q,vec2(-.9,-.2))*5.3+t*3.4)*.02;
-     normal=normalize(normal+(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz);`)
+    sh.fragmentShader=`varying vec3 seaWorld;uniform float waveTime;float phase;
+float swHash(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float swNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(swHash(i),swHash(i+vec2(1,0)),f.x),mix(swHash(i+vec2(0,1)),swHash(i+1.),f.x),f.y);}
+float swTerrain(vec2 p){mat2 m=mat2(1.62,1.19,-1.19,1.62);return .54*swNoise(p)+.27*swNoise(m*p+7.1)+.13*swNoise(m*m*p+19.)+.06*swNoise(m*m*m*p-8.3);}
+vec4 swSea(vec2 p){return p.x*vec4(-.161,.298,-.433,.12)+p.y*vec4(.417,.334,.112,.431)+phase+vec4(.33,1.4,3.1,2.5);}
+float swHeight(vec2 p){vec4 c=cos(swSea(p));float h=dot(c,vec4(.53,.213,.094,.11));vec4 b=p.x*vec4(.4,-.96,-.28,1.54)+p.y*vec4(1.743,1.508,1.766,.91)+2.*phase+vec4(1.,3.1,5.4,.8);return h+.217*h*h-.04+dot(cos(b),vec4(.058,.045,.038,.026));}
+vec2 swSlope(vec2 p){vec2 e=vec2(.003,0);return vec2(swHeight(p+e)-swHeight(p-e),swHeight(p+e.yx)-swHeight(p-e.yx))/.006;}
+vec2 swWind(vec2 p,float foot){vec4 a=sin(swSea(p));vec2 q=p+vec2(dot(a,vec4(-.18,.14,-.09,.03)),dot(a,vec4(.48,.16,.023,.105)));vec2 g=vec2(0);
+ for(int i=0;i<11;i++){float f=float(i)+3.,k=.447*f*f;vec4 angle=vec4(-.29,.12,-.91,.76)+.52*sin(f*vec4(3.31,1.75,4.15,2.84));vec4 x=sin(angle),z=cos(angle);
+  vec4 b=k*(q.x*x+q.y*z)+f*phase+f*vec4(1.75,4.3,2.35,.38);vec4 s=sin(b)*vec4(.052,.044,.029,.021)*3.7/f;vec2 grad=vec2(dot(x,s),dot(z,s));g-=grad*exp(-k*k*foot*foot*.36);q+=grad*2.7/k;}
+ float gust=swTerrain(q*.96);return g*(.51+gust*1.1);}
+`+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+     phase=waveTime*.9;
+     vec2 sp=seaWorld.xz*.11;
+     float foot=length(fwidth(sp));
+     vec2 g=swSlope(sp)*.35+swWind(sp,foot)*.9;
+     float waveGain=${course.theme==="summer"?".55":".22"};
+     normal=normalize(normal+(viewMatrix*vec4(-g.x,0.,-g.y,0.)).xyz*(waveGain));`)
    }
    const sea=new T.Mesh(new T.PlaneGeometry(600,755),seaMat)
    sea.rotation.x=-Math.PI/2;sea.position.set(-325,-.06,-64);sea.scale.y=2;S.add(sea)

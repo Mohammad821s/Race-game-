@@ -1,4 +1,6 @@
 import { grove, blossoms } from "./grove.js";
+import { grandstands } from "./stands.js";
+import { surface } from "./texlib.js";
 import * as T from "three";
 import { GLTFLoader } from "./GLTFLoader.js";
 import { MeshoptDecoder } from "./meshopt_decoder.module.js";
@@ -63,32 +65,35 @@ export function landscape(S) {
     if (!assets.has(name)) assets.set(name, []);
     assets.get(name).push({ p, width, angle, tall });
   }
+  const stands = [];
+  function stand(i, side, covered) {
+    const c = at(i), p = at(i, side * 21);
+    if (nearest(p.x, p.z).dist < 19) return;
+    stands.push({ x: p.x, z: p.z, rot: Math.atan2(p.x - c.x, p.z - c.z), covered });
+  }
   for (let side of [-1, 1]) {
-    for (let i = 0; i < length; i += sea ? 70 : 36) {
-      const p = at(i, side * (66 + rand() * 60));
-      if (nearest(p.x, p.z).dist < 53 || (sea && p.x < 0)) continue;
-      // Photoscanned mountains (Poly Haven, CC0): stretched cliffs read as mesas and peaks.
-      if (sand) {
-        asset(rand() > 0.45 ? "namaqualand_cliff_02" : "namaqualand_cliff_01", p, 70 + rand() * 70, rand() * 6.28, 1.4 + rand() ** 2 * 2.4);
-      } else if (snow) {
-        asset("mountainside", p, 90 + rand() * 80, rand() * 6.28, 1.6 + rand() ** 2 * 2.6);
-      } else if (sea) {
-        asset("coastal_cliff_01", p, 120 + rand() * 90, p.a + (side > 0 ? 0 : Math.PI), 1.5 + rand() * 1.5);
-      } else if (pink || fall) {
-        asset("mountainside", p, 80 + rand() * 60, rand() * 6.28, 1.2 + rand() ** 2 * 1.6);
-      }
+    // Mountains: whole photoscanned boulders (Poly Haven, CC0) enlarged, never cliff faces.
+    // The full footprint must clear the track, they sit sunk into the ground, and on the
+    // coast they stay on the land side.
+    for (let i = 0; i < length; i += sea ? 70 : 40) {
+      const width = 60 + rand() * 60, r = width * 0.64;
+      const p = at(i, side * (r + 30 + rand() * 50));
+      if (nearest(p.x, p.z).dist < r + 22 || (sea && p.x - r < 20)) continue;
+      asset(rand() > 0.5 ? "namaqualand_boulder_03" : "namaqualand_boulder_04", { x: p.x, z: p.z, y: Math.min(p.y ?? 0, 0) - width * 0.08 }, width, rand() * 6.28, 0.85 + rand() * 0.45);
     }
     for (let i = 0; i < length; i += (pink ? 8 : 11) + rand() * 7) {
       const q = at(i, side * (pink ? 17.5 + rand() * 5 : 19 + rand() * 10)),
         h = 6 + rand() * 7;
       if (nearest(q.x, q.z).dist < 17) continue;
       if (sand) {
+        const rw = 5 + rand() * 9;
+        if (nearest(q.x, q.z).dist < 15 + rw * 0.7) continue;
         asset(
-          rand() > 0.5 ? "namaqualand_boulder_02" : "rock_face_02",
-          q,
-          5 + rand() * 10,
+          rand() > 0.5 ? "namaqualand_boulder_02" : "namaqualand_boulder_04",
+          { x: q.x, z: q.z, y: Math.min(q.y ?? 0, 0) - rw * 0.12 },
+          rw,
           rand() * 6,
-          0.8 + rand() * 0.8,
+          0.8 + rand() * 0.5,
         );
         continue;
       }
@@ -102,12 +107,8 @@ export function landscape(S) {
     if (course.formula) {
       for (let i = -75; i < 245; i += 20) {
         const p = at(i, side * 29);
-        asset(
-          side < 0 ? "grandStandCovered" : "pitsGarage",
-          p,
-          19.9,
-          -p.a - (side * Math.PI) / 2,
-        );
+        if (side < 0) stand(i, side, true);
+        else asset("pitsGarage", p, 19.9, -p.a - (side * Math.PI) / 2);
         if (side > 0)
           asset(
             "pitsOffice",
@@ -118,8 +119,7 @@ export function landscape(S) {
       }
       for (let i = 360; i < length - 170; i += 370)
         for (let j = 0; j < 4; j++) {
-          const p = at(i + j * 22, side * 35);
-          asset("grandStand", p, 20, -p.a - (side * Math.PI) / 2);
+          stand(i + j * 22, side, false);
         }
     } else {
       if (fall || snow)
@@ -157,6 +157,7 @@ export function landscape(S) {
       }
     }
   }
+  if (stands.length) updates.push(grandstands(S, stands, theme));
   if (trees.length) updates.push(grove(S, theme, trees));
   if (pink) updates.push(blossoms(S));
   if (pink)
@@ -219,11 +220,25 @@ export function landscape(S) {
           o.material.emissiveIntensity = 0.6;
         }
         const scanned = /cliff|mountainside|boulder|rock_face/.test(name);
+        if (/^pits/.test(name)) {
+          // Flat-colour kit parts get photographed concrete, tarmac and painted steel.
+          const n = o.material.name;
+          o.material = inst.material = o.material.clone();
+          if (n === "grey" || n === "_defaultMat") o.material.color.multiplyScalar(0.55);
+          if (n === "road") surface(o.material, "painted_concrete", 0.4, 0.5);
+          else if (n === "red") surface(o.material, "metal_plate", 0.8, 1.1);
+          else if (n !== "glass" && !o.material.map) surface(o.material, "concrete_wall_006", 0.6, 1.2);
+        }
         if (sand && !scanned) o.material.color.set(0xd98958);
         if (scanned) {
-          if (sand) o.material.color.set(0xffc49a);
+          // The scans are red sandstone; other regions get a weathered grey granite tone.
+          o.material.color.set(sand ? 0xffc49a : snow ? 0xb3b6bd : sea ? 0xcab9a0 : 0xa29c90);
+          if (!sand) o.material.onBeforeCompile = (sh) => {
+            sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n float l = dot(diffuseColor.rgb, vec3(.3,.59,.11));\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l), .7);");
+          };
           // Snow settles on the faces that look up.
           if (snow) o.material.onBeforeCompile = (sh) => {
+            sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n float l = dot(diffuseColor.rgb, vec3(.3,.59,.11));\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l), .7);");
             sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n float up = dot(normal, (viewMatrix * vec4(0.,1.,0.,0.)).xyz);\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.), smoothstep(.35,.7,up));");
           };
           o.castShadow = false;

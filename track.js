@@ -2,6 +2,7 @@ import {bakeImpostor,impostorField} from './impostor.js'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {at,barriers,panel,buildings,bottles} from './circuit.js'
+import {surface} from './texlib.js'
 import {day,decals,slices,meshes,cityReady,stripe} from './art.js'
 export const bottleReady=new GLTFLoader().loadAsync('nitro.glb').then(a=>a.scene)
 export function raceDecor(S,pool,trees,renderer){
@@ -61,6 +62,8 @@ export function raceDecor(S,pool,trees,renderer){
    outgoingLight=mix(outgoingLight*.86+glazing*(tint+edge*.31),afterDark,evening);
    #include <opaque_fragment>`)
  }
+ // Concrete and steel trims take a photographed concrete surface (Poly Haven); glazing stays clean.
+ surface(glass,'concrete_wall_006',.28,.55,'step(1.6,surfaceId)')
  // Split the promenade into small batches so hidden groves cost no triangles.
  const groves=[],foliage=[],NEAR=110
  let impostors=null
