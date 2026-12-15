@@ -57,6 +57,94 @@ function simplifyGlass(material){
  material.transmission=0
  material.forceSinglePass=true
 }
+
+// Most car models have no named wheel nodes, so find the four wheels by shape:
+// the tyres are the lowest points at each outer corner, and their tread forms a
+// circle around the axle. Triangles inside each wheel's cylinder move to a pivot
+// so the wheel can roll; the rest of the body is untouched.
+const WHEELISH=/wheel|tire|tyre|rim|brake|disc|disk|rotor|calip|hub|spoke|lug|rubber|whl|tread|rueda|felge/i
+function autoWheels(obj,paints){
+ obj.updateMatrixWorld(true)
+ const painted=new Set(paints.map(p=>p.o))
+ const wheelish=m=>!painted.has(m)&&WHEELISH.test(m.name+' '+(m.material?.name||'')+' '+(m.parent?.name||''))
+ const inv=new T.Matrix4().copy(obj.matrixWorld).invert(),v=new T.Vector3()
+ const meshes=[];obj.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&o.geometry?.attributes.position)meshes.push(o)})
+ let pts=[];const wpts=[]
+ for(const m of meshes){
+  const M=new T.Matrix4().multiplyMatrices(inv,m.matrixWorld),p=m.geometry.attributes.position,step=Math.max(1,Math.floor(p.count/15000)),dst=wheelish(m)?wpts:pts
+  for(let i=0;i<p.count;i+=step){v.fromBufferAttribute(p,i).applyMatrix4(M);dst.push(v.x,v.y,v.z)}
+ }
+ // Named wheel parts give the cleanest circles; fall back to every point.
+ const named=wpts.length>3000
+ pts=named?wpts:pts.concat(wpts)
+ let y0=Infinity,maxX=0
+ for(let i=0;i<pts.length;i+=3){y0=Math.min(y0,pts[i+1]);maxX=Math.max(maxX,Math.abs(pts[i]))}
+ const median=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]}
+ const found=[]
+ for(const sx of[-1,1])for(const sz of[-1,1]){
+  const gx=[],gz=[]
+  for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1],z=pts[i+2];if(y<y0+.04&&x*sx>.45*maxX&&z*sz>.4)gx.push(x),gz.push(z)}
+  if(gx.length<4)return []
+  const xc=median(gx),zc=median(gz),near=[]
+  for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1],z=pts[i+2];if(Math.abs(x-xc)<.12&&Math.abs(z-zc)<.6&&y<y0+.95)near.push(y,z)}
+  let best=0,r=.34
+  // Fit the tread circle on its lower half only, where no bodywork hides the tyre.
+  for(let t=.26;t<=.42;t+=.005){let n=0;for(let i=0;i<near.length;i+=2){const yc=y0+t;if(near[i]>yc-.04*t)continue;const d=Math.hypot(near[i]-yc,near[i+1]-zc);if(Math.abs(d-t)<.01)n++}if(n>=best){best=n;r=t}}
+  let c=new T.Vector3(xc,y0+r,zc)
+  if(named){
+   // Named wheel parts: their bounds give the wheel directly.
+   const b=new T.Box3()
+   for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1],z=pts[i+2];if(Math.abs(x-xc)<.3&&Math.abs(z-zc)<.55&&y<y0+.95)b.expandByPoint(v.set(x,y,z))}
+   const h=b.max.y-b.min.y,l=b.max.z-b.min.z
+   if(h>.45&&h<.9&&Math.abs(h-l)<.12){r=h/2;c.set(xc,(b.min.y+b.max.y)/2,(b.min.z+b.max.z)/2)}
+  }
+  found.push({c,r})
+ }
+ if(found.length<4)return []
+ // Left and right tyres on one axle are the same size.
+ for(const [a,b] of [[0,2],[1,3]]){const r=(found[a].r+found[b].r)/2;for(const q of [a,b]){found[q].r=r;if(!named)found[q].c.y=y0+r}}
+ // A wheel bigger than any real tyre means the fit caught bodywork: leave this car's wheels still.
+ if(found.some(w=>w.r>.43))return []
+ const wheels=found.map(({c,r})=>{const g=new T.Group();g.position.copy(c);g.userData.radius=r;obj.add(g);return g})
+ const n3=new T.Matrix3(),a=new T.Vector3(),b=new T.Vector3(),d=new T.Vector3()
+ for(const m of meshes){
+  const M=new T.Matrix4().multiplyMatrices(inv,m.matrixWorld),geo=m.geometry,pos=geo.attributes.position
+  const idx=geo.index?geo.index.array:null,tris=(idx?idx.length:pos.count)/3,at=k=>idx?idx[k]:k
+  // Body panels hug the tyres, so unnamed parts must sit well inside the wheel.
+  if(painted.has(m))continue
+  const named_=wheelish(m),band=named_?.26:.15,reach=named_?1.06:.96
+  const keep=[],moved=found.map(()=>[])
+  for(let t=0;t<tris;t++){
+   a.fromBufferAttribute(pos,at(3*t)).applyMatrix4(M);b.fromBufferAttribute(pos,at(3*t+1)).applyMatrix4(M);d.fromBufferAttribute(pos,at(3*t+2)).applyMatrix4(M)
+   let w=-1
+   for(let q=0;q<found.length&&w<0;q++){
+    const {c,r}=found[q],inside=p=>Math.abs(p.x-c.x)<band&&Math.hypot(p.y-c.y,p.z-c.z)<r*reach
+    if(inside(a)&&inside(b)&&inside(d))w=q
+   }
+   if(w<0)keep.push(at(3*t),at(3*t+1),at(3*t+2));else moved[w].push(at(3*t),at(3*t+1),at(3*t+2))
+  }
+  if(keep.length===tris*3)continue
+  n3.getNormalMatrix(M)
+  moved.forEach((list,q)=>{
+   if(!list.length)return
+   const out=new T.BufferGeometry(),c=found[q].c
+   for(const [name,attr] of Object.entries(geo.attributes)){
+    if(!/^(position|normal|uv|uv1|uv2|color|tangent)$/.test(name))continue
+    const size=attr.itemSize,arr=new Float32Array(list.length*size)
+    list.forEach((k,j)=>{for(let e=0;e<size;e++)arr[j*size+e]=attr.getComponent(k,e)})
+    if(name==='position')for(let j=0;j<list.length;j++){v.fromArray(arr,j*3).applyMatrix4(M).sub(c).toArray(arr,j*3)}
+    if(name==='normal')for(let j=0;j<list.length;j++){v.fromArray(arr,j*3).applyMatrix3(n3).normalize().toArray(arr,j*3)}
+    out.setAttribute(name,new T.BufferAttribute(arr,size))
+   }
+   const piece=new T.Mesh(out,m.material);piece.castShadow=piece.receiveShadow=true
+   wheels[q].add(piece)
+   const painted=paints.find(p=>p.o===m);if(painted)paints.push({o:piece,m:painted.m,p:painted.p})
+  })
+  const kept=geo.clone();kept.setIndex(keep);m.geometry=kept
+ }
+ return wheels
+}
+
 export function prepare(root,i){
  const [id, , , , ,length,paint,flip]=cars[i]
  const finish=finishes[id]
@@ -115,6 +203,7 @@ export function prepare(root,i){
   axle.userData.radius=axle.position.y
   wheels.push(axle)
  }
+ if(!wheels.length)try{wheels.push(...autoWheels(obj,paints))}catch(e){console.warn('wheels',e)}
  obj.updateMatrixWorld(true)
  const car={finish,obj,paints,lamps,wheels,keepMeshes:cars[i][0]===heavyCarId,paint(hex){
   delete this.render
