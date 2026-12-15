@@ -1,6 +1,7 @@
 import { grove, blossoms } from "./grove.js";
 import * as T from "three";
 import { GLTFLoader } from "./GLTFLoader.js";
+import { MeshoptDecoder } from "./meshopt_decoder.module.js";
 import { course } from "./tour.js";
 import { length, at, nearest } from "./circuit.js";
 import { seed } from "./art.js";
@@ -58,40 +59,23 @@ export function landscape(S) {
     dummy.updateMatrix();
     sets.get(g).push([dummy.matrix.clone(), color]);
   }
-  function asset(name, p, width, angle) {
+  function asset(name, p, width, angle, tall = 1) {
     if (!assets.has(name)) assets.set(name, []);
-    assets.get(name).push({ p, width, angle });
+    assets.get(name).push({ p, width, angle, tall });
   }
   for (let side of [-1, 1]) {
     for (let i = 0; i < length; i += sea ? 70 : 36) {
       const p = at(i, side * (66 + rand() * 60));
       if (nearest(p.x, p.z).dist < 53 || (sea && p.x < 0)) continue;
+      // Photoscanned mountains (Poly Haven, CC0): stretched cliffs read as mesas and peaks.
       if (sand) {
-        const h = 12 + rand() ** 2 * 68;
-        for (let j = 0; j < 5; j++)
-          put(
-            rock,
-            p,
-            j * h * 0.19,
-            38 - j * 3,
-            h * 0.37,
-            36 - j * 3,
-            [0x8c4536, 0xb5623a, 0xd5854c, 0xa64e30, 0xe49960][j],
-            p.a,
-          );
-      } else if (snow || sea || pink) {
-        const h = 18 + rand() ** 2 * (snow ? 138 : 47);
-        put(
-          ridge,
-          p,
-          0,
-          49,
-          h,
-          50,
-          sea ? 0xc2a679 : snow ? 0x627388 : 0x304840,
-          i,
-        );
-        if (snow) put(ridge, p, h * 0.31, 30, h * 0.73, 31, 0xf7fdff, i);
+        asset(rand() > 0.45 ? "namaqualand_cliff_02" : "namaqualand_cliff_01", p, 70 + rand() * 70, rand() * 6.28, 1.4 + rand() ** 2 * 2.4);
+      } else if (snow) {
+        asset("mountainside", p, 90 + rand() * 80, rand() * 6.28, 1.6 + rand() ** 2 * 2.6);
+      } else if (sea) {
+        asset("coastal_cliff_01", p, 120 + rand() * 90, p.a + (side > 0 ? 0 : Math.PI), 1.5 + rand() * 1.5);
+      } else if (pink || fall) {
+        asset("mountainside", p, 80 + rand() * 60, rand() * 6.28, 1.2 + rand() ** 2 * 1.6);
       }
     }
     for (let i = 0; i < length; i += (pink ? 8 : 11) + rand() * 7) {
@@ -100,10 +84,11 @@ export function landscape(S) {
       if (nearest(q.x, q.z).dist < 17) continue;
       if (sand) {
         asset(
-          rand() > 0.5 ? "rock_largeD" : "rock_largeA",
+          rand() > 0.5 ? "namaqualand_boulder_02" : "rock_face_02",
           q,
           5 + rand() * 10,
           rand() * 6,
+          0.8 + rand() * 0.8,
         );
         continue;
       }
@@ -215,7 +200,7 @@ export function landscape(S) {
     S.add(inst);
   }
   for (const [name, items] of assets)
-    new GLTFLoader().load("tour/" + name + ".glb", ({ scene }) => {
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load("tour/" + name + ".glb", ({ scene }) => {
       scene.updateMatrixWorld(true);
       const bounds = new T.Box3().setFromObject(scene),
         mid = bounds.getCenter(new T.Vector3()),
@@ -233,13 +218,22 @@ export function landscape(S) {
           o.material.emissive?.set(0xff6020);
           o.material.emissiveIntensity = 0.6;
         }
-        if (sand) o.material.color.set(0xd98958);
+        const scanned = /cliff|mountainside|boulder|rock_face/.test(name);
+        if (sand && !scanned) o.material.color.set(0xd98958);
+        if (scanned) {
+          if (sand) o.material.color.set(0xffc49a);
+          // Snow settles on the faces that look up.
+          if (snow) o.material.onBeforeCompile = (sh) => {
+            sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n float up = dot(normal, (viewMatrix * vec4(0.,1.,0.,0.)).xyz);\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.), smoothstep(.35,.7,up));");
+          };
+          o.castShadow = false;
+        }
         const placements = [];
         items.forEach(({ p, width, angle }, i) => {
           const k = width / Math.max(size.x, size.z);
           dummy.position.set(p.x, p.y ?? -0.05, p.z);
           dummy.rotation.set(0, angle, 0);
-          dummy.scale.setScalar(k);
+          dummy.scale.set(k, k * (items[i].tall || 1), k);
           dummy.updateMatrix();
           dummy.matrix
             .multiply(
