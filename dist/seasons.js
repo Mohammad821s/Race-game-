@@ -220,11 +220,6 @@ export function landscape(S) {
           o.material.emissiveIntensity = 0.6;
         }
         const scanned = /cliff|mountainside|boulder|rock_face/.test(name);
-        if (/villa/.test(name)) {
-          // Smooth rendered walls get real plaster grain and relief (Poly Haven).
-          o.material = inst.material = o.material.clone();
-          surface(o.material, "painted_concrete", 0.45, 0.7);
-        }
         if (/^pits/.test(name)) {
           // Flat-colour kit parts get photographed concrete, tarmac and painted steel.
           const n = o.material.name;
