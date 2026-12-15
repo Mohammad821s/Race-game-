@@ -92,6 +92,7 @@ export function graphics(el){
   if(!scene)return
   clearCars()
   scene.userData.disposed=true
+  for(const t of scene.userData.impostorTargets||[])t.dispose()
   fx?.dispose();fx=null
   const geometries=new Set(),materials=new Set(),textures=new Set()
   scene.traverse(object=>{
@@ -209,7 +210,7 @@ export function graphics(el){
     add('inlay',cube,lit,pos.x,.34,pos.z,pos.a,2.22,.04,2.22)
    }
   }
-  decor=raceDecor(S,pool,trees)
+  decor=raceDecor(S,pool,trees,R)
   for(const {geo,m,ms} of templates.values()){
    let mesh=new T.InstancedMesh(geo,m,ms.length);ms.forEach((q,i)=>mesh.setMatrixAt(i,q));S.add(mesh)
   }
