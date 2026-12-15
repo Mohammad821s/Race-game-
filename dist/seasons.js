@@ -269,6 +269,7 @@ export function landscape(S) {
         inst.frustumCulled = false;
         inst.count = 0;
         S.add(inst);
+        S.userData.warm?.(inst);
         updates.push((x, z, t, range) => {
           let count = 0;
           for (const [p, matrix] of placements)
