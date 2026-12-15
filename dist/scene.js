@@ -29,6 +29,11 @@ function plane(group,width,height,x,y,z,color,opacity,add=false){
 }
 export function graphics(el){
  const R=new T.WebGLRenderer({canvas:el,alpha:true,antialias:true,powerPreference:'high-performance'})
+ // When the GPU runs out of memory or resets, the browser drops the WebGL context:
+ // the picture freezes. Keep it restorable and let the game pause meanwhile.
+ let lost=false
+ el.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;console.warn('WebGL context lost')})
+ el.addEventListener('webglcontextrestored',()=>{lost=false;console.warn('WebGL context restored')})
  R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.85
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
  const room=new RoomEnvironment(),pm=new T.PMREMGenerator(R),env=pm.fromScene(room,.03);room.dispose()
@@ -331,5 +336,5 @@ export function graphics(el){
   }
   if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
  }
- return {showroom,lineup,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[]}
+ return {showroom,lineup,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost}
 }
