@@ -10,6 +10,7 @@ import {canvas,sky,wall,glow,seed} from './art.js'
 import {raceDecor} from './track.js'
 import {day} from './mode.js'
 import {createFx} from './fx.js'
+import {driversReady,seatDriver} from './drivers.js'
 import {EffectComposer} from './post/postprocessing/EffectComposer.js'
 import {RenderPass} from './post/postprocessing/RenderPass.js'
 import {UnrealBloomPass} from './post/postprocessing/UnrealBloomPass.js'
@@ -82,8 +83,9 @@ export function graphics(el){
    if(car.obj.parent===group)group.remove(car.obj)
    group.removeFromParent()
    for(const object of group.children){
+    if(object.userData.driver)continue
     object.geometry?.dispose()
-    object.material.dispose()
+    object.material?.dispose()
    }
   }
   rigs=[]
@@ -276,6 +278,13 @@ export function graphics(el){
   fx??=createFx(scene,day)
   fx.reset()
   rigs.forEach((r,i)=>fx.attach(r,all[i]))
+  // Drivers: you in the chosen suit, rivals alternating men and women in their own colours.
+  const current=rigs
+  let you='m';try{you=localStorage.rushDriver==='f'?'f':'m'}catch{}
+  driversReady().then(templates=>{
+   if(rigs!==current||!scene)return
+   rigs.forEach((r,i)=>{try{seatDriver(templates,r,all[i],i?i%3===1:you==='f')}catch(e){console.warn('driver',e)}})
+  }).catch(e=>console.warn('drivers',e))
  }
  function applyQuality(profile){
   if(!profile||profile===activeQuality)return

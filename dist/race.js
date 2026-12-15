@@ -290,6 +290,11 @@ function openPanel(panel) {
 $('help').onclick = () => openPanel($('settingsPanel'))
 $('music').onclick = () => openPanel($('musicPanel'))
 $('settingsClose').onclick = () => $('settingsPanel').close()
+// Your driver: the choice applies from the next race.
+{const pick=$('driverPick'),sync=()=>{let d='m';try{d=localStorage.rushDriver==='f'?'f':'m'}catch{}
+ for(const b of pick.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.d===d))}
+ for(const b of pick.querySelectorAll('button'))b.onclick=()=>{try{localStorage.rushDriver=b.dataset.d}catch{};sync()}
+ sync()}
 $('musicClose').onclick = () => $('musicPanel').close()
 function center(){grip=null;wheel=0}
 function clear(){
