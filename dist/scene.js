@@ -290,8 +290,10 @@ export function graphics(el){
   fx??=createFx(scene,day)
   fx.reset()
   rigs.forEach((r,i)=>fx.attach(r,all[i]))
-  // Every car's textures and shaders go to the GPU now, while the grid is still loading.
+  // Every car's textures and shaders, and the nitro particles, go to the GPU now,
+  // while the grid is still loading.
   for(const r of rigs)warm(r.group)
+  warm(fx.nitroBatch)
   // Drivers: you in the chosen suit, rivals alternating men and women in their own colours.
   const current=rigs
   let you='m';try{you=localStorage.rushDriver==='f'?'f':'m'}catch{}

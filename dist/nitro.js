@@ -57,6 +57,7 @@ export function createNitro(scene) {
   }
 
   return {
+    batch,
     attach(rig, b) {
       const formula = (b.feel?.mass || 1500) < 900
       const pipes = formula ? [[0, 0.62]] : [[-0.42, 0.44], [0.42, 0.44]]
@@ -69,6 +70,14 @@ export function createNitro(scene) {
           list.push([s, kind, x, y])
         }
       cars.set(b.i, { list, on: false, b })
+      // Fire every system once, far below the track, so its buffers are sized and
+      // its shader is built now instead of on the first nitro press mid-race.
+      for (const [s, kind] of list) {
+        s.emitter.position.set(0, -500, 0); s.emitter.updateMatrixWorld(true)
+        s.emissionOverTime = new ConstantValue(kind === 'core' ? 220 : kind === 'outer' ? 170 : 70)
+      }
+      batch.update(0.05); batch.update(0.05)
+      for (const [s] of list) s.emissionOverTime = new ConstantValue(0)
     },
     update(all, dt, player, reach) {
       for (const b of all) {
