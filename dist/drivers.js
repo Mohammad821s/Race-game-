@@ -97,7 +97,7 @@ function findSeat(car,b){
  const ray=new T.Raycaster(),meshes=[]
  car.obj.updateMatrixWorld(true)
  car.obj.traverse(o=>{if(o.isMesh&&o.visible)meshes.push(o)})
- const open=(b.feel?.mass||1500)<900,x=open?0:-.36,len=b.h*2
+ const open=(b.feel?.mass||1500)<900,len=b.h*2;let x=open?0:-.36
  const inv=new T.Matrix4().copy(car.obj.parent?car.obj.parent.matrixWorld:new T.Matrix4()).invert()
  const local=p=>p.applyMatrix4(inv)
  const cast=(o,d,far=4)=>{ray.set(o,d);ray.far=far;const h=ray.intersectObjects(meshes,false)[0];return h?local(h.point.clone()):null}
@@ -120,7 +120,12 @@ function findSeat(car,b){
   const back=run.length?Math.max(...run.map(p=>p.z)):0
   return {x,z:back-.12,seat:Math.max(.12,min-.22),roof:min-.22+.88,open:true}
  }
- const seat=cast(W(x,Math.min(best.roof-.05,1.1),best.z),dirW(0,-1,0),1.2)
+ const from=xx=>cast(W(xx,Math.min(best.roof-.05,1.1),best.z),dirW(0,-1,0),1.2)
+ let seat=from(x)
+ // A centre-seat car has its cushion on the middle line and only floor at the left-hand spot.
+ const mid=from(0),right=from(-x)
+ // Centre seat only when the middle cushion stands above BOTH side spots (a two-seater is symmetric).
+ if(mid&&!open&&mid.y-Math.max(seat?seat.y:-9,right?right.y:-9)>.08){seat=mid;x=0}
  return {x,z:best.z,seat:Math.max(.12,seat?seat.y:.3),roof:best.roof}
 }
 
