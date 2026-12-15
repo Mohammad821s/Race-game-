@@ -58,7 +58,13 @@ function setQuality(mode){
  const hq=quality==='Ultra'
  if(hq!==carQuality()){setCarQuality(hq);if(state==='garage')choose(id)}
 }
+// Phones and tablets share RAM with the GPU. Ultra there keeps the original car
+// models but draws the frame, shadows and reflections at High size: the full Ultra
+// buffers left too little memory and the GPU stalled for 1-2 s at a time.
+const handheld=matchMedia('(pointer: coarse)').matches
+const ultraHandheld={...profiles.find(p=>p.label==='Ultra'),...(({scale,pixels,shadows,reflection})=>({scale,pixels,shadows,reflection}))(profiles.find(p=>p.label==='High'))}
 function currentProfile(){
+ if(quality==='Ultra'&&handheld)return ultraHandheld
  return quality==='Auto'?profiles[auto.level]:profiles.find(p=>p.label===quality)
 }
 function qualityControl(target){
