@@ -42,11 +42,16 @@ function sampleFps(ms){
 
 const modes=['Auto','Ultra','High','Balanced','Performance']
 try{if(modes.includes(localStorage.marinaQuality))quality=localStorage.marinaQuality}catch{}
-// Ultra is for computers: phones and tablets share their RAM with the GPU and drop
-// the graphics when the original car models fill it.
-const handheld=matchMedia('(pointer: coarse)').matches||(navigator.deviceMemory??8)<8
-if(handheld&&quality==='Ultra'){quality='Auto';try{localStorage.marinaQuality=quality}catch{}}
 setCarQuality(quality==='Ultra')
+// One place applies a graphics setting, from the settings panel or the overload popup.
+function setQuality(mode){
+ quality=mode;auto.reset();resetFps()
+ for(const option of document.querySelectorAll('button[data-quality]'))option.setAttribute('aria-pressed',String(option.dataset.quality===mode))
+ try{localStorage.marinaQuality=quality}catch{}
+ // Switching in or out of Ultra swaps the garage car for its other model.
+ const hq=quality==='Ultra'
+ if(hq!==carQuality()){setCarQuality(hq);if(state==='garage')choose(id)}
+}
 function currentProfile(){
  return quality==='Auto'?profiles[auto.level]:profiles.find(p=>p.label===quality)
 }
@@ -63,15 +68,7 @@ function qualityControl(target){
   button.textContent=mode
   button.dataset.quality=mode
   button.setAttribute('aria-pressed',String(mode===quality))
-  if(mode==='Ultra'&&handheld){button.disabled=true;button.title='Ultra needs a computer with a dedicated graphics card';button.textContent='Ultra (PC)'}
-  button.onclick=()=>{
-   quality=mode;auto.reset();resetFps()
-   for(const option of row.querySelectorAll('button[data-quality]'))option.setAttribute('aria-pressed',String(option===button))
-   try{localStorage.marinaQuality=quality}catch{}
-   // Switching in or out of Ultra swaps the garage car for its other model.
-   const hq=quality==='Ultra'
-   if(hq!==carQuality()){setCarQuality(hq);if(state==='garage')choose(id)}
-  }
+  button.onclick=()=>setQuality(mode)
   row.append(button)
  }
  const toggle=document.createElement('button')
@@ -586,6 +583,19 @@ function end(){
   $('info').append(p)
  }
 }
+function gpuPopup(){
+ const row=$('gpuModes');row.replaceChildren()
+ for(const mode of modes){
+  const b=document.createElement('button');b.textContent=mode;b.dataset.quality=mode
+  b.setAttribute('aria-pressed',String(mode===quality))
+  b.onclick=()=>{setQuality(mode);$('gpuPopup').hidden=true}
+  row.append(b)
+ }
+ $('gpuNow').textContent=quality
+ $('gpuPopup').hidden=false
+ row.querySelector('[data-quality="'+(quality==='Ultra'?'High':quality==='High'?'Balanced':'Performance')+'"]')?.focus()
+}
+$('gpuKeep').onclick=()=>{$('gpuPopup').hidden=true}
 function frame(ms){
  requestAnimationFrame(frame)
  poll()
@@ -597,15 +607,14 @@ function frame(ms){
  }
  if(state==='film')return playFinish(dt)
  if(state==='pause'||state==='finish')return
- if(display.lost?.()){
-  // Graphics dropped out: hold the race still so nothing happens while the screen is frozen.
-  gpuLost=true;$('notice').textContent='Graphics restarting…';last=ms;return
+ if(display.lost?.()||!$('gpuPopup').hidden){
+  // Graphics dropped out: hold the race still while the screen is frozen, then ask
+  // which setting to continue with.
+  if(display.lost?.()){gpuLost=true;$('notice').textContent='Graphics restarting…'}
+  else $('notice').textContent=''
+  last=ms;return
  }
- if(gpuLost){
-  gpuLost=false
-  // Ultra asked too much of this device: carry on at High.
-  if(quality==='Ultra'){quality='High';try{localStorage.marinaQuality=quality}catch{};for(const b of document.querySelectorAll('button[data-quality]'))b.setAttribute('aria-pressed',String(b.dataset.quality===quality))}
- }
+ if(gpuLost){gpuLost=false;gpuPopup();last=ms;return}
  const k=input()
  if(state==='count'){delay-=dt;if(delay<=0)state='run'}
  else{

@@ -3,7 +3,7 @@
 <body>
 <canvas id="bay"></canvas><div id="stage"></div>
 <header><div class="brand"><svg viewBox="0 0 55 34"><path d="M13 1H51L44 14H33L36 9H19L9 33H0ZM20 14H30L22 33H12ZM31 18H42L48 33H36Z"/></svg>BAGHDAD<em>RUSH</em></div><div class="collection"><button id="roster"><svg viewBox="0 0 20 20"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg><b id="seriesName">Garage</b> <span>26</span></button><button id="switch"></button></div><nav><div class="money"><img src="tour/cash.webp" alt=""><b id="cash"></b></div><div id="light"><button id="day">Day</button><button id="night">Night</button></div>
-<a href="credits.html" target="_blank" id="credits">Credits</a><small id="build" style="opacity:.55;font-size:11px;margin:0 6px">v15.2 · ultra pc only</small>
+<a href="credits.html" target="_blank" id="credits">Credits</a><small id="build" style="opacity:.55;font-size:11px;margin:0 6px">v15.3 · overload popup</small>
 <button id="music" title="Music" aria-label="Music"><span aria-hidden="true">♫</span></button>
 <button id="help" title="Settings" aria-label="Settings">?</button>
 <button id="sound" aria-label="Mute game audio" title="Mute game audio"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M15 9Q18 12 15 15M18 6Q24 12 18 18"/><path id="mute" d="M16 9L22 15M22 9L16 15"/></svg></button>
@@ -28,7 +28,7 @@
 <svg viewBox="-100 -100 200 200"><circle r="88" stroke="#060712" stroke-width="22"/><circle r="88" stroke="#b3bdd4" stroke-opacity=".45" stroke-width="14"/><path d="M-88 -6L-23 -15H23L88 -6V9L29 20L13 88H-13L-29 20L-88 9Z" fill="#151827" stroke="#99a1b2" stroke-width="2"/><circle r="31" fill="#161626" stroke="#656978" stroke-width="4"/><path d="M-15 10L-6 -10H2L-7 10ZM-3 10L6 -10H14L5 10Z" fill="currentColor" stroke="none"/><path d="M0 -97V-79" stroke="currentColor" stroke-width="9"/></svg></div>
 <div id="pedals"><button id="boost">NITRO <small id="fuel">100%</small><span><b id="tank"></b></span></button><button id="brake">Brake</button><button id="gas">Gas</button></div></section>
 <div id="film" hidden><strong><small id="shot"></small><span id="placing"></span></strong><button id="skip">Skip  »</button></div>
-<aside id="overlay" hidden><article><button id="close" aria-label="Close">×</button><h3 id="title"></h3><div id="info"></div><button id="resume" data-pad-right="restart">Resume</button><button id="restart" data-pad-left="resume" data-pad-right="back">Restart</button><button id="back" data-pad-left="restart">Garage</button></article></aside>
+<aside id="gpuPopup" hidden><article><h3>Graphics overload</h3><div id="gpuInfo">Your device could not keep up with the <b id="gpuNow"></b> graphics setting and had to restart its graphics. The race is paused. Pick a lighter setting to continue:</div><div class="quality" id="gpuModes" role="group" aria-label="Graphics quality"></div><button id="gpuKeep">Keep current setting</button></article></aside><aside id="overlay" hidden><article><button id="close" aria-label="Close">×</button><h3 id="title"></h3><div id="info"></div><button id="resume" data-pad-right="restart">Resume</button><button id="restart" data-pad-left="resume" data-pad-right="back">Restart</button><button id="back" data-pad-left="restart">Garage</button></article></aside>
 <dialog id="tour" aria-label="Race setup">
 <div class="bar"><strong>Race setup</strong><div><button id="series0">Road</button><button id="series1">Formula</button></div><button id="cancelTour" aria-label="Cancel">×</button></div>
 <div class="sheet"><div id="tracks"></div>
