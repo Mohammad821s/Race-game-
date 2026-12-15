@@ -79,6 +79,7 @@ export function grandstands(S, stands, theme) {
     meshes[key] = inst;
   }
   const color = new T.Color();
+  let lastKey = "";
   return (x, z, t, range) => {
     const count = { tiers: 0, sides: 0, roof: 0, steel: 0, seat: 0 };
     const near = [];
@@ -93,15 +94,20 @@ export function grandstands(S, stands, theme) {
       if (d2 < 170 ** 2) near.push([d2, s]);
     }
     near.sort((a, b) => a[0] - b[0]);
-    for (const [, s] of near.slice(0, 12))
+    const pick = near.slice(0, 8), key = pick.map(([, s]) => stands.indexOf(s)).join();
+    if (key === lastKey) { count.seat = meshes.seat.count } else {
+    lastKey = key
+    for (const [, s] of pick)
       for (const [matrix, c] of s.seats) {
         meshes.seat.setMatrixAt(count.seat, matrix);
         meshes.seat.setColorAt(count.seat++, color.setHex(c));
       }
+    meshes.seat.instanceMatrix.needsUpdate = true
+    if (meshes.seat.instanceColor) meshes.seat.instanceColor.needsUpdate = true
+    }
     for (const key in meshes) {
       meshes[key].count = count[key];
-      meshes[key].instanceMatrix.needsUpdate = true;
+      if (key !== "seat") meshes[key].instanceMatrix.needsUpdate = true;
     }
-    if (meshes.seat.instanceColor) meshes.seat.instanceColor.needsUpdate = true;
   };
 }
