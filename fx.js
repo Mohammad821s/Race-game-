@@ -178,6 +178,7 @@ export function createFx(scene,day){
   nitro.update(all,dt,player,reach)
  }
  return {
+  nitroBatch:nitro.batch,
   attach,update,
   setScale(h,fov){smoke.pts.material.uniforms.scale.value=h/(2*Math.tan(fov*Math.PI/360))},
   takeEvents(){return events.splice(0)},
