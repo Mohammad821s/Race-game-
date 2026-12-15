@@ -46,8 +46,13 @@ function sampleFps(ms,parts=''){
  if(ms-worstAt>2000){worst=0;worstParts='';worstAt=ms}
 }
 
-const modes=['Auto','Ultra','High','Balanced','Performance']
-try{if(modes.includes(localStorage.marinaQuality))quality=localStorage.marinaQuality}catch{}
+// Ultra is for computers. A phone or tablet is a device whose main pointer is a finger,
+// or that names itself as mobile (iPads report a Mac browser but have a touch screen).
+// Laptops count as computers whichever GPU the browser ends up using.
+const handheld=matchMedia('(pointer: coarse)').matches||navigator.userAgentData?.mobile===true||
+ /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)
+const modes=handheld?['Auto','High','Balanced','Performance']:['Auto','Ultra','High','Balanced','Performance']
+try{const saved=localStorage.marinaQuality;if(modes.includes(saved))quality=saved;else if(saved==='Ultra')quality='High'}catch{}
 setCarQuality(quality==='Ultra')
 // One place applies a graphics setting, from the settings panel or the overload popup.
 function setQuality(mode){
@@ -58,13 +63,7 @@ function setQuality(mode){
  const hq=quality==='Ultra'
  if(hq!==carQuality()){setCarQuality(hq);if(state==='garage')choose(id)}
 }
-// Phones and tablets share RAM with the GPU. Ultra there keeps the original car
-// models but draws the frame, shadows and reflections at High size: the full Ultra
-// buffers left too little memory and the GPU stalled for 1-2 s at a time.
-const handheld=matchMedia('(pointer: coarse)').matches
-const ultraHandheld={...profiles.find(p=>p.label==='Ultra'),...(({scale,pixels,shadows,reflection})=>({scale,pixels,shadows,reflection}))(profiles.find(p=>p.label==='High'))}
 function currentProfile(){
- if(quality==='Ultra'&&handheld)return ultraHandheld
  return quality==='Auto'?profiles[auto.level]:profiles.find(p=>p.label===quality)
 }
 function qualityControl(target){
