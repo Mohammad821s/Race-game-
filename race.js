@@ -211,7 +211,7 @@ palette.forEach(([name,color],i)=>{
 async function choose(n){
  if(starting||state!=='garage')return
  const token=++seq
- id=n<roster[0]?roster.at(-1):n>roster.at(-1)?roster[0]:n;angle=2.37
+ id=roster.includes(n)?n:roster[0];angle=2.37
  if(active){active.obj.removeFromParent();active.release();active=null}
  const [,make,name,top,tier]=cars[id]
  updatePrize()
@@ -230,7 +230,8 @@ async function choose(n){
   active=car;finishColor();el.style.opacity=1;$('start').disabled=false;$('start').textContent='Start race'
  }catch(e){console.error(e);if(token===seq){$('start').disabled=false;$('start').textContent='Retry'}}
 }
-$('prev').onclick=()=>choose(id-1);$('next').onclick=()=>choose(id+1)
+const step=d=>roster[(roster.indexOf(id)+d+roster.length)%roster.length]
+$('prev').onclick=()=>choose(step(-1));$('next').onclick=()=>choose(step(1))
 el.onpointerdown=e=>{if(state==='garage'){drag={id:e.pointerId,x:e.clientX,angle};el.setPointerCapture(e.pointerId)}}
 el.onpointermove=e=>{if(drag?.id===e.pointerId){angle=drag.angle-(e.clientX-drag.x)*6.28/el.clientWidth;dirty=true}}
 el.onlostpointercapture=()=>{drag=null;dirty=true}
@@ -478,8 +479,8 @@ function poll() {
  } else if (!modal && state === 'pause' && tap(9)) resume()
  else {
   if (!modal && state === 'garage' && $('overlay').hidden) {
-   if (tap(4)) choose(id-1)
-   if (tap(5)) choose(id+1)
+   if (tap(4)) choose(step(-1))
+   if (tap(5)) choose(step(1))
    const rotation = controller.axes[2] || 0
    if (Math.abs(rotation) > .2) { angle -= rotation * .065; dirty = true }
    if (tap(9)) $('help').click()
@@ -503,8 +504,8 @@ window.onkeydown = event => {
  }
  if (state === 'garage') {
   if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLInputElement) return
-  if (code === 'ArrowLeft') choose(id-1)
-  if (code === 'ArrowRight') choose(id+1)
+  if (code === 'ArrowLeft') choose(step(-1))
+  if (code === 'ArrowRight') choose(step(1))
   if (code === 'Enter' && event.target === document.body) $('start').click()
   return
  }
