@@ -148,16 +148,18 @@ function resize(){
  dirty=true
 }
 window.addEventListener('resize',resize)
-function setLight(v){
- lighting(v);document.body.classList.toggle('day',v)
- for(let k of ['day','night'])$(k).setAttribute('aria-pressed',String((k==='day')===v))
- try{localStorage.marinaLight=v?'day':'night'}catch{}
+// Three times of day: day, sunset (a day race with a low sun) and night.
+function setLight(mode){
+ const v=mode!=='night'
+ lighting(v,mode==='sunset');document.body.classList.toggle('day',v);document.body.classList.toggle('sunset',mode==='sunset')
+ for(let k of ['day','sunset','night'])$(k).setAttribute('aria-pressed',String(k===mode))
+ try{localStorage.marinaLight=mode}catch{}
  resize()
 }
-let savedDay=false
-try{savedDay=localStorage.marinaLight==='day'}catch{}
-setLight(savedDay)
-$('day').onclick=()=>setLight(true);$('night').onclick=()=>setLight(false)
+let savedLight='night'
+try{if(['day','sunset','night'].includes(localStorage.marinaLight))savedLight=localStorage.marinaLight}catch{}
+setLight(savedLight)
+for(let k of ['day','sunset','night'])$(k).onclick=()=>setLight(k)
 let x0,z0,dx,dz
 function updateMap(){
  const xs=points.map(p=>p.x),zs=points.map(p=>p.z)

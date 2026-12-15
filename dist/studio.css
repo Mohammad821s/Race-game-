@@ -408,7 +408,12 @@ body:not(.play) #cancelTour {
     gap: 1.5vw;
   }
   body:not(.play) #light button {
-    padding: 0.45em;
+    padding: 0.45em 0.3em;
+    letter-spacing: 0;
+  }
+  body:not(.play) #light {
+    padding: 2px;
+    gap: 0;
   }
   #garage .prize {
     display: none;
@@ -616,3 +621,9 @@ button.loading .ring{width:.9em;height:.9em}
 @media (prefers-reduced-motion:reduce){.ring.spin svg{animation:none}.ring .arc{transition:none}#carLoad{transition:none}}
 /* A loading button is busy, not unavailable: keep it at full strength. */
 button.loading:disabled{opacity:1}
+
+@media (max-width: 440px) {
+  body:not(.play) #light button {
+    font-size: 9px;
+  }
+}
