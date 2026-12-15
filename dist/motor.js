@@ -31,6 +31,7 @@ const voices={
  'koenigsegg-one':{family:'rec-temerario',order:1,tone:8600,idle:900,redline:8250,gain:1},
  'pagani-utopia':{family:'rec-svj',order:.98,tone:5400,idle:850,redline:6700,gain:1},
  'lamborghini-v12-vision':{family:'rec-svj',order:1.06,tone:9500,idle:1000,redline:9500,gain:1},
+ 'kralzfiller-gtr':{family:'rec-temerario',order:1.1,tone:10000,idle:1050,redline:10000,gain:1},
  'ferrari-vision-gt':{family:'rec-gt3rs',order:1.1,tone:8000,idle:1000,redline:9500,gain:.95},
  'dodge-srt-tomahawk':{family:'rec-turbos',order:1.15,tone:7000,idle:1100,redline:10000,gain:1},
  'ferrari-499p':{family:'rec-turbos',order:1.05,tone:6200,idle:1000,redline:9000,gain:1},
