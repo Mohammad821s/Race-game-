@@ -121,7 +121,9 @@ const flameShader={
  }`
 }
 
+import {createNitro} from './nitro.js'
 export function createFx(scene,day){
+ const nitro=createNitro(scene)
  const skid=skidLayer(scene),smoke=smokeLayer(scene)
  smoke.pts.material.uniforms.shade.value.set(day?0xe7e5e0:0x9c9aa4)
  const state=new Map(),events=[]
@@ -140,6 +142,7 @@ export function createFx(scene,day){
    card.position.set(x,y,b.h+.95);card.visible=false;rig.group.add(card);cards.push(card)
   }
   state.set(b.i,{cards,mat,left:null,right:null,throttle:false,gear:1,pop:0})
+  nitro.attach(rig,b)
  }
  function update(all,dt,time,player,reach){
   smoke.step(dt)
@@ -167,16 +170,18 @@ export function createFx(scene,day){
    else if(gear>s.gear&&gear>=3&&b.throttle&&Math.random()<(b.i?.06:.2)){s.pop=.1+Math.random()*.08;events.push({type:'shift',i:b.i,x:b.x,z:b.z})}
    s.throttle=b.throttle;s.gear=gear
    s.pop=Math.max(0,s.pop-dt)
-   const power=b.boost?.85+.15*Math.sin(time*40+b.i):s.pop>0?Math.min(1,s.pop*7):0
+   // Nitro is drawn by the particle exhaust; these cards are only for backfire pops.
+   const power=s.pop>0&&!b.boost?Math.min(1,s.pop*7):0
    s.mat.uniforms.uPower.value=power;s.mat.uniforms.uTime.value=time%120
    for(const c of s.cards)c.visible=near&&power>.01
   }
+  nitro.update(all,dt,player,reach)
  }
  return {
   attach,update,
   setScale(h,fov){smoke.pts.material.uniforms.scale.value=h/(2*Math.tan(fov*Math.PI/360))},
   takeEvents(){return events.splice(0)},
-  reset(){state.clear();flameMats.length=0;skid.clear();smoke.clear();events.length=0},
-  dispose(){skid.mesh.geometry.dispose();skid.mesh.material.dispose();smoke.pts.geometry.dispose();smoke.pts.material.dispose();for(const m of flameMats)m.dispose()}
+  reset(){nitro.reset();state.clear();flameMats.length=0;skid.clear();smoke.clear();events.length=0},
+  dispose(){nitro.dispose();skid.mesh.geometry.dispose();skid.mesh.material.dispose();smoke.pts.geometry.dispose();smoke.pts.material.dispose();for(const m of flameMats)m.dispose()}
  }
 }
