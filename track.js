@@ -44,12 +44,19 @@ export function raceDecor(S,pool,trees){
    float edge=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),3.);
    vec3 tint=mix(vec3(.025,.065,.135),vec3(.14,.33,.47),blockLocal.y);
    vec3 sunset=mix(vec3(.36,.135,.084),vec3(.065,.18,.38),smoothstep(.04,.65,blockLocal.y));
-   vec3 interior=mix(vec3(.95,.51,.215),vec3(.27,.62,.92),smoothstep(.58,.84,floorSeed));
+   // Cyberpunk night: neon-tinted rooms in magenta, violet and cyan.
+   vec3 interior=mix(mix(vec3(.95,.22,.72),vec3(.55,.3,1.),smoothstep(.3,.6,floorSeed)),vec3(.15,.85,1.),smoothstep(.62,.86,floorSeed));
    vec3 enamel=mix(vec3(.095,.54,.8),vec3(.91,.53,.25),step(.5,fract(towerSeed*.038)));
    vec3 afterDark=outgoingLight*.28+vec3(.007,.013,.034)+metalTrim*vec3(.03,.037,.065);
    afterDark+=glazing*(sunset*(.23+.64*edge)+litRoom*pane*interior*(.34+.85*cell.y));
    afterDark+=enamel*(trim*1.16+smoothstep(.965,.993,blockLocal.y)*.76);
    afterDark+=exp(-blockWorld.y*.32)*vec3(.62,.27,.086)*(.4+.5*pow(abs(cos(across*.44)),6.));
+   // Neon: a bright band every few storeys and lit vertical edges, cyan or magenta per tower.
+   vec3 neon=mix(vec3(0.,.95,1.),vec3(1.,.12,.75),step(.5,fract(towerSeed*.021)));
+   float bandRow=step(.955,fract(storey/6.+fract(towerSeed*.07)));
+   float column=step(.975,fract(across*.06+towerSeed*.013));
+   float crown=smoothstep(.975,.995,blockLocal.y);
+   afterDark+=neon*(bandRow*2.6+column*1.4*step(.4,fract(storey/2.))+crown*3.);
    outgoingLight=mix(outgoingLight*.86+glazing*(tint+edge*.31),afterDark,evening);
    #include <opaque_fragment>`)
  }
