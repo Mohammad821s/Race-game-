@@ -32,6 +32,21 @@ export function graphics(el){
  // When the GPU runs out of memory or resets, the browser drops the WebGL context:
  // the picture freezes. Keep it restorable and let the game pause meanwhile.
  let lost=false
+ // Mobile GPUs stall for seconds when a big texture or a new shader is first needed
+ // mid-race: the picture freezes while the race carries on. Upload textures and
+ // compile shaders up front, before anything comes into view.
+ const warmed=new WeakSet()
+ function warm(root,cam){
+  if(!root||lost)return
+  const hidden=[]
+  root.traverse(o=>{
+   if(!o.visible){hidden.push(o);o.visible=true}
+   const mats=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]
+   for(const m of mats)for(const k in m){const t=m[k];if(t?.isTexture&&!warmed.has(t)&&(t.image||t.isRenderTargetTexture)){try{R.initTexture(t)}catch{}warmed.add(t)}}
+  })
+  try{R.compile(root,cam||C,scene)}catch(e){console.warn('warm',e)}
+  for(const o of hidden)o.visible=false
+ }
  el.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;console.warn('WebGL context lost')})
  el.addEventListener('webglcontextrestored',()=>{lost=false;console.warn('WebGL context restored')})
  R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.85
@@ -127,6 +142,8 @@ export function graphics(el){
   const ground=groundColor(course.theme)
   activeQuality=null
   let S=scene=new T.Scene()
+  // Scenery that streams in after the start warms itself up as it arrives.
+  S.userData.warm=o=>warm(o)
   S.environment=env.texture;S.environmentIntensity=.91
   S.fog=new T.FogExp2(0x754678,.0042)
   hemi=new T.HemisphereLight(0xffdbf9,0x7376d0,1.36);S.add(hemi)
@@ -273,12 +290,15 @@ export function graphics(el){
   fx??=createFx(scene,day)
   fx.reset()
   rigs.forEach((r,i)=>fx.attach(r,all[i]))
+  // Every car's textures and shaders go to the GPU now, while the grid is still loading.
+  for(const r of rigs)warm(r.group)
   // Drivers: you in the chosen suit, rivals alternating men and women in their own colours.
   const current=rigs
   let you='m';try{you=localStorage.rushDriver==='f'?'f':'m'}catch{}
   driversReady().then(templates=>{
    if(rigs!==current||!scene)return
    rigs.forEach((r,i)=>{try{seatDriver(templates,r,all[i],i?i%3===1:you==='f')}catch(e){console.warn('driver',e)}})
+   for(const r of rigs)warm(r.group)
   }).catch(e=>console.warn('drivers',e))
  }
  function applyQuality(profile){
