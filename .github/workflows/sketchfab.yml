@@ -28,7 +28,15 @@ jobs:
           for pair in "${LIST[@]}"; do
             name="${pair%%=*}"; uid="${pair##*=}"
             name="$(echo "$name" | tr -cd 'a-zA-Z0-9._-')"; uid="$(echo "$uid" | tr -cd 'a-f0-9')"
-            json=$(curl -sf -H "Authorization: Token $TOKEN" "https://api.sketchfab.com/v3/models/$uid/download") || { echo "FAILED $name (no download access)" | tee -a out/report.txt; continue; }
+            # Sketchfab limits how fast downloads can be requested: pause, and back off on 429.
+            json=""; code=0
+            for attempt in 1 2 3 4 5 6; do
+              code=$(curl -s -o resp.json -w "%{http_code}" -H "Authorization: Token $TOKEN" "https://api.sketchfab.com/v3/models/$uid/download")
+              if [ "$code" = "200" ]; then json=$(cat resp.json); break; fi
+              if [ "$code" = "429" ]; then echo "rate limited on $name, waiting"; sleep $((attempt*60)); else break; fi
+            done
+            sleep 8
+            if [ -z "$json" ]; then echo "FAILED $name (HTTP $code)" | tee -a out/report.txt; continue; fi
             url=$(echo "$json" | jq -r '.glb.url // empty'); ext=glb
             if [ -z "$url" ]; then url=$(echo "$json" | jq -r '.gltf.url // empty'); ext=zip; fi
             if [ -z "$url" ]; then echo "FAILED $name (no glTF)" | tee -a out/report.txt; continue; fi
