@@ -644,7 +644,8 @@ function frame(ms){
  $('wheel').style.transform='rotate('+steer*94+'deg)'
  if(ms>=nextHud){nextHud=ms+40;hud()}
  const t0=performance.now()
- air(p,dt,currentProfile().trails,view)
+ // A failure in the 2D overlay must never stop the 3D picture from drawing.
+ try{air(p,dt,currentProfile().trails,view)}catch(e){console.warn('trails',e)}
  const t1=performance.now()
  drawRace(dt)
  const t2=performance.now()
