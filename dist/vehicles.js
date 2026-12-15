@@ -4,7 +4,12 @@ import {cars,heavyCarId} from './cars.js'
 import {GLTFLoader} from './GLTFLoader.js'
 import {DRACOLoader} from './DRACOLoader.js'
 import {MeshoptDecoder} from './meshopt_decoder.module.js'
+import {KTX2Loader} from './KTX2Loader.js'
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setDRACOLoader(new DRACOLoader().setDecoderPath('./'))
+// Ultra cars carry GPU-compressed textures (KTX2): the same resolution, transcoded to
+// ASTC/ETC on phones and BC7 on PCs, about a quarter of the GPU memory of plain images.
+const ktx2=new KTX2Loader().setTranscoderPath(new URL('./basis/',import.meta.url).href).setWorkerLimit(2)
+export function useRenderer(R){try{ktx2.detectSupport(R);loader.setKTX2Loader(ktx2)}catch(e){console.warn('ktx2',e)}}
 // Reassemble the source GLB byte for byte. Each request stays below the
 // host's per-file limit without changing the mesh, materials or textures.
 async function loadMercedes(){
@@ -38,6 +43,7 @@ export async function loadCar(i){
 // Bolide wheels have green inserts baked into the texture. Preserve tyre lettering,
 // rubber and the source map so switching to Original is lossless.
 function wheelFinish(o,m){
+ if(m.map?.isCompressedTexture||!m.map?.image)return
  const src=m.map.image,canvas=document.createElement('canvas')
  canvas.width=src.width;canvas.height=src.height
  const ctx=canvas.getContext('2d',{willReadFrequently:true})

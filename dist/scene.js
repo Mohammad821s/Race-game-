@@ -2,7 +2,7 @@ import {landscape,isCoastal,groundColor} from './seasons.js'
 import {course} from './tour.js'
 import {studioEnvironment} from './finishes.js'
 import * as T from 'three'
-import {batchCar} from './vehicles.js'
+import {batchCar,useRenderer} from './vehicles.js'
 import {Reflector} from './Reflector.js'
 import {RoomEnvironment} from './RoomEnvironment.js'
 import {points,N,step,length,road,at,buildings,clamp,wrap,nearest} from './circuit.js'
@@ -29,6 +29,7 @@ function plane(group,width,height,x,y,z,color,opacity,add=false){
 }
 export function graphics(el){
  const R=new T.WebGLRenderer({canvas:el,alpha:true,antialias:true,powerPreference:'high-performance'})
+ useRenderer(R)
  // When the GPU runs out of memory or resets, the browser drops the WebGL context:
  // the picture freezes. Keep it restorable and let the game pause meanwhile.
  let lost=false
