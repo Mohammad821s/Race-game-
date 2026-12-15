@@ -648,7 +648,7 @@ function frame(ms){
  const t1=performance.now()
  drawRace(dt)
  const t2=performance.now()
- sampleFps(ms,'(3D '+Math.round(t2-t1)+' · trails '+Math.round(t1-t0)+' · sim '+Math.round(tSim||0)+(p.boost?' · N₂O':'')+')')
+ sampleFps(ms,'(3D '+Math.round(t2-t1)+' · trails '+Math.round(t1-t0)+' · sim '+Math.round(tSim||0)+(p.boost?' · N₂O':'')+' · prog '+(display.info?.().programs?.length??0)+' · tex '+(display.info?.().memory.textures??0)+')')
  if(ms>=nextAudio||p.time){
   nextAudio=ms+30
   motor?.(state==='run',Math.abs(p.v)*3.6,k.gas||p.boost,p.boost)

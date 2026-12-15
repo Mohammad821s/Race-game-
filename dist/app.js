@@ -14,7 +14,7 @@ function render(){
   currentUpdate.textContent=pending?'Apply update':'Check for updates'
   currentUpdate.disabled=checking||applying
  }
- if(currentStatus)currentStatus.textContent=status||(pending?'Update ready to install.':'')
+ if(currentStatus)currentStatus.textContent=status||(pending?'Update ready to install.':'Installed: '+(document.getElementById('build')?.textContent||''))
 }
 function watch(worker){
  if(!worker||worker===watching)return

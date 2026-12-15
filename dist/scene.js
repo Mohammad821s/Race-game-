@@ -359,5 +359,5 @@ export function graphics(el){
   }
   if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
  }
- return {showroom,lineup,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost}
+ return {showroom,lineup,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
 }

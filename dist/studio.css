@@ -401,8 +401,7 @@ body:not(.play) #cancelTour {
 }
 @media (max-width: 760px) {
   #roster svg,
-  #roster span,
-  body:not(.play) #full {
+  #roster span {
     display: none;
   }
   body:not(.play) header {
