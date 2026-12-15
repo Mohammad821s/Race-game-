@@ -145,3 +145,7 @@ footer div,#route{cursor:pointer}#setup{font:bold 10px Arial;letter-spacing:.1em
 #lookBack{display:none}
 .play:not(.external) #lookBack{display:grid;background:#0b0b19b8}
 #lookBack.held{border-color:#d4ff36;color:#d4ff36}
+
+/* The version label makes the top bar too wide on phones and pushes the corner
+   buttons off screen; there it is shown in Settings instead. */
+@media(max-width:1000px){#build{display:none}}
