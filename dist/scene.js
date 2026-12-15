@@ -305,6 +305,7 @@ export function graphics(el){
    if(tint)sun.color.lerp(new T.Color(course.color),tint*.6)
    scene.fog.color.set(look.fog).lerp(new T.Color(course.color),tint);scene.fog.density=look.fogDensity
    wetMat.uniforms.daylight.value=look.wet
+   if(!day&&course.theme!=='marina'){asphaltMat.color.set(groundColor(course.theme)).multiplyScalar(1.15);rim.intensity=150}
   }else{dome.visible=false;skybox.visible=true}
   clearCars()
   yaw=all[0].a

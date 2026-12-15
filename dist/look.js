@@ -4,9 +4,10 @@ import {ShaderPass} from './post/postprocessing/ShaderPass.js'
 
 // One real sky for every time of day: "Sunflowers (Pure Sky)" from Poly Haven (CC0).
 // Day, sunset and night are the same clouds, graded in the shader below.
-let hdr=null,loading=null
+let hdr=null,loading=null,moonTex=null
 export function loadSky(){
- return loading??=new Promise(done=>new HDRLoader().load('tour/sunflowers_puresky.hdr',t=>{hdr=t;done(t)},undefined,e=>{console.warn('sky',e);done(null)}))
+ new T.TextureLoader().load('tour/moon.jpg',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;moonTex=t},undefined,()=>{})
+ return loading??=new Promise(done=>new HDRLoader().load('tour/sunflowers_puresky.hdr',t=>{t.wrapS=T.RepeatWrapping;t.wrapT=T.ClampToEdgeWrapping;hdr=t;done(t)},undefined,e=>{console.warn('sky',e);done(null)}))
 }
 export const skyReady=()=>hdr
 
@@ -32,11 +33,11 @@ export const LOOKS={
   grade:{sat:1.14,contrast:1.1,shadow:c3(.9,.96,1.1),high:c3(1.08,.99,.88),vig:.36,grain:.016,ca:.0032}
  },
  night:{
-  elevation:32,sunColor:0x9fb6ff,sunPower:1.05,hemiSky:0x8a8fd6,hemiGround:0x2a2238,hemi:.95,
-  exposure:.86,env:.65,fog:0x262444,fogDensity:.0042,wet:0,
-  sky:{gain:.075,clampTop:1.4,zenith:c3(.2,.28,.62),horizon:c3(.55,.45,.85),glow:c3(.22,.3,.55),glowPow:180,disc:.99993,discGain:9,sunTint:c3(.85,.9,1),night:1,photoSun:0},
-  bloom:[.62,.42,1.5],lens:.25,
-  grade:{sat:1.06,contrast:1.12,shadow:c3(.86,.95,1.16),high:c3(1.05,1,.95),vig:.42,grain:.02,ca:.0035}
+  elevation:40,moon:14,sunColor:0xc8d6ff,sunPower:2.7,hemiSky:0xa8bbf2,hemiGround:0x433c5c,hemi:1.75,
+  exposure:1.06,env:1.05,fog:0x2f3359,fogDensity:.0034,wet:.3,
+  sky:{gain:.22,clampTop:2.4,zenith:c3(.25,.36,.78),horizon:c3(.62,.58,.92),glow:c3(.26,.34,.62),glowPow:60,disc:.9996,discGain:16,sunTint:c3(.9,.94,1),night:1,photoSun:0},
+  bloom:[.55,.5,1.25],lens:.25,
+  grade:{sat:1.05,contrast:1.04,shadow:c3(.9,.97,1.12),high:c3(1.04,1,.96),vig:.32,grain:.018,ca:.0032}
  }
 }
 
@@ -49,7 +50,7 @@ export function sunDirection(look){
 const skyVertex=`varying vec3 vDir;
 void main(){vDir=(modelMatrix*vec4(position,0.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
 const skyFragment=`varying vec3 vDir;
-uniform sampler2D map;uniform float rot,gain,clampTop,glowPow,disc,discGain,night,photoSun,hasMap;
+uniform sampler2D map,moonMap;uniform float hasMoon;uniform float rot,gain,clampTop,glowPow,disc,discGain,night,photoSun,hasMap;
 uniform vec3 zenith,horizon,glow,sunDir,sunTint;
 float hash(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,45.164)))*43758.5453);}
 void main(){
@@ -63,7 +64,16 @@ void main(){
  c*=mix(horizon,zenith,pow(h,.42))*gain;
  float s=max(dot(d,sunDir),0.);
  c+=glow*(pow(s,glowPow)+.25*pow(s,glowPow*.12))*(1.-photoSun*.6);
- c+=sunTint*smoothstep(disc,1.,s)*discGain*(1.-cloud*.55);
+ if(night>.5&&hasMoon>.5){
+  vec3 rr0=normalize(cross(vec3(0.,1.,0.),sunDir)),uu0=cross(sunDir,rr0);
+  vec2 q=vec2(dot(d,rr0),dot(d,uu0))/.036;float r2=dot(q,q);
+  if(s>.9&&r2<1.){
+   vec3 n=vec3(q,sqrt(1.-r2));
+   vec3 m=texture2D(moonMap,vec2(atan(n.x,n.z)/6.2831853+.5,asin(clamp(n.y,-1.,1.))/3.14159265+.5)).rgb;
+   c+=m*discGain*.085*smoothstep(1.,.9,r2)*(1.-cloud*.5);
+  }
+  c+=sunTint*smoothstep(.9992,1.,s)*discGain*.006;
+ }else c+=sunTint*smoothstep(disc,1.,s)*discGain*(1.-cloud*.55);
  if(night>.5){
   vec3 p=floor(d*520.);
   float star=smoothstep(.9972,1.,hash(p))*smoothstep(.04,.3,d.y)*(1.-smoothstep(.12,.45,cloud));
@@ -77,7 +87,7 @@ void main(){
 
 export function skyMaterial(){
  return new T.ShaderMaterial({
-  uniforms:{map:{value:null},hasMap:{value:0},rot:{value:0},gain:{value:1},clampTop:{value:60},glowPow:{value:48},disc:{value:.9995},discGain:{value:60},night:{value:0},photoSun:{value:1},
+  uniforms:{map:{value:null},moonMap:{value:null},hasMoon:{value:0},hasMap:{value:0},rot:{value:0},gain:{value:1},clampTop:{value:60},glowPow:{value:48},disc:{value:.9995},discGain:{value:60},night:{value:0},photoSun:{value:1},
    zenith:{value:c3(1,1,1)},horizon:{value:c3(1,1,1)},glow:{value:c3(0,0,0)},sunDir:{value:v3(0,1,0)},sunTint:{value:c3(1,1,1)}},
   vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,fog:false
  })
@@ -87,11 +97,11 @@ export function skyMaterial(){
 // and away from it at sunset and night, where the light comes from our own low sun or moon.
 export function gradeSky(material,look,dir){
  const u=material.uniforms,s=look.sky
- u.map.value=hdr;u.hasMap.value=hdr?1:0
+ u.map.value=hdr;u.hasMap.value=hdr?1:0;u.moonMap.value=moonTex;u.hasMoon.value=moonTex?1:0
  for(const k of ['gain','clampTop','glowPow','disc','discGain','night','photoSun'])u[k].value=s[k]
  for(const k of ['zenith','horizon','glow','sunTint'])u[k].value.copy(s[k])
- u.sunDir.value.copy(dir)
- const sunU=Math.atan2(dir.z,dir.x)/(2*Math.PI)+.5
+ u.sunDir.value.copy(look.moon?sunDirection({elevation:look.moon}):dir)
+ const sunU=Math.atan2(dir.z,dir.x)/(2*Math.PI)+.5 // same side of the road for light and moon
  u.rot.value=PHOTO_SUN_U-sunU+(s.photoSun?0:.5)
 }
 
