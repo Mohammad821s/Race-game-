@@ -14,8 +14,7 @@ const NEAR = 130
 //  - out to the horizon, a Tessendorf FFT ocean whose waves really rise and fall
 //    (jbouny/fft-ocean, David Li / Aleksandr Albert, MIT).
 // Quality follows the game's profiles: Performance, Balanced, High.
-// Mirror refresh: every Nth frame per tier (the mirror re-renders the whole scene).
-const FFT = [64, 64, 128], MIRROR = [128, 192, 384], EVERY = [6, 3, 2], GRID = [[40, 90], [56, 130], [96, 220]]
+const FFT = [64, 128, 256], MIRROR = [0, 256, 512], GRID = [[48, 110], [80, 180], [120, 270]]
 const SHORE = -25, SPLIT = -85
 
 export function createSea(S, R, { tier = 1, night = false, summer = false }) {
@@ -77,7 +76,7 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
   normals.wrapS = normals.wrapT = T.RepeatWrapping
   const nearW = SHORE - SPLIT
   const water = new Water(new T.PlaneGeometry(nearW, 1510), {
-    textureWidth: MIRROR[tier], textureHeight: MIRROR[tier],
+    textureWidth: Math.max(MIRROR[tier], 128), textureHeight: Math.max(MIRROR[tier], 128),
     waterNormals: normals,
     sunDirection: new T.Vector3(-0.4, night ? 0.35 : 0.8, -0.6).normalize(),
     sunColor: night ? 0x8a6cff : 0xfff3dc,
@@ -91,7 +90,8 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
   const mirror = water.onBeforeRender
   let frame = 0
   water.onBeforeRender = (r, s, c, ...rest) => {
-    if (frame % EVERY[tier]) return
+    // Performance tier: refresh the reflection every fourth frame only.
+    if (MIRROR[tier] === 0 && frame % 4) return
     S.userData.mirroring = true
     try { mirror.call(water, r, s, c, ...rest) } finally { S.userData.mirroring = false }
   }
@@ -124,7 +124,7 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
       group.add(field); fields.push([field, baked])
     })
 
-  let simulated = 0, acc = 0
+  let simulated = 0
   return {
     group,
     update(t, dt, camera) {
@@ -139,9 +139,9 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
         b.position.y = -u.draft + Math.sin(t * 1.1 + u.phase) * 0.12
         b.rotation.set(Math.sin(t * 0.8 + u.phase) * 0.03, u.yaw, Math.cos(t * 0.9 + u.phase) * 0.025)
       }
-      // Below High, the wave simulation runs at half rate.
-      if (tier < 2 && frame % 2) { acc += dt; return }
-      ocean.deltaTime = Math.min(0.1, dt + acc); acc = 0
+      // Low tier: run the wave simulation at half rate.
+      if (tier === 0 && frame % 2) return
+      ocean.deltaTime = Math.min(0.1, dt * (tier === 0 ? 2 : 1))
       ocean.render()
       ocean.changed = false
       simulated++
