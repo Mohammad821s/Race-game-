@@ -21,7 +21,7 @@ const el=canvas(1,1);$('stage').append(el)
 let gpu=!!el.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})
 const display=gpu?graphics(el):software(el)
 const auto=adaptiveQuality(gpu?(matchMedia('(pointer: coarse)').matches?1:2):0)
-let quality='Auto',nextHud=0,nextAudio=0
+let quality='Auto',nextHud=0,nextAudio=0,gpuLost=false
 let showFps=false,fpsStart=null,fpsFrames=0
 const fpsCounter=$('fps-counter'),fpsValue=$('fps-value')
 try{showFps=localStorage.marinaShowFps==='on'}catch{}
@@ -592,6 +592,15 @@ function frame(ms){
  }
  if(state==='film')return playFinish(dt)
  if(state==='pause'||state==='finish')return
+ if(display.lost?.()){
+  // Graphics dropped out: hold the race still so nothing happens while the screen is frozen.
+  gpuLost=true;$('notice').textContent='Graphics restarting…';last=ms;return
+ }
+ if(gpuLost){
+  gpuLost=false
+  // Ultra asked too much of this device: carry on at High.
+  if(quality==='Ultra'){quality='High';try{localStorage.marinaQuality=quality}catch{};for(const b of document.querySelectorAll('button[data-quality]'))b.setAttribute('aria-pressed',String(b.dataset.quality===quality))}
+ }
  const k=input()
  if(state==='count'){delay-=dt;if(delay<=0)state='run'}
  else{
