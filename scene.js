@@ -8,7 +8,8 @@ import {RoomEnvironment} from './RoomEnvironment.js'
 import {points,N,step,length,road,at,buildings,clamp,wrap,nearest} from './circuit.js'
 import {canvas,sky,wall,glow,seed} from './art.js'
 import {raceDecor} from './track.js'
-import {day} from './mode.js'
+import {day,sunset} from './mode.js'
+import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,lensPass,gradePass,applyGrade} from './look.js'
 import {createFx} from './fx.js'
 import {driversReady,seatDriver} from './drivers.js'
 import {EffectComposer} from './post/postprocessing/EffectComposer.js'
@@ -73,19 +74,37 @@ export function graphics(el){
   C.aspect=w/h;C.updateProjectionMatrix();R.render(S,C)
  }
  // Night races go through a half-resolution bloom so neon, tail lights and flames glow.
- let composer,renderPass,bloom
- function glowDraw(S,w,h){
+ // On High and Ultra every race goes through the full look: bloom, sun flare and a colour grade.
+ let composer,renderPass,bloom,lens,grade
+ const sunScreen=new T.Vector3(),view=new T.Vector3()
+ function glowDraw(S,w,h,look=null){
   if(el.width!==w||el.height!==h)R.setSize(w,h,false)
   C.aspect=w/h;C.updateProjectionMatrix()
   if(!composer){
-   composer=new EffectComposer(R);composer.setPixelRatio(1)
+   composer=new EffectComposer(R,new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:4}));composer.setPixelRatio(1)
    renderPass=new RenderPass(S,C);bloom=new UnrealBloomPass(new T.Vector2(w/2,h/2),.55,.4,1.7)
-   composer.addPass(renderPass);composer.addPass(bloom);composer.addPass(new OutputPass())
+   lens=lensPass();grade=gradePass()
+   composer.addPass(renderPass);composer.addPass(bloom);composer.addPass(lens);composer.addPass(new OutputPass());composer.addPass(grade)
   }
   renderPass.scene=S
   if(composer.width!==w||composer.height!==h){composer.setSize(w,h);bloom.resolution.set(w/2,h/2);composer.width=w;composer.height=h}
+  const [strength,radius,threshold]=look?look.bloom:[.55,.4,1.7]
+  bloom.strength=strength;bloom.radius=radius;bloom.threshold=threshold
+  lens.enabled=grade.enabled=!!look
+  if(look){
+   applyGrade(grade,look,w,h)
+   sunScreen.copy(C.position).addScaledVector(sunDir,500).project(C)
+   C.getWorldDirection(view)
+   const u=lens.uniforms
+   u.sun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);u.front.value=Number(view.dot(sunDir)>.05)
+   u.power.value=look.lens;u.aspect.value=w/h;u.tint.value.set(...new T.Color(look.sunColor).toArray())
+  }
   composer.render()
  }
+ // The sky photo and the light that matches it.
+ loadSky()
+ let dome=null,look=LOOKS.night
+ const sunDir=new T.Vector3(0,1,0),skyLight=new Map()
  // Real night-city light (Shanghai Bund, Poly Haven, CC0) for reflections in the city at night.
  let nightCity=null
  new HDRLoader().load('tour/night_city.hdr',t=>{nightCity=pm.fromEquirectangular(t).texture;t.dispose()})
@@ -136,7 +155,7 @@ export function graphics(el){
   for(const texture of textures)texture.dispose()
   sea?.dispose();sea=null;seaPending=null
   scene.clear()
-  scene=weather=decor=skybox=sun=rim=hemi=postLight=asphaltMat=wetMat=wet=drawReflection=null
+  scene=weather=decor=skybox=dome=sun=rim=hemi=postLight=asphaltMat=wetMat=wet=drawReflection=null
  }
  function setup(){
   const coast=isCoastal(course.theme)
@@ -155,6 +174,7 @@ export function graphics(el){
   let skyTex=tex(sky);skyTex.wrapS=T.RepeatWrapping;skyTex.repeat.x=1;skyTex.offset.x=.25
   skybox=new T.Mesh(new T.CylinderGeometry(780,780,1300,96,1,true),basic(0xffffff,{side:T.BackSide,map:skyTex,fog:false,toneMapped:false}))
   S.add(skybox)
+  dome=new T.Mesh(new T.SphereGeometry(650,64,32),skyMaterial());dome.renderOrder=-1;dome.frustumCulled=false;dome.visible=false;S.add(dome)
   const asphalt=new T.TextureLoader().load('asphalt_02_diff_1k.jpg',()=>{if(!S.userData.disposed)asphaltMat.map.needsUpdate=true})
   asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping;asphalt.anisotropy=8
   const grass=new T.Mesh(new T.PlaneGeometry(4000,4000,80,80),new T.MeshStandardMaterial({color:0x493f50,map:asphalt.clone(),roughness:.8}))
@@ -270,6 +290,22 @@ export function graphics(el){
    scene.fog.color.set(course.color).lerp(new T.Color(day?0xe1e8ef:0x15132e),day?.65:.84)
    sun.color.set(course.color).lerp(new T.Color(0xfff6ed),.72)
   }
+  // The photographed sky graded for the time of day; the old painted sky stays as the fallback.
+  look=LOOKS[day?(sunset?'sunset':'day'):'night']
+  sunDir.copy(sunDirection(look))
+  if(skyReady()&&!neonCity){
+   gradeSky(dome.material,look,sunDir);dome.visible=true;skybox.visible=false
+   const key=day?(sunset?'sunset':'day'):'night'
+   if(!skyLight.has(key))skyLight.set(key,skyEnvironment(pm,look,sunDir))
+   scene.environment=skyLight.get(key).texture;scene.environmentIntensity=look.env
+   R.toneMappingExposure=look.exposure
+   hemi.color.set(look.hemiSky);hemi.groundColor.set(look.hemiGround);hemi.intensity=look.hemi
+   sun.color.set(look.sunColor);sun.intensity=look.sunPower
+   const tint=course.theme==='marina'?0:.18
+   if(tint)sun.color.lerp(new T.Color(course.color),tint*.6)
+   scene.fog.color.set(look.fog).lerp(new T.Color(course.color),tint);scene.fog.density=look.fogDensity
+   wetMat.uniforms.daylight.value=look.wet
+  }else{dome.visible=false;skybox.visible=true}
   clearCars()
   yaw=all[0].a
   rigs=all.map(b=>{
@@ -307,6 +343,7 @@ export function graphics(el){
  // Everything a race needs, done behind the loading ring before the countdown:
  // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
  async function prepare(all,profile){
+  await Promise.race([loadSky(),new Promise(r=>setTimeout(r,8000))])
   lineup(all)
   const S=scene
   await Promise.race([Promise.allSettled(S.userData.loads||[]),new Promise(r=>setTimeout(r,15000))])
@@ -364,7 +401,8 @@ export function graphics(el){
   fx?.update(all,dt,performance.now()/1000,player,profile?.range??245)
   weather(x,z,performance.now()/1000,profile?.range??350)
   skybox.position.set(x,628,z)
-  sun.position.set(x-35,day?82:46,z-68);sun.target.position.set(x,0,z);rim.position.set(x+6,7,z-3)
+  dome.position.set(x,0,z)
+  sun.position.set(x+sunDir.x*112,sunDir.y*112,z+sunDir.z*112);sun.target.position.set(x,0,z);rim.position.set(x+6,7,z-3)
   decor(player,performance.now()/1000,profile?.range??405)
   for(let b of all){
    let r=rigs[b.i],dist=Math.hypot(x-b.x,z-b.z)
@@ -379,7 +417,9 @@ export function graphics(el){
    r.boost.visible=b.i||film?!!b.boost:zoom>.01
    r.boost.material.opacity=b.i||film?1:zoom
   }
-  if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
+  const tier=profiles.indexOf(profile)
+  if(tier>=2&&dome.visible)glowDraw(scene,w,h,look)
+  else if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
  }
  return {showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
 }

@@ -4,7 +4,7 @@ import {day,changeLight} from './mode.js';export {day}
 export const decals=new Image();decals.src='sponsor.png'
 export const slices=[[3,204],[214,261],[486,233]]
 export function stripe(b,side){return side*b.bend<-.18&&Math.floor(b.d/11)%3===0?2:b.style}
-export function lighting(v){changeLight(v);skyArt()}
+export function lighting(v,s=false){changeLight(v,s);skyArt()}
 export const icons=[],meshes=[]
 export const cityReady=Promise.allSettled(towers.map(async (name,i)=>{
  icons[i]=[]
