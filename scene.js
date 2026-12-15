@@ -103,7 +103,8 @@ export function graphics(el){
  }
  // The sky photo and the light that matches it.
  loadSky()
- let dome=null,look=LOOKS.night
+ let dome=null,look=LOOKS.night,camMode='normal'
+ const imm={ready:false}
  const sunDir=new T.Vector3(0,1,0),skyLight=new Map()
  // Real night-city light (Shanghai Bund, Poly Haven, CC0) for reflections in the city at night.
  let nightCity=null
@@ -376,6 +377,35 @@ export function graphics(el){
    sun.shadow.mapSize.setScalar(profile.shadows)
   }
  }
+ // Immersive camera: low and close behind the car. Distance, height, lens and look-ahead all
+ // open up with speed and are fully open near 200 km/h, so the number on the dial is felt.
+ // The view leans into a slide, sinks back under acceleration and trembles on nitro.
+ function immersive(p,heading,zoom,dt,w,h){
+  const t=Math.min(dt,.05),ease=r=>1-Math.exp(-r*t)
+  const v=Math.max(0,p.cameraSpeed??0),f=clamp(v*3.6/200,0,1),e=f*f*(3-2*f)
+  if(!imm.ready){Object.assign(imm,{ready:true,slip:0,back:5.4,up:1.9,fov:58,lag:0,speed:v,time:0})}
+  const vx=p.vx??0,vz=p.vz??0
+  let slip=0
+  if(Math.hypot(vx,vz)>4)slip=clamp(wrap(Math.atan2(vx,-vz)-p.a),-.8,.8)*.45*(1-.6*e)
+  imm.slip+=(slip-imm.slip)*ease(3)
+  const accel=(v-imm.speed)/Math.max(t,1e-3);imm.speed=v
+  imm.lag+=(clamp(accel*.035,-.45,.7)-imm.lag)*ease(3.5)
+  const portrait=w<h?1.3:1
+  imm.back+=((5.4+1.2*e+zoom*.9)*portrait-imm.back)*ease(3)
+  imm.up+=((1.9+.4*e+zoom*.12)*(portrait>1?1.15:1)-imm.up)*ease(3)
+  const a=heading+imm.slip,s=Math.sin(a),c=Math.cos(a),d=imm.back+imm.lag,ahead=3+3.5*e
+  C.position.set(p.x-s*d,imm.up,p.z+c*d)
+  C.lookAt(p.x+Math.sin(heading)*ahead,1.05,p.z-Math.cos(heading)*ahead)
+  imm.time+=t
+  const shake=zoom*.0045+Math.max(0,f-.75)*.004
+  if(shake>1e-4){const k=imm.time
+   C.rotateX((Math.sin(k*37.3)+Math.sin(k*21.1))*shake*.5)
+   C.rotateY((Math.sin(k*29.7)+Math.sin(k*15.3))*shake*.35)
+   C.rotateZ(Math.sin(k*25.9)*shake*.4)}
+  C.rotateZ(-imm.slip*.08)
+  imm.fov+=((portrait>1?66:58)+14*f*f+zoom*7-imm.fov)*ease(2.5)
+  C.fov=imm.fov
+ }
  function drive(all,dt,w,h,film,profile,view=0){
   applyQuality(profile)
   const player=all[0]
@@ -383,8 +413,12 @@ export function graphics(el){
   const heading=yaw+view
   const s=Math.sin(heading),c=Math.cos(heading),{x,z}=player
   const zoom=film?0:player.zoom??0,back=(w/h<1?9:7.4)+zoom*1.04
+  if(camMode==='immersive'&&!film)immersive(player,heading,zoom,dt,w,h)
+  else{
   C.position.set(x-s*back,3.04+zoom*.19+.35*Math.abs(Math.sin(view*.5)),z+c*back);C.lookAt(x+s*7,.91,z-c*7)
   C.fov=54+(player.cameraSpeed??0)*.085+zoom*3.35
+  imm.ready=false
+  }
   if(film){
    const {shot,u,side}=film
    if(shot===0)C.position.set(x+side*(5-u*2),1.04+u*.55,z-7.6)
@@ -422,5 +456,5 @@ export function graphics(el){
   if(tier>=2&&dome.visible)glowDraw(scene,w,h,look)
   else if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
  }
- return {showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
+ return {camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
 }
