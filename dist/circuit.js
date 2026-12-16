@@ -405,7 +405,7 @@ export function simulate(all,keys,dt,clock){
   }
  }
 }
-function progress(b){
+export function progress(b){
  // Freeze progress on an excursion, including when another stretch is closer.
  return b.off||b.miss?b.valid:b.s
 }

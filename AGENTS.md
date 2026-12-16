@@ -100,6 +100,7 @@ Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
   - `race.js` - race loop, HUD, input, camera cycling (Normal / Immersive, key V)
   - `cars.js` - car table: id, brand, name, top speed, class, length, paint material
   - `vehicles.js`, `drive.js`, `chase.js` - car physics and boost smoothing
+  - `ghost.js` - lap records and the ghost's line (IndexedDB), lap timing and time gap; `ghostcar.js` - the transparent car
   - `drivers.js` - driver models seated in cars (male/female), steering wheel
   - `paints.js` - car colours: palette, signatures, paint shader, swatches
   - `finishes.js` - glass and trim materials per car, factory livery flag
@@ -112,13 +113,14 @@ Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
   - `sw.js` - GENERATED service worker; never edit by hand
   - `credits.html` - attribution page
 - `scripts/build-worker.mjs` - generates `dist/sw.js` (run through `npm run build`)
-- `verify.mjs`, `physics.mjs`, `assist.mjs` - model and behaviour checks (`node verify.mjs` etc.)
+- `verify.mjs`, `physics.mjs`, `assist.mjs`, `laps.mjs` - model and behaviour checks (`node verify.mjs` etc.)
 - `DESIGN.md` - design system, keep it true when the interface changes
 - `CHANGELOG.md` - history: change log, release notes, handoffs, sources by feature
 - `environment-sources.md`, `README.md` - older notes (README is partly outdated)
 
 Saved settings (localStorage): rushDistance (Short/Normal/Far/Max, default Normal, mobile capped at Far), `rushTour`, `marinaLight`, `marinaGarage` ({id,paints,finishVersion:3}, paints by name from `paints.js`), `rushDriver` ('m'|'f'),
 `marinaQuality`, `marinaShowFps`, `marinaAssist`, `marinaCamera` ('normal'|'immersive'), `rushAudio` (JSON volumes, mute, track), `rushCash`.
+Lap records: IndexedDB `baghdad-rush`, stores `laps` (seconds) and `paths` (Float32Array), key `track name|car id|dry or wet`.
 Tracks are numbered 0 (Dusk Marina) to 7 (Abbey GP); formula cars need track 6.
 
 ## Build, deploy, verify
@@ -212,6 +214,11 @@ What is in the game now:
 - **Fallback** without WebGL 2: painted backdrop and software renderer.
 
 The owner played v16.19 and is very happy with the physics and the assets: keep both as they are.
+
+Branch `ghost-drift` (not pushed, not published, the owner tries it first):
+- **Lap records and ghost**, solo only. Best lap per track, car and surface, shown under the track name in the garage. The ghost appears only when
+  this car has a saved lap here, also from lap 2 of the race that set it. Lap 1 counts from the green light, the others from the line. No ghost car
+  without WebGL 2 (the time gap still shows).
 
 Open:
 - Never checked by an AI: real GPU speed, real phone, physical controllers, audio by ear. The music and app update rings were not seen running.

@@ -12,11 +12,12 @@ import {distanceOptions,renderDistance,setRenderDistance,profiles,resolution,ada
 import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
 import {handling,cars,tiers,acceleration} from './cars.js'
-import {mobileWeather} from './weather.js'
+import {mobileWeather,forecast} from './weather.js'
 import {loadCar,setCarQuality,carQuality} from './vehicles.js'
 import {graphics} from './scene.js'
 import {software} from './software.js'
 import {marina,canvas,lighting,day} from './art.js'
+import {recordKey,bestLap,recordsReady,lapWatch} from './ghost.js'
 import {length,points,rebuildCircuit,grid,simulate,order,recover,clamp,wrap} from './circuit.js'
 import {createMotor,transmission} from './motor.js'
 const $=id=>document.getElementById(id)
@@ -180,7 +181,14 @@ function map(c,drivers){
   g.fill();g.stroke();g.restore()
  }
 }
+// Best laps of this car on this track, under the track name.
+function updateRecord(){
+ const own=wet=>bestLap(course.name,carId(id),wet),dry=own(false),wet=own(true)
+ $('lapRecord').textContent=dry||wet?'Best lap: '+[dry&&time(dry)+' dry',wet&&time(wet)+' wet'].filter(Boolean).join(', '):'No lap record yet'
+}
+recordsReady.then(updateRecord)
 function updatePrize(){
+ updateRecord()
  $('earn').textContent='$'+prize(cars[id][4],course,difficulty,drivers,1).toLocaleString('en-US')
 }
 lobby(()=>id, previous=>{
@@ -369,7 +377,7 @@ async function prepareRace(button){
  busy(button,'Rivals 0 / '+rivals,0)
  for(const b of all.slice(1)){b.car?.obj.removeFromParent();b.car?.release()}
  display.clearCars?.()
- const slots=grid(id);slots[0].car=active
+ const slots=grid(id);slots[0].car=active;slots[0].solo=true
  let done=0
  await Promise.all(slots.slice(1).map(async b=>{
   b.car=await loadCar(b.id);b.car.paint(rivalPaint(b.id))
@@ -382,13 +390,14 @@ async function prepareRace(button){
  busy(button,'Ready',1)
 }
 $('back').onclick=()=>{
- motor?.stop()
+ motor?.stop();watch.stop();updateRecord()
  $('overlay').hidden=true;state='garage';document.body.classList.remove('play');$('race').hidden=true;$('garage').hidden=false
  display.clearCars?.()
  for(let b of all.slice(1)){b.car.obj.removeFromParent();b.car.release()}
  active.restore?.();active.restore=null;all=[];active.obj.rotation.z=0;for(let m of active.lamps)if(m.emissive)m.emissive.set(0)
  resize();clear();music.setTheme('garage');$('start').focus()
 }
+const watch=lapWatch()
 let introElapsed=0
 const skipIntro=document.createElement('button')
 skipIntro.id='skipIntro'
@@ -420,6 +429,7 @@ function begin(){
  motor?.stop();motor?.setCar(cars[id][0]);lastHit=0
  resetFilm()
  lastLapMusic=false
+ watch.start(recordKey(course.name,carId(id),forecast.rain>0))
  music.setTheme(course.theme)
  clear();document.body.classList.add('play');$('garage').hidden=true;$('race').hidden=true;state='brief';delay=3;clock=accum=0
  drawRace(0)
@@ -610,7 +620,14 @@ function input(){
  for(let b of $('pedals').children)b.classList.toggle('held',!!k[b.id==='boost'?'nitro':b.id])
  return k
 }
-function time(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
+function time(t){const c=Math.round(t*100);return Math.floor(c/6000)+':'+(c%6000/100).toFixed(2).padStart(5,'0')}
+function ghostGap(){
+ const gap=state==='run'?watch.gap(clock):null,box=$('ghostGap')
+ box.hidden=gap===null
+ if(gap===null)return
+ box.classList.toggle('ahead',gap<0)
+ $('gap').textContent=(gap<0?'-':'+')+Math.abs(gap).toFixed(2)
+}
 function hud(){
  const p=all[0]
  if (!lastLapMusic && course.laps > 1 && p.gate > (course.laps-1)*90) {
@@ -629,7 +646,9 @@ function hud(){
  $('fuel').textContent=Math.round(p.charge*100)+'%'
  $('padGauge').textContent='N₂O '+Math.round(p.charge*100)+'%'
  $('boost').classList.toggle('empty',p.locked)
- $('notice').textContent=p.miss?'Returning to track':p.off?'Off road · Return to track':p.returned>0?'Back on track':p.wrong?'Wrong way':p.flash>0?'Nitro full':p.hit>.15?'Contact':p.burn>.5?'Burnout':p.drift&&Math.abs(p.v)>8?'Drift':''
+ ghostGap()
+ const lapNews=watch.news(clock)
+ $('notice').textContent=p.miss?'Returning to track':p.off?'Off road · Return to track':p.returned>0?'Back on track':p.wrong?'Wrong way':lapNews?(lapNews.old?'New best lap ':'Lap saved ')+time(lapNews.time):p.flash>0?'Nitro full':p.hit>.15?'Contact':p.burn>.5?'Burnout':p.drift&&Math.abs(p.v)>8?'Drift':''
  map($('map'),all)
 }
 let elapsed=0
@@ -748,10 +767,11 @@ function frame(ms){
  if(state==='count'){delay-=dt;if(delay<=0)state='run'}
  else{
   accum+=dt
-  while(accum>=1/120){clock+=1/120;simulate(all,k,1/120,clock);record(all,clock);accum-=1/120;if(all[0].time)break}
+  while(accum>=1/120){clock+=1/120;simulate(all,k,1/120,clock);watch.step(all[0],clock);record(all,clock);accum-=1/120;if(all[0].time)break}
  }
  if(state==='run'&&quality==='Auto'&&clock>1)auto.sample(dt)
  const p=all[0];chase(p,dt)
+ p.ghost=p.time?null:watch.pose(clock)
  const rear=Boolean(pad.rear||keys.KeyC||rearPointer!==null)
  const side=(Number(!!keys.KeyE)-Number(!!keys.KeyQ))*Math.PI/2
  view=orbitView(view,cameraDrag?.angle??(side||pad.look||0),rear,dt)

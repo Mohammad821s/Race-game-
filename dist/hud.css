@@ -9,6 +9,7 @@
 #race label,#duel label{display:block;margin-bottom:5px;color:#d3d8e6;font:700 clamp(10px,.82vw,15px) var(--body);letter-spacing:.08em}
 #race strong{font:normal 1em Rush,Impact,sans-serif}
 #race #hud{position:absolute;display:flex;align-items:center;left:max(var(--m),env(safe-area-inset-left));top:4%;gap:2.6vw;font:18px Rush}#race #hud strong{font-size:clamp(24px,3vw,60px)}#race #rank{color:var(--acid)}
+#ghostGap{min-width:5.2em}#race #gap{color:#ff9d8a;font-variant-numeric:tabular-nums}#race .ahead #gap{color:#7dfaff}
 #wheel,#map,:is(#speedo,.local-speedo),#pedals,#notice,#signal,#recover{position:absolute}
 #wheel{bottom:4%;left:var(--m);width:clamp(126px,25vmin,238px);color:var(--acid);cursor:grab}#wheel svg{display:block;width:100%;pointer-events:none;fill:none;stroke:currentColor;stroke-width:1.8}
 #map{left:var(--m);top:auto;bottom:calc(6% + clamp(126px,25vmin,238px));width:clamp(105px,18vmin,180px);height:auto}
@@ -51,5 +52,5 @@
 @media(orientation:portrait){
  #film strong{font-size:21px}
  #wheel{width:33vw}#pedals{gap:5px}#pedals button{width:16vw;height:65px}#gas{height:87px!important}#boost{position:absolute;bottom:75px;left:0;height:58px!important;width:19vw!important;font-size:14px!important}
- :is(#speedo,.local-speedo){bottom:calc(7% + 138px)}#race #hud{gap:12px;font-size:14px}#race #hud strong{font-size:21px}#race #hud label{font-size:10px}.play #full,.play #music{display:none}#notice{top:19%;width:max-content;max-width:92vw;font-size:17px}
+ :is(#speedo,.local-speedo){bottom:calc(7% + 138px)}#race #hud{gap:12px;font-size:14px}#race #hud strong{font-size:21px}#race #hud label{font-size:10px}.play #full,.play #music{display:none}#race #ghostGap{position:absolute;top:calc(100% + 10px);left:5.4em}#notice{top:19%;width:max-content;max-width:92vw;font-size:17px}
 }

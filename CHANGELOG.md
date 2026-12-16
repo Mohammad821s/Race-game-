@@ -5,6 +5,11 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-17 branch `ghost-drift`, owner request, part 1: lap records and ghost car (`ghost.js`, `ghostcar.js`, `laps.mjs`). 30 samples a second, about 30 KB a lap. The ghost
+  shares the car's geometry, draws depth first and then tinted glass, and sits on layer 1 so the road and sea mirrors skip it. It fades beside the player's car. Physics untouched.
+  Checked in headless Edge on the real RTX 3070 Ti (`--use-angle=d3d11 --enable-gpu`, SwiftShader is no longer needed on the owner's PC): save, reload, garage text, gap, day, sunset,
+  night, storm, formula car, phone upright and sideways. `laps.mjs`, physics and assist passed. Not checked: a real phone.
+
 - 2026-12-17 docs: `AGENTS.md` cut from 50 KB to under 20 KB because Codex loads only 32 KB. Change log, release notes, handoffs, full "Tried and removed" and sources by feature moved here unchanged.
 
 - 2026-12-16 v16.20 release: published garage-loading to keep the garage visible during car swaps and show loading rings at the relevant controls. Build passed and live label verified.
