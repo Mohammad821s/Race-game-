@@ -45,6 +45,11 @@ Licence rules:
 
 ## Sources (where everything came from)
 
+Weather stage 2
+- Rain shaders adapted, Kingsley 2026 MIT https://github.com/CK42BB/procedural-weather-threejs
+- Three.js MIT design reference only https://threejs.org/examples/#webgpu_compute_particles_rain
+- Rain rendering chapter, design only https://advances.realtimerendering.com/s2006/Chapter3-Artist-Directable_Real-Time_Rain_Rendering_in_City_Environments.pdf
+
 Weather stage 1
 - kloofendal_43d_clear 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/kloofendal_43d_clear
 - overcast_soil 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/overcast_soil
@@ -168,6 +173,17 @@ Real-GPU performance and real audio have never been measured here: say so instea
 
 ## Current state
 
+### Handoff to Claude - stage 2
+- weather-stage-2, last implementation commit 8e99b27 (this handoff follows it). Based on de2990a. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
+- GPU precipitation and synchronized road impacts. Changed AGENTS.md, dist/credits.html, dist/rain.js, dist/scene.js, dist/sw.js.
+- Sources verified for this stage (design references only where indicated)
+- Rain shaders adapted, Kingsley 2026 MIT https://github.com/CK42BB/procedural-weather-threejs
+- Three.js MIT design reference only https://threejs.org/examples/#webgpu_compute_particles_rain
+- Rain rendering chapter, design only https://advances.realtimerendering.com/s2006/Chapter3-Artist-Directable_Real-Time_Rain_Rendering_in_City_Environments.pdf
+- Local build, physics.mjs and assist.mjs passed. Inspected forced storm at sunset on Balanced, Edge SwiftShader. Drops and tiny ground jets visible.
+- Check on RTX PC and Android: splash scale, wind and visibility at speed in both views. No physical GPU, phone or listening test. No pending licence question.
+
+
 ### Handoff to Claude - stage 1
 - weather-stage-1, last implementation commit 691f733 (this handoff follows it). Based on 1d3b7f8. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
 - Weather HDRs and graded lighting for all three times of day. Changed AGENTS.md, dist/credits.html, dist/look.js, dist/scene.js, dist/sw.js, dist/tour/castel_st_angelo_roof.hdr, dist/tour/kloofendal_43d_clear.hdr, dist/tour/overcast_soil.hdr, dist/tour/quarry_cloudy.hdr, dist/weather.js.
@@ -217,6 +233,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 weather-stage-2 (v16.16 base, unpublished): GPU precipitation and synchronized road impacts. Inspected forced storm at sunset on Balanced, Edge SwiftShader. Drops and tiny ground jets visible.
 
 - 2026-12-16 weather-stage-1 (v16.16 base, unpublished): Weather HDRs and graded lighting for all three times of day. MD5 checked against API. Inspected Edge SwiftShader forced overcast Performance daytime Marina grid. Clear default until stage 5.
 
