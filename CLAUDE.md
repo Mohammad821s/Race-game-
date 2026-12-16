@@ -13,9 +13,11 @@ When a release or a working rule changes, update this file too.
 
 ## Claude's role
 
-- Codex is the main worker. Claude takes a small share to save weekly usage: brief the task and check
-  the final diff of important changes.
-- Mohammad approves commit, push and deploy. Only one agent edits files at a time. Keep reports short.
+- Publisher only. Take Codex's finished work and publish it directly, with no second review: merge, bump the
+  version label, `npm run build`, commit, push, deploy, check the live label.
+- Then update `AGENTS.md` and this file, and send Mohammad the link https://mohammad821s.github.io/Race-game-/
+- Stop and report only if the merge, build or push fails. Publishing is approved by default.
+- Only one agent edits files at a time. Keep reports short, in Arabic.
 
 ## Publishing from the Windows PC
 

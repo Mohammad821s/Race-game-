@@ -170,9 +170,11 @@ Real-GPU performance and real audio have never been measured here: say so instea
 
 ## Who does what (set by the owner, 2026-12-16)
 
-- **Codex**: main worker. Reads code, makes changes, runs tests, updates this file.
-- **Claude**: small share only, to save its weekly usage. Briefs the task and checks the final diff of
-  important changes.
+- **Codex**: main worker. Reads code, makes changes, reviews its own work, checks licences and credits, runs
+  tests, updates this file.
+- **Claude**: publisher only (owner, 2026-12-16). Takes Codex's work and publishes it directly with no second
+  review: merge, version label, `npm run build`, commit, push, deploy, check the live label, update this file
+  and `CLAUDE.md`, and send the owner the page link. Stop and report only if the merge, build or push fails.
 - **Antigravity**: ideas and second opinions; no file edits. Images go outside the project.
 - **Mohammad**: decides and tries the published game. Direct publishing is approved by default.
 - Only one agent edits files at a time. Keep reports short.
@@ -188,12 +190,12 @@ Real-GPU performance and real audio have never been measured here: say so instea
 - Do not run the downloaded KTX-Software `toktx` binary without his explicit approval.
 - Prefer small, reversible releases. Every release gets its own commit so we can go back.
 
-## Weather system handoff (set by the owner, 2026-12-16)
+## Handoff from Codex to Claude (set by the owner, 2026-12-16)
 
-Codex builds it in stages on branches `weather-stage-N` (worktree `D:/Projects/RushWeather`) and leaves a
-handoff note in this file. For each handoff Claude: reviews the branch, checks licences in `dist/credits.html`,
-merges to main, bumps the version label, deploys (see "Build, deploy, verify"), verifies the live site and
-updates this file. Never copy code from Project Endurance or from the GPL faraz demo. Report in Arabic.
+Codex hands over finished work (a branch or commits) with a short note here. Claude publishes it without a
+second review (see "Who does what"), so quality, licences and tests are Codex's job before handing over.
+Never copy code from Project Endurance or from the GPL faraz demo. Claude reports in Arabic with the link:
+https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
@@ -300,6 +302,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 roles: Claude now only publishes Codex's work, without a second review, at the owner's request.
 
 - 2026-12-16 v16.17 release: Claude reviewed and merged weather-stage-5 (ed1b3c7). CC0 licences of rain, thunder and ripple assets and the Kingsley MIT licence checked at source. Fixed moon.jpg not being awaited. Physics and assist passed; Edge SwiftShader race shots checked for storm and clear night, rain and clear day on Dusk Marina High.
 
