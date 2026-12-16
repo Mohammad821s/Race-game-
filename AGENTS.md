@@ -205,6 +205,23 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
+### Branch polish-3 (Claude, 2026-12-16, based on acad828, not published)
+
+Order: Task 2 road reflection, Task 1 wake and spray, Task 4 colours, Task 3 windows.
+
+**Task 2, road reflection: done.** Every case where the mirror was off or weak, and what happens now:
+1. Cloud of .20 or more without rain. This was the bug: the shader scaled the mirror by `1.35*wetRoad` and a dry cloudy
+   road has wetRoad .05-.27, so 64-93% of the shine went missing. "Clear" is only about 10% of random races, so most dry races looked dull.
+   Rain now only adds shine, clouds never remove it.
+2. Performance tier (`reflection:0`). Same in v16.10. Now a cheap reflection in the road shader: graded sky photo, nearest
+   towers, palm rows, lamp streaks, seasonal roadside tint. No second scene pass.
+3. Auto quality falling to Performance after slow seconds. Uses the same cheap reflection.
+4. Touch devices in any weather except Clear. The real mirror is now off only in rain (cheap one instead).
+5. First seconds of a clear race: the v16.10 panorama for the mirror was not awaited, and never loaded if the race started on Performance.
+6. Clear with cloud 0-.19 reflected a dimmed, hazed sky. The mirror pass now uses the full v16.10 grade.
+7. Marina night: exposure rose from .79 to 1.06 with the photo sky (v16.16). The dry road keeps its v16.10 tone.
+8. No WebGL 2: software renderer, never had a mirror. Unchanged.
+
 - weather-2 part 7 on v16.17. Skippable grid flyover and chase handoff. Corrected split overlay and clear mirror. Build, physics and assist passed.
 
 ### Handoff to Claude - weather-2
@@ -340,6 +357,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 polish-3 task 2 (unpublished): v16.10 road reflection restored in all dry weather, cheap reflection for Performance and rainy phones. `waterfilm.js` is now the whole road shader. SwiftShader, same car, camera and light against v16.10 (4cd71a9), mean road difference out of 255: Marina Balanced day .1-.8, sunset .1-.2, night 3.5; Sakura and Brianza 0-4; Marina night High 6-9 (grade and sky differ). Sky itself differs from v16.10 by design.
 
 - 2026-12-16 roles swapped by the owner: Claude is now the main worker and hands over to Codex, who only publishes.
 
