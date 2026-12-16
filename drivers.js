@@ -3,6 +3,7 @@
 // The male model is rigid parts: limbs are turned about their joints. The female model
 // is skinned: her bones are aimed into a seated, hands-on-wheel pose.
 import * as T from 'three'
+import {cars} from './cars.js'
 import {GLTFLoader} from './GLTFLoader.js'
 import {MeshoptDecoder} from './meshopt_decoder.module.js'
 import {clone as cloneSkinned} from './SkeletonUtils.js'
@@ -101,11 +102,17 @@ function measure(t){
 }
 
 // Find the seat: the roof's underside (closed cars) or the cockpit opening (open cars).
-function findSeat(car,b){
+const seatX={'lamborghini-v12-vision':0,'ferrari-vision-gt':0,'dodge-srt-tomahawk':0,'ferrari-499p':-.17,
+ 'kralzfiller-gtr':-.3,'bugatti-bolide':-.4,'bugatti-chiron':-.33,'porsche-mission':-.32}
+function findSeat(car,b,wheelX,wheelZ){
  const ray=new T.Raycaster(),meshes=[]
  car.obj.updateMatrixWorld(true)
  car.obj.traverse(o=>{if(o.isMesh&&o.visible)meshes.push(o)})
- const open=(b.feel?.mass||1500)<900,len=b.h*2;let x=open?0:-.36
+ const open=(b.feel?.mass||1500)<900,len=b.h*2
+ // Where the driver sits across the car, read from top-down cutaways of every model:
+ // most are left-hand-drive two-seaters; a few are single-seaters.
+ const id=cars[b.id]?.[0]
+ const x=open?0:seatX[id]??wheelX??-.36
  const inv=new T.Matrix4().copy(car.obj.parent?car.obj.parent.matrixWorld:new T.Matrix4()).invert()
  const local=p=>p.applyMatrix4(inv)
  const cast=(o,d,far=4)=>{ray.set(o,d);ray.far=far;const h=ray.intersectObjects(meshes,false)[0];return h?local(h.point.clone()):null}
@@ -128,15 +135,10 @@ function findSeat(car,b){
   const back=run.length?Math.max(...run.map(p=>p.z)):0
   return {x,z:back-.12,seat:Math.max(.12,min-.22),roof:min-.22+.88,open:true}
  }
+ // With the car's own wheel known, the hip sits a natural reach behind it.
+ if(wheelZ!==undefined&&Math.abs((wheelX??x)-x)<.12){const z=wheelZ+.62,roof=cast(W(x,.42,z),dirW(0,1,0),2);if(roof&&roof.y<1.6)best={z,roof:roof.y}}
  const from=xx=>cast(W(xx,Math.min(best.roof-.05,1.1),best.z),dirW(0,-1,0),1.2)
- let seat=from(x)
- // A centre-seat car has its cushion on the middle line and only floor at the left-hand spot.
- const mid=from(0),right=from(-x)
- // Centre seat only when the middle cushion stands above BOTH side spots (a two-seater is symmetric).
- const side=Math.max(seat?seat.y:-9,right?right.y:-9),rise=mid?mid.y-side:0
- if(mid&&!open&&rise>.08&&rise<.35&&mid.y<.7){seat=mid;x=0;best.z-=.2
-  // Canopy height over the middle line (the left-hand roof scan can hit a low side rail).
-  const top=cast(W(0,2.5,best.z),dirW(0,-1,0),2.5);if(top&&top.y<1.6&&top.y>best.roof)best.roof=top.y}
+ const seat=from(x)
  return {x,z:best.z,seat:Math.max(.12,seat?seat.y:.3),roof:best.roof}
 }
 
@@ -179,7 +181,7 @@ function makeWheel(R){
 }
 
 // The car's own steering wheel, found by name; ours takes its place and turns.
-const steerName=/steer|^sw_|_sw_|lenkrad|volant/i,notWheel=/box|column|rack|knuckle|arm|link/i
+const steerName=/steer|(^|[\s_|])sw_|lenkrad|volant/i,notWheel=/box|column|rack|knuckle|arm|link/i
 function ownWheel(car,group){
  const found=[],box=new T.Box3()
  car.obj.updateMatrixWorld(true)
@@ -207,7 +209,10 @@ function elbowAt(S,G,a,b,pole){
 const W=new T.Vector3(),W2=new T.Vector3(),Q=new T.Quaternion()
 export function seatDriver(templates,rig,b,female){
  const t=templates[female?1:0]
- const seat=findSeat(rig.car,b),size=measure(t)
+ // The car's own steering wheel, when the model names it, says which seat is the driver's.
+ rig.group.updateMatrixWorld(true)
+ const own=ownWheel(rig.car,rig.group)
+ const seat=findSeat(rig.car,b,own&&Math.abs(own.center.x)<.6?own.center.x:undefined,own&&Math.abs(own.center.x)<.6?own.center.z:undefined),size=measure(t)
  // Never place a driver from bad measurements: a non-finite seat or size skips this car.
  if(![seat.x,seat.z,seat.seat,seat.roof,size.top].every(Number.isFinite)||size.top<=0)return null
  const body=t.skinned?cloneSkinned(t.root):t.root.clone()
@@ -288,7 +293,9 @@ function fitWheel(rig,t,body,holder,seat,female){
  rig.cockpit={hidden:[]}
  if(own){
   const d=own.center.distanceTo(mid)
-  if(d>reach*.45&&d<reach*1.02&&Math.abs(own.center.x-mid.x)<.2){center.copy(own.center);R=own.R;for(const m of own.meshes){m.visible=false;rig.cockpit.hidden.push(m)}}
+  // The car's own wheel always goes; ours takes its place when it sits in front of the driver.
+  for(const m of own.meshes){m.visible=false;rig.cockpit.hidden.push(m)}
+  if(d>reach*.45&&d<reach*1.02&&Math.abs(own.center.x-mid.x)<.2){center.copy(own.center);R=own.R}
  }else{
   // Models often merge the wheel into the dashboard. Look from the chest towards the wheel
   // and cover whatever is hit first (the car's own hub) with ours.
@@ -316,13 +323,28 @@ function fitWheel(rig,t,body,holder,seat,female){
   if(seat.open)eye.y+=.04
  }
  center.y=Math.min(center.y,eye.y-.13-R)
+ // The car's own rear-view mirror: ours goes exactly over it, so nothing new blocks the road.
+ let mirror=new T.Vector3(0,eye.y+.13,eye.z-.55)
+ {
+  const meshes=[];rig.car.obj.traverse(o=>{if(o.isMesh&&o.visible)meshes.push(o)})
+  // A fan of rays up the windscreen: the mirror is the nearest thing there, nearer than glass or roof.
+  const from=group.localToWorld(eye.clone()),ray=new T.Raycaster()
+  let best=null
+  for(const dy of [.1,.07,.04,.01,-.02])for(const dx of [0,.5,1]){
+   const to=group.localToWorld(new T.Vector3(eye.x*(1-dx),eye.y+dy,eye.z-.55))
+   ray.set(from,to.sub(from).normalize());ray.near=.2;ray.far=.85
+   const h=ray.intersectObjects(meshes,false)[0]
+   if(h&&(!best||h.distance<best.distance))best=h
+  }
+  if(best){const p=toLocal(best.point),e=eye.clone();mirror=p.add(e.sub(p).normalize().multiplyScalar(.03))}
+ }
  const wheel=makeWheel(R)
  const toDriver=mid.clone().sub(center).normalize()
  const n=toDriver.lerp(new T.Vector3(0,.42,1).normalize(),.5).normalize()
  wheel.group.position.copy(center)
  wheel.group.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),n)
  group.add(wheel.group)
- rig.cockpit={holder,body,wheel,R,arms,eye,female,open:!!seat.open,steer:0,hidden:rig.cockpit.hidden}
+ rig.cockpit={holder,body,wheel,R,arms,eye,mirror,female,open:!!seat.open,steer:0,hidden:rig.cockpit.hidden}
  updateDriver(rig,0)
 }
 

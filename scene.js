@@ -497,7 +497,7 @@ export function graphics(el){
     back.renderOrder=998;m.renderOrder=999;back.position.z=-.001
     const g=new T.Group();g.add(back,m);return g
    }
-   const center=pane(.3,.7,.24,.065),left=pane(.76,1,.11,.07),right=pane(0,.24,.11,.07)
+   const center=pane(.32,.68,.2,.055),left=pane(.76,1,.11,.07),right=pane(0,.24,.11,.07)
    const all=new T.Group();all.add(center,left,right)
    all.traverse(o=>{o.frustumCulled=false})
    mirror={target,cam,center,left,right,all}
@@ -512,7 +512,7 @@ export function graphics(el){
   const place=(o,x,y,z,yaw)=>{o.position.copy(g.localToWorld(V3.set(x,y,z)));g.getWorldQuaternion(o.quaternion);o.rotateY(yaw);o.rotateX(.05)}
   const e=ck.eye
   mirror.center.visible=!ck.open
-  place(mirror.center,e.x*.25,e.y+.13,e.z-.5,0)
+  place(mirror.center,ck.mirror.x,ck.mirror.y,ck.mirror.z,-Math.atan2(ck.mirror.x-e.x,e.z-ck.mirror.z)*.5)
   place(mirror.left,-.95,e.y-.13,e.z-.55,.5)
   place(mirror.right,.95,e.y-.13,e.z-.55,-.5)
   if(++mirrorTick%2)return
