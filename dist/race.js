@@ -296,8 +296,8 @@ $('roster').onclick=()=>{
   b.onclick=()=>{$('overlay').hidden=true;choose(i)};$('info').append(b)
  })
 }
-// Camera: Normal (high chase), Immersive (low chase) and First person (in the helmet).
-const CAMERAS=['normal','immersive','cockpit'],CAMERA_NAMES={normal:'NORMAL',immersive:'IMMERSIVE',cockpit:'FIRST PERSON'}
+// Camera: Normal (high chase) and Immersive (low chase). First person was removed.
+const CAMERAS=['normal','immersive'],CAMERA_NAMES={normal:'NORMAL',immersive:'IMMERSIVE',cockpit:'FIRST PERSON'}
 let cameraMode='normal'
 try{if(CAMERAS.includes(localStorage.marinaCamera))cameraMode=localStorage.marinaCamera}catch{}
 display.camera?.(cameraMode)
