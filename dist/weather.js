@@ -25,3 +25,23 @@ export function puddleDepth(x,z){
  const t=Math.max(0,Math.min(1,(basin-edge)/(.94-edge)))
  return forecast.rain*t*t*(3-2*t)
 }
+
+// A tuning curve for the game, not an estimate of a tyre's critical speed.
+export function wetGrip(speed,depth,lane){
+ const fast=Math.min(1,speed/64)
+ const rubber=Math.max(0,1-Math.abs(lane)/2.8)
+ return 1-forecast.rain*(.055+.04*rubber)-depth*(.055+.48*fast*fast)
+}
+
+// One simulation clock per field, including when the first split driver finishes.
+export function stormClock(b,time){
+ if(forecast.rain!==1)return
+ b.nextBolt??=7+Math.random()*8
+ if(time>=b.nextBolt){
+  b.bolt=time
+  b.thunderAt=time+.9+Math.random()*2
+  b.nextBolt=time+12+Math.random()*19
+ }
+ b.lightning=b.bolt==null?0:Math.exp(-7*(time-b.bolt))
+ if(time>=b.thunderAt){b.thunder=true;b.thunderAt=Infinity}
+}

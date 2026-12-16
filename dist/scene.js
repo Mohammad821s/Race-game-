@@ -446,10 +446,12 @@ export function graphics(el){
    if(side!==1)fade=Math.min(1,fade+dt/1.25)
    const blend=fade*fade*(3-2*fade)
    sun.intensity=T.MathUtils.lerp(baseLook.sunPower,look.sunPower,blend)
+   const flash=film?0:all[0].lightning??0
+   sun.intensity+=flash*3
    sun.shadow.radius=1+forecast.cloud*3
-   hemi.intensity=T.MathUtils.lerp(baseLook.hemi,look.hemi,blend)
+   hemi.intensity=T.MathUtils.lerp(baseLook.hemi,look.hemi,blend)+flash*1.8
    scene.fog.density=T.MathUtils.lerp(baseLook.fogDensity,look.fogDensity,blend)
-   dome.material.uniforms.gain.value=look.sky.gain*(1+.38*forecast.cloud*(1-blend))
+   dome.material.uniforms.gain.value=look.sky.gain*(1+flash*2.2+.38*forecast.cloud*(1-blend))
   }
   waveTime.value=performance.now()/1000%600
   if(seaPending&&seaPending.S===scene){
@@ -458,7 +460,7 @@ export function graphics(el){
   }
   sea?.update(performance.now()/1000,dt,C)
   fx?.setScale(h,C.fov)
-  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,profile?.range??245)
+  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,profile?.range??245,[.32,.56,.8,1][profiles.indexOf(profile)])
   filmUpdate(all,waveTime.value,profiles.indexOf(profile))
   rain(C,waveTime.value,profiles.indexOf(profile))
   weather(x,z,performance.now()/1000,profile?.range??350)
