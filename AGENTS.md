@@ -45,6 +45,14 @@ Licence rules:
 
 ## Sources (where everything came from)
 
+Weather stage 1
+- kloofendal_43d_clear 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/kloofendal_43d_clear
+- overcast_soil 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/overcast_soil
+- quarry_cloudy 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/quarry_cloudy
+- castel_st_angelo_roof 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/castel_st_angelo_roof
+- Verified CC0 https://polyhaven.com/license
+- Existing Three.js HDRLoader and PMREM, MIT https://github.com/mrdoob/three.js/blob/r180/LICENSE
+
 Models:
 - Car Nitro Bottle by ion.fbx (CC BY 4.0): https://sketchfab.com/3d-models/car-nitro-bottle-653db48eeaf543f3abec580e5f59fdbc. Downloaded through inbox and used as dist/nitro.glb with in-game scaling, reflections and glow.
 - Sketchfab (https://sketchfab.com): most cars (authors such as redgrund for formula cars, vecarz, kevin,
@@ -160,6 +168,20 @@ Real-GPU performance and real audio have never been measured here: say so instea
 
 ## Current state
 
+### Handoff to Claude - stage 1
+- weather-stage-1, last implementation commit 691f733 (this handoff follows it). Based on 1d3b7f8. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
+- Weather HDRs and graded lighting for all three times of day. Changed AGENTS.md, dist/credits.html, dist/look.js, dist/scene.js, dist/sw.js, dist/tour/castel_st_angelo_roof.hdr, dist/tour/kloofendal_43d_clear.hdr, dist/tour/overcast_soil.hdr, dist/tour/quarry_cloudy.hdr, dist/weather.js.
+- Sources verified for this stage (design references only where indicated)
+- kloofendal_43d_clear 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/kloofendal_43d_clear
+- overcast_soil 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/overcast_soil
+- quarry_cloudy 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/quarry_cloudy
+- castel_st_angelo_roof 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/castel_st_angelo_roof
+- Verified CC0 https://polyhaven.com/license
+- Existing Three.js HDRLoader and PMREM, MIT https://github.com/mrdoob/three.js/blob/r180/LICENSE
+- Local build, physics.mjs and assist.mjs passed. MD5 checked against API. Inspected Edge SwiftShader forced overcast Performance daytime Marina grid. Clear default until stage 5.
+- Check on RTX PC and Android: cloud exposure, moon, fog and fallback loading. No physical GPU, phone or listening test. No pending licence question.
+
+
 Version: v16.16 · marina sky (published 2026-12-16).
 - Dusk Marina night now uses the graded photo sky and NASA moon like the other tracks (owner request). The painted neon sky is only the fallback if the HDR fails to load.
 - Night moon: disc replaces the sky glow behind it (craters visible), soft halo and two faint rings, calmer night glow. Checked on a sky-only SwiftShader render, not in a race or on a real GPU.
@@ -195,6 +217,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 weather-stage-1 (v16.16 base, unpublished): Weather HDRs and graded lighting for all three times of day. MD5 checked against API. Inspected Edge SwiftShader forced overcast Performance daytime Marina grid. Clear default until stage 5.
 
 - 2026-12-16 v16.16 release: removed the neonCity exception for the sky in scene.js. Checked with an Edge SwiftShader race screenshot on Dusk Marina night at High. Physics and assist passed.
 - 2026-12-16 finding (no code change): Dusk Marina at night does not use the photo sky or NASA moon. `neonCity` in scene.js keeps the painted canvas sky from art.js, where the moon is a plain filled circle. So the v16.15 moon fix does not reach Dusk Marina night.
