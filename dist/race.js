@@ -674,6 +674,7 @@ const tickLocal=localRace({
  sound(on,field){
   const [p,q]=field
   motor?.(on&&!p.time,Math.abs(p.v)*3.6,p.throttle,p.boost)
+  motor?.weather(on&&(!p.time||!q.time),p)
   motor?.wind(on&&!p.time?p.airflow:0,on&&!q.time?q.airflow:0)
   motor?.rivals(on&&!q.time?[{id:cars[q.id][0],kmh:Math.abs(q.v)*3.6,dist:3,pan:.6}]:[])
  },
@@ -728,6 +729,7 @@ function frame(ms){
  if(ms>=nextAudio||p.time){
   nextAudio=ms+30
   motor?.(state==='run',Math.abs(p.v)*3.6,k.gas||p.boost,p.boost)
+  motor?.weather(state==='run',p)
   motor?.wind(state==='run'?p.airflow:0)
   const rolling=Math.abs(p.v)>2||p.burn>.3
   motor?.tyres(state==='run'&&rolling?Math.max(p.burn,(p.slip-.4)/.6):0,Math.abs(p.v))

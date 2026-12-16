@@ -123,3 +123,46 @@ for(const seat of [0,1]){
  follow(8);assert(follower.draftCharge>0)
  follow(40);assert.equal(follower.draftCharge,0)
 }
+import {setWeather,wetGrip,stormClock,puddleDepth} from './dist/weather.js'
+setWeather('storm')
+assert(wetGrip(60,.9,0)<wetGrip(25,.9,0))
+assert(wetGrip(60,.9,0)<wetGrip(60,.25,0))
+assert(wetGrip(60,0,0)<wetGrip(60,0,5))
+assert(wetGrip(120,1,0)>.35)
+const stormTest={nextBolt:1}
+stormClock(stormTest,1)
+assert.equal(stormTest.lightning,1)
+assert(!stormTest.thunder)
+stormClock(stormTest,4)
+assert(stormTest.thunder)
+const wetField=grid(0,0)
+for(let i=1;i<=480;i++)simulate(wetField,[{gas:true},{gas:true}],1/120,i/120)
+assert(wetField.every(b=>Number.isFinite(b.v)&&b.water>=0&&b.water<=1))
+setWeather('clear')
+assert.equal(puddleDepth(3,5),0)
+console.log('Weather timing, grip and split simulation passed')
+
+import {rebuildCircuit} from './dist/circuit.js'
+import {cars} from './dist/cars.js'
+import {forecast,randomWeather,skies} from './dist/weather.js'
+const rng=Math.random
+try{
+ Object.values(skies).forEach((sky,i)=>{
+  Math.random=()=>(i+.5)/4
+  randomWeather()
+  assert.equal(forecast,sky)
+ })
+}finally{Math.random=rng}
+for(const track of events){
+ configureRace(track,1,6)
+ rebuildCircuit()
+ const ids=cars.flatMap((car,id)=>(car[4]===6)===!!track.formula?[id]:[])
+ for(const id of ids){
+  setWeather(id%2?'storm':'rain')
+  const f=grid(id)
+  for(let i=1;i<=240;i++)simulate(f,{gas:true,nitro:true,turn:0},1/120,i/120)
+  assert(f.every(b=>Number.isFinite(b.v+b.x+b.z+b.water)))
+ }
+}
+setWeather('clear')
+console.log('Weather selection and wet grid simulation:',events.length,'tracks,',cars.length,'cars')

@@ -6,7 +6,7 @@ When a release or a working rule changes, update this file too.
 
 ## Current state (2026-12-16)
 
-- Live: v16.16 · marina sky - https://mohammad821s.github.io/Race-game-/
+- Live: v16.17 · weather - https://mohammad821s.github.io/Race-game-/
 - Split screen is desktop only (hidden on phones). Not yet tried with physical controllers, a real GPU
   or audio.
 - Known: `verify.mjs` fails on the Ferrari SF90 XX geometry.

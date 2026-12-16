@@ -1,3 +1,4 @@
+import {forecast} from './weather.js'
 export function transmission(speed){
  const limits=[0,68,113,163,209,264,320]
  let gear=1
@@ -113,6 +114,7 @@ export function createMotor(ctx){
   tone.frequency.setTargetAtTime(power||layers.off.length?voice.tone:voice.tone*.42,now,.06)
  }
  function stop(){
+  run.weather(false)
   live=false
   const now=ctx.currentTime
   bus.gain.cancelScheduledValues(now)
@@ -213,6 +215,32 @@ export function createMotor(ctx){
  run.setCar=setCar
  run.tyres=tyres
  run.play=play
+ const rainBus=ctx.createGain()
+ rainBus.gain.value=0;rainBus.connect(fxBus)
+ let rainLoop,thunder,rainBuffer,stormSample
+ run.weather=(on,driver)=>{
+  const amount=on?forecast.rain:0
+  if(amount&&!rainBuffer)rainBuffer=decode('sfx/rain.mp3').then(buffer=>{
+   rainBuffer=buffer
+  }).catch(()=>{rainBuffer='unavailable'})
+  if(amount&&rainBuffer?.duration&&!rainLoop){
+   rainLoop=ctx.createBufferSource();rainLoop.buffer=rainBuffer;rainLoop.loop=true
+   rainLoop.connect(rainBus);rainLoop.start()
+  }
+  if(amount===1&&!stormSample)stormSample=decode('sfx/thunder.ogg').then(buffer=>{
+   stormSample=buffer
+  }).catch(()=>{stormSample='unavailable'})
+  if(!amount){
+   if(thunder){thunder.stop();thunder=null}
+   if(rainLoop){rainLoop.stop(ctx.currentTime+.18);rainLoop=null}
+  }
+  if(amount===1&&driver?.thunder&&stormSample?.duration){
+   driver.thunder=false
+   thunder=ctx.createBufferSource();thunder.buffer=stormSample
+   thunder.connect(rainBus);thunder.start()
+  }
+  rainBus.gain.setTargetAtTime(amount*.65,ctx.currentTime,amount?.32:.04)
+ }
  run.volume=value=>output.gain.setTargetAtTime(value,ctx.currentTime,.05)
  run.stop=stop
  // Reuse the recorded hiss with independent pitch, filtering and stereo position.
@@ -240,6 +268,7 @@ export function createMotor(ctx){
  })
  run.wind=(left=0,right)=>{winds[0](left,right!=null);winds[1](right??0,true)}
  run.finish=()=>{
+  run.weather(false)
   run.wind(0,0)
   if(!live)return
   live=false

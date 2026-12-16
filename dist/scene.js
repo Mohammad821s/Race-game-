@@ -1,6 +1,9 @@
 import {landscape,isCoastal,groundColor} from './seasons.js'
 import {course} from './tour.js'
 import {studioEnvironment} from './finishes.js'
+import {waterFilm} from './waterfilm.js'
+import {precipitation} from './rain.js'
+import {forecast,weatherLook,randomWeather,mobileWeather} from './weather.js'
 import * as T from 'three'
 import {batchCar,useRenderer} from './vehicles.js'
 import {Reflector} from './Reflector.js'
@@ -102,7 +105,7 @@ export function graphics(el){
   composer.render()
  }
  // The sky photo and the light that matches it.
- loadSky()
+ let filmUpdate,rain,fade=0,baseLook
  let dome=null,look=LOOKS.night,camMode='normal'
  const imm={ready:false}
  const sunDir=new T.Vector3(0,1,0),skyLight=new Map()
@@ -192,7 +195,7 @@ export function graphics(el){
     indices.push(k,k+1,k+2,k+2,k+1,k+3)
    }
    let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals()
-   let m=mat?new T.Mesh(g,mat):new Reflector(g,{textureWidth:innerWidth<800?448:768,textureHeight:384,multisample:0,clipBias:.0001})
+   let m=mat?new T.Mesh(g,mat):new Reflector(g,{textureWidth:mobileWeather?2:innerWidth<800?448:768,textureHeight:mobileWeather?2:384,multisample:0,clipBias:.0001})
    m.rotation.x=-Math.PI/2;m.position.y=y;S.add(m);return m
   }
   wet=strip(-road,road,0,null)
@@ -220,6 +223,7 @@ export function graphics(el){
    float wetness=clamp(.31+n*.8+min(.38,vUv.w*.004),.14,.8);
    vec3 pavement=mix(vec3(.043,.049,.087),vec3(.24,.26,.29),daylight)*tar*1.7; wetness*=1.-daylight*.58;
   `).replace('blendOverlay( base.rgb, color )','pavement+reflection*wetness')
+  filmUpdate=waterFilm(mat)
   for(let side of [-1,1]){
    strip(side*11.45,side*11.64,.015,basic(0xffefc9,{side:T.DoubleSide}))
    strip(side*4,side*4+.12,.017,basic(0xffeeda,{side:T.DoubleSide}),1,2)
@@ -270,6 +274,7 @@ export function graphics(el){
    seaPending={S,night:!day,summer:course.theme==="summer"}
   }
   weather=landscape(S)
+  rain=precipitation(S)
  }
  function lineup(all){
   if(!scene)setup()
@@ -293,12 +298,18 @@ export function graphics(el){
    sun.color.set(course.color).lerp(new T.Color(0xfff6ed),.72)
   }
   // The photographed sky graded for the time of day; the old painted sky stays as the fallback.
-  look=LOOKS[day?(sunset?'sunset':'day'):'night']
+  baseLook=LOOKS[day?(sunset?'sunset':'day'):'night']
+  look=weatherLook(baseLook)
+  fade=0
   sunDir.copy(sunDirection(look))
   if(skyReady()){
    gradeSky(dome.material,look,sunDir);dome.visible=true;skybox.visible=false
-   const key=day?(sunset?'sunset':'day'):'night'
-   if(!skyLight.has(key))skyLight.set(key,skyEnvironment(pm,look,sunDir))
+   const key=skyReady().uuid+':'+(day?(sunset?'sunset':'day'):'night')
+   if(!skyLight.has(key)){
+    for(const target of skyLight.values())target.dispose()
+    skyLight.clear()
+    skyLight.set(key,skyEnvironment(pm,look,sunDir))
+   }
    scene.environment=skyLight.get(key).texture;scene.environmentIntensity=look.env
    R.toneMappingExposure=look.exposure
    hemi.color.set(look.hemiSky);hemi.groundColor.set(look.hemiGround);hemi.intensity=look.hemi
@@ -346,7 +357,8 @@ export function graphics(el){
  // Everything a race needs, done behind the loading ring before the countdown:
  // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
  async function prepare(all,profile){
-  await Promise.race([loadSky(),new Promise(r=>setTimeout(r,8000))])
+  randomWeather()
+  await Promise.race([loadSky(forecast.file),new Promise(r=>setTimeout(r,8000))])
   lineup(all)
   const S=scene
   await Promise.race([Promise.allSettled(S.userData.loads||[]),new Promise(r=>setTimeout(r,15000))])
@@ -369,9 +381,10 @@ export function graphics(el){
  function applyQuality(profile,shared=profile){
   if(!profile||profile===activeQuality)return
   activeQuality=profile
-  wetMat.uniforms.reflected.value=Number(profile.reflection>0)
-  wet.onBeforeRender=profile.reflection?drawReflection:()=>{}
-  if(shared.reflection)wet.getRenderTarget().setSize(shared.reflection,shared.reflection/2)
+  const mirror=!mobileWeather&&forecast.cloud>0&&profile.reflection>0
+  wetMat.uniforms.reflected.value=Number(mirror)
+  wet.onBeforeRender=mirror?drawReflection:()=>{}
+  if(!mobileWeather&&shared.reflection)wet.getRenderTarget().setSize(shared.reflection,shared.reflection/2)
   sun.castShadow=profile.shadows>0
   if(shared.shadows&&sun.shadow.mapSize.x!==shared.shadows){
    sun.shadow.map?.dispose();sun.shadow.map=null
@@ -431,6 +444,17 @@ export function graphics(el){
    if(shot===2)C.position.set(x+side*(4+u*4),5+u*6,z+6+u*7)
    C.lookAt(x,.66,z);C.fov=(w<h?68:42)+[2,-2,6][shot]
   }
+  if(dome.visible){
+   if(side!==1)fade=Math.min(1,fade+dt/1.25)
+   const blend=fade*fade*(3-2*fade)
+   sun.intensity=T.MathUtils.lerp(baseLook.sunPower,look.sunPower,blend)
+   const flash=film?0:all[0].lightning??0
+   sun.intensity+=flash*3
+   sun.shadow.radius=1+forecast.cloud*3
+   hemi.intensity=T.MathUtils.lerp(baseLook.hemi,look.hemi,blend)+flash*1.8
+   scene.fog.density=T.MathUtils.lerp(baseLook.fogDensity,look.fogDensity,blend)
+   dome.material.uniforms.gain.value=look.sky.gain*(1+flash*2.2+.38*forecast.cloud*(1-blend))
+  }
   waveTime.value=performance.now()/1000%600
   if(seaPending&&seaPending.S===scene){
    // The sea is built on the first frame, sized to the device's quality tier.
@@ -438,7 +462,9 @@ export function graphics(el){
   }
   sea?.update(performance.now()/1000,dt,C)
   fx?.setScale(h,C.fov)
-  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,profile?.range??245)
+  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,profile?.range??245,mobileWeather?.18:[.32,.56,.8,1][profiles.indexOf(profile)])
+  filmUpdate(all,waveTime.value,profiles.indexOf(profile))
+  rain(C,waveTime.value,profiles.indexOf(profile))
   weather(x,z,performance.now()/1000,profile?.range??350)
   skybox.position.set(x,628,z)
   dome.position.set(x,0,z)

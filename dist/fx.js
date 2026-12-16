@@ -144,7 +144,7 @@ export function createFx(scene,day){
   state.set(b.i,{cards,mat,left:null,right:null,throttle:false,gear:1,pop:0})
   nitro.attach(rig,b)
  }
- function update(all,dt,time,player,reach){
+ function update(all,dt,time,player,reach,density=1){
   smoke.step(dt)
   for(const b of all){
    const s=state.get(b.i);if(!s)continue
@@ -175,7 +175,7 @@ export function createFx(scene,day){
    s.mat.uniforms.uPower.value=power;s.mat.uniforms.uTime.value=time%120
    for(const c of s.cards)c.visible=near&&power>.01
   }
-  nitro.update(all,dt,player,reach)
+  nitro.update(all,dt,player,reach,density)
  }
  return {
   nitroBatch:nitro.batch,

@@ -45,6 +45,36 @@ Licence rules:
 
 ## Sources (where everything came from)
 
+Weather stage 5
+- No new third-party assets. Existing Three.js WebGL renderer, MIT https://github.com/mrdoob/three.js/blob/r180/LICENSE
+
+Weather stage 4
+- Rain 2.mp3, Ylmir CC0 https://opengameart.org/content/rain-loopable
+- sfx100v2_thunder_01.ogg, rubberduck CC0 https://opengameart.org/content/100-cc0-sfx-2
+- Existing three.quarks batch and sprite, Forrest Sun MIT https://github.com/Alchemist0823/three.quarks/blob/master/LICENSE
+- NASA TN D-2056, conceptual only https://ntrs.nasa.gov/citations/19640000612
+- Aquaplaning, conceptual only https://en.wikipedia.org/wiki/Aquaplaning
+
+Weather stage 3
+- zookeeper ripple heights, CC0, packed at 256 px per frame https://opengameart.org/content/seamless-animated-raindrop-ripples-texture
+- Asphalt 02 by Rob Tuytel, CC0, existing https://polyhaven.com/a/asphalt_02
+- GloriousGlider8 V3, MIT, puddle and wind concepts https://godotshaders.com/shader/rain-puddles-v1/
+- Llorenc Sole, technique only https://lowysole.github.io/post/rain-shader
+- Three.js Reflector MIT, existing https://github.com/mrdoob/three.js/blob/r180/LICENSE
+
+Weather stage 2
+- Rain shaders adapted, Kingsley 2026 MIT https://github.com/CK42BB/procedural-weather-threejs
+- Three.js MIT design reference only https://threejs.org/examples/#webgpu_compute_particles_rain
+- Rain rendering chapter, design only https://advances.realtimerendering.com/s2006/Chapter3-Artist-Directable_Real-Time_Rain_Rendering_in_City_Environments.pdf
+
+Weather stage 1
+- kloofendal_43d_clear 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/kloofendal_43d_clear
+- overcast_soil 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/overcast_soil
+- quarry_cloudy 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/quarry_cloudy
+- castel_st_angelo_roof 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/castel_st_angelo_roof
+- Verified CC0 https://polyhaven.com/license
+- Existing Three.js HDRLoader and PMREM, MIT https://github.com/mrdoob/three.js/blob/r180/LICENSE
+
 Models:
 - Car Nitro Bottle by ion.fbx (CC BY 4.0): https://sketchfab.com/3d-models/car-nitro-bottle-653db48eeaf543f3abec580e5f59fdbc. Downloaded through inbox and used as dist/nitro.glb with in-game scaling, reflections and glow.
 - Sketchfab (https://sketchfab.com): most cars (authors such as redgrund for formula cars, vecarz, kevin,
@@ -167,7 +197,73 @@ updates this file. Never copy code from Project Endurance or from the GPL faraz 
 
 ## Current state
 
-Version: v16.16 · marina sky (published 2026-12-16).
+### Handoff to Claude - stage 5
+- weather-stage-5, last implementation commit 0559c3f (this handoff follows it). Based on 3d55cf4. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
+- Random race weather and lightweight touch rendering. Changed AGENTS.md, dist/credits.html, dist/look.js, dist/rain.js, dist/scene.js, dist/sw.js, dist/waterfilm.js, dist/weather.js, physics.mjs.
+- Sources verified for this stage (design references only where indicated)
+- No new third-party assets. Existing Three.js WebGL renderer, MIT https://github.com/mrdoob/three.js/blob/r180/LICENSE
+- Local build, physics.mjs and assist.mjs passed. Random choice tests, wet starts for 34 car definitions on applicable circuits and two AI finishes per track in storm simulation. Reviewed Edge SwiftShader Marina split storm and solo screenshots. Short frame samples across stages, FPS: Performance storm 0.87, Balanced storm 0.61, High rain 0.29, Ultra rain 0.47. Simulated touch Performance 720x360 DPR 0.65, two cars, six frame intervals: clear night 1.35 vs storm night 1.23. Different fields and scenes across tiers, no GPU inference. No visual verification of every car or season.
+- Check on RTX PC and Android: actual FPS, transitions, rain and nitro together, road readability and grip at speed. Keep the newer main handoff instructions when merging. Stage branches are cumulative. No physical GPU, phone or listening test. No pending licence question.
+
+
+### Handoff to Claude - stage 4
+- weather-stage-4, last implementation commit a632c82 (this handoff follows it). Based on 1a4d39f. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
+- Partial wet grip, wheel spray, rain loop and delayed thunder. Changed AGENTS.md, dist/audio/CREDITS.md, dist/audio/sfx/rain.mp3, dist/audio/sfx/thunder.ogg, dist/circuit.js, dist/credits.html, dist/fx.js, dist/motor.js, dist/nitro.js, dist/race.js, dist/scene.js, dist/sw.js, dist/weather.js, physics.mjs.
+- Sources verified for this stage (design references only where indicated)
+- Rain 2.mp3, Ylmir CC0 https://opengameart.org/content/rain-loopable
+- sfx100v2_thunder_01.ogg, rubberduck CC0 https://opengameart.org/content/100-cc0-sfx-2
+- Existing three.quarks batch and sprite, Forrest Sun MIT https://github.com/Alchemist0823/three.quarks/blob/master/LICENSE
+- NASA TN D-2056, conceptual only https://ntrs.nasa.gov/citations/19640000612
+- Aquaplaning, conceptual only https://en.wikipedia.org/wiki/Aquaplaning
+- Local build, physics.mjs and assist.mjs passed. Edge SwiftShader Performance storm at 95 km/h, reduced bright spray after inspection. Web Audio decoded both clips (26 s, 5.265 s). Grip bounds, split and thunder timing tested. No tyre width data. Central strip approximates the racing line.
+- Check on RTX PC and Android: wet steering, spray, bolt intensity and sound balance. No physical GPU, phone or listening test. No pending licence question.
+
+
+### Handoff to Claude - stage 3
+- weather-stage-3, last implementation commit e6553a1 (this handoff follows it). Based on 6328c86. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
+- World-space puddles, sharp wet reflections and 30-frame ripple atlas. Changed AGENTS.md, dist/credits.html, dist/scene.js, dist/sw.js, dist/tour/ripples.png, dist/waterfilm.js, dist/weather.js.
+- Sources verified for this stage (design references only where indicated)
+- zookeeper ripple heights, CC0, packed at 256 px per frame https://opengameart.org/content/seamless-animated-raindrop-ripples-texture
+- Asphalt 02 by Rob Tuytel, CC0, existing https://polyhaven.com/a/asphalt_02
+- GloriousGlider8 V3, MIT, puddle and wind concepts https://godotshaders.com/shader/rain-puddles-v1/
+- Llorenc Sole, technique only https://lowysole.github.io/post/rain-shader
+- Three.js Reflector MIT, existing https://github.com/mrdoob/three.js/blob/r180/LICENSE
+- Local build, physics.mjs and assist.mjs passed. Inspected Edge SwiftShader High rainy Marina night grid with wet reflections. Ripple motion not confirmed by still.
+- Check on RTX PC and Android: ripples under cars, dry contrast, puddle boundaries and reflection quality. No physical GPU, phone or listening test. No pending licence question.
+
+
+### Handoff to Claude - stage 2
+- weather-stage-2, last implementation commit 8e99b27 (this handoff follows it). Based on de2990a. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
+- GPU precipitation and synchronized road impacts. Changed AGENTS.md, dist/credits.html, dist/rain.js, dist/scene.js, dist/sw.js.
+- Sources verified for this stage (design references only where indicated)
+- Rain shaders adapted, Kingsley 2026 MIT https://github.com/CK42BB/procedural-weather-threejs
+- Three.js MIT design reference only https://threejs.org/examples/#webgpu_compute_particles_rain
+- Rain rendering chapter, design only https://advances.realtimerendering.com/s2006/Chapter3-Artist-Directable_Real-Time_Rain_Rendering_in_City_Environments.pdf
+- Local build, physics.mjs and assist.mjs passed. Inspected forced storm at sunset on Balanced, Edge SwiftShader. Drops and tiny ground jets visible.
+- Check on RTX PC and Android: splash scale, wind and visibility at speed in both views. No physical GPU, phone or listening test. No pending licence question.
+
+
+### Handoff to Claude - stage 1
+- weather-stage-1, last implementation commit 691f733 (this handoff follows it). Based on 1d3b7f8. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
+- Weather HDRs and graded lighting for all three times of day. Changed AGENTS.md, dist/credits.html, dist/look.js, dist/scene.js, dist/sw.js, dist/tour/castel_st_angelo_roof.hdr, dist/tour/kloofendal_43d_clear.hdr, dist/tour/overcast_soil.hdr, dist/tour/quarry_cloudy.hdr, dist/weather.js.
+- Sources verified for this stage (design references only where indicated)
+- kloofendal_43d_clear 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/kloofendal_43d_clear
+- overcast_soil 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/overcast_soil
+- quarry_cloudy 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/quarry_cloudy
+- castel_st_angelo_roof 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/castel_st_angelo_roof
+- Verified CC0 https://polyhaven.com/license
+- Existing Three.js HDRLoader and PMREM, MIT https://github.com/mrdoob/three.js/blob/r180/LICENSE
+- Local build, physics.mjs and assist.mjs passed. MD5 checked against API. Inspected Edge SwiftShader forced overcast Performance daytime Marina grid. Clear default until stage 5.
+- Check on RTX PC and Android: cloud exposure, moon, fog and fallback loading. No physical GPU, phone or listening test. No pending licence question.
+
+
+Version: v16.17 · weather (published 2026-12-16).
+- Weather stages 1-5 are merged and live (handoffs above are history). Release fix: the race now waits for moon.jpg as well as the sky HDR.
+- Design behaviour: road mirror reflections appear only in overcast, rain and storm on non-touch devices; clear races have a dry road.
+- Not checked: real GPU frame rate, phone, listening test of rain and thunder, split screen in this review.
+- Random 25% each per WebGL race including restart, shared by split players. Coarse touch devices skip the mirror and atlas, use smaller puddles and 620-960 storm drops. Physics and presentation share the same mask. Existing seasonal particles still run.
+
+Earlier, v16.16 · marina sky:
 - Dusk Marina night now uses the graded photo sky and NASA moon like the other tracks (owner request). The painted neon sky is only the fallback if the HDR fails to load.
 - Night moon: disc replaces the sky glow behind it (craters visible), soft halo and two faint rings, calmer night glow. Checked on a sky-only SwiftShader render, not in a race or on a real GPU.
 - Human drivers in solo and split retain normal drafting (+7% cap, +5 m/s^2 maximum). Same wake eligibility. Charge takes 2 s close and centred, up to 5 s near edges, drains 65 percentage points/s outside. Full automatically replaces normal drafting with +15% cap and +12 m/s^2 under throttle for 1.5 s, independent of nitro. AI unchanged. Recovery clears the bonus.
@@ -179,10 +275,12 @@ Version: v16.16 · marina sky (published 2026-12-16).
 - Lamborghini V12 Vision GT canopy glass is clear (opacity .14 in `finishes.js`).
 - Drivers exist in cars (code from v16.7). Seat placement per car is NOT fully verified.
 
-Open ideas (none started): hood and bumper camera, GTAO for Ultra, dawn/storm looks, rain and puddles,
+Open ideas (none started): hood and bumper camera, GTAO for Ultra, dawn look,
 real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize tuning.
 
 ## Tried and removed
+
+- Weather 3: Windows tar lacked LZMA and py7zr dependencies failed on Python 3.15. Unpacked the CC0 archive with 7zip-bin outside the repo instead.
 
 - v16.13 discarded last-child map lookup because the FPS element follows the canvas.
 
@@ -203,7 +301,19 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
 
 ## Change log (newest first)
 
+- 2026-12-16 v16.17 release: Claude reviewed and merged weather-stage-5 (ed1b3c7). CC0 licences of rain, thunder and ripple assets and the Kingsley MIT licence checked at source. Fixed moon.jpg not being awaited. Physics and assist passed; Edge SwiftShader race shots checked for storm and clear night, rain and clear day on Dusk Marina High.
+
 - 2026-12-16 weather: recorded the stage handoff process. No stage delivered yet (`weather-stage-1` has no commits beyond main).
+
+- 2026-12-16 weather-stage-5 (v16.16 base, unpublished): Random race weather and lightweight touch rendering. Random choice tests, wet starts for 34 car definitions on applicable circuits and two AI finishes per track in storm simulation. Reviewed Edge SwiftShader Marina split storm and solo screenshots. Short frame samples across stages, FPS: Performance storm 0.87, Balanced storm 0.61, High rain 0.29, Ultra rain 0.47. Simulated touch Performance 720x360 DPR 0.65, two cars, six frame intervals: clear night 1.35 vs storm night 1.23. Different fields and scenes across tiers, no GPU inference. No visual verification of every car or season.
+
+- 2026-12-16 weather-stage-4 (v16.16 base, unpublished): Partial wet grip, wheel spray, rain loop and delayed thunder. Edge SwiftShader Performance storm at 95 km/h, reduced bright spray after inspection. Web Audio decoded both clips (26 s, 5.265 s). Grip bounds, split and thunder timing tested. No tyre width data. Central strip approximates the racing line.
+
+- 2026-12-16 weather-stage-3 (v16.16 base, unpublished): World-space puddles, sharp wet reflections and 30-frame ripple atlas. Inspected Edge SwiftShader High rainy Marina night grid with wet reflections. Ripple motion not confirmed by still.
+
+- 2026-12-16 weather-stage-2 (v16.16 base, unpublished): GPU precipitation and synchronized road impacts. Inspected forced storm at sunset on Balanced, Edge SwiftShader. Drops and tiny ground jets visible.
+
+- 2026-12-16 weather-stage-1 (v16.16 base, unpublished): Weather HDRs and graded lighting for all three times of day. MD5 checked against API. Inspected Edge SwiftShader forced overcast Performance daytime Marina grid. Clear default until stage 5.
 
 - 2026-12-16 v16.16 release: removed the neonCity exception for the sky in scene.js. Checked with an Edge SwiftShader race screenshot on Dusk Marina night at High. Physics and assist passed.
 - 2026-12-16 finding (no code change): Dusk Marina at night does not use the photo sky or NASA moon. `neonCity` in scene.js keeps the painted canvas sky from art.js, where the moon is a plain filled circle. So the v16.15 moon fix does not reach Dusk Marina night.
