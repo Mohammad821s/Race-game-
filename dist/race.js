@@ -5,6 +5,7 @@ import {menuPad} from './menu-pad.js'
 import {lobby,award,roster} from './lobby.js'
 import {drivers,course,difficulty,prize} from './tour.js'
 import {finishes} from './finishes.js'
+import {choices,kinds,swatch,paintOf,readPaint,defaultPaint,isLivery} from './paints.js'
 import {appControls} from './app.js'
 import {distanceControl,profiles,resolution,adaptiveQuality} from './quality.js'
 import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
@@ -92,23 +93,10 @@ function drawRace(dt,film,drivers=all){
  const p=currentProfile(),[w,h]=resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu)
  display.drive(drivers,dt,w,h,film,p,film?0:view)
 }
-const palette=[
- ['Signature','#38232a'],['Copper','#763819'],['Garnet','#611729'],
- ['Olive','#43492e'],['Petrol','#14464a'],['Sapphire','#223d6c'],
- ['Titanium','#565d68'],['Obsidian','#1b1e26'],['Gold','#967143']
-]
-const signature=cars.map((_,i)=>[
- '#793819','#731924','#444e54','#304568','#243731','#45182b','#14392c',
- '#551625','#681a22','#1a2a49','#69301a','#65261c','#152943','#423247','#3c3d43'
-][i]??null)
-const specialIndex=palette.length
-palette.push(['Metallic','#222634'])
-const finishFor=i=>finishes[cars[i][0]]
-const defaultPaint=i=>finishFor(i)&&!finishFor(i).factoryLivery?specialIndex:0
-let lastHit=0,lastImpact=-9,state='garage',id=0,seq=0,active,angle=2.37,paints=cars.map((_,i)=>defaultPaint(i)),ctx,motor,muted=false,mode='',all=[],keys={},down={},clock=0,delay=0,accum=0,last=0,wheel=0,grip=null,drag=null,dirty=true,starting=false
-try{let saved=JSON.parse(localStorage.marinaGarage);if(cars[saved.id]&&saved.paints.length<=cars.length&&saved.paints.every(i=>palette[i])){id=saved.id;saved.paints.forEach((value,i)=>{
- if(saved.finishVersion===2||!finishFor(i)||value!==0)paints[i]=value
-})}}catch{}
+const carId=i=>cars[i][0]
+let lastHit=0,lastImpact=-9,state='garage',id=0,seq=0,active,angle=2.37,paints=cars.map(c=>defaultPaint(c[0])),ctx,motor,muted=false,mode='',all=[],keys={},down={},clock=0,delay=0,accum=0,last=0,wheel=0,grip=null,drag=null,dirty=true,starting=false
+// Saved as names since v16.19. Older garages stored list positions, readPaint translates them.
+try{const saved=JSON.parse(localStorage.marinaGarage);if(cars[saved.id]){id=saved.id;saved.paints.slice(0,cars.length).forEach((value,i)=>{paints[i]=readPaint(carId(i),value,saved.finishVersion)})}}catch{}
 if(!roster.includes(id))id=roster[0]
 let winnings, gameVolume = .85, lastLapMusic = false
 const music = soundtrack({
@@ -194,33 +182,23 @@ lobby(()=>id, previous=>{
 },()=>state==='garage'&&!starting)
 updateMap()
 function finishColor(){
- const index=active.paints.length?paints[id]:0
- const special=finishFor(id)
- const selected=index===specialIndex&&special?[special.name,special.color]:palette[index]
- active.paint(index?selected[1]:signature[id])
- const extra=$('paints').children[specialIndex]
- extra.hidden=!special
- extra.classList.toggle('after-original',!!special?.factoryLivery)
- if(special){
-  extra.title=special.name
-  extra.setAttribute('aria-label',special.name)
-  extra.style.setProperty('--p',special.color)
+ const own=carId(id),paint=paintOf(own,paints[id]),row=$('paints')
+ active.paint(paint.color?paint:null)
+ if(row.dataset.car!==own){
+  row.dataset.car=own;row.replaceChildren()
+  for(const choice of choices(own)){
+   const b=document.createElement('button'),finish=kinds[choice.kind]?.label||'Factory'
+   b.type='button';b.dataset.paint=choice.key;b.title=choice.name+' · '+finish
+   b.setAttribute('aria-label',choice.name+', '+finish);b.style.setProperty('--p',swatch(choice))
+   b.onclick=()=>{if(!active||starting)return;paints[id]=choice.key;finishColor()}
+   row.append(b)
+  }
  }
- const original=signature[id]===null
- const label=special?.factoryLivery?'Original Livery':original?'Original':'Signature'
- const first=$('paints').firstElementChild
- for(const button of Array.from($('paints').children).slice(1,specialIndex))button.hidden=!active.paints.length
- first.title=label;first.setAttribute('aria-label',label)
- first.style.setProperty('--p',special?.factoryLivery?'linear-gradient(125deg,#b28a38 0% 35%,#1e3514 36% 100%)':original?'linear-gradient(125deg,#0d1015 38%,#46505d 39%,#131518 44%,#'+(active.paints[0]?.m.color.getHexString()??'b4bdcc')+' 45%)':signature[id])
- $('paintname').textContent=index?selected[0]:label
- Array.from($('paints').children).forEach((n,j)=>n.setAttribute('aria-pressed',index===j))
- try{localStorage.marinaGarage=JSON.stringify({id,paints,finishVersion:2})}catch{}
+ $('paintname').textContent=paint.name
+ for(const b of row.children)b.setAttribute('aria-pressed',String(b.dataset.paint===paint.key))
+ try{localStorage.marinaGarage=JSON.stringify({id,paints,finishVersion:3})}catch{}
  dirty=true
 }
-palette.forEach(([name,color],i)=>{
- const btn=document.createElement('button');btn.title=name;btn.setAttribute('aria-label',name);btn.style.setProperty('--p',color)
- btn.onclick=()=>{if(!active||starting)return;paints[id]=i;finishColor()};$('paints').append(btn)
-})
 // Loading ring: a real progress arc where the share is known, a slow sweep where it isn't.
 const ringMarkup='<span class="ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="track" cx="18" cy="18" r="15"/><circle class="arc" cx="18" cy="18" r="15" pathLength="100"/></svg></span>'
 function ring(host,p){
@@ -234,12 +212,12 @@ function busy(button,label,p){
  ring(button,p);button.querySelector('.busy-label').textContent=label
 }
 function idle(button,text){button.classList.remove('loading');button.removeAttribute('aria-busy');button.textContent=text}
-// A rival's colour: mostly a garage colour, sometimes its own signature or special finish.
+// A rival's colour: often its own signature or factory look, otherwise any garage paint.
 function rivalPaint(i){
- const r=Math.random(),special=finishFor(i)
- if(special&&r<.18)return special.color
- if(r<.38)return signature[i]
- return palette[1+Math.floor(Math.random()*(palette.length-1))][1]
+ const own=carId(i),list=choices(own)
+ if(isLivery(own)||finishes[own]?.factoryLivery)return null
+ const paint=Math.random()<.35?paintOf(own,defaultPaint(own)):list[Math.floor(Math.random()*list.length)]
+ return paint.color?paint:null
 }
 async function choose(n){
  if(starting||state!=='garage')return
@@ -697,7 +675,7 @@ function gpuPopup(){
 }
 $('gpuKeep').onclick=()=>{$('gpuPopup').hidden=true}
 const tickLocal=localRace({
- palette,fpsCounter,resetFps,
+ garagePaint:i=>paints[i],fpsCounter,resetFps,
  display,engine:index=>motor?.setCar(cars[index][0]),assist:()=>assist,map,updateMap,setLight,music,defaults:()=>({camera:cameraMode,quality:profiles.indexOf(currentProfile()),light:document.querySelector('#light [aria-pressed="true"]').id}),
  enter(){
   if(state!=='garage'||starting||activeModal())return null

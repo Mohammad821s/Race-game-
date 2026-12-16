@@ -131,7 +131,8 @@ Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
   - `cars.js` - car table: id, brand, name, top speed, class, length, paint material
   - `vehicles.js`, `drive.js`, `chase.js` - car physics and boost smoothing
   - `drivers.js` - driver models seated in cars (male/female), steering wheel
-  - `finishes.js` - paint, glass and trim materials per car
+  - `paints.js` - car colours: palette, signatures, paint shader, swatches
+  - `finishes.js` - glass and trim materials per car, factory livery flag
   - `motor.js` - engine audio; `soundtrack.js` - music
   - `track.js`, `circuit.js`, `tour.js` - tracks and World Tour
   - `quality.js`, `look.js`, `lighting.js`, `seasons.js` - quality tiers and Day/Sunset/Night looks
@@ -144,7 +145,7 @@ Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
 - `verify.mjs`, `physics.mjs`, `assist.mjs` - model and behaviour checks (`node verify.mjs` etc.)
 - `environment-sources.md`, `DESIGN.md`, `README.md` - older notes (README is partly outdated)
 
-Saved settings (localStorage): rushDistance (Short/Normal/Far/Max, default Normal, mobile capped at Far), `rushTour`, `marinaLight`, `marinaGarage` ({id,paints}), `rushDriver` ('m'|'f'),
+Saved settings (localStorage): rushDistance (Short/Normal/Far/Max, default Normal, mobile capped at Far), `rushTour`, `marinaLight`, `marinaGarage` ({id,paints,finishVersion:3}, paints by name from `paints.js`), `rushDriver` ('m'|'f'),
 `marinaQuality`, `marinaShowFps`, `marinaAssist`, `marinaCamera` ('normal'|'immersive').
 Tracks are numbered 0 (Dusk Marina) to 7 (Abbey GP); formula cars need track 6.
 
@@ -236,6 +237,14 @@ Order: Task 2 road reflection, Task 1 wake and spray, Task 4 colours, Task 3 win
   rear rooster tails with a burst on puddle entry, low alpha mist. All lit by ambient, sun, and the nearest headlights and tail lights.
 - Seen in SwiftShader at 9, 20, 32 and 60 m/s, day, sunset and night, Performance to High, phone mode, split, replay camera. No GL errors, no
   memory growth over three reloads. Unchecked: real GPU speed, real phone.
+
+**Task 4, car colours: done.** `dist/paints.js` holds the palette, signatures, shader and swatch styles. `finishes.js` keeps glass, trim and `factoryLivery`.
+- Livery cars, never repainted: all Formula cars (SF23, MCL60, AMR23, A523, RB19, AT04, W14), Ferrari 499P, Porsche Mission R.
+- Lamborghini V12 Vision GT (`factoryLivery`) starts in its original livery and rivals always wear it. The player can still pick a colour, as before.
+- Start in factory finish, signature one tap away: Bolide, Tourbillon, One:1, Utopia, Centenario, Viper, Kralzfiller. All other road cars start in their signature.
+- Centenario body (`Carbon_R`) could not be painted before, now it can. Original carbon stays its default.
+- `marinaGarage` is now `{id,paints,finishVersion:3}` with paint names. Old list positions are translated on load (tested v1, v2, broken data). Going back to v16.18 resets garage colours only.
+- Seen in SwiftShader: all 31 colours on the P1 in clear day, sunset, night, day storm and night storm, and every car in its signature. Unchecked: phone, real GPU.
 
 - weather-2 part 7 on v16.17. Skippable grid flyover and chase handoff. Corrected split overlay and clear mirror. Build, physics and assist passed.
 
@@ -376,6 +385,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 polish-3 task 4 (unpublished): new `paints.js`. 30 shared paints in six finishes (solid, metallic, pearl, candy, satin, matte) plus a named signature per car. One shader for all finishes: clear coat, flakes, second colour on turned panels. Rivals on factory livery cars keep their livery.
 
 - 2026-12-16 polish-3 task 1 (unpublished): puddle wake and spray rebuilt. New `wake.js` (wave field on a texture, cheap trails) and `spray.js` (streak droplets, sheets and rooster tails, mist), three.quarks now only draws nitro. Rainy frame in SwiftShader 480x270, six cars in puddles, v16.18 -> now: Performance 1370 -> 965 ms, Balanced 1858 -> 1313, High 2040 -> 1428, Ultra 2400 -> 1664. Wake alone 5.3 ms at 384 texels on that CPU renderer. Not a GPU measurement.
 

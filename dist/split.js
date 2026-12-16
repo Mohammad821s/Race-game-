@@ -4,6 +4,7 @@ import {fleet} from './lobby.js'
 import {course,events,localCourse} from './tour.js'
 import {rebuildCircuit,grid,simulate,recover,order,laps} from './circuit.js'
 import {loadCar} from './vehicles.js'
+import {choices,paintOf} from './paints.js'
 import {chase,wind,draftMeter} from './chase.js'
 import {profiles,resolution} from './quality.js'
 
@@ -14,7 +15,7 @@ const name=d=>d===keyboard?'Keyboard + mouse':'Controller '+(d+1)
 const device=d=>icons[Number(d!==keyboard)]+'<strong>'+name(d)+'</strong>'
 const pads=()=>Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&p.connected!==false&&p.buttons.length>=4)
 const time=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')
-export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assist,sound,map,updateMap,setLight,music,defaults,engine}){
+export function localRace({garagePaint,fpsCounter,resetFps,display,enter,leave,assist,sound,map,updateMap,setLight,music,defaults,engine}){
  const button=document.getElementById('splitStart')
  if(!display.split||!matchMedia('(any-pointer:fine)').matches||navigator.userAgentData?.mobile||
     /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)return
@@ -28,7 +29,9 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
  const votes=()=>seats.filter(s=>s?.exit).length
  function action(label,key){return '<button type="button" tabindex="-1" data-action="'+key+'">'+label+'</button>'}
  let original,track,light,settings,volume
- const colors=[['Original',null],...palette.slice(1),['Red','#cb2020'],['Blue','#175ae8'],['White','#ededed'],['Yellow','#ffbf00'],['Green','#39ad38'],['Purple','#833ec7']]
+ // Each seat starts with the paint this car wears in the garage.
+ const paintFor=s=>paintOf(cars[s.id][0],s.colors[s.id]??garagePaint(s.id))
+ const wear=s=>{const paint=paintFor(s);s.car.paint(paint.color?paint:null)}
  function switchTrack(next){
   if(course===next)return
   display.clearTrack()
@@ -49,7 +52,7 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
    const car=await loadCar(s.id,null,s.quality===3)
    if(!seats.includes(s)||phase!=='select'||token!==s.token){car.release();return}
    s.car=car
-   car.paint(colors[s.colors[s.id]||0][1])
+   wear(s)
    const canvas=document.createElement('canvas')
    canvas.width=720;canvas.height=310
    display.preview(car,canvas)
@@ -65,7 +68,7 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
  }
  function options(s,i){
   const rows=[['car','Car',cars[s.id].slice(1,3).join(' ')],['camera','Camera',s.camera],['quality','Graphics',profiles[s.quality].label]]
-  if(s.car?.paints.length)rows.splice(1,0,['color','Paint',colors[s.colors[s.id]||0][0]])
+  if(s.car?.paints.length)rows.splice(1,0,['color','Paint',paintFor(s).name])
   if(!i)rows.push(['series','Series',track.formula?'Formula':'Road cars'],['track','Track',track.name],['light','Time',light],['game','Engine',volume.game.value+'%'],['music','Music',volume.music.value+'%'])
   return rows
  }
@@ -78,8 +81,9 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
    return
   }
   if(row==='color'){
-   s.colors[s.id]=((s.colors[s.id]||0)+dir+colors.length)%colors.length
-   s.car.paint(colors[s.colors[s.id]][1])
+   const list=choices(cars[s.id][0])
+   s.colors[s.id]=list[(list.findIndex(c=>c.key===paintFor(s).key)+dir+list.length)%list.length].key
+   wear(s)
    display.preview(s.car,s.image)
   }
   if(row==='camera')s.camera=s.camera==='normal'?'immersive':'normal'

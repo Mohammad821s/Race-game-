@@ -1,4 +1,5 @@
-import {finishes,refineTrim,satinPaint,softenOriginalPaint} from './finishes.js'
+import {finishes,refineTrim,softenOriginalPaint} from './finishes.js'
+import {coat,applyPaint} from './paints.js'
 import * as T from 'three'
 import {cars,heavyCarId} from './cars.js'
 import {GLTFLoader} from './GLTFLoader.js'
@@ -198,7 +199,7 @@ export function prepare(root,i){
   if(paintNames.has(m.name)){
    let replacement=paintMaterials.get(m)
    if(!replacement){
-    replacement=satinPaint(m)
+    replacement=coat(m.side)
     if(!preserveOriginal){
      softenOriginalPaint(m)
      m.color.multiplyScalar(.76)
@@ -224,7 +225,9 @@ export function prepare(root,i){
  // The GT3 RS body wraps its tyres too tightly to separate cleanly.
  if(!wheels.length&&cars[i][0]!=='porsche-gt3-rs')try{wheels.push(...autoWheels(obj,paints))}catch(e){console.warn('wheels',e)}
  obj.updateMatrixWorld(true)
- const car={finish,obj,paints,lamps,wheels,keepMeshes:cars[i][0]===heavyCarId,paint(hex){
+ const car={finish,obj,paints,lamps,wheels,keepMeshes:cars[i][0]===heavyCarId,paint(choice){
+  // A paint from paints.js, or nothing for the factory finish.
+  const paint=typeof choice==='string'?{kind:'satin',color:choice}:choice,hex=paint?.color
   delete this.render
   delete this.angles
   if(inserts.length){
@@ -233,7 +236,7 @@ export function prepare(root,i){
     insert.o.material=hex?insert.p:insert.m
    }
   }
-  for(let {o,m,p} of paints){if(hex)p.color.set(hex);o.material=hex?p:m}},release(){
+  for(let {o,m,p} of paints){if(hex)applyPaint(p,paint);o.material=hex?p:m}},release(){
   const mats=new Set(),textures=new Set()
   obj.traverse(o=>{if(o.isMesh){o.geometry.dispose();mats.add(o.material)}})
   paints.concat(inserts).forEach(({m,p})=>{mats.add(m);mats.add(p)})

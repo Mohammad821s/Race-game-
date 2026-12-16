@@ -24,7 +24,7 @@ export const cars=[
 ["ferrari-vision-gt","Ferrari","Vision GT",550,5,5.12,"Body",1],
 ["dodge-srt-tomahawk","Dodge","SRT Tomahawk X",510,5,5.06,"Body|Body_0|Body_3",1],
 ["ferrari-499p","Ferrari","499P",500,4,5.1,"",1],
-["lamborghini-centenario-roadster","Lamborghini","Centenario Roadster",490,4,4.92,"",1],
+["lamborghini-centenario-roadster","Lamborghini","Centenario Roadster",490,4,4.92,"Carbon_R",1],
 ["porsche-mission","Porsche","Mission R",485,4,4.33,"",1],
 ["dodge-viper-srt","Dodge","Viper SRT",335,3,4.46,"pickup",1],
 ["ferrari-scuderia-f1", "Ferrari", "SF23", 350, 6, 5.45, "", 1],

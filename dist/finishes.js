@@ -1,21 +1,16 @@
 import * as T from 'three'
 
 export const finishes = {
- 'lamborghini-v12-vision': {name:'Verde Bosco', color:'#154d3e', factoryLivery:true},
- 'ferrari-vision-gt': {name:'Rosso Rubino', color:'#741722'},
- 'dodge-srt-tomahawk': {name:'Midnight Blue', color:'#1c345c'}
+ 'lamborghini-v12-vision': {factoryLivery:true},
+ 'ferrari-vision-gt': {},
+ 'dodge-srt-tomahawk': {}
 }
 
 const satin = {
- metalness:.62,
  roughness:.48,
  clearcoat:.19,
  clearcoatRoughness:.41,
  envMapIntensity:.62
-}
-
-export function satinPaint(material){
- return new T.MeshPhysicalMaterial({...satin,side:material.side})
 }
 
 export function softenOriginalPaint(material){
