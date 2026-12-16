@@ -52,7 +52,7 @@ Sentence case. Numbers that change use tabular figures. Short plain words, a hin
 - **Rail** `.rail`: settings sections on the left, icon tabs on top on a phone.
 - **Ring** `.ring`: loading. A real share where it is known, a slow sweep where it is not. It stands exactly where the missing thing will appear,
   and nothing that is already loaded leaves the screen.
-- **Load panel** `loadPanel()`: for waits that fill the screen. One large ring with the share, one small ring per part.
+- A race loads behind the ring on the button that started it. No panel, no dimming, the garage looks the same throughout (owner's decision).
 
 ## States
 

@@ -7,7 +7,7 @@ import {drivers,course,difficulty,prize} from './tour.js'
 import {finishes} from './finishes.js'
 import {choices,kinds,swatch,paintOf,readPaint,defaultPaint,isLivery} from './paints.js'
 import {appControls} from './app.js'
-import {icon,field,segmented,toggle,ring,loadPanel} from './controls.js'
+import {icon,field,segmented,toggle,ring} from './controls.js'
 import {distanceOptions,renderDistance,setRenderDistance,profiles,resolution,adaptiveQuality} from './quality.js'
 import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
@@ -366,8 +366,6 @@ async function rerun(button,text){
 // Picks the field, loads each rival in its own colour, then readies the track and the GPU.
 async function prepareRace(button){
  const rivals=drivers-1,total=rivals+1
- const panel=loadPanel(course.name,['Rivals','Sky','Scenery','Graphics'])
- try{
  busy(button,'Rivals 0 / '+rivals,0)
  for(const b of all.slice(1)){b.car?.obj.removeFromParent();b.car?.release()}
  display.clearCars?.()
@@ -375,14 +373,13 @@ async function prepareRace(button){
  let done=0
  await Promise.all(slots.slice(1).map(async b=>{
   b.car=await loadCar(b.id);b.car.paint(rivalPaint(b.id))
-  done++;busy(button,'Rivals '+done+' / '+rivals,done/total);panel.set(0,done/rivals,done+' / '+rivals)
+  done++;busy(button,'Rivals '+done+' / '+rivals,done/total/2)
  }))
  all=slots
- busy(button,'Preparing track',rivals/total+.5/total)
- panel.set(0,1)
- await display.prepare(all,currentProfile(),panel.set)
+ // The ring on the button is the only sign of loading: the garage stays as it is.
+ busy(button,'Preparing track',.5)
+ await display.prepare(all,currentProfile(),(part,p)=>busy(button,'Preparing track',part===3?null:.5+(part-1+(p??0))*.2))
  busy(button,'Ready',1)
- }finally{panel.close()}
 }
 $('back').onclick=()=>{
  motor?.stop()

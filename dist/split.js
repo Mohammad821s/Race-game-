@@ -1,4 +1,4 @@
-import {icon,ring,loadPanel} from './controls.js'
+import {icon,ring} from './controls.js'
 import {briefing,pollBrief} from './briefing.js'
 import {cars} from './cars.js'
 import {fleet} from './lobby.js'
@@ -24,7 +24,7 @@ export function localRace({garagePaint,fpsCounter,resetFps,display,enter,leave,a
  const root=document.createElement('div')
  const trails=[]
  root.id='duel';root.hidden=true;document.body.append(root)
- let panel,phase='',seats,field,held,previous,clock,delay,accum,paused,missing,initial,notice,devices,closing
+ let phase='',seats,field,held,previous,clock,delay,accum,paused,missing,initial,notice,devices,closing
  const owner=d=>seats.findIndex(s=>s?.d===d)
  const full=()=>seats.every(Boolean)
  const votes=()=>seats.filter(s=>s?.exit).length
@@ -138,7 +138,7 @@ export function localRace({garagePaint,fpsCounter,resetFps,display,enter,leave,a
   }
  }
  function finish(){
-  if(phase==='loading'){closing=true;panel?.hint('Returning to the garage');return}
+  if(phase==='loading'){closing=true;wait('Returning to the garage',null);return}
   if(field.length)display.clearCars()
   for(const seat of seats)release(seat)
   switchTrack(original)
@@ -148,9 +148,16 @@ export function localRace({garagePaint,fpsCounter,resetFps,display,enter,leave,a
   document.body.classList.remove('dueling')
   leave()
  }
+ // The lobby stays on screen, the line under it carries the ring.
+ function wait(text,p){
+  const line=root.querySelector('.duelHint');if(!line)return
+  let label=line.querySelector('span:not(.ring)')
+  if(!label||p===0){line.innerHTML='<span></span>';label=line.firstChild}
+  if(text)label.textContent=text
+  if(p!==undefined)ring(line,p)
+ }
  async function start(){
-  phase='loading';root.className='selecting'
-  root.replaceChildren();panel=loadPanel(track.name,['Track','Sky','Scenery','Graphics'],'Esc or B votes to leave')
+  phase='loading';lobby();wait('Preparing '+track.name+'. Esc or B votes to leave',0)
   try{
    switchTrack(track)
    setLight(light,false)
@@ -163,18 +170,17 @@ export function localRace({garagePaint,fpsCounter,resetFps,display,enter,leave,a
     b.profile=profiles[seat.quality]
     b.camera=seat.camera
    }
-   panel.set(0,1)
-   await display.prepare(field,field[0].profile,panel.set)
+   await display.prepare(field,field[0].profile,(part,p)=>wait('',part===3?null:.1+(part-1+(p??0))*.4))
    draw(0)
    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
   }catch(e){
    console.error(e);display.clearCars()
    for(const seat of seats)seat.car?.restore?.()
-   panel.close();field=[];phase='select'
+   field=[];phase='select'
    if(closing)return finish()
    seats.forEach(s=>s.ready=false);notice='Loading failed. Ready up to retry.';lobby();return
   }
-  panel.close();phase='race'
+  phase='race'
   if(closing)return finish()
   clock=accum=0;delay=3
   root.className='racing'
@@ -227,7 +233,7 @@ export function localRace({garagePaint,fpsCounter,resetFps,display,enter,leave,a
   if(key==='exit'){
    s.exit=!s.exit
    if(!full()||votes()===2)return finish()
-   if(phase==='loading')panel.hint(votes()?'Waiting for the other player to agree to leave':'Esc or B votes to leave')
+   if(phase==='loading')wait(votes()?'Waiting for the other player to agree to leave':'Preparing '+track.name+'. Esc or B votes to leave')
   }
   if(phase==='select'){
    if(missing&&key!=='exit')return

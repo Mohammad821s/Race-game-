@@ -423,8 +423,7 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
 
 - 2026-12-16 branch `garage-loading` (unpublished, on top of v16.19), owner request: changing car no longer blanks the garage. The terrace stays on screen, only the car
   leaves, and a ring with the car's name stands in its place until the new one is loaded and its shaders are built (`display.warm`). The terrace fades in once at start
-  (`display.openGarage`, 10 s limit). Loading rings everywhere something is fetched: race start and restart (`loadPanel` in `controls.js`: one large ring with the share plus Rivals, Sky,
-  Scenery, Graphics), split screen previews and race start, the music play button, app update. Paints are dimmed while a car loads. Checked on the CPU renderer with slowed
+  (`display.openGarage`, 10 s limit). Loading rings everywhere something is fetched: race start and restart (on the button pressed), split screen previews and race start, the music play button, app update. The full-screen loading panel first built here was removed at the owner's request: no panel, no dimming, the garage loads once. Checked on the CPU renderer with slowed
   downloads: desktop, phone portrait, split screen, no WebGL, race to the finish and back. The music and app update rings were not seen running. Not checked: real GPU, phone.
 - 2026-12-16 v16.19 release: published polish-3 for the garage and windows, paint finishes, road reflections, and puddle wake and spray. Build passed via npm.cmd after PowerShell blocked npm.ps1. Live label verified.
 
