@@ -25,26 +25,8 @@ export const bottleReady=new GLTFLoader().loadAsync('nitro.glb').then(({scene})=
  bottle.add(scene)
  return bottle
 })
-export function raceDecor(S,pool,trees,renderer){
- const trackBuildings=buildings.slice(),trackBottles=bottles.slice()
- const verts=[],texcoords=[],indices=[]
- for(let side of [-1,1])for(const b of barriers){
-  if(!b)continue
-  const k=verts.length/3,index=stripe(b,side),[lo,h]=slices[index]
-  for(let end of [-1,1]){
-   const d=b.d+end*panel*.5
-   const pos=at(d),f=at(d+.6),r=at(d-.6),a=Math.atan2(f.x-r.x,r.z-f.z)
-   const x=pos.x+Math.cos(a)*side*12.23,z=pos.z+Math.sin(a)*side*12.23
-   const u=(index===2?b.bend>0:side<0)?(end+1)*.5:(1-end)*.5
-   for(let y of [0,1]){verts.push(x,y*1.24-.045,z);texcoords.push(.003+u*.994,1-(lo+h*(1-y))/724)}
-  }
-  indices.push(k,k+2,k+1,k+1,k+2,k+3)
- }
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(texcoords,2));geo.setIndex(indices)
- const map=new T.Texture(decals);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;decals.decode().then(()=>map.needsUpdate=true)
- const ad=new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false,color:0xd6d8dd})
- S.add(new T.Mesh(geo,ad))
- const pickups=[],towers=[],night={value:0}
+// Tower facades for the track and the garage skyline: glass by day, lit rooms and neon by night.
+export function towerGlass(night){
  const glass=new T.MeshStandardMaterial({vertexColors:true,roughness:.31,metalness:.32,side:T.DoubleSide,flatShading:true})
  glass.onBeforeCompile=s=>{
   s.uniforms.evening=night
@@ -84,6 +66,29 @@ export function raceDecor(S,pool,trees,renderer){
  }
  // Concrete and steel trims take a photographed concrete surface (Poly Haven); glazing stays clean.
  surface(glass,'concrete_wall_006',.28,.55,'step(1.6,surfaceId)')
+ return glass
+}
+export function raceDecor(S,pool,trees,renderer){
+ const trackBuildings=buildings.slice(),trackBottles=bottles.slice()
+ const verts=[],texcoords=[],indices=[]
+ for(let side of [-1,1])for(const b of barriers){
+  if(!b)continue
+  const k=verts.length/3,index=stripe(b,side),[lo,h]=slices[index]
+  for(let end of [-1,1]){
+   const d=b.d+end*panel*.5
+   const pos=at(d),f=at(d+.6),r=at(d-.6),a=Math.atan2(f.x-r.x,r.z-f.z)
+   const x=pos.x+Math.cos(a)*side*12.23,z=pos.z+Math.sin(a)*side*12.23
+   const u=(index===2?b.bend>0:side<0)?(end+1)*.5:(1-end)*.5
+   for(let y of [0,1]){verts.push(x,y*1.24-.045,z);texcoords.push(.003+u*.994,1-(lo+h*(1-y))/724)}
+  }
+  indices.push(k,k+2,k+1,k+1,k+2,k+3)
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(texcoords,2));geo.setIndex(indices)
+ const map=new T.Texture(decals);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;decals.decode().then(()=>map.needsUpdate=true)
+ const ad=new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false,color:0xd6d8dd})
+ S.add(new T.Mesh(geo,ad))
+ const pickups=[],towers=[],night={value:0}
+ const glass=towerGlass(night)
  // Split the promenade into small batches so hidden groves cost no triangles.
  const groves=[],foliage=[],NEAR=110
  let impostors=null

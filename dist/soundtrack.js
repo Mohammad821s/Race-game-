@@ -35,10 +35,12 @@ function save() {
 }
 
 function update() {
-  get('musicAuto').setAttribute('aria-pressed', String(preferences.auto))
+  get('musicAuto').setAttribute('aria-checked', String(preferences.auto))
   get('album').hidden = preferences.auto
   get('musicTitle').textContent = playingTrack?.title || 'Soundtrack'
-  get('musicPlay').textContent = preferences.paused || audio.paused ? 'Play' : 'Pause'
+  const silent = preferences.paused || audio.paused
+  get('musicPlay').classList.toggle('playing', !silent)
+  get('musicPlay').setAttribute('aria-label', silent ? 'Play' : 'Pause')
   for (const button of get('album').querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(Number(button.dataset.track) === playingTrack?.number))
   }
@@ -106,7 +108,7 @@ export function soundtrack({onGameVolume, onMasterMute}) {
     button.type = 'button'
     button.dataset.track = track.number
     const number = document.createElement('span')
-    number.textContent = String(track.number).padStart(2, '0')
+    number.textContent = String(track.number)
     number.className = 'track-number'
     const label = document.createElement('span')
     label.textContent = track.title
@@ -158,9 +160,9 @@ export function soundtrack({onGameVolume, onMasterMute}) {
     save()
   }
   function settings(container) {
-    for (const [key, label] of [['game', 'Game audio'], ['music', 'Music']]) {
+    for (const [key, label] of [['game', 'Engine and effects'], ['music', 'Music']]) {
       const row = document.createElement('label')
-      row.className = 'volume-row'
+      row.className = 'field volume-row'
       const name = document.createElement('span')
       name.textContent = label
       const slider = document.createElement('input')
@@ -171,10 +173,14 @@ export function soundtrack({onGameVolume, onMasterMute}) {
       slider.value = Math.round(preferences[key] * 100)
       slider.setAttribute('aria-label', label + ' volume')
       const value = document.createElement('output')
-      value.textContent = slider.value + '%'
+      const show = () => {
+        value.textContent = slider.value + '%'
+        slider.style.setProperty('--at', slider.value + '%')
+      }
+      show()
       slider.oninput = () => {
         preferences[key] = Number(slider.value) / 100
-        value.textContent = slider.value + '%'
+        show()
         if (key === 'game') onGameVolume(preferences.game)
         else updateVolume()
         save()

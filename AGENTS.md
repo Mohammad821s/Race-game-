@@ -45,6 +45,12 @@ Licence rules:
 
 ## Sources (where everything came from)
 
+Polish-3 garage and windows
+- Phosphor Icons, bold, MIT, as one sprite `dist/icons/ui.svg` https://github.com/phosphor-icons/core (licence kept in `dist/icons/phosphor-license.txt`)
+- Guidance only, nothing copied, all MIT: https://github.com/Leonxlnx/taste-skill, https://github.com/nextlevelbuilder/ui-ux-pro-max-skill,
+  https://github.com/emilkowalski/skills, https://github.com/VoltAgent/awesome-design-md
+- Garage terrace uses assets already here: Codriver towers, palms, Asphalt 02, kloofendal_43d_clear (Poly Haven CC0), NASA moon.
+
 Polish-3 water
 - Kenney Particle Pack 1.1, CC0, only the alpha of `smoke_07.png` at 256 px for mist https://kenney.nl/assets/particle-pack
 - Evan Wallace webgl-water, MIT, height field method (own code) https://github.com/evanw/webgl-water
@@ -118,7 +124,6 @@ Audio:
 - Music (`dist/music/`): original AI-generated soundtrack made by Mohammad with Gemini. Not from any
   third-party source.
 
-Control icons: dist/icons/controller.svg and keyboard.svg by Antigravity, adapted from Tabler Icons (MIT, https://github.com/tabler/tabler-icons).
 Fonts: Barlow and Barlow Condensed (SIL OFL).
 Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
 
@@ -126,6 +131,9 @@ Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
 
 - `dist/` - the whole game. Key modules:
   - `index.html` - UI, HUD, help text, build label `<small id="build">`
+  - `ui.css` - design system, garage and all windows (read `DESIGN.md`); `hud.css` - race HUD, film, split lanes
+  - `controls.js` - icon, field, segmented control, switch; `icons/ui.svg` - icon sprite
+  - `bay.js` - the 3D terrace behind the garage car
   - `scene.js` - three.js scene, cameras, car rigs per frame
   - `race.js` - race loop, HUD, input, camera cycling (Normal / Immersive, key V)
   - `cars.js` - car table: id, brand, name, top speed, class, length, paint material
@@ -143,10 +151,11 @@ Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
   - `credits.html` - attribution page
 - `scripts/build-worker.mjs` - generates `dist/sw.js` (run through `npm run build`)
 - `verify.mjs`, `physics.mjs`, `assist.mjs` - model and behaviour checks (`node verify.mjs` etc.)
-- `environment-sources.md`, `DESIGN.md`, `README.md` - older notes (README is partly outdated)
+- `DESIGN.md` - design system, keep it true when the interface changes
+- `environment-sources.md`, `README.md` - older notes (README is partly outdated)
 
 Saved settings (localStorage): rushDistance (Short/Normal/Far/Max, default Normal, mobile capped at Far), `rushTour`, `marinaLight`, `marinaGarage` ({id,paints,finishVersion:3}, paints by name from `paints.js`), `rushDriver` ('m'|'f'),
-`marinaQuality`, `marinaShowFps`, `marinaAssist`, `marinaCamera` ('normal'|'immersive').
+`marinaQuality`, `marinaShowFps`, `marinaAssist`, `marinaCamera` ('normal'|'immersive'), `rushAudio` (JSON volumes, mute, track), `rushCash`.
 Tracks are numbered 0 (Dusk Marina) to 7 (Abbey GP); formula cars need track 6.
 
 ## Build, deploy, verify
@@ -214,6 +223,11 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ### Branch polish-3 (Claude, 2026-12-16, based on acad828, not published)
 
+**Ready for Codex.** All four tasks are done, build, physics and assist pass. The owner asked Claude to implement and Codex to publish: merge polish-3 into
+main, bump the version label, `npm run build`, commit, fetch, publish gh-pages as a new commit on top of origin/gh-pages (never subtree split, never force),
+check the live label, update this file, report in short Arabic. `verify.mjs` still fails on the Ferrari SF90 XX geometry (known).
+For the owner to decide: `dist/credits.html` ends with a leftover Cloudflare challenge script that was there before this branch. Not touched.
+
 Order: Task 2 road reflection, Task 1 wake and spray, Task 4 colours, Task 3 windows.
 
 **Task 2, road reflection: done.** Every case where the mirror was off or weak, and what happens now:
@@ -237,6 +251,18 @@ Order: Task 2 road reflection, Task 1 wake and spray, Task 4 colours, Task 3 win
   rear rooster tails with a burst on puddle entry, low alpha mist. All lit by ambient, sun, and the nearest headlights and tail lights.
 - Seen in SwiftShader at 9, 20, 32 and 60 m/s, day, sunset and night, Performance to High, phone mode, split, replay camera. No GL errors, no
   memory growth over three reloads. Unchecked: real GPU speed, real phone.
+
+**Task 3, garage and all windows: done.** Rules are in `DESIGN.md`.
+- Garage: the painted bay is gone on WebGL. `bay.js` builds a wet terrace by the sea with the real track towers, palms, photo sky and the sun or NASA
+  moon behind the car, all mirrored. Drawn only when something changes. No WebGL 2: painted backdrop and software car, as before.
+- All windows share one component and sit in the centre: settings (Sound, Graphics, Driving, Controls, App), race setup, car list, music, briefing,
+  pause, results, graphics overload. The split lobby and lanes use the same tokens. The race HUD keeps its look.
+- Swatches are grouped by finish with the paint name and finish beside them. Car list shows all cars with speed bars, race setup shows every circuit outline.
+- Controller: LB and RB also change the settings section. `#lookBack` has an eye icon, it shared one with Reset.
+- Every localStorage key read back after a reload (quality, distance, FPS, camera, assist, driver, light, paint, tour, audio, mute).
+- Seen in SwiftShader at 1920x1080, 1440x810, 1366x768, 1280x720, 1024x768, 844x390, 390x844, 360x740 in all three times of day, plus reduced motion, no WebGL, mocked
+  controller, split lobby and race. Finish checked by placing the car 190 m before the line and driving over it: film, results, prize money, garage, no errors. Unchecked: real GPU, real phone, real controllers, audio.
+- Cost: the terrace takes about 1.3 s per drawn frame on the CPU renderer (old bay .24 s), more than half of it the mirror. It matters only while turning the car. Not measured on a GPU.
 
 **Task 4, car colours: done.** `dist/paints.js` holds the palette, signatures, shader and swatch styles. `finishes.js` keeps glass, trim and `factoryLivery`.
 - Livery cars, never repainted: all Formula cars (SF23, MCL60, AMR23, A523, RB19, AT04, W14), Ferrari 499P, Porsche Mission R.
@@ -355,6 +381,10 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
 
 ## Tried and removed
 
+- polish-3 garage. Removed `garage.css`, `studio.css`, `soundtrack.css`, `split.css`, unused `garage.js`, and the old controller.svg and keyboard.svg icons.
+  Moon and sun at height .2 hid behind the top bar, lowered. Left half of the terrace mirror was missing: an off-centre lens needs its horizontal offset negated
+  in `Reflector.js`, an oblique near plane change was the wrong guess. Open Props and Motion were allowed but not needed.
+
 - polish-3 wake and spray. Cause of the cartoon bubbles: round soft three.quarks sprites of one size, unlit, plus a ring wake. Also tried and
   dropped: a bow wave as a bead per frame (ladder pattern, now a strip given back by the next strip), thick sheet threads (looked like grass or
   flames), sharp ridge lines in the phone trail (looked like wheel ruts), full strength rain rings (read as bubbles from far).
@@ -385,6 +415,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 polish-3 task 3 (unpublished): garage and every window redesigned as one system (`ui.css`, `hud.css`, `controls.js`, `bay.js`, `DESIGN.md`, Phosphor icons). Live 3D terrace with sun or moon behind the car, settings in five sections, briefing centred, swatches by finish. All saved settings kept.
 
 - 2026-12-16 polish-3 task 4 (unpublished): new `paints.js`. 30 shared paints in six finishes (solid, metallic, pearl, candy, satin, matte) plus a named signature per car. One shader for all finishes: clear coat, flakes, second colour on turned panels. Rivals on factory livery cars keep their livery.
 

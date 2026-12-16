@@ -3,6 +3,9 @@ import {HDRLoader} from './HDRLoader.js'
 import {ShaderPass} from './post/postprocessing/ShaderPass.js'
 
 let other,blend=0,hdr,source,loading,moonTex,moonLoad
+export function loadMoon(){
+ return moonLoad??=new T.TextureLoader().loadAsync('tour/moon.jpg').then(t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;moonTex=t},()=>{moonLoad=null})
+}
 export function loadSky(file,second,mix){
  const key=file+second+mix
  if(source===key&&loading)return loading
@@ -10,7 +13,7 @@ export function loadSky(file,second,mix){
  other?.dispose();other=null
  source=key
  // The race waits for the moon too, or a slow download leaves a plain disc for the whole race.
- moonLoad??=new T.TextureLoader().loadAsync('tour/moon.jpg').then(t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;moonTex=t},()=>{moonLoad=null})
+ loadMoon()
  const request=async()=>{
   const extra=mix?new HDRLoader().loadAsync('tour/'+second+'.hdr').catch(()=>null):null
   let t
@@ -126,10 +129,10 @@ export function skyMaterial(){
 
 // Fill the sky uniforms for a look. The photo is turned so its sun sits behind ours by day,
 // and away from it at sunset and night, where the light comes from our own low sun or moon.
-export function gradeSky(material,look,dir){
+export function gradeSky(material,look,dir,photo=hdr){
  const u=material.uniforms,s=look.sky
- u.secondMap.value=other??hdr;u.skyBlend.value=blend
- u.haze.value=look.cloud??0;u.map.value=hdr;u.hasMap.value=hdr?1:0;u.moonMap.value=moonTex;u.hasMoon.value=moonTex?1:0
+ u.secondMap.value=photo===hdr?other??hdr:photo;u.skyBlend.value=photo===hdr?blend:0
+ u.haze.value=look.cloud??0;u.map.value=photo;u.hasMap.value=photo?1:0;u.moonMap.value=moonTex;u.hasMoon.value=moonTex?1:0
  for(const k of ['gain','clampTop','glowPow','disc','discGain','night','photoSun'])u[k].value=s[k]
  for(const k of ['zenith','horizon','glow','sunTint'])u[k].value.copy(s[k])
  u.sunDir.value.copy(look.moon?sunDirection({elevation:look.moon}):dir)

@@ -7,7 +7,8 @@ import {drivers,course,difficulty,prize} from './tour.js'
 import {finishes} from './finishes.js'
 import {choices,kinds,swatch,paintOf,readPaint,defaultPaint,isLivery} from './paints.js'
 import {appControls} from './app.js'
-import {distanceControl,profiles,resolution,adaptiveQuality} from './quality.js'
+import {icon,field,segmented,toggle} from './controls.js'
+import {distanceOptions,renderDistance,setRenderDistance,profiles,resolution,adaptiveQuality} from './quality.js'
 import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
 import {handling,cars,tiers,acceleration} from './cars.js'
@@ -23,6 +24,8 @@ let view=0, cameraDrag=null, rearPointer=null
 const el=canvas(1,1);$('stage').append(el)
 let gpu=!!el.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})
 const display=gpu?graphics(el):software(el)
+// The software renderer cannot draw the 3D terrace, so it keeps the painted backdrop.
+document.body.classList.toggle('flat',!gpu)
 const auto=adaptiveQuality(gpu?(matchMedia('(pointer: coarse)').matches?1:2):0)
 let quality='Auto',nextHud=0,nextAudio=0,gpuLost=false
 let showFps=false,fpsStart=null,fpsFrames=0
@@ -58,37 +61,45 @@ function setQuality(mode){
 function currentProfile(){
  return quality==='Auto'?profiles[auto.level]:profiles.find(p=>p.label===quality)
 }
-function qualityControl(target){
- const row=document.createElement('div')
- row.className='quality'
- row.setAttribute('role','group')
- row.setAttribute('aria-label','Graphics quality')
- const label=document.createElement('b')
- label.textContent='Graphics quality'
- row.append(label)
- for(const mode of modes){
-  const button=document.createElement('button')
-  button.textContent=mode
-  button.dataset.quality=mode
-  button.setAttribute('aria-pressed',String(mode===quality))
-  button.onclick=()=>setQuality(mode)
-  row.append(button)
- }
- const toggle=document.createElement('button')
- toggle.className='fps-toggle'
- toggle.type='button'
- toggle.textContent='Show FPS'
- toggle.setAttribute('aria-pressed',String(showFps))
- toggle.onclick=()=>{
-  showFps=!showFps
-  toggle.setAttribute('aria-pressed',String(showFps))
-  fpsCounter.hidden=!showFps
-  resetFps()
-  try{localStorage.marinaShowFps=showFps?'on':'off'}catch{}
- }
- row.append(toggle)
- target.append(row)
+// LB and RB on a controller
+function settingsTab(step){
+ const tabs=[...$('settingsPanel').querySelectorAll('[data-tab]')]
+ const next=tabs[(tabs.findIndex(b=>b.getAttribute('aria-pressed')==='true')+step+tabs.length)%tabs.length]
+ next.click();next.focus()
 }
+function settingsPanels(){
+ music.settings($('setSound'))
+ const auto='Auto follows your frame rate. '+(matchMedia('(pointer: coarse)').matches?'Ultra needs a strong phone.':'Ultra loads the full size cars.')
+ const quality_=segmented('Graphics quality',modes.map(m=>[m,m]),()=>quality,setQuality)
+ for(const b of quality_.children)b.dataset.quality=b.dataset.value
+ $('setGraphics').append(
+  field('Quality',auto,quality_),
+  field('Render distance','Longer views lower the frame rate',segmented('Render distance',distanceOptions.map(d=>[d,d]),renderDistance,setRenderDistance)),
+  field('Show FPS','A small counter during the race',toggle('Show FPS',()=>showFps,on=>{
+   showFps=on;fpsCounter.hidden=!on;resetFps()
+   try{localStorage.marinaShowFps=on?'on':'off'}catch{}
+  }))
+ )
+ cameraPick=segmented('Camera',[['normal','Normal'],['immersive','Immersive']],()=>cameraMode,setCamera)
+ const driver=()=>{try{return localStorage.rushDriver==='f'?'f':'m'}catch{return 'm'}}
+ $('setDriving').append(
+  field('Camera','Immersive sits low and close. V switches it in a race',cameraPick),
+  field('Steering assist','Helps hold the line, never brakes for you',toggle('Steering assist',()=>assist,on=>{
+   assist=on;try{localStorage.marinaAssist=on?'on':'off'}catch{}
+  })),
+  field('Driver','Applies from the next race',segmented('Driver',[['m','Male'],['f','Female']],driver,d=>{try{localStorage.rushDriver=d}catch{}}))
+ )
+ const tabs=[...$('settingsPanel').querySelectorAll('[data-tab]')]
+ const open=tab=>{
+  for(const b of tabs)b.setAttribute('aria-pressed',String(b.dataset.tab===tab))
+  for(const s of $('settingsPanel').querySelectorAll('[data-panel]'))s.hidden=s.dataset.panel!==tab
+ }
+ for(const b of tabs)b.onclick=()=>open(b.dataset.tab)
+ open('sound')
+ $('aboutBuild').textContent=$('build').textContent
+ appControls($('settingsApp'))
+}
+let cameraPick
 function drawRace(dt,film,drivers=all){
  const p=currentProfile(),[w,h]=resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu)
  display.drive(drivers,dt,w,h,film,p,film?0:view)
@@ -128,7 +139,7 @@ function audio(){
 }
 function resize(){
  const c=$('bay'),r=Math.min(2,devicePixelRatio)
- if(state==='garage'){c.width=innerWidth*r;c.height=innerHeight*r;marina(c)}
+ if(state==='garage'&&!gpu){c.width=innerWidth*r;c.height=innerHeight*r;marina(c)}
  dirty=true
 }
 window.addEventListener('resize',resize)
@@ -144,7 +155,8 @@ let savedLight='night'
 try{if(['day','sunset','night'].includes(localStorage.marinaLight))savedLight=localStorage.marinaLight}catch{}
 setLight(savedLight)
 for(let k of ['day','sunset','night'])$(k).onclick=()=>setLight(k)
-let x0,z0,dx,dz
+let x0,z0,dx,dz,turnIn=0
+const still=matchMedia('(prefers-reduced-motion: reduce)')
 function updateMap(){
  const xs=points.map(p=>p.x),zs=points.map(p=>p.z)
  x0=Math.min(...xs);z0=Math.min(...zs)
@@ -184,18 +196,27 @@ updateMap()
 function finishColor(){
  const own=carId(id),paint=paintOf(own,paints[id]),row=$('paints')
  active.paint(paint.color?paint:null)
+ const finishOf=c=>kinds[c.kind]?.label||'Factory finish'
  if(row.dataset.car!==own){
   row.dataset.car=own;row.replaceChildren()
+  const groups=new Map()
   for(const choice of choices(own)){
-   const b=document.createElement('button'),finish=kinds[choice.kind]?.label||'Factory'
-   b.type='button';b.dataset.paint=choice.key;b.title=choice.name+' · '+finish
-   b.setAttribute('aria-label',choice.name+', '+finish);b.style.setProperty('--p',swatch(choice))
+   // This car's own looks come first, then the shared paints by finish.
+   const kind=['original','signature'].includes(choice.key)?'This car':finishOf(choice)
+   if(!groups.has(kind)){
+    const g=document.createElement('div');g.className='chips';g.setAttribute('role','group');g.setAttribute('aria-label',kind)
+    groups.set(kind,g);row.append(g)
+   }
+   const b=document.createElement('button')
+   b.type='button';b.dataset.paint=choice.key;b.title=choice.name+', '+finishOf(choice).toLowerCase()
+   b.setAttribute('aria-label',b.title);b.style.setProperty('--p',swatch(choice))
    b.onclick=()=>{if(!active||starting)return;paints[id]=choice.key;finishColor()}
-   row.append(b)
+   groups.get(kind).append(b)
   }
+  row.scrollLeft=0
  }
- $('paintname').textContent=paint.name
- for(const b of row.children)b.setAttribute('aria-pressed',String(b.dataset.paint===paint.key))
+ $('paintname').textContent=paint.name;$('paintkind').textContent=finishOf(paint)
+ for(const b of row.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.paint===paint.key))
  try{localStorage.marinaGarage=JSON.stringify({id,paints,finishVersion:3})}catch{}
  dirty=true
 }
@@ -222,15 +243,15 @@ function rivalPaint(i){
 async function choose(n){
  if(starting||state!=='garage')return
  const token=++seq
- id=roster.includes(n)?n:roster[0];angle=2.37
+ id=roster.includes(n)?n:roster[0];angle=2.37;turnIn=performance.now()
  if(active){active.obj.removeFromParent();active.release();active=null}
  const [,make,name,top,tier]=cars[id]
  updatePrize()
  $('garage').style.setProperty('--speed',top/580*100+'%')
  $('garage').style.setProperty('--power',acceleration(tier)/21*100+'%')
  $('tier').classList.toggle('divine',tier===5)
- $('tier').textContent=tiers[tier];$('count').textContent=String(roster.indexOf(id)+1).padStart(2,'0')+' / '+roster.length
- $('model').textContent=name;$('model').style.setProperty('--size',Math.min(7.1,57/name.length)+'vw');$('model').style.setProperty('--portraitSize',Math.min(13,122/name.length)+'vw')
+ $('tier').textContent=tiers[tier];$('count').textContent=(roster.indexOf(id)+1)+' of '+roster.length
+ $('model').textContent=name;$('model').style.setProperty('--letters',Math.max(5,name.length))
  $('make').textContent=make;$('top').textContent=top
  {const f=handling(id);$('driftStat').textContent=(f.drift*10).toFixed(1);$('mass').textContent=f.mass.toLocaleString('en-US')}
  $('acc').textContent=(-Math.log(1-.55*100/top)*top/3.6/(.55*acceleration(tier))).toFixed(1)
@@ -241,7 +262,7 @@ async function choose(n){
  try{
   let car=await loadCar(id,p=>{if(token===seq)ring(holder,p)})
   if(token!==seq){car.release();return}
-  active=car;finishColor();el.style.opacity=1;$('start').disabled=false;idle($('start'),'Start race')
+  active=car;finishColor();el.style.opacity=1;turnIn=performance.now();$('start').disabled=false;idle($('start'),'Start race')
  }catch(e){console.error(e);if(token===seq){$('start').disabled=false;idle($('start'),'Retry')}}
  finally{if(token===seq){clearTimeout(reveal);holder.hidden=true;holder.classList.remove('shown')}}
 }
@@ -255,66 +276,39 @@ if(!document.fullscreenEnabled)$('full').style.display='none'
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 function dialog(type,title){
  mode=type;$('title').textContent=title;$('info').replaceChildren();$('overlay').hidden=false
- const menu=type==='help'||type==='cars'
- $('back').hidden=$('resume').hidden=menu;$('close').hidden=type==='finish'
+ const menu=type==='cars',box=$('overlay').firstElementChild
+ box.className='win '+({cars:'wide',finish:'results'}[type]||'');$('subtitle').textContent=''
+ box.querySelector('.win-foot').hidden=menu;$('close').hidden=type==='finish'
  // Restart only from the pause menu; after the finish "Race again" does the same.
  $('restart').hidden=type!=='pause'
  $('resume').textContent=type==='finish'?'Race again':'Resume'
  if(!menu)$('resume').focus()
 }
 $('roster').onclick=()=>{
- dialog('cars','All cars')
- const list=roster.slice().sort((a,b)=>cars[b][3]-cars[a][3])
+ dialog('cars','Choose a car')
+ $('subtitle').textContent=roster.length+' cars, fastest first'
+ const list=roster.slice().sort((a,b)=>cars[b][3]-cars[a][3]),grid_=document.createElement('div')
+ grid_.className='cargrid';$('info').append(grid_)
  list.forEach(i=>{
   const [,make,name,top,tier]=cars[i]
-  const b=document.createElement('button');b.innerHTML=make+' '+name+'<span>'+tiers[tier]+' · '+top+' km/h</span>'
+  const b=document.createElement('button')
+  b.innerHTML='<small>'+make+'</small><b>'+name+'</b><span>'+top+' km/h</span><em>'+tiers[tier]+'</em>'
+  b.style.setProperty('--fill',Math.round(top/6)+'%')
   if(tier===5)b.classList.add('divine')
-  if(i===id)b.style.borderColor='#d4ff36'
-  b.onclick=()=>{$('overlay').hidden=true;choose(i)};$('info').append(b)
+  b.setAttribute('aria-pressed',String(i===id))
+  b.onclick=()=>{$('overlay').hidden=true;choose(i);$('start').focus()};grid_.append(b)
  })
+ ;(grid_.querySelector('[aria-pressed=true]')||grid_.firstElementChild)?.focus()
 }
 let cameraMode='normal'
 try{if(localStorage.marinaCamera==='immersive')cameraMode='immersive'}catch{}
 display.camera?.(cameraMode)
 function setCamera(mode){
- cameraMode=mode;display.camera?.(mode)
+ cameraMode=mode;display.camera?.(mode);cameraPick?.sync()
  try{localStorage.marinaCamera=mode}catch{}
-}
-function cameraControl(target){
- const button=document.createElement('button')
- const sync=()=>{button.innerHTML='Camera <span>'+(cameraMode==='immersive'?'IMMERSIVE':'NORMAL')+'</span>';button.setAttribute('aria-pressed',String(cameraMode==='immersive'));button.title='Switch in a race with V'}
- button.onclick=()=>{setCamera(cameraMode==='immersive'?'normal':'immersive');sync()}
- sync();target.append(button)
 }
 let assist=true
 try{assist=localStorage.marinaAssist!=='off'}catch{}
-function assistControl(target){
- const button=document.createElement('button')
- const sync=()=>{button.innerHTML='Steering assist <span>'+(assist?'ON':'OFF')+'</span>';button.setAttribute('aria-pressed',String(assist))}
- button.onclick=()=>{
-  assist=!assist;sync()
-  try{localStorage.marinaAssist=assist?'on':'off'}catch{}
- }
- sync();target.append(button)
-}
-function switchSettings(section) {
- const isAudio = section === 'audio'
- $('audioTab').setAttribute('aria-pressed', String(isAudio))
- $('graphicsTab').setAttribute('aria-pressed', String(!isAudio))
- const options = $('settingsOptions')
- options.replaceChildren()
- if (isAudio) music.settings(options)
- else {
-  qualityControl(options)
-  distanceControl(options)
-  cameraControl(options)
-  assistControl(options)
- }
-}
-$('audioTab').onclick = () => switchSettings('audio')
-$('graphicsTab').onclick = () => switchSettings('graphics')
-switchSettings('audio')
-appControls($('settingsApp'))
 function openPanel(panel) {
  if (starting || document.querySelector('dialog[open]')) return
  if (state === 'run' || state === 'count') pause()
@@ -323,11 +317,7 @@ function openPanel(panel) {
 $('help').onclick = () => openPanel($('settingsPanel'))
 $('music').onclick = () => openPanel($('musicPanel'))
 $('settingsClose').onclick = () => $('settingsPanel').close()
-// Your driver: the choice applies from the next race.
-{const pick=$('driverPick'),sync=()=>{let d='m';try{d=localStorage.rushDriver==='f'?'f':'m'}catch{}
- for(const b of pick.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.d===d))}
- for(const b of pick.querySelectorAll('button'))b.onclick=()=>{try{localStorage.rushDriver=b.dataset.d}catch{};sync()}
- sync()}
+settingsPanels()
 $('musicClose').onclick = () => $('musicPanel').close()
 function center(){grip=null;wheel=0}
 function clear(){
@@ -338,12 +328,13 @@ function clear(){
 }
 function pause(){
  if(!['run','count'].includes(state))return
- state='pause';motor?.weather(false);motor?.(false,0,false,false);clear();dialog('pause','Paused');$('info').textContent=course.name+'   /   '+time(clock)+'   /   '+Math.max(0,all[0].s/1000).toFixed(2)+' km'
- for (const [label,id] of [['Music','music'],['Settings','help']]) {
+ state='pause';motor?.weather(false);motor?.(false,0,false,false);clear();dialog('pause','Paused');$('subtitle').textContent=course.name
+ $('info').innerHTML='<dl class="facts"><div><dt>Time</dt><dd>'+time(clock)+'</dd></div><div><dt>Position</dt><dd>'+(order(all).indexOf(all[0])+1)+' of '+drivers+'</dd></div><div><dt>Driven</dt><dd>'+Math.max(0,all[0].s/1000).toFixed(2)+' km</dd></div></dl><div class="row"></div>'
+ for (const [label,id,mark] of [['Music','music','music'],['Settings','help','gear']]) {
   const button=document.createElement('button')
-  button.textContent=label
+  button.innerHTML=icon(mark)+label
   button.onclick=()=>$(id).click()
-  $('info').append(button)
+  $('info').lastElementChild.append(button)
  }
 }
 $('pause').onclick=pause
@@ -394,7 +385,7 @@ let introElapsed=0
 const skipIntro=document.createElement('button')
 skipIntro.id='skipIntro'
 skipIntro.hidden=true
-skipIntro.textContent='Skip'
+skipIntro.innerHTML='Skip'+icon('next')
 document.body.append(skipIntro)
 function countdown(){
  skipIntro.hidden=true
@@ -545,6 +536,7 @@ function poll() {
   music.unlock()
  }
  if (modal===$('tour') && tap(3)) $('apply').click()
+ else if (modal===$('settingsPanel') && (tap(4) || tap(5))) settingsTab(tap(5) ? 1 : -1)
  else if (modal && tap(1)) modal.close()
  else if (driving) {
   if (tap(9)) pause()
@@ -639,14 +631,14 @@ function showFinish(){
  document.body.classList.add('cinema');$('film').hidden=false
  const place=order(all).indexOf(all[0])+1
  winnings=award(id,place)
- $('placing').textContent=(place===1?'Victory':'P'+place)+'   /   '+time(all[0].time)+'  /  +'+winnings
+ $('placing').textContent=(place===1?'Victory':'P'+place)+'   /   '+time(all[0].time)+'   /   +'+winnings
 }
 $('skip').onclick=()=>{if(state==='film')end()}
 function playFinish(dt){
  elapsed+=dt
  if(elapsed>=duration)return end()
  const film=replay(all,elapsed)
- $('shot').textContent='FINISH REPLAY   /   0'+(film.shot+1)
+ $('shot').textContent='Finish replay'
  drawRace(dt*film.rate,film,film.cars)
 }
 function end(){
@@ -654,11 +646,15 @@ function end(){
  document.body.classList.remove('cinema');$('film').hidden=true
  state='finish';clear()
  const sorted=order(all)
- dialog('finish','Finish  /  '+(sorted.indexOf(all[0])+1)+' of '+drivers)
- $('info').innerHTML='<div class="money"><img src="tour/cash.webp" alt=""> +'+winnings+'</div>'
+ const place=sorted.indexOf(all[0])+1,best=sorted[0].time
+ dialog('finish',place===1?'Victory':['','','Second','Third'][place]||'Finished '+place+'th')
+ $('subtitle').textContent=course.name+', '+course.laps+' lap'+(course.laps>1?'s':'')
+ $('info').innerHTML='<div class="purse"><span>Prize money</span><strong>+'+winnings+'</strong></div><ol class="standings"></ol>'
  for(const [j,b] of sorted.entries()){
-  let p=document.createElement('p');p.innerHTML=(j+1)+' &nbsp; '+cars[b.id][2]+(b.i?'':' · YOU')+' <span>'+(b.time?time(b.time):'Racing')+'</span>'
-  $('info').append(p)
+  const li=document.createElement('li')
+  li.innerHTML='<b>'+(j+1)+'</b><span>'+cars[b.id][1]+' '+cars[b.id][2]+'</span><time>'+(!b.time?'Still racing':j?'+'+(b.time-best).toFixed(2):time(b.time))+'</time>'
+  if(!b.i)li.className='you'
+  $('info').lastElementChild.append(li)
  }
 }
 function gpuPopup(){
@@ -719,8 +715,14 @@ function frame(ms){
  poll()
  const dt=Math.min(.18,Math.max(0,(ms-last)/1000));last=ms
  if(state==='garage'){
-  if(dirty&&active){dirty=false;const k=Math.min(devicePixelRatio*1.2,2.5,2400/el.clientWidth)
-   display.showroom(active,angle,Math.round(el.clientWidth*k),Math.round(el.clientHeight*k),!!drag)}
+  // A short turn onto its mark when a car arrives. Otherwise the garage only draws when something changes.
+  const t=still.matches?1:Math.min(1,(ms-turnIn)/850),ease=1-(1-t)**4
+  if(active&&(dirty||t<1)){
+   dirty=t<1
+   const p=currentProfile(),[w,h]=gpu?resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu):[0,1].map(i=>Math.round([el.clientWidth,el.clientHeight][i]*Math.min(devicePixelRatio*1.2,2.5,2400/el.clientWidth)))
+   const tall=innerWidth<innerHeight,flat=innerHeight<520
+   display.showroom(active,angle-(1-ease)*.55,w,h,!gpu?!!drag:tall?{x:.5,y:.43,free:1.02,tier:profiles.indexOf(p)}:{x:.665,y:flat?.5:.53,free:flat?.56:.62,tier:profiles.indexOf(p)})
+  }
   return
  }
  if(state==='film')return playFinish(dt)

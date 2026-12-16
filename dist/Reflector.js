@@ -155,6 +155,8 @@ class Reflector extends Mesh {
 
 			virtualCamera.updateMatrixWorld();
 			virtualCamera.projectionMatrix.copy( camera.projectionMatrix );
+			// Baghdad Rush: this camera hangs upside down, so an off-centre lens (garage) flips sideways.
+			virtualCamera.projectionMatrix.elements[ 8 ] *= - 1;
 
 			// Update the texture matrix
 			textureMatrix.set(

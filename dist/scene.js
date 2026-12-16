@@ -1,6 +1,6 @@
 import {landscape,isCoastal,groundColor} from './seasons.js'
 import {course} from './tour.js'
-import {studioEnvironment} from './finishes.js'
+import {createBay} from './bay.js'
 import {waterFilm} from './waterfilm.js'
 import {createWake} from './wake.js'
 import {precipitation} from './rain.js'
@@ -58,19 +58,8 @@ export function graphics(el){
  R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.85
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
  const room=new RoomEnvironment(),pm=new T.PMREMGenerator(R),env=pm.fromScene(room,.03);room.dispose()
- let studio
- const garage=new T.Scene(),C=new T.PerspectiveCamera(20,1,.12,1400)
- garage.environment=env.texture;garage.environmentIntensity=.93
- garage.add(new T.HemisphereLight(0xfff6e9,0x9d85d0,.53))
- for(let [x,y,z,col,pow] of [[4,6,4,0xffe6cd,2.3],[-5,2,-4,0x93c2ff,2.2],[0,3,4,0xff8559,1.3]]){
-  const l=new T.DirectionalLight(col,pow);l.position.set(x,y,z);garage.add(l)
- }
- const platform=new T.Group();garage.add(platform)
- for(let j=0;j<3;j++)plane(platform,3.84,7,0,.001,0,0x04030b,.96)
- const floor=new Reflector(new T.PlaneGeometry(25,25),{textureWidth:640,textureHeight:320,multisample:0})
- floor.rotation.x=-Math.PI/2;floor.position.y=-.009;floor.material.transparent=true;floor.material.depthWrite=false
- floor.material.fragmentShader=floor.material.fragmentShader.replace('vec4( blendOverlay( base.rgb, color ), 1.0 )','vec4(base.rgb,base.a*.21)')
- garage.add(floor)
+ const C=new T.PerspectiveCamera(20,1,.12,1400)
+ let bay
  const waveTime={value:0}
  let seaPending=null,sea=null,fx,weather,scene,rigs=[],yaw=0,skybox,sun,decor,rim,hemi,postLight,asphaltMat,wetMat,wet,drawReflection,activeQuality
  function draw(S,w,h){
@@ -122,17 +111,22 @@ export function graphics(el){
  // Real night-city light (Shanghai Bund, Poly Haven, CC0) for reflections in the city at night.
  let nightCity=null
  new HDRLoader().load('tour/night_city.hdr',t=>{nightCity=pm.fromEquirectangular(t).texture;t.dispose()})
- function showroom(car,angle,w,h){
-  if(car.obj.parent!==platform){platform.children.filter(a=>a.isGroup).forEach(a=>platform.remove(a));platform.add(car.obj)}
-  // The transmission pass may leave its white half-alpha clear on a model switch.
-  R.setClearColor(0x000000,0)
-  if(car.finish)studio??=studioEnvironment(pm)
-  garage.environment=car.finish?studio.texture:env.texture
-  garage.environmentIntensity=car.finish?(day?1.25:1.04):.93
-  R.toneMappingExposure=day?.89:.78
+ // centre: where the car stands on screen, 0 to 1. free: the share of the width left for it.
+ function showroom(car,angle,w,h,{x=.5,y=.5,free=1,tier=2}={}){
+  bay??=createBay(pm)
+  const {platform}=bay
+  if(car.obj.parent!==platform){platform.children.filter(o=>o.userData.car).forEach(o=>platform.remove(o));car.obj.userData.car=true;platform.add(car.obj)}
+  bay.set(day?(sunset?'sunset':'day'):'night')
+  const look=bay.look
+  R.toneMappingExposure=look.exposure
   platform.rotation.y=-angle
-  C.position.set(0,2.95,9.84);C.lookAt(0,.75,0);C.fov=2*Math.atan(Math.max(2.94,5.94*h/w)/20)*180/Math.PI
-  draw(garage,w,h)
+  const half=Math.max(1.72,2.62*h/(w*free))
+  C.position.set(0,1.32,9.84);C.lookAt(0,.86,0);C.fov=2*Math.atan(half/9.84)*180/Math.PI
+  C.setViewOffset(w,h,(.5-x)*w,(.5-y)*h,w,h)
+  try{
+   if(tier>=2){sunDir.copy(look.sun);glowDraw(bay.scene,w,h,look)}
+   else draw(bay.scene,w,h)
+  }finally{C.clearViewOffset()}
  }
  const wetFinish=new Map()
  function fillCar(obj){
@@ -314,6 +308,7 @@ export function graphics(el){
   rain=precipitation(S)
  }
  function lineup(all,startTier=profiles[1]){
+  bay?.rest()
   if(!scene)setup()
   R.toneMappingExposure=day?1.02:.79
   skybox.material.map.needsUpdate=true
@@ -605,7 +600,7 @@ export function graphics(el){
   }
  }
  function preview(car,canvas){
-  showroom(car,2.37,canvas.width,canvas.height)
+  showroom(car,2.37,canvas.width,canvas.height,{free:.8,tier:0})
   canvas.getContext('2d').drawImage(el,0,0)
   car.obj.removeFromParent()
  }
