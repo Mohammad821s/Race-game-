@@ -122,6 +122,7 @@ export function graphics(el){
   draw(garage,w,h)
  }
  function clearCars(){
+  activeQuality=null
   for(const {group,car} of rigs){
    if(car.obj.parent===group)group.remove(car.obj)
    group.removeFromParent()
@@ -365,22 +366,22 @@ export function graphics(el){
   try{R.compileAsync?await R.compileAsync(scene,C):R.compile(scene,C)}catch(e){console.warn('prepare',e)}
   for(const o of hidden)o.visible=false
  }
- function applyQuality(profile){
+ function applyQuality(profile,shared=profile){
   if(!profile||profile===activeQuality)return
   activeQuality=profile
   wetMat.uniforms.reflected.value=Number(profile.reflection>0)
   wet.onBeforeRender=profile.reflection?drawReflection:()=>{}
-  if(profile.reflection)wet.getRenderTarget().setSize(profile.reflection,profile.reflection/2)
+  if(shared.reflection)wet.getRenderTarget().setSize(shared.reflection,shared.reflection/2)
   sun.castShadow=profile.shadows>0
-  if(profile.shadows&&sun.shadow.mapSize.x!==profile.shadows){
+  if(shared.shadows&&sun.shadow.mapSize.x!==shared.shadows){
    sun.shadow.map?.dispose();sun.shadow.map=null
-   sun.shadow.mapSize.setScalar(profile.shadows)
+   sun.shadow.mapSize.setScalar(shared.shadows)
   }
  }
  // Immersive camera: low and close behind the car. Distance, height, lens and look-ahead all
  // open up with speed and are fully open near 200 km/h, so the number on the dial is felt.
  // The view leans into a slide, sinks back under acceleration and trembles on nitro.
- function immersive(p,heading,zoom,dt,w,h){
+ function immersive(p,heading,zoom,dt,w,h,imm){
   const t=Math.min(dt,.05),ease=r=>1-Math.exp(-r*t)
   const v=Math.max(0,p.cameraSpeed??0),f=clamp(v*3.6/200,0,1),e=f*f*(3-2*f)
   if(!imm.ready){Object.assign(imm,{ready:true,slip:0,back:5.4,up:1.9,fov:58,lag:0,speed:v,time:0})}
@@ -406,18 +407,21 @@ export function graphics(el){
   imm.fov+=((portrait>1?66:58)+14*f*f+zoom*7-imm.fov)*ease(2.5)
   C.fov=imm.fov
  }
- function drive(all,dt,w,h,film,profile,view=0){
-  applyQuality(profile)
-  const player=all[0]
+ function drive(all,dt,w,h,film,profile,view=0,side=null){
+  applyQuality(profile,side===null?profile:profiles[Math.max(...all.map(b=>profiles.indexOf(b.profile)))])
+  const player=all[side??0]
+  if(side!==null)yaw=player.localYaw??player.a
   yaw+=wrap(player.a-yaw)*(1-Math.exp(-dt*7))
+  if(side!==null)player.localYaw=yaw
   const heading=yaw+view
   const s=Math.sin(heading),c=Math.cos(heading),{x,z}=player
   const zoom=film?0:player.zoom??0,back=(w/h<1?9:7.4)+zoom*1.04
-  if(camMode==='immersive'&&!film)immersive(player,heading,zoom,dt,w,h)
+  const motion=side===null?imm:(player.motion??={ready:false})
+  if((side===null?camMode:player.camera)==='immersive'&&!film)immersive(player,heading,zoom,dt,w,h,motion)
   else{
   C.position.set(x-s*back,3.04+zoom*.19+.35*Math.abs(Math.sin(view*.5)),z+c*back);C.lookAt(x+s*7,.91,z-c*7)
   C.fov=54+(player.cameraSpeed??0)*.085+zoom*3.35
-  imm.ready=false
+  motion.ready=false
   }
   if(film){
    const {shot,u,side}=film
@@ -433,7 +437,7 @@ export function graphics(el){
   }
   sea?.update(performance.now()/1000,dt,C)
   fx?.setScale(h,C.fov)
-  fx?.update(all,dt,performance.now()/1000,player,profile?.range??245)
+  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,profile?.range??245)
   weather(x,z,performance.now()/1000,profile?.range??350)
   skybox.position.set(x,628,z)
   dome.position.set(x,0,z)
@@ -441,11 +445,11 @@ export function graphics(el){
   decor(player,performance.now()/1000,profile?.range??405)
   for(let b of all){
    let r=rigs[b.i],dist=Math.hypot(x-b.x,z-b.z)
-   r.group.visible=dist<245&&(!b.time||!b.i)
+   r.group.visible=dist<245&&(!b.time||(side===null?!b.i:b===player))
    if(!r.group.visible)continue
    r.group.position.set(b.x,.04,b.z);r.group.rotation.y=-b.a
    b.car.obj.rotation.z=b.steer*.025
-   for(let wheel of b.car.wheels)wheel.rotateX(-b.v*dt/(wheel.userData.radius||.34))
+   if(side===null||side===b.i)for(let wheel of b.car.wheels)wheel.rotateX(-b.v*dt/(wheel.userData.radius||.34))
    for(let m of b.car.lamps)if(m.emissive)m.emissive.set(b.brake?0xff1010:0x800109)
    for(let t of r.tails)t.material.opacity=b.brake?.94:day?.06:.41
    for(let t of r.flares)t.scale.setScalar(b.brake?1.35:day?.26:.76)
@@ -453,8 +457,30 @@ export function graphics(el){
    r.boost.material.opacity=b.i||film?1:zoom
   }
   const tier=profiles.indexOf(profile)
+  if(side!==null){C.aspect=w/h;C.updateProjectionMatrix();R.render(scene,C);return}
   if(tier>=2&&dome.visible)glowDraw(scene,w,h,look)
   else if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
  }
- return {camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
+ function split(all,dt,w,h){
+  if(el.width!==w||el.height!==h)R.setSize(w,h,false)
+  const half=Math.floor(w/2)
+  R.setScissorTest(true)
+  try{
+   for(let i=0;i<2;i++){
+    const width=i?w-half:half
+    R.setViewport(i*half,0,width,h)
+    R.setScissor(i*half,0,width,h)
+    drive(all,dt,width,h,null,all[i].profile,all[i].view||0,i)
+   }
+  }finally{
+   R.setScissorTest(false)
+   R.setViewport(0,0,w,h)
+  }
+ }
+ function preview(car,canvas){
+  showroom(car,2.37,canvas.width,canvas.height)
+  canvas.getContext('2d').drawImage(el,0,0)
+  car.obj.removeFromParent()
+ }
+ return {preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
 }
