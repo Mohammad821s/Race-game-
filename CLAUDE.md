@@ -4,12 +4,12 @@ Read `AGENTS.md` in this folder first and follow it completely, including Rule 0
 after every step. `AGENTS.md` is the full handoff; if this file disagrees with it, `AGENTS.md` wins.
 When a release or a working rule changes, update this file too.
 
-## Current state (2026-12-16)
+## Current state (2026-12-17)
 
-- Live: v16.20 · garage loading - https://mohammad821s.github.io/Race-game-/
+- Live: v16.21 · ghost and drift - https://mohammad821s.github.io/Race-game-/
 - Split screen is desktop only (hidden on phones). Not yet tried with physical controllers, a real GPU
   or audio.
-- Branch `ghost-drift` (handed to Codex to publish, 2026-12-17): lap records, ghost car, drift score and money, SSS screen break.
+- v16.21 adds lap records, ghost car, drift score and money, SSS screen break.
 - Interface rules are in `DESIGN.md`.
 - v16.20 includes car-only loading in the garage and loading rings. History is in `CHANGELOG.md`.
 - Known: `verify.mjs` fails on the Ferrari SF90 XX geometry.

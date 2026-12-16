@@ -194,7 +194,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.20 · garage loading** (published 2026-12-16, gh-pages aa88e9a). Waiting: `ghost-drift`, handed to Codex on 2026-12-17.
+Live: **v16.21 · ghost and drift** (published 2026-12-17, gh-pages 18d1791). Build label and all three release asset URLs verified.
 Details of every release: "Release notes" in `CHANGELOG.md`.
 
 What is in the game now:
@@ -217,7 +217,7 @@ What is in the game now:
 
 The owner played v16.19 and is very happy with the physics and the assets: keep both as they are.
 
-Branch `ghost-drift` (the owner asked on 2026-12-17 to publish it, Codex publishes):
+Added in v16.21:
 - **Lap records and ghost**, solo only. Best lap per track, car and surface, shown under the track name in the garage. The ghost appears only when
   this car has a saved lap here, also from lap 2 of the race that set it. Lap 1 counts from the green light, the others from the line. No ghost car
   without WebGL 2 (the time gap still shows).

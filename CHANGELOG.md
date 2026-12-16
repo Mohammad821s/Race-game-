@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-17 v16.21 release: published ghost-drift so solo players can race their best lap and earn drift rewards. Live build label and three asset URLs verified.
+
 - 2026-12-17 branch `ghost-drift`, owner request, part 2: drift score, grade letters, money, sound and the SSS screen break (`drift.js`, `driftshow.js`, `shatter.js`, `drift/`,
   `drift.mjs`). Only change in `circuit.js`: a counter `b.walls` for wall and building hits, nothing reads it in the physics. The boom sits at 0.749 s in the original file; the game file
   starts at 0.45 s and is played from 0.55 s. Letter against boom measured within 10 ms, one frame, on the audio clock. The glass break adds between 0.4 and 1.6 ms a frame (four runs) at 1080p High on the RTX 3070 Ti.
@@ -124,6 +126,11 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
   Ultra graphics, prize scaling, loading rings, random rivals and colours.
 
 ## Release notes and handoffs
+
+### v16.21 · ghost and drift (published 2026-12-17)
+
+- Published ghost-drift (9f5d164) via release commit ba26f3a and gh-pages commit 18d1791. Solo lap records and ghosts, drift grades and payouts, and the SSS screen break are live.
+- Build passed. Claude reported passing drift, laps, physics and assist checks and headless Edge tests. Codex verified the live label and HTTP 200 for drift/grade_SSS.webp, countup/countUp.min.js and audio/sfx/grade.wav. Physical phone and listening checks remain open. The Ferrari SF90 XX geometry failure in verify.mjs predates this release.
 
 ### v16.20 · garage loading (published 2026-12-16)
 
