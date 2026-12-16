@@ -160,7 +160,8 @@ Real-GPU performance and real audio have never been measured here: say so instea
 
 ## Current state
 
-Version: v16.14 · slipstream (published 2026-12-16).
+Version: v16.15 · moon (published 2026-12-16).
+- Night moon: disc replaces the sky glow behind it (craters visible), soft halo and two faint rings, calmer night glow. Checked on a sky-only SwiftShader render, not in a race or on a real GPU.
 - Human drivers in solo and split retain normal drafting (+7% cap, +5 m/s^2 maximum). Same wake eligibility. Charge takes 2 s close and centred, up to 5 s near edges, drains 65 percentage points/s outside. Full automatically replaces normal drafting with +15% cap and +12 m/s^2 under throttle for 1.5 s, independent of nitro. AI unchanged. Recovery clears the bonus.
 - Per-view meter and wind trails, up to +4 degrees chase FOV, rising filtered existing hiss.wav panned in split. Physical audio and GPU unverified.
 - Split Original paint and per-seat palette where supported. Click name or L / controller X for current series. Round solo map, FPS only in both modes. Shared full refill bottles per validated lap, passive refill unchanged. Sketchfab bottle integrated with environment reflections, cyan glow and ground ring.
@@ -193,6 +194,9 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 v16.15 release: fixed the washed-out moon in look.js, added halo and rings, at the owner's request. Physics and assist passed.
+- 2026-12-16 investigation (no code change): owner reports the night moon is a flat grey circle. Moon code in look.js and moon.jpg unchanged since v16.4. SwiftShader sky-only render: moon is a washed-out disc with very faint craters and no rings, because moon light is added on top of the bright sky glow behind it. Fix not started.
 
 - 2026-12-16 publish method: gh-pages is now a commit on top of origin/gh-pages (no subtree split, no force). A split history that diverged after a connector publish tried to upload 420 MB.
 
