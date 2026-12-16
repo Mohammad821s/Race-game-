@@ -21,7 +21,7 @@ import {UnrealBloomPass} from './post/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from './post/postprocessing/OutputPass.js'
 import {HDRLoader} from './HDRLoader.js'
 import {createSea} from './sea.js'
-import {profiles} from './quality.js'
+import {profiles,distanceScale} from './quality.js'
 const basic=(color,opt)=>new T.MeshBasicMaterial({color,...opt})
 function tex(c){let m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return m}
 const blob=canvas(128,128)
@@ -422,6 +422,9 @@ export function graphics(el){
  }
  function drive(all,dt,w,h,film,profile,view=0,side=null){
   applyQuality(profile,side===null?profile:profiles[Math.max(...all.map(b=>profiles.indexOf(b.profile)))])
+  const scale=distanceScale()
+  const range=(profile?.range??350)*scale
+  C.far=1400*scale
   const player=all[side??0]
   if(side!==null)yaw=player.localYaw??player.a
   yaw+=wrap(player.a-yaw)*(1-Math.exp(-dt*7))
@@ -452,7 +455,7 @@ export function graphics(el){
    sun.intensity+=flash*3
    sun.shadow.radius=1+forecast.cloud*3
    hemi.intensity=T.MathUtils.lerp(baseLook.hemi,look.hemi,blend)+flash*1.8
-   scene.fog.density=T.MathUtils.lerp(baseLook.fogDensity,look.fogDensity,blend)
+   scene.fog.density=T.MathUtils.lerp(baseLook.fogDensity,look.fogDensity,blend)/Math.sqrt(scale)
    dome.material.uniforms.gain.value=look.sky.gain*(1+flash*2.2+.38*forecast.cloud*(1-blend))
   }
   waveTime.value=performance.now()/1000%600
@@ -462,17 +465,17 @@ export function graphics(el){
   }
   sea?.update(performance.now()/1000,dt,C)
   fx?.setScale(h,C.fov)
-  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,profile?.range??245,mobileWeather?.18:[.32,.56,.8,1][profiles.indexOf(profile)])
+  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,range,mobileWeather?.18:[.32,.56,.8,1][profiles.indexOf(profile)])
   filmUpdate(all,waveTime.value,profiles.indexOf(profile))
-  rain(C,waveTime.value,profiles.indexOf(profile))
-  weather(x,z,performance.now()/1000,profile?.range??350)
+  rain(C,waveTime.value,profiles.indexOf(profile),scale)
+  weather(x,z,performance.now()/1000,range)
   skybox.position.set(x,628,z)
   dome.position.set(x,0,z)
   sun.position.set(x+sunDir.x*112,sunDir.y*112,z+sunDir.z*112);sun.target.position.set(x,0,z);rim.position.set(x+6,7,z-3)
-  decor(player,performance.now()/1000,profile?.range??405)
+  decor(player,performance.now()/1000,range)
   for(let b of all){
    let r=rigs[b.i],dist=Math.hypot(x-b.x,z-b.z)
-   r.group.visible=dist<245&&(!b.time||(side===null?!b.i:b===player))
+   r.group.visible=dist<245*scale&&(!b.time||(side===null?!b.i:b===player))
    if(!r.group.visible)continue
    r.group.position.set(b.x,.04,b.z);r.group.rotation.y=-b.a
    b.car.obj.rotation.z=b.steer*.025

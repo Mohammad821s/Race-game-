@@ -5,7 +5,7 @@ import {lobby,award,roster} from './lobby.js'
 import {drivers,course,difficulty,prize} from './tour.js'
 import {finishes} from './finishes.js'
 import {appControls} from './app.js'
-import {profiles,resolution,adaptiveQuality} from './quality.js'
+import {distanceControl,profiles,resolution,adaptiveQuality} from './quality.js'
 import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
 import {handling,cars,tiers,acceleration} from './cars.js'
@@ -327,6 +327,7 @@ function switchSettings(section) {
  if (isAudio) music.settings(options)
  else {
   qualityControl(options)
+  distanceControl(options)
   cameraControl(options)
   assistControl(options)
  }

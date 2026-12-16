@@ -8,10 +8,10 @@ export function precipitation(scene){
  const geometry=new T.BufferGeometry()
  const maximum=mobileWeather?960:5600
  geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(maximum*8*3),3))
- const uniforms={seconds:{value:0},wind:{value:0},center:{value:new T.Vector2()}}
+ const uniforms={radius:{value:1},seconds:{value:0},wind:{value:0},center:{value:new T.Vector2()}}
  const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
   vertexShader:`
-   uniform float seconds,wind;
+   uniform float seconds,wind,radius;
    uniform vec2 center;
    varying float opacity;
    float random1(float x){return fract(sin(x)*43758.5453);}
@@ -22,8 +22,8 @@ export function precipitation(scene){
     float seed=random1(id+5.);
     float t=fract(seconds*(1.02+.32*seed)+random1(id+32.));
     vec2 anchor=vec2(random1(2.*id+1.),random1(2.*id+2.))*54.;
-    vec2 impact=mod(anchor-center+27.,54.)-27.;
-    float distanceFade=1.-smoothstep(19.,27.,length(impact));
+    vec2 impact=(mod(anchor-center/radius+27.,54.)-27.)*radius;
+    float distanceFade=1.-smoothstep(19.,27.,length(impact)/radius);
     vec3 p;
     if(part==0){
      float h=max(0.,(.83-t)*15.);
@@ -50,7 +50,8 @@ export function precipitation(scene){
  lines.visible=false
  lines.renderOrder=5
  scene.add(lines)
- return (camera,time,tier)=>{
+ return (camera,time,tier,scale)=>{
+  uniforms.radius.value=Math.sqrt(scale)
   const amount=forecast.rain
   lines.visible=amount>0
   if(!amount)return

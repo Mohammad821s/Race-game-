@@ -136,7 +136,7 @@ Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
 - `verify.mjs`, `physics.mjs`, `assist.mjs` - model and behaviour checks (`node verify.mjs` etc.)
 - `environment-sources.md`, `DESIGN.md`, `README.md` - older notes (README is partly outdated)
 
-Saved settings (localStorage): `rushTour`, `marinaLight`, `marinaGarage` ({id,paints}), `rushDriver` ('m'|'f'),
+Saved settings (localStorage): rushDistance (Short/Normal/Far/Max, default Normal, mobile capped at Far), `rushTour`, `marinaLight`, `marinaGarage` ({id,paints}), `rushDriver` ('m'|'f'),
 `marinaQuality`, `marinaShowFps`, `marinaAssist`, `marinaCamera` ('normal'|'immersive').
 Tracks are numbered 0 (Dusk Marina) to 7 (Abbey GP); formula cars need track 6.
 
@@ -200,6 +200,8 @@ Never copy code from Project Endurance or from the GPL faraz demo. Claude report
 https://mohammad821s.github.io/Race-game-/
 
 ## Current state
+
+- weather-2 part 2 on v16.17. Independent render range 0.7x to 2x with scaled fog and mobile cap.
 
 - weather-2 part 1 on v16.17. Path wakes and four wheel spray using axle positions with body size fallback.
 
@@ -308,6 +310,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 weather-2 part 2. Independent render range 0.7x to 2x with scaled fog and mobile cap.
 
 - 2026-12-16 weather-2 part 1. Path wakes and four wheel spray using axle positions with body size fallback.
 

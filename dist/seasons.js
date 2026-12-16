@@ -1,3 +1,4 @@
+import {distanceScale} from './quality.js'
 import { grove, blossoms } from "./grove.js";
 import { grandstands } from "./stands.js";
 import { surface } from "./texlib.js";
@@ -274,7 +275,7 @@ export function landscape(S) {
         updates.push((x, z, t, range) => {
           let count = 0;
           for (const [p, matrix] of placements)
-            if ((x - p.x) ** 2 + (z - p.z) ** 2 < (/sk_(singapore|atlanta|downtown)/.test(name) ? 1300 : Math.min(340, range)) ** 2)
+            if ((x - p.x) ** 2 + (z - p.z) ** 2 < (/sk_(singapore|atlanta|downtown)/.test(name) ? 1300*distanceScale() : Math.min(340*distanceScale(), range)) ** 2)
               inst.setMatrixAt(count++, matrix);
           inst.count = count;
           inst.instanceMatrix.needsUpdate = true;

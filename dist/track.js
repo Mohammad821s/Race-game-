@@ -1,3 +1,4 @@
+import {distanceScale} from './quality.js'
 import {bakeImpostor,impostorField} from './impostor.js'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
@@ -140,7 +141,7 @@ export function raceDecor(S,pool,trees,renderer){
   for(const m of foliage)m.emissive.set(day?0x000000:m.alphaTest?0x8aaf9c:0xffbc86)
   for(const [mesh,p] of groves){
    const d=(p.x-driver.x)**2+(p.z-driver.z)**2
-   mesh.visible=d<(impostors?NEAR+30:Math.min(340,range))**2;mesh.castShadow=d<135**2
+   mesh.visible=d<(impostors?NEAR+30:Math.min(340*distanceScale(),range))**2;mesh.castShadow=d<135**2
   }
   night.value=day?0:1
   if(impostors){
