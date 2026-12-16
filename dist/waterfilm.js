@@ -70,11 +70,11 @@ export function waterFilm(mat){
 
  .replace('pavement+reflection*wetness',`pavement*(1.-.3*wetRoad-.22*pool)
    +mix(reflection,sharp,pool)
-    *mix(wetness*min(1.,1.35*wetRoad),.66,pool)
+    *mix(wetness*(wetRoad==0.?1.:min(1.,1.35*wetRoad)),.66,pool)
    +vec3(.38,.47,.55)*length(normalOffset)*pool`)
  return (all,time,tier)=>{
   u.rainfall.value=forecast.rain
-  u.wetRoad.value=forecast.rain||forecast.cloud*.27
+  u.wetRoad.value=forecast.name==="Clear"?0:Math.max(forecast.rain,forecast.cloud*.27)
   u.clockWet.value=time
   if(mobileWeather)tier=0
   if(forecast.rain&&tier>0&&!atlas){

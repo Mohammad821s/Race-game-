@@ -346,7 +346,7 @@ export function graphics(el){
    const tint=course.theme==='marina'?0:.18
    if(tint)sun.color.lerp(new T.Color(course.color),tint*.6)
    scene.fog.color.set(look.fog).lerp(new T.Color(course.color),tint);scene.fog.density=look.fogDensity
-   wetMat.uniforms.daylight.value=look.wet
+   wetMat.uniforms.daylight.value=neonCity&&forecast.name==="Clear"?0:look.wet
    if(!day&&course.theme!=='marina'){asphaltMat.color.set(groundColor(course.theme)).multiplyScalar(1.15);rim.intensity=150}
   }else{dome.visible=false;skybox.visible=true}
   clearCars()
@@ -411,10 +411,10 @@ export function graphics(el){
  function applyQuality(profile,shared=profile){
   if(!profile||profile===activeQuality)return
   activeQuality=profile
-  const mirror=!mobileWeather&&forecast.cloud>0&&profile.reflection>0
+  const mirror=profile.reflection>0&&(!mobileWeather||forecast.name==="Clear")
   wetMat.uniforms.reflected.value=Number(mirror)
   wet.onBeforeRender=mirror?drawReflection:()=>{}
-  if(!mobileWeather&&shared.reflection)wet.getRenderTarget().setSize(shared.reflection,shared.reflection/2)
+  if(mirror&&shared.reflection)wet.getRenderTarget().setSize(shared.reflection,shared.reflection/2)
   sun.castShadow=profile.shadows>0
   if(shared.shadows&&sun.shadow.mapSize.x!==shared.shadows){
    sun.shadow.map?.dispose();sun.shadow.map=null

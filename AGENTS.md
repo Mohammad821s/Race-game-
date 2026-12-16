@@ -201,6 +201,8 @@ https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
+- weather-2 part 5 on v16.17. Restore v16.10 dry mirror weight and Marina night pavement tint. Local tag v16.10 at 4cd71a9.
+
 - weather-2 part 4 on v16.17. Continuous correlated weather with two HDRs and URL overrides.
 
 Debug URL ?cloud=1&rain=1&wind=.8&direction=1&fog=.004&lightning=1 (direction radians, fog density). Clear below .2 cloud, partly cloudy below .55, then overcast. Rain requires .55 cloud and scales to full by .95. Positive rain below .25 light, then rain, heavy at .60 and storm at .85. Lightning above .72 rain.
@@ -316,6 +318,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 weather-2 part 5. Restore v16.10 dry mirror weight and Marina night pavement tint. Local tag v16.10 at 4cd71a9.
 
 - 2026-12-16 weather-2 part 4. Continuous correlated weather with two HDRs and URL overrides.
 
