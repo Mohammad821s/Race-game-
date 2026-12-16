@@ -32,3 +32,27 @@ export function adaptiveQuality(start){
   get level(){return level}
  }
 }
+
+import {mobileWeather} from './weather.js'
+const distances=['Short','Normal','Far','Max']
+let index=1
+try{
+ const saved=distances.indexOf(localStorage.rushDistance)
+ if(saved>=0)index=Math.min(saved,mobileWeather?2:3)
+}catch{}
+export function distanceScale(){return [.7,1,1.4,2][index]}
+export function distanceControl(target){
+ const button=document.createElement('button')
+ function sync(){
+  button.innerHTML='Render distance <span>'+distances[index]+'</span>'
+ }
+ button.onclick=()=>{
+  index=(index+1)%(mobileWeather?3:4)
+  try{localStorage.rushDistance=distances[index]}catch{}
+  sync()
+ }
+ sync()
+ const hint=document.createElement('small')
+ hint.textContent=mobileWeather?'Far costs FPS. Mobile limit: Far':'Far and Max cost FPS'
+ target.append(button,hint)
+}

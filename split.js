@@ -1,3 +1,4 @@
+import {briefing,pollBrief} from './briefing.js'
 import {cars} from './cars.js'
 import {fleet} from './lobby.js'
 import {course,events,localCourse} from './tour.js'
@@ -174,6 +175,8 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
    trails[i]=wind(canvas,true)
   })
   resetFps();root.append(fpsCounter)
+  phase='brief'
+  briefing(field,music,true,()=>{phase='race';held={}})
  }
  function draw(dt){
   const profile=profiles[Math.max(...seats.map(s=>s.quality))]
@@ -250,6 +253,7 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
  }
  for(const type of ['keydown','keyup'])window.addEventListener(type,key,true)
  function pointer(e){
+  if(phase==='brief')return
   if(!phase)return
   const i=owner(keyboard),j=Number(e.clientX>=innerWidth/2)
   if(!root.contains(e.target)||(i>=0?i!==j:full()||!!seats[j]&&!!e.target.closest?.('.slot'))||e.pointerType==='touch'){
@@ -298,6 +302,7 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
   return seats.map(s=>({...inputs.get(s?.d),assist:assist()}))
  }
  function tick(dt){
+  if(phase==='brief'){pollBrief();return}
   const inputs=poll()
   if(phase!=='race')return
   const done=field.every(b=>b.time)

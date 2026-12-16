@@ -227,14 +227,14 @@ export function createMotor(ctx){
    rainLoop=ctx.createBufferSource();rainLoop.buffer=rainBuffer;rainLoop.loop=true
    rainLoop.connect(rainBus);rainLoop.start()
   }
-  if(amount===1&&!stormSample)stormSample=decode('sfx/thunder.ogg').then(buffer=>{
+  if(amount&&forecast.lightning&&!stormSample)stormSample=decode('sfx/thunder.ogg').then(buffer=>{
    stormSample=buffer
   }).catch(()=>{stormSample='unavailable'})
   if(!amount){
    if(thunder){thunder.stop();thunder=null}
    if(rainLoop){rainLoop.stop(ctx.currentTime+.18);rainLoop=null}
   }
-  if(amount===1&&driver?.thunder&&stormSample?.duration){
+  if(amount&&forecast.lightning&&driver?.thunder&&stormSample?.duration){
    driver.thunder=false
    thunder=ctx.createBufferSource();thunder.buffer=stormSample
    thunder.connect(rainBus);thunder.start()

@@ -21,7 +21,7 @@ import {UnrealBloomPass} from './post/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from './post/postprocessing/OutputPass.js'
 import {HDRLoader} from './HDRLoader.js'
 import {createSea} from './sea.js'
-import {profiles} from './quality.js'
+import {profiles,distanceScale} from './quality.js'
 const basic=(color,opt)=>new T.MeshBasicMaterial({color,...opt})
 function tex(c){let m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return m}
 const blob=canvas(128,128)
@@ -105,7 +105,7 @@ export function graphics(el){
   composer.render()
  }
  // The sky photo and the light that matches it.
- let filmUpdate,rain,fade=0,baseLook
+ let filmUpdate,rain,fade=0,baseLook,legacySky
  let dome=null,look=LOOKS.night,camMode='normal'
  const imm={ready:false}
  const sunDir=new T.Vector3(0,1,0),skyLight=new Map()
@@ -124,7 +124,36 @@ export function graphics(el){
   C.position.set(0,2.95,9.84);C.lookAt(0,.75,0);C.fov=2*Math.atan(Math.max(2.94,5.94*h/w)/20)*180/Math.PI
   draw(garage,w,h)
  }
+ const wetFinish=new Map()
+ function fillCar(obj){
+  const amount=forecast.rain
+  if(!amount)return
+  obj.traverse(mesh=>{
+   for(const m of [].concat(mesh.material||[])){
+    if(!m.isMeshStandardMaterial||wetFinish.has(m))continue
+    wetFinish.set(m,[m.onBeforeCompile,m.customProgramCacheKey])
+    const key=m.customProgramCacheKey()
+    const original=m.onBeforeCompile
+    m.customProgramCacheKey=()=>key+'-wet-car'
+    m.onBeforeCompile=function(shader,renderer){
+     original.call(this,shader,renderer)
+     shader.uniforms.stormFill={value:amount}
+     shader.fragmentShader='uniform float stormFill;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float rimWet=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+      outgoingLight+=stormFill*(diffuseColor.rgb*.38+vec3(.032,.043,.062)*(.48+rimWet*3.));
+      #include <opaque_fragment>`)
+    }
+    m.needsUpdate=true
+   }
+  })
+ }
  function clearCars(){
+  for(const [material,[compile,key]] of wetFinish){
+   material.onBeforeCompile=compile
+   material.customProgramCacheKey=key
+   material.needsUpdate=true
+  }
+  wetFinish.clear()
   activeQuality=null
   for(const {group,car} of rigs){
    if(car.obj.parent===group)group.remove(car.obj)
@@ -201,7 +230,21 @@ export function graphics(el){
   wet=strip(-road,road,0,null)
   const wetDraw=wet.onBeforeRender
   // The sea's mirror pass must not trigger the road's own mirror again.
-  drawReflection=function(...a){if(S.userData.mirroring)return;return wetDraw.apply(this,a)}
+  drawReflection=function(...args){
+   if(S.userData.mirroring)return
+   if(forecast.name!=='Clear'||!dome.visible)return wetDraw.apply(this,args)
+   // Match the original clear-road panorama just for the mirror pass.
+   const marinaNight=!day&&course.theme==='marina'
+   const u=dome.material.uniforms
+   const original=u.map.value,blend=u.skyBlend.value
+   if(marinaNight){dome.visible=false;skybox.visible=true}
+   else if(legacySky?.image){u.map.value=legacySky;u.skyBlend.value=0}
+   try{return wetDraw.apply(this,args)}
+   finally{
+    dome.visible=true;skybox.visible=false
+    u.map.value=original;u.skyBlend.value=blend
+   }
+  }
   let mat=wetMat=wet.material
   mat.uniforms.daylight={value:0}
   mat.uniforms.reflected={value:1}
@@ -317,7 +360,7 @@ export function graphics(el){
    const tint=course.theme==='marina'?0:.18
    if(tint)sun.color.lerp(new T.Color(course.color),tint*.6)
    scene.fog.color.set(look.fog).lerp(new T.Color(course.color),tint);scene.fog.density=look.fogDensity
-   wetMat.uniforms.daylight.value=look.wet
+   wetMat.uniforms.daylight.value=neonCity&&forecast.name==="Clear"?0:look.wet
    if(!day&&course.theme!=='marina'){asphaltMat.color.set(groundColor(course.theme)).multiplyScalar(1.15);rim.intensity=150}
   }else{dome.visible=false;skybox.visible=true}
   clearCars()
@@ -326,6 +369,7 @@ export function graphics(el){
    let group=new T.Group();scene.add(group)
    b.car.obj.removeFromParent();b.car.obj.rotation.set(0,0,0)
    if(!b.car.restore)batchCar(b.car)
+   fillCar(b.car.obj)
    group.add(b.car.obj)
    plane(group,3.8,7,0,.05,0,0x090415,.95);plane(group,3.6,6,0,.055,0,0x090415,.9)
    let tails=[],flares=[]
@@ -358,7 +402,10 @@ export function graphics(el){
  // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
  async function prepare(all,profile){
   randomWeather()
-  await Promise.race([loadSky(forecast.file),new Promise(r=>setTimeout(r,8000))])
+  if(forecast.name==='Clear'&&profile.reflection&&!legacySky){
+   legacySky=new HDRLoader().load('tour/sunflowers_puresky.hdr',t=>{t.wrapS=T.RepeatWrapping},undefined,()=>{legacySky=null})
+  }
+  await Promise.race([loadSky(forecast.file,forecast.second,forecast.mix),new Promise(r=>setTimeout(r,8000))])
   lineup(all)
   const S=scene
   await Promise.race([Promise.allSettled(S.userData.loads||[]),new Promise(r=>setTimeout(r,15000))])
@@ -381,10 +428,10 @@ export function graphics(el){
  function applyQuality(profile,shared=profile){
   if(!profile||profile===activeQuality)return
   activeQuality=profile
-  const mirror=!mobileWeather&&forecast.cloud>0&&profile.reflection>0
+  const mirror=profile.reflection>0&&(!mobileWeather||forecast.name==="Clear")
   wetMat.uniforms.reflected.value=Number(mirror)
   wet.onBeforeRender=mirror?drawReflection:()=>{}
-  if(!mobileWeather&&shared.reflection)wet.getRenderTarget().setSize(shared.reflection,shared.reflection/2)
+  if(mirror&&shared.reflection)wet.getRenderTarget().setSize(shared.reflection,shared.reflection/2)
   sun.castShadow=profile.shadows>0
   if(shared.shadows&&sun.shadow.mapSize.x!==shared.shadows){
    sun.shadow.map?.dispose();sun.shadow.map=null
@@ -420,8 +467,41 @@ export function graphics(el){
   imm.fov+=((portrait>1?66:58)+14*f*f+zoom*7-imm.fov)*ease(2.5)
   C.fov=imm.fov
  }
+ let introTime=null
+ function flyover(field,t){
+  const player=field[0]
+  const last=field.reduce((a,b)=>a.gridSlot>b.gridSlot?a:b)
+  const first=field.find(b=>b.gridSlot===0)||player
+  const position=(car,back,height)=>new T.Vector3(car.x-Math.sin(car.a)*back,height,car.z+Math.cos(car.a)*back)
+  const ease=(start,end)=>T.MathUtils.smoothstep(t,start,end)
+  const finish=C.position.clone(),rotation=C.quaternion.clone()
+  const start=position(first,-12+3*t,34-t)
+  const tail=position(last,10,6)
+  const end=position(player,8,4.5)
+  C.position.copy(start).lerp(tail,ease(.09,.59)).lerp(end,ease(.57,.87))
+  C.position.y+=Math.sin(t*Math.PI)*1.3
+  const sweep=4*Math.sin(Math.PI*ease(.08,.59))
+  C.position.x+=Math.cos(last.a)*sweep
+  C.position.z+=Math.sin(last.a)*sweep
+  const target=position(last,0,1).lerp(position(player,-1,1),ease(.58,.88))
+  // Keep a forward component through the overhead pass so lookAt never flips.
+  const ahead=(target.x-C.position.x)*Math.sin(last.a)-(target.z-C.position.z)*Math.cos(last.a)
+  const correction=Math.max(0,6-ahead)
+  target.x+=Math.sin(last.a)*correction
+  target.z-=Math.cos(last.a)*correction
+  C.lookAt(target)
+  const down=C.quaternion.clone()
+  C.lookAt(C.position.clone().add(dome.material.uniforms.sunDir.value))
+  C.quaternion.slerp(down,ease(.08,.44))
+  C.position.lerp(finish,ease(.83,1))
+  C.quaternion.slerp(rotation,ease(.83,1))
+  C.fov=T.MathUtils.lerp(64,C.fov,ease(.75,1))
+ }
  function drive(all,dt,w,h,film,profile,view=0,side=null){
   applyQuality(profile,side===null?profile:profiles[Math.max(...all.map(b=>profiles.indexOf(b.profile)))])
+  const scale=distanceScale()
+  const range=(profile?.range??350)*scale
+  C.far=1400*scale
   const player=all[side??0]
   if(side!==null)yaw=player.localYaw??player.a
   yaw+=wrap(player.a-yaw)*(1-Math.exp(-dt*7))
@@ -444,6 +524,7 @@ export function graphics(el){
    if(shot===2)C.position.set(x+side*(4+u*4),5+u*6,z+6+u*7)
    C.lookAt(x,.66,z);C.fov=(w<h?68:42)+[2,-2,6][shot]
   }
+  if(introTime!==null)flyover(all,introTime)
   if(dome.visible){
    if(side!==1)fade=Math.min(1,fade+dt/1.25)
    const blend=fade*fade*(3-2*fade)
@@ -452,7 +533,7 @@ export function graphics(el){
    sun.intensity+=flash*3
    sun.shadow.radius=1+forecast.cloud*3
    hemi.intensity=T.MathUtils.lerp(baseLook.hemi,look.hemi,blend)+flash*1.8
-   scene.fog.density=T.MathUtils.lerp(baseLook.fogDensity,look.fogDensity,blend)
+   scene.fog.density=T.MathUtils.lerp(baseLook.fogDensity,look.fogDensity,blend)/Math.sqrt(scale)
    dome.material.uniforms.gain.value=look.sky.gain*(1+flash*2.2+.38*forecast.cloud*(1-blend))
   }
   waveTime.value=performance.now()/1000%600
@@ -462,24 +543,24 @@ export function graphics(el){
   }
   sea?.update(performance.now()/1000,dt,C)
   fx?.setScale(h,C.fov)
-  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,profile?.range??245,mobileWeather?.18:[.32,.56,.8,1][profiles.indexOf(profile)])
+  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,range,mobileWeather?.18:[.32,.56,.8,1][profiles.indexOf(profile)])
   filmUpdate(all,waveTime.value,profiles.indexOf(profile))
-  rain(C,waveTime.value,profiles.indexOf(profile))
-  weather(x,z,performance.now()/1000,profile?.range??350)
+  rain(C,waveTime.value,profiles.indexOf(profile),scale)
+  weather(x,z,performance.now()/1000,range)
   skybox.position.set(x,628,z)
   dome.position.set(x,0,z)
   sun.position.set(x+sunDir.x*112,sunDir.y*112,z+sunDir.z*112);sun.target.position.set(x,0,z);rim.position.set(x+6,7,z-3)
-  decor(player,performance.now()/1000,profile?.range??405)
+  decor(player,performance.now()/1000,range)
   for(let b of all){
    let r=rigs[b.i],dist=Math.hypot(x-b.x,z-b.z)
-   r.group.visible=dist<245&&(!b.time||(side===null?!b.i:b===player))
+   r.group.visible=dist<245*scale&&(!b.time||(side===null?!b.i:b===player))
    if(!r.group.visible)continue
    r.group.position.set(b.x,.04,b.z);r.group.rotation.y=-b.a
    b.car.obj.rotation.z=b.steer*.025
    if(side===null||side===b.i)for(let wheel of b.car.wheels)wheel.rotateX(-b.v*dt/(wheel.userData.radius||.34))
    for(let m of b.car.lamps)if(m.emissive)m.emissive.set(b.brake?0xff1010:0x800109)
-   for(let t of r.tails)t.material.opacity=b.brake?.94:day?.06:.41
-   for(let t of r.flares)t.scale.setScalar(b.brake?1.35:day?.26:.76)
+   for(let t of r.tails)t.material.opacity=b.brake?.94:(day?.06:.41)+forecast.rain*.24
+   for(let t of r.flares)t.scale.setScalar(b.brake?1.35:(day?.26:.76)+forecast.rain*.34)
    r.boost.visible=b.i||film?!!b.boost:zoom>.01
    r.boost.material.opacity=b.i||film?1:zoom
   }
@@ -509,5 +590,5 @@ export function graphics(el){
   canvas.getContext('2d').drawImage(el,0,0)
   car.obj.removeFromParent()
  }
- return {preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
+ return {intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
 }

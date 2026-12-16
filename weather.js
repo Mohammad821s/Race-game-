@@ -8,22 +8,44 @@ export const skies={
 export const mobileWeather=typeof matchMedia==='function'&&
  (matchMedia('(pointer: coarse)').matches||/Android|iPhone|iPad/i.test(navigator.userAgent))
 
-export function randomWeather(){
- const names=Object.keys(skies)
- setWeather(names[Math.floor(Math.random()*names.length)])
+const clamp=x=>Math.max(0,Math.min(1,x))
+function generate(cloud,rain,wind,direction,fog,lightning){
+ cloud=clamp(cloud)
+ rain=cloud<.55?0:Math.min(clamp(rain),clamp((cloud-.55)/.4))
+ const rate=rain<.72?0:clamp(lightning)*(rain-.72)/.28
+ const name=rain>=.85?'Storm':rain>=.6?'Heavy rain':rain>=.25?'Rain':rain>0?'Light rain':
+  cloud>=.55?'Overcast':cloud>=.2?'Partly cloudy':'Clear'
+ const phase=rain?1+Math.min(2,rain*2):Math.min(1,cloud/.55)
+ const lower=Math.min(2,Math.floor(phase)),mix=phase-lower
+ const list=Object.values(skies),a=list[lower],b=list[lower+1]
+ return {name,cloud,rain,wind:clamp(wind),direction,lightning:rate,
+  file:a.file,second:b.file,mix,gain:a.gain*(1-mix)+b.gain*mix,
+  fog:Math.min(.006,Math.max(0,fog))}
 }
-
-export let forecast=skies.clear
-export function setWeather(name){forecast=skies[name]??skies.clear}
+export function randomWeather(){
+ const query=new URLSearchParams(globalThis.location?.search)
+ const value=(key,fallback)=>query.has(key)&&Number.isFinite(+query.get(key))?+query.get(key):fallback
+ const cloud=clamp(value('cloud',Math.random()**.7))
+ const rain=cloud<.55?0:clamp(value('rain',Math.random()<.18?0:Math.sqrt(Math.random())*clamp((cloud-.55)/.4)))
+ forecast=generate(cloud,rain,value('wind',.04+.27*Math.random()+.64*rain),
+  value('direction',Math.random()*Math.PI*2),value('fog',cloud*.0013+rain*.0027+Math.random()*.0004*cloud),
+  value('lightning',.5+Math.random()*.5))
+}
+export let forecast
+export function setWeather(name){
+ const preset=skies[name]??skies.clear
+ forecast=generate(preset.cloud,preset.rain,preset.rain,0,preset.fog,1)
+}
+setWeather('clear')
 
 export function weatherLook(base){
  const {cloud,gain,fog}=forecast
  const sky=base.sky,light=(1-cloud)**2
- return {...base,cloud,sunPower:base.sunPower*(1-.77*cloud),
+ return {...base,cloud,elevation:sky.photoSun?43.24:base.elevation,sunPower:base.sunPower*(1-.77*cloud),
   hemi:base.hemi*(1+.12*cloud),env:base.env*(1-.22*cloud),
   fogDensity:base.fogDensity+fog,lens:base.lens*light,
   sky:{...sky,gain:sky.gain*gain,glow:sky.glow.clone().multiplyScalar(light),
-   discGain:sky.discGain*light,clampTop:cloud?2:sky.clampTop}}
+   discGain:sky.discGain*light,clampTop:2+(sky.clampTop-2)*Math.max(0,1-cloud*2)}}
 }
 
 export function puddleDepth(x,z){
@@ -43,12 +65,12 @@ export function wetGrip(speed,depth,lane){
 
 // One simulation clock per field, including when the first split driver finishes.
 export function stormClock(b,time){
- if(forecast.rain!==1)return
- b.nextBolt??=7+Math.random()*8
+ if(!forecast.lightning)return
+ b.nextBolt??=(7+Math.random()*8)/Math.sqrt(forecast.lightning)
  if(time>=b.nextBolt){
   b.bolt=time
   b.thunderAt=time+.9+Math.random()*2
-  b.nextBolt=time+12+Math.random()*19
+  b.nextBolt=time+(12+Math.random()*19)/Math.sqrt(forecast.lightning)
  }
  b.lightning=b.bolt==null?0:Math.exp(-7*(time-b.bolt))
  if(time>=b.thunderAt){b.thunder=true;b.thunderAt=Infinity}

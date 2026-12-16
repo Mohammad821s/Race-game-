@@ -2,21 +2,28 @@ import * as T from 'three'
 import {HDRLoader} from './HDRLoader.js'
 import {ShaderPass} from './post/postprocessing/ShaderPass.js'
 
-let hdr,source,loading,moonTex,moonLoad
-export function loadSky(file){
- if(source===file&&loading)return loading
+let other,blend=0,hdr,source,loading,moonTex,moonLoad
+export function loadSky(file,second,mix){
+ const key=file+second+mix
+ if(source===key&&loading)return loading
  hdr?.dispose();hdr=null
- source=file
+ other?.dispose();other=null
+ source=key
  // The race waits for the moon too, or a slow download leaves a plain disc for the whole race.
  moonLoad??=new T.TextureLoader().loadAsync('tour/moon.jpg').then(t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;moonTex=t},()=>{moonLoad=null})
  const request=async()=>{
+  const extra=mix?new HDRLoader().loadAsync('tour/'+second+'.hdr').catch(()=>null):null
   let t
   for(const name of [file,'sunflowers_puresky']){
    try{t=await new HDRLoader().loadAsync('tour/'+name+'.hdr');break}
    catch(e){console.warn('sky',name,e)}
   }
   await moonLoad
-  if(source!==file){t?.dispose();return}
+  const next=await extra
+  if(source!==key){t?.dispose();next?.dispose();return}
+  other=next
+  if(other)other.wrapS=T.RepeatWrapping
+  blend=other?mix:0
   hdr=t
   if(t)t.wrapS=T.RepeatWrapping
   else loading=null
@@ -65,7 +72,7 @@ export function sunDirection(look){
 const skyVertex=`varying vec3 vDir;
 void main(){vDir=(modelMatrix*vec4(position,0.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
 const skyFragment=`varying vec3 vDir;
-uniform sampler2D map,moonMap;uniform float hasMoon,haze;uniform float rot,gain,clampTop,glowPow,disc,discGain,night,photoSun,hasMap;
+uniform sampler2D map,moonMap,secondMap;uniform float skyBlend;uniform float hasMoon,haze;uniform float rot,gain,clampTop,glowPow,disc,discGain,night,photoSun,hasMap;
 uniform vec3 zenith,horizon,glow,sunDir,sunTint;
 float hash(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,45.164)))*43758.5453);}
 void main(){
@@ -73,6 +80,7 @@ void main(){
  float u=atan(d.z,d.x)/6.2831853+.5+rot;
  float v=asin(clamp(d.y,-1.,1.))/3.14159265+.5;
  vec3 photo=hasMap>.5?texture2D(map,vec2(u,max(v,.502+.084*haze))).rgb:vec3(.6,.7,.85);
+ if(skyBlend>0.)photo=mix(photo,texture2D(secondMap,vec2(u,max(v,.502+.084*haze))).rgb,skyBlend);
  float cloud=clamp(dot(photo,vec3(.33))*.9,0.,1.);
  vec3 c=min(photo,vec3(clampTop));
  float h=clamp(d.y,0.,1.);
@@ -110,7 +118,7 @@ void main(){
 
 export function skyMaterial(){
  return new T.ShaderMaterial({
-  uniforms:{haze:{value:0},map:{value:null},moonMap:{value:null},hasMoon:{value:0},hasMap:{value:0},rot:{value:0},gain:{value:1},clampTop:{value:60},glowPow:{value:48},disc:{value:.9995},discGain:{value:60},night:{value:0},photoSun:{value:1},
+  uniforms:{secondMap:{value:null},skyBlend:{value:0},haze:{value:0},map:{value:null},moonMap:{value:null},hasMoon:{value:0},hasMap:{value:0},rot:{value:0},gain:{value:1},clampTop:{value:60},glowPow:{value:48},disc:{value:.9995},discGain:{value:60},night:{value:0},photoSun:{value:1},
    zenith:{value:c3(1,1,1)},horizon:{value:c3(1,1,1)},glow:{value:c3(0,0,0)},sunDir:{value:v3(0,1,0)},sunTint:{value:c3(1,1,1)}},
   vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,fog:false
  })
@@ -120,6 +128,7 @@ export function skyMaterial(){
 // and away from it at sunset and night, where the light comes from our own low sun or moon.
 export function gradeSky(material,look,dir){
  const u=material.uniforms,s=look.sky
+ u.secondMap.value=other??hdr;u.skyBlend.value=blend
  u.haze.value=look.cloud??0;u.map.value=hdr;u.hasMap.value=hdr?1:0;u.moonMap.value=moonTex;u.hasMoon.value=moonTex?1:0
  for(const k of ['gain','clampTop','glowPow','disc','discGain','night','photoSun'])u[k].value=s[k]
  for(const k of ['zenith','horizon','glow','sunTint'])u[k].value.copy(s[k])

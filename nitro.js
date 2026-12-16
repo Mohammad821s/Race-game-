@@ -1,7 +1,7 @@
-import {forecast} from './weather.js'
+import {forecast,mobileWeather} from './weather.js'
 import * as T from 'three'
 import {
-  BatchedRenderer, ParticleSystem, RenderMode, ConeEmitter, PointEmitter, ConstantValue, IntervalValue,
+  ApplyForce, BatchedRenderer, ParticleSystem, RenderMode, ConeEmitter, PointEmitter, ConstantValue, IntervalValue,
   ConstantColor, ColorOverLife, Gradient, SizeOverLife, PiecewiseBezier, Bezier, Vector4, Vector3,
 } from './three.quarks.js'
 
@@ -58,15 +58,16 @@ export function createNitro(scene) {
   }
 
   // Reuse the existing sprite and batch, with independent rear tyre emitters.
-  function spraySystem(){
+  function spraySystem(mist=false){
     const s=new ParticleSystem({
-      looping:true,duration:1,worldSpace:true,maxParticle:55,
-      startLife:new IntervalValue(.12,.32),startSpeed:new IntervalValue(2,6),
-      startSize:new IntervalValue(.11,.32),startColor:new ConstantColor(new Vector4(.53,.67,.8,.26)),
+      looping:true,duration:1,worldSpace:true,maxParticle:mobileWeather?60:160,
+      startLife:mist?new IntervalValue(.35,.62):new IntervalValue(.18,.46),startSpeed:mist?new IntervalValue(1,3):new IntervalValue(3,9),
+      startSize:mist?new IntervalValue(.32,.74):new IntervalValue(.055,.24),startColor:new ConstantColor(new Vector4(.63,.78,.94,mist?.15:.72)),
       emissionOverTime:new ConstantValue(0),shape:new ConeEmitter({radius:.09,angle:.37}),
       material:mats.spark,renderMode:RenderMode.BillBoard
     })
     s.addBehavior(new ColorOverLife(fade([[.45,.56,.67,0],[.24,.31,.39,1]])))
+    if(!mist)s.addBehavior(new ApplyForce(new Vector3(0,-1,0),new ConstantValue(17)))
     batch.addSystem(s);scene.add(s.emitter)
     return s
   }
@@ -83,7 +84,16 @@ export function createNitro(scene) {
           scene.add(s.emitter)
           list.push([s, kind, x, y])
         }
-      const spray=forecast.rain?[spraySystem(),spraySystem()]:[]
+      const spray=[]
+      if(forecast.rain){
+        for(const sign of [-1,1])for(const rear of [false,true]){
+          const axle=b.car.wheels.find(w=>w.position.x*sign>.35&&w.position.z*(rear?1:-1)>.4)
+          const x=axle?.position.x??sign*.82
+          const z=axle?.position.z??b.h*(rear?.73:-.65)
+          spray.push({x,z,rear,system:spraySystem()})
+          if(rear&&!mobileWeather)spray.push({x,z,rear,mist:true,system:spraySystem(true)})
+        }
+      }
       cars.set(b.i, { list,spray, on: false, b })
       // Fire every system once, far below the track, so its buffers are sized and
       // its shader is built now instead of on the first nitro press mid-race.
@@ -99,15 +109,16 @@ export function createNitro(scene) {
         const c = cars.get(b.i)
         if (!c) continue
         if(c.spray.length){
-          const cs=Math.cos(b.a),sn=Math.sin(b.a),back=b.h*.73
-          const rate=Math.abs(b.v)<4||b.off||b.time?0:density*Math.min(1,Math.abs(b.v)/32)*
-            (42*forecast.rain+88*(b.water||0)+(b.splash>0?160:0))
-          for(let j=0;j<2;j++){
-            const s=c.spray[j],x=j?.82:-.82
-            s.emissionOverTime.value=rate
-            if(!rate)continue
-            s.emitter.position.set(b.x+x*cs-back*sn,.12,b.z+x*sn+back*cs)
-            s.emitter.rotation.set(-.42,-b.a+x*.29,0,'YXZ')
+          const cs=Math.cos(b.a),sn=Math.sin(b.a)
+          const speed=Math.min(1,Math.abs(b.v)/45)
+          const entry=b.splash>0&&!c.splash
+          c.splash=b.splash>0
+          for(const {system:s,x,z,rear,mist} of c.spray){
+            const burst=entry&&!rear
+            const rate=mist?64*forecast.rain*speed:180*(b.water||0)+(rear?24*forecast.rain:0)
+            s.emissionOverTime.value=b.off||b.time||speed<.08?0:density*speed*(rate+(burst?14/Math.max(.008,Math.min(dt,.05)):0))
+            s.emitter.position.set(b.x+x*cs-z*sn,.13,b.z+x*sn+z*cs)
+            s.emitter.rotation.set(mist?-.23:-.62,-b.a+Math.sign(x)*(burst?2.32:mist?.32:1.19),0,'YXZ')
             s.emitter.updateMatrixWorld(true)
           }
         }
@@ -133,7 +144,7 @@ export function createNitro(scene) {
     },
     reset() {
       for (const { list } of cars.values()) for (const [s] of list) { s.emitter.removeFromParent(); batch.deleteSystem(s) }
-      for(const {spray} of cars.values())for(const s of spray){
+      for(const {spray} of cars.values())for(const {system:s} of spray){
         s.emitter.removeFromParent();batch.deleteSystem(s)
       }
       cars.clear()

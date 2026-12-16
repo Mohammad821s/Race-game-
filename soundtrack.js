@@ -190,6 +190,7 @@ export function soundtrack({onGameVolume, onMasterMute}) {
   onMasterMute(preferences.muted)
   return {
     unlock, settings,
+    title:()=>playingTrack?.title||"Off",
     toggleMute: () => setMuted(!preferences.muted),
     connect(context) {
       if (musicGain) return
