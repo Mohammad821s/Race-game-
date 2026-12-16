@@ -15,6 +15,7 @@ import {raceDecor} from './track.js'
 import {day,sunset} from './mode.js'
 import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,lensPass,gradePass,applyGrade} from './look.js'
 import {createFx} from './fx.js'
+import {createScreen} from './shatter.js'
 import {createGhost,GHOST_LAYER} from './ghostcar.js'
 import {driversReady,seatDriver} from './drivers.js'
 import {EffectComposer} from './post/postprocessing/EffectComposer.js'
@@ -55,13 +56,13 @@ export function graphics(el){
   for(const o of hidden)o.visible=false
  }
  el.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;console.warn('WebGL context lost')})
- el.addEventListener('webglcontextrestored',()=>{lost=false;console.warn('WebGL context restored')})
+ el.addEventListener('webglcontextrestored',()=>{lost=false;screen?.restored();console.warn('WebGL context restored')})
  R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.85
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
  const room=new RoomEnvironment(),pm=new T.PMREMGenerator(R),env=pm.fromScene(room,.03);room.dispose()
  const C=new T.PerspectiveCamera(20,1,.12,1400)
  C.layers.enable(GHOST_LAYER)
- let ghost=null
+ let ghost=null,screen=null
  let bay
  const waveTime={value:0}
  let seaPending=null,sea=null,fx,weather,scene,rigs=[],yaw=0,skybox,sun,decor,rim,hemi,postLight,asphaltMat,wetMat,wet,drawReflection,activeQuality
@@ -446,6 +447,10 @@ export function graphics(el){
   })
   try{R.compileAsync?await R.compileAsync(scene,C):R.compile(scene,C)}catch(e){console.warn('prepare',e)}
   for(const o of hidden)o.visible=false
+  if(all[0].solo){
+   screen??=createScreen(R)
+   await Promise.race([screen.warm().catch(e=>console.warn('screen',e)),new Promise(r=>setTimeout(r,5000))])
+  }
   step(3,1)
  }
  function applyQuality(profile,shared=profile){
@@ -611,6 +616,7 @@ export function graphics(el){
   if(side!==null){C.aspect=w/h;C.updateProjectionMatrix();R.render(scene,C);return}
   if(tier>=2&&dome.visible)glowDraw(scene,w,h,look)
   else if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
+  screen?.render(dt,w,h)
  }
  function split(all,dt,w,h){
   if(el.width!==w||el.height!==h)R.setSize(w,h,false)
@@ -633,5 +639,6 @@ export function graphics(el){
   canvas.getContext('2d').drawImage(el,0,0)
   car.obj.removeFromParent()
  }
- return {openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
+ const effects={hit:o=>screen?.hit(o),smash:()=>screen?.smash(),broken:()=>!!screen?.broken(),clear:()=>screen?.clear()}
+ return {effects,openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
 }

@@ -101,6 +101,8 @@ Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
   - `cars.js` - car table: id, brand, name, top speed, class, length, paint material
   - `vehicles.js`, `drive.js`, `chase.js` - car physics and boost smoothing
   - `ghost.js` - lap records and the ghost's line (IndexedDB), lap timing and time gap; `ghostcar.js` - the transparent car
+  - `drift.js` - drift score and THE table (grades, payouts, shake, volume); `driftshow.js` - letter, score, money; `shatter.js` - ring, shake and
+    glass break over the finished picture; `drift/` - their files
   - `drivers.js` - driver models seated in cars (male/female), steering wheel
   - `paints.js` - car colours: palette, signatures, paint shader, swatches
   - `finishes.js` - glass and trim materials per car, factory livery flag
@@ -113,13 +115,13 @@ Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
   - `sw.js` - GENERATED service worker; never edit by hand
   - `credits.html` - attribution page
 - `scripts/build-worker.mjs` - generates `dist/sw.js` (run through `npm run build`)
-- `verify.mjs`, `physics.mjs`, `assist.mjs`, `laps.mjs` - model and behaviour checks (`node verify.mjs` etc.)
+- `verify.mjs`, `physics.mjs`, `assist.mjs`, `laps.mjs`, `drift.mjs` - model and behaviour checks (`node verify.mjs` etc.)
 - `DESIGN.md` - design system, keep it true when the interface changes
 - `CHANGELOG.md` - history: change log, release notes, handoffs, sources by feature
 - `environment-sources.md`, `README.md` - older notes (README is partly outdated)
 
 Saved settings (localStorage): rushDistance (Short/Normal/Far/Max, default Normal, mobile capped at Far), `rushTour`, `marinaLight`, `marinaGarage` ({id,paints,finishVersion:3}, paints by name from `paints.js`), `rushDriver` ('m'|'f'),
-`marinaQuality`, `marinaShowFps`, `marinaAssist`, `marinaCamera` ('normal'|'immersive'), `rushAudio` (JSON volumes, mute, track), `rushCash`.
+`marinaQuality`, `marinaShowFps`, `marinaAssist`, `marinaCamera` ('normal'|'immersive'), `rushAudio` (JSON volumes, mute, track), `rushCash`, `rushShake` ('on'|'off'), `rushDriftTest` ('on'|'off').
 Lap records: IndexedDB `baghdad-rush`, stores `laps` (seconds) and `paths` (Float32Array), key `track name|car id|dry or wet`.
 Tracks are numbered 0 (Dusk Marina) to 7 (Abbey GP); formula cars need track 6.
 
@@ -219,6 +221,11 @@ Branch `ghost-drift` (not pushed, not published, the owner tries it first):
 - **Lap records and ghost**, solo only. Best lap per track, car and surface, shown under the track name in the garage. The ghost appears only when
   this car has a saved lap here, also from lap 2 of the race that set it. Lap 1 counts from the green light, the others from the line. No ghost car
   without WebGL 2 (the time gap still shows).
+- **Drift score**, solo only. Live points from angle, speed and time, grades D to SSS, money at the end times the car's tier, a wall cancels it.
+  Letters are centred 3D art (`drift/grade_*.webp`, 19% of the screen height), the plain font stands in until they load; money in front, glass above the HUD.
+  The letter, shake and ring land on the boom, followed on the audio clock. SSS breaks the screen for 4.4 s. Picture and sound only: physics, lap
+  time and ghost never change. Settings, Driving: "Shake and screen break" and "Drift test buttons".
+- Open before publishing: source and licence of the owner's broken-glass photo. Not heard by ear, no real phone.
 
 Open:
 - Never checked by an AI: real GPU speed, real phone, physical controllers, audio by ear. The music and app update rings were not seen running.
@@ -246,4 +253,5 @@ Short list. Reasons and details are under the same title in `CHANGELOG.md`: read
 - Flyover camera aimed straight down: it can rotate at vertical, so it has a forward offset.
 - Split HUD during the briefing: it covered the briefing, so it is hidden then.
 - Last-child lookup for the split map: the FPS element follows the canvas.
+- Drift effects through the bloom composer: the picture changed tone when they started on lower tiers, so `shatter.js` copies the canvas instead.
 - Windows tar and py7zr for the LZMA archive: failed, 7zip-bin worked. Kenney gave 403 and the OGA splatter did not fit.

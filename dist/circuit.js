@@ -111,7 +111,7 @@ export function wallContact(b,n){
  const speed=b.vx*nx+b.vz*nz
  if(speed>0){
   b.vx-=nx*speed*1.18;b.vz-=nz*speed*1.18
-  if(speed>2){b.hit=.23;b.vx*=.985;b.vz*=.985}
+  if(speed>2){b.walls=(b.walls||0)+1;b.hit=.23;b.vx*=.985;b.vz*=.985}
   if(speed>7)b.loose=Math.max(b.loose||0,Math.min(.6,speed*.035))
   b.yaw-=side*Math.min(.38,speed*.027)
  }
@@ -368,7 +368,7 @@ export function simulate(all,keys,dt,clock){
   b.x+=dt*b.vx;b.z+=dt*b.vz
  }
  for(let iter=0;iter<2;iter++)for(const b of all)if(!b.time){
-  for(let a of buildings)collide(b,a)
+  for(let a of buildings)if(collide(b,a))b.walls=(b.walls||0)+1
   for(let o of all)if(o.i>b.i&&!o.time)collide(b,o)
  }
  for(const b of all)if(!b.time){

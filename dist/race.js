@@ -2,7 +2,9 @@ import {briefing,pollBrief} from './briefing.js'
 import {localRace} from './split.js'
 import {soundtrack} from './soundtrack.js'
 import {menuPad} from './menu-pad.js'
-import {lobby,award,roster} from './lobby.js'
+import {lobby,award,roster,usd} from './lobby.js'
+import {GRADES,driftScore} from './drift.js'
+import {driftShow} from './driftshow.js'
 import {drivers,course,difficulty,prize} from './tour.js'
 import {finishes} from './finishes.js'
 import {choices,kinds,swatch,paintOf,readPaint,defaultPaint,isLivery} from './paints.js'
@@ -69,6 +71,15 @@ function settingsTab(step){
  const next=tabs[(tabs.findIndex(b=>b.getAttribute('aria-pressed')==='true')+step+tabs.length)%tabs.length]
  next.click();next.focus()
 }
+// Off from the start for anyone who asked their device for less motion.
+let shaken=!matchMedia('(prefers-reduced-motion: reduce)').matches
+try{if(localStorage.rushShake)shaken=localStorage.rushShake==='on';$('driftTest').hidden=localStorage.rushDriftTest!=='on'}catch{}
+for(const [i,g] of GRADES.entries()){
+ const b=document.createElement('button');b.type='button';b.textContent=g.key;b.tabIndex=-1
+ b.setAttribute('aria-label','Test grade '+g.key)
+ b.onclick=()=>{b.blur();if(state==='run')driftFx.grade(i,true)}
+ $('driftTest').append(b)
+}
 function settingsPanels(){
  music.settings($('setSound'))
  const auto='Auto follows your frame rate. '+(matchMedia('(pointer: coarse)').matches?'Ultra needs a strong phone.':'Ultra loads the full size cars.')
@@ -88,6 +99,13 @@ function settingsPanels(){
   field('Camera','Immersive sits low and close. V switches it in a race',cameraPick),
   field('Steering assist','Helps hold the line, never brakes for you',toggle('Steering assist',()=>assist,on=>{
    assist=on;try{localStorage.marinaAssist=on?'on':'off'}catch{}
+  })),
+  field('Shake and screen break','Moves the picture on big drift grades',toggle('Shake and screen break',()=>shaken,on=>{
+   shaken=on;try{localStorage.rushShake=on?'on':'off'}catch{}
+   if(!on)display.effects?.clear()
+  })),
+  field('Drift test buttons','One button per grade during a solo race. They pay nothing',toggle('Drift test buttons',()=>!$('driftTest').hidden,on=>{
+   $('driftTest').hidden=!on;try{localStorage.rushDriftTest=on?'on':'off'}catch{}
   })),
   field('Driver','Applies from the next race',segmented('Driver',[['m','Male'],['f','Female']],driver,d=>{try{localStorage.rushDriver=d}catch{}}))
  )
@@ -390,7 +408,7 @@ async function prepareRace(button){
  busy(button,'Ready',1)
 }
 $('back').onclick=()=>{
- motor?.stop();watch.stop();updateRecord()
+ motor?.stop();watch.stop();updateRecord();drift.reset();driftFx.clear(true)
  $('overlay').hidden=true;state='garage';document.body.classList.remove('play');$('race').hidden=true;$('garage').hidden=false
  display.clearCars?.()
  for(let b of all.slice(1)){b.car.obj.removeFromParent();b.car.release()}
@@ -398,6 +416,7 @@ $('back').onclick=()=>{
  resize();clear();music.setTheme('garage');$('start').focus()
 }
 const watch=lapWatch()
+const drift=driftScore(),driftFx=driftShow({display,motor:()=>motor,shaken:()=>shaken})
 let introElapsed=0
 const skipIntro=document.createElement('button')
 skipIntro.id='skipIntro'
@@ -429,6 +448,7 @@ function begin(){
  motor?.stop();motor?.setCar(cars[id][0]);lastHit=0
  resetFilm()
  lastLapMusic=false
+ drift.reset();driftFx.clear(true)
  watch.start(recordKey(course.name,carId(id),forecast.rain>0))
  music.setTheme(course.theme)
  clear();document.body.classList.add('play');$('garage').hidden=true;$('race').hidden=true;state='brief';delay=3;clock=accum=0
@@ -653,6 +673,8 @@ function hud(){
 }
 let elapsed=0
 function showFinish(){
+ // A drift across the line still pays.
+ driftFx.event(drift.bank(),cars[id][4]);driftFx.clear()
  motor?.finish()
  state='film';clear();elapsed=0
  document.body.classList.add('cinema');$('film').hidden=false
@@ -676,7 +698,7 @@ function end(){
  const place=sorted.indexOf(all[0])+1,best=sorted[0].time
  dialog('finish',place===1?'Victory':['','','Second','Third'][place]||'Finished '+place+'th')
  $('subtitle').textContent=course.name+', '+course.laps+' lap'+(course.laps>1?'s':'')
- $('info').innerHTML='<div class="purse"><span>Prize money</span><strong>+'+winnings+'</strong></div><ol class="standings"></ol>'
+ $('info').innerHTML='<div class="purse"><span>Prize money</span><strong>+'+winnings+'</strong>'+(driftFx.total?'<span>Drift</span><strong>+'+usd(driftFx.total)+'</strong>':'')+'</div><ol class="standings"></ol>'
  for(const [j,b] of sorted.entries()){
   const li=document.createElement('li')
   li.innerHTML='<b>'+(j+1)+'</b><span>'+cars[b.id][1]+' '+cars[b.id][2]+'</span><time>'+(!b.time?'Still racing':j?'+'+(b.time-best).toFixed(2):time(b.time))+'</time>'
@@ -767,7 +789,7 @@ function frame(ms){
  if(state==='count'){delay-=dt;if(delay<=0)state='run'}
  else{
   accum+=dt
-  while(accum>=1/120){clock+=1/120;simulate(all,k,1/120,clock);watch.step(all[0],clock);record(all,clock);accum-=1/120;if(all[0].time)break}
+  while(accum>=1/120){clock+=1/120;simulate(all,k,1/120,clock);watch.step(all[0],clock);driftFx.event(drift.step(all[0]),cars[id][4]);record(all,clock);accum-=1/120;if(all[0].time)break}
  }
  if(state==='run'&&quality==='Auto'&&clock>1)auto.sample(dt)
  const p=all[0];chase(p,dt)
@@ -781,6 +803,7 @@ function frame(ms){
  if(ms>=nextHud){nextHud=ms+40;hud();draftMeter($('draftMeter'),p)}
  // A failure in the 2D overlay must never stop the 3D picture from drawing.
  try{air(p,dt,currentProfile().trails,view)}catch(e){console.warn('trails',e)}
+ driftFx.update(dt,drift.live)
  drawRace(dt)
  sampleFps(ms)
  if(ms>=nextAudio||p.time){

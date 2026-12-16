@@ -64,7 +64,10 @@ export function createMotor(ctx){
  tone.type='lowpass';tone.Q.value=.6;body.type='peaking';body.Q.value=.9;body.gain.value=3
  bus.gain.value=0
  limit.threshold.value=-9;limit.ratio.value=5
- tone.connect(body).connect(limit).connect(bus).connect(output).connect(ctx.destination)
+ // Opened wide except during the slow motion of a screen break.
+ const haze=ctx.createBiquadFilter();haze.type='lowpass';haze.Q.value=.3;haze.frequency.value=22000
+ let drag=1
+ tone.connect(body).connect(limit).connect(bus).connect(haze).connect(output).connect(ctx.destination)
  const fxBus=ctx.createGain();fxBus.connect(output)
  const decoded=new Map()
  function decode(name){
@@ -109,12 +112,12 @@ export function createMotor(ctx){
    if(w<.01&&!s.src)continue
    if(!s.src)start(s)
    s.mix.gain.setTargetAtTime(w,now,.06)
-   s.src.playbackRate.setTargetAtTime(Math.max(.5,Math.min(2.2,eff/s.rpm)),now,.05)
+   s.src.playbackRate.setTargetAtTime(Math.max(.5,Math.min(2.2,eff/s.rpm))*drag,now,.05)
   }
   tone.frequency.setTargetAtTime(power||layers.off.length?voice.tone:voice.tone*.42,now,.06)
  }
  function stop(){
-  run.weather(false)
+  run.weather(false);run.slow(false)
   live=false
   const now=ctx.currentTime
   bus.gain.cancelScheduledValues(now)
@@ -146,6 +149,29 @@ export function createMotor(ctx){
    src.onended=()=>{src.disconnect();g.disconnect();p?.disconnect()}
    src.start()
   })
+ }
+ // Drift grades. The file is a short whoosh and then a deep boom, and the picture waits for the boom.
+ const HIT={from:.1,boom:.299,loud:1.5,tail:.8} // seconds in sfx/grade.wav, which starts .45 s into the original
+ let hit=null,hitBuffer=null
+ decode('sfx/grade.wav').then(b=>{hitBuffer=b}).catch(()=>{})
+ // Returns a function: seconds until the boom is heard, or null while the audio clock stands still.
+ run.grade=(volume,pitch)=>{
+  if(!hitBuffer||ctx.state!=='running')return null
+  const now=ctx.currentTime,src=ctx.createBufferSource(),g=ctx.createGain(),level=volume*HIT.loud,boom=now+(HIT.boom-HIT.from)/pitch
+  if(hit){hit.gain.cancelScheduledValues(now);hit.gain.setTargetAtTime(0,now,.018)}
+  src.buffer=hitBuffer;src.playbackRate.value=pitch
+  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(level,now+.03)
+  g.gain.setValueAtTime(level,boom+.06);g.gain.linearRampToValueAtTime(0,boom+HIT.tail)
+  src.connect(g).connect(fxBus);src.start(now,HIT.from);src.stop(boom+HIT.tail+.05)
+  src.onended=()=>{src.disconnect();g.disconnect();if(hit===g)hit=null}
+  hit=g
+  const late=Math.min(.25,ctx.outputLatency||ctx.baseLatency||0)
+  return ()=>ctx.state==='running'?boom+late-ctx.currentTime:null
+ }
+ // Heard only: the engine sinks and dulls while the glass hangs in the air.
+ run.slow=on=>{
+  drag=on?.8:1
+  haze.frequency.setTargetAtTime(on?900:22000,ctx.currentTime,on?.08:.15)
  }
  const squealGain=ctx.createGain();squealGain.gain.value=0;squealGain.connect(fxBus)
  let squealSrc=null,squealPending=false

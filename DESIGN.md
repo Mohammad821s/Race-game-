@@ -33,6 +33,7 @@ The player stands on a wet terrace across the water from the circuit. The car is
 | Buttons, numbers, section heads | Barlow Condensed SemiBold (`--cond`) | 17, 21, 28, 40 |
 | Labels, hints, sentences | Barlow Medium and Bold (`--body`) | 13, 15 |
 | HUD only | Rush | see hud.css |
+| Drift grades only | Racing Sans One | Stand-in for the 3D art, 21vmin, numbers in Barlow Condensed |
 
 Scale `--t-xs` 13, `--t-s` 15, `--t-m` 17, `--t-l` 21, `--t-xl` 28, `--t-2xl` 40. Phones held sideways use a smaller set,
 monitors of 1600x850 and up a larger one. Change the tokens, not single rules.
@@ -53,6 +54,9 @@ Sentence case. Numbers that change use tabular figures. Short plain words, a hin
 - **Ring** `.ring`: loading. A real share where it is known, a slow sweep where it is not. It stands exactly where the missing thing will appear,
   and nothing that is already loaded leaves the screen.
 - A race loads behind the ring on the button that started it. No panel, no dimming, the garage looks the same throughout (owner's decision).
+
+- **Drift grade**: centred, 36% down (30% on an upright phone), 3D art 19vmin high, fading to 60% after 1.1 s. Money in a smaller font in front of it. Broken glass is above the HUD, never above windows. D and C white, B yellow, A orange, S red-orange, SSS red with a white core.
+  Glow, ring, shake and sound grow with the grade. Numbers are in the table in `dist/drift.js`.
 
 ## States
 
