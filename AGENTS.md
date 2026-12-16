@@ -45,6 +45,12 @@ Licence rules:
 
 ## Sources (where everything came from)
 
+Polish-3 water
+- Kenney Particle Pack 1.1, CC0, only the alpha of `smoke_07.png` at 256 px for mist https://kenney.nl/assets/particle-pack
+- Evan Wallace webgl-water, MIT, height field method (own code) https://github.com/evanw/webgl-water
+- Shawn Hargreaves MotoGP wakes, idea only https://www.shawnhargreaves.com/blog/motogp-spray-and-wakes.html
+- Spintires mud and water article, idea only https://gamedeveloper.com/programming/mud-and-water-of-spintires-mudrunner
+
 Weather-2 clear mirror: existing Sunflowers Pure Sky https://polyhaven.com/a/sunflowers_puresky (CC0).
 Weather-2 weather icons (sun, moon, cloud, cloud-rain, cloud-storm) by Pawel Kuna, Tabler MIT https://github.com/tabler/tabler-icons/blob/main/LICENSE
 Weather-2 reuses three.quarks (Forrest Sun, MIT) and Three.js r180 (MIT), linked below.
@@ -222,6 +228,15 @@ Order: Task 2 road reflection, Task 1 wake and spray, Task 4 colours, Task 3 win
 7. Marina night: exposure rose from .79 to 1.06 with the photo sky (v16.16). The dry road keeps its v16.10 tone.
 8. No WebGL 2: software renderer, never had a mirror. Unchanged.
 
+**Task 1, puddle wake and spray: done.** Grip physics untouched.
+- `dist/wake.js`: a wave height field (44 m window fixed to the road, 256/320/384 texels on Balanced/High/Ultra) pressed along the strip each tyre
+  rolled over since the last frame. `waterfilm.js` reads it for slope, crest light, churn and wet specks, only inside puddles. Split screen has one field per player.
+- Phones and Performance use `createTrails`: strips that widen and fade, no texture passes.
+- `dist/spray.js`: instanced droplets stretched along their velocity (a landed one leaves a small wave and a wet speck), side sheets and
+  rear rooster tails with a burst on puddle entry, low alpha mist. All lit by ambient, sun, and the nearest headlights and tail lights.
+- Seen in SwiftShader at 9, 20, 32 and 60 m/s, day, sunset and night, Performance to High, phone mode, split, replay camera. No GL errors, no
+  memory growth over three reloads. Unchecked: real GPU speed, real phone.
+
 - weather-2 part 7 on v16.17. Skippable grid flyover and chase handoff. Corrected split overlay and clear mirror. Build, physics and assist passed.
 
 ### Handoff to Claude - weather-2
@@ -331,6 +346,10 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
 
 ## Tried and removed
 
+- polish-3 wake and spray. Cause of the cartoon bubbles: round soft three.quarks sprites of one size, unlit, plus a ring wake. Also tried and
+  dropped: a bow wave as a bead per frame (ladder pattern, now a strip given back by the next strip), thick sheet threads (looked like grass or
+  flames), sharp ridge lines in the phone trail (looked like wheel ruts), full strength rain rings (read as bubbles from far).
+
 - Weather-2 split HUD initially covered the briefing. Hide the HUD for that state and wait for attachment in the browser test.
 
 - weather-2: first overhead aim could rotate at vertical, corrected with a forward offset and lateral arc. Retested with six cars. Discarded random v16.17 comparison screenshots and forced the intended preset inside the test harness. Clear mirror weight alone left different sky tint, so the mirror pass uses the earlier panorama.
@@ -357,6 +376,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 polish-3 task 1 (unpublished): puddle wake and spray rebuilt. New `wake.js` (wave field on a texture, cheap trails) and `spray.js` (streak droplets, sheets and rooster tails, mist), three.quarks now only draws nitro. Rainy frame in SwiftShader 480x270, six cars in puddles, v16.18 -> now: Performance 1370 -> 965 ms, Balanced 1858 -> 1313, High 2040 -> 1428, Ultra 2400 -> 1664. Wake alone 5.3 ms at 384 texels on that CPU renderer. Not a GPU measurement.
 
 - 2026-12-16 polish-3 task 2 (unpublished): v16.10 road reflection restored in all dry weather, cheap reflection for Performance and rainy phones. `waterfilm.js` is now the whole road shader. SwiftShader, same car, camera and light against v16.10 (4cd71a9), mean road difference out of 255: Marina Balanced day .1-.8, sunset .1-.2, night 3.5; Sakura and Brianza 0-4; Marina night High 6-9 (grade and sky differ). Sky itself differs from v16.10 by design.
 

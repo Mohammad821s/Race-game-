@@ -2,6 +2,7 @@ import {landscape,isCoastal,groundColor} from './seasons.js'
 import {course} from './tour.js'
 import {studioEnvironment} from './finishes.js'
 import {waterFilm} from './waterfilm.js'
+import {createWake} from './wake.js'
 import {precipitation} from './rain.js'
 import {forecast,weatherLook,randomWeather,mobileWeather} from './weather.js'
 import * as T from 'three'
@@ -108,7 +109,14 @@ export function graphics(el){
  let film,rain,fade=0,baseLook,legacySky
  let dome=null,look=LOOKS.night,camMode='normal'
  const light={ambient:new T.Color(),sun:new T.Color()},skyFill=new T.Color()
- let nightTone=1
+ let nightTone=1,wetFrame=null
+ // One wake field per view, made on the first wet race with a mirror-capable tier.
+ const wakes=[null,null]
+ const wakeFor=tier=>mobileWeather||tier<1?0:[0,256,320,384][tier]
+ function wake(side,texels){
+  if(wakes[side]?.texels!==texels){wakes[side]?.dispose();wakes[side]=texels?createWake(R,texels):null}
+  return wakes[side]
+ }
  const imm={ready:false}
  const sunDir=new T.Vector3(0,1,0),skyLight=new Map()
  // Real night-city light (Shanghai Bund, Poly Haven, CC0) for reflections in the city at night.
@@ -174,6 +182,7 @@ export function graphics(el){
   scene.userData.disposed=true
   for(const t of scene.userData.impostorTargets||[])t.dispose()
   fx?.dispose();fx=null
+  wake(0,0);wake(1,0)
   const geometries=new Set(),materials=new Set(),textures=new Set()
   scene.traverse(object=>{
    if(object.isReflector)object.dispose()
@@ -304,7 +313,7 @@ export function graphics(el){
   weather=landscape(S)
   rain=precipitation(S)
  }
- function lineup(all){
+ function lineup(all,startTier=profiles[1]){
   if(!scene)setup()
   R.toneMappingExposure=day?1.02:.79
   skybox.material.map.needsUpdate=true
@@ -374,6 +383,8 @@ export function graphics(el){
   })
   fx??=createFx(scene,day)
   fx.reset()
+  wake(0,0);wake(1,0)
+  if(forecast.rain)fx.wetReady(!wakeFor(Math.max(0,profiles.indexOf(startTier))))
   rigs.forEach((r,i)=>fx.attach(r,all[i]))
   // Every car's textures and shaders, and the nitro particles, go to the GPU now,
   // while the grid is still loading.
@@ -395,7 +406,7 @@ export function graphics(el){
   // Wait for the mirror's panorama too, whatever the tier: Auto can move up to a mirror mid-race.
   const oldSky=forecast.name==='Clear'&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
   await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix),oldSky]),new Promise(r=>setTimeout(r,8000))])
-  lineup(all)
+  lineup(all,profile)
   const S=scene
   await Promise.race([Promise.allSettled(S.userData.loads||[]),new Promise(r=>setTimeout(r,15000))])
   if(scene!==S||lost)return
@@ -534,8 +545,7 @@ export function graphics(el){
   }
   sea?.update(performance.now()/1000,dt,C)
   fx?.setScale(h,C.fov)
-  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,range,mobileWeather?.18:[.32,.56,.8,1][profiles.indexOf(profile)])
-  film.update(waveTime.value,profiles.indexOf(profile),dome.material.uniforms.gain.value,null,light)
+  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,range)
   rain(C,waveTime.value,profiles.indexOf(profile),scale)
   weather(x,z,performance.now()/1000,range)
   if(!wetMat.uniforms.reflected.value){
@@ -545,7 +555,16 @@ export function graphics(el){
   // What falls on water and spray: sky fill plus sun, dim at night.
   light.ambient.copy(sun.color).multiplyScalar(sun.intensity*sunDir.y).add(skyFill.copy(hemi.color).multiplyScalar(hemi.intensity)).multiplyScalar(day?.255:.075)
   light.sun.copy(sun.color).multiplyScalar(sun.intensity*(day?1.2:.5))
+  if(fx){
+   // Split runs the simulation once, with both cars, and gives each view its own wake window.
+   const tier=Math.max(0,profiles.indexOf(profile)),texels=wakeFor(tier)
+   light.rain=forecast.rain;light.night=day?0:1;light.dir=sunDir
+   if(side!==1)wetFrame=fx.water(all,dt,player,tier,light,!texels)
+   fx.viewWater(replay?{}:player,h,C.fov)
+   if(wetFrame)wake(side??0,texels)?.update(wetFrame.rolled,wetFrame.drops,player,Math.min(dt,.066))
+  }
   // High and Ultra grade Marina nights with more contrast, so the road needs less dimming there.
+  film.update(waveTime.value,profiles.indexOf(profile),dome.material.uniforms.gain.value,forecast.rain?wakes[side??0]:null,light)
   wetMat.uniforms.match.value=Math.min(1,nightTone*(profiles.indexOf(profile)>=2?1.2:1))
   skybox.position.set(x,628,z)
   dome.position.set(x,0,z)

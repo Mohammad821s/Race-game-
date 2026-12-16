@@ -100,16 +100,16 @@ export function waterFilm(mat,asphalt){
   vec3 tar=texture2D(tTar,roadUV).rgb;
   vec2 screenUV=vUv.xy/vUv.w,p=worldRoad;
   float n=texture2D(tTar,roadUV*vec2(.32,1.3)).r-.32;
-  float pool=0.,foam=0.,speck=0.,facing=0.;
+  float pool=0.,foam=0.,speck=0.,facing=0.,crest=0.;
   vec2 ripple=vec2(0.),slope=vec2(0.);
   vec3 eye=vec3(p.x,0.,p.y)-cameraPosition;
   vec2 toward=-normalize(eye.xz+vec2(1e-4));
   if(rainfall>0.){
    pool=smoothstep(.01,.29,puddle(p,rainfall));
    if(pool>0.&&detailWet>.5){
-    vec2 q=p*.27;
+    vec2 q=p*.46;
     float h=rippleHeight(q);
-    ripple=vec2(rippleHeight(q+vec2(.006,0.)),rippleHeight(q+vec2(0.,.006)))-h;
+    ripple=(vec2(rippleHeight(q+vec2(.006,0.)),rippleHeight(q+vec2(0.,.006)))-h)*.6;
     ripple+=.13*(texture2D(tTar,q*.38+clockWet*.045).rg-texture2D(tTar,q*.63-clockWet*.03).gr);
    }
    vec2 w=(p-wakeArea.xy)/wakeArea.z+.5;
@@ -118,9 +118,9 @@ export function waterFilm(mat,asphalt){
     vec4 here=texture2D(wakeMap,w);
     // Central differences in metres. The field holds centimetres of water.
     slope=vec2(texture2D(wakeMap,w+vec2(e,0.)).r-texture2D(wakeMap,w-vec2(e,0.)).r,
-     texture2D(wakeMap,w+vec2(0.,e)).r-texture2D(wakeMap,w-vec2(0.,e)).r)*.01/(2.*e*wakeArea.z)*rim*pool;
-    slope/=1.+length(slope)*1.6;
-    foam=here.b*rim*pool;speck=min(1.,here.a)*rim;
+     texture2D(wakeMap,w+vec2(0.,e)).r-texture2D(wakeMap,w-vec2(0.,e)).r)*.04/(2.*e*wakeArea.z)*rim*pool;
+    slope/=1.+length(slope)*1.5;
+    foam=here.b*rim*pool;crest=here.r*rim*pool;speck=min(1.,here.a)*rim;
    }
    facing=-dot(slope,toward);
    screenUV+=ripple*.039;
@@ -153,7 +153,10 @@ export function waterFilm(mat,asphalt){
    float strand=texture2D(tTar,p*vec2(.9,.9)).r*.6+texture2D(tTar,p*2.7).g*.55;
    float churn=smoothstep(.95-.75*min(1.,foam),1.15-.5*min(1.,foam),strand+.22)*min(1.,foam*1.4);
    color=mix(color,foamLight*(.45+strand*.5),churn*.5);
-   vec3 normal=normalize(vec3(-slope.x-ripple.x*.4,1.,-slope.y-ripple.y*.4));
+   // Crests thin out and catch the sky, troughs show the tar.
+   color*=1.-.34*clamp(-crest*.8,0.,1.);
+   color+=foamLight*.36*smoothstep(.06,.9,crest);
+   vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
    color+=glint*pow(max(dot(reflect(normalize(eye),normal),sunDir),0.),260.)*pool;
   }
   gl_FragColor=vec4(color*match,1.);
