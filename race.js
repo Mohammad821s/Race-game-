@@ -296,32 +296,18 @@ $('roster').onclick=()=>{
   b.onclick=()=>{$('overlay').hidden=true;choose(i)};$('info').append(b)
  })
 }
-// Camera: Normal (high chase) and Immersive (low chase). First person was removed.
-const CAMERAS=['normal','immersive'],CAMERA_NAMES={normal:'NORMAL',immersive:'IMMERSIVE',cockpit:'FIRST PERSON'}
 let cameraMode='normal'
-try{if(CAMERAS.includes(localStorage.marinaCamera))cameraMode=localStorage.marinaCamera}catch{}
+try{if(localStorage.marinaCamera==='immersive')cameraMode='immersive'}catch{}
 display.camera?.(cameraMode)
-const cameraSyncs=[]
 function setCamera(mode){
  cameraMode=mode;display.camera?.(mode)
  try{localStorage.marinaCamera=mode}catch{}
- for(const f of cameraSyncs)f()
 }
-const nextCamera=()=>setCamera(CAMERAS[(CAMERAS.indexOf(cameraMode)+1)%CAMERAS.length])
 function cameraControl(target){
  const button=document.createElement('button')
- const sync=()=>{button.innerHTML='Camera <span>'+CAMERA_NAMES[cameraMode]+'</span>';button.setAttribute('aria-pressed',String(cameraMode!=='normal'));button.title='Switch in a race with V or the camera button'}
- button.onclick=nextCamera
- cameraSyncs.push(sync);sync();target.append(button)
-}
-{
- const b=$('camSwitch')
- if(b){
-  const sync=()=>{b.title=b.ariaLabel='Camera: '+CAMERA_NAMES[cameraMode];b.classList.toggle('held',cameraMode==='cockpit')}
-  b.onpointerdown=e=>e.preventDefault()
-  b.onclick=()=>{nextCamera();b.blur()}
-  cameraSyncs.push(sync);sync()
- }
+ const sync=()=>{button.innerHTML='Camera <span>'+(cameraMode==='immersive'?'IMMERSIVE':'NORMAL')+'</span>';button.setAttribute('aria-pressed',String(cameraMode==='immersive'));button.title='Switch in a race with V'}
+ button.onclick=()=>{setCamera(cameraMode==='immersive'?'normal':'immersive');sync()}
+ sync();target.append(button)
 }
 let assist=true
 try{assist=localStorage.marinaAssist!=='off'}catch{}
@@ -601,7 +587,7 @@ window.onkeydown = event => {
  if (event.repeat) return
  if (code === 'KeyP' || code === 'Escape') pause()
  if (code === 'KeyR') reset()
- if (code === 'KeyV') nextCamera()
+ if (code === 'KeyV') setCamera(cameraMode==='immersive'?'normal':'immersive')
 }
 window.onkeyup = event => keys[event.code] = false
 window.onblur = pause
@@ -723,7 +709,6 @@ function frame(ms){
  if(ms>=nextAudio||p.time){
   nextAudio=ms+30
   motor?.(state==='run',Math.abs(p.v)*3.6,k.gas||p.boost,p.boost)
-  motor?.cabin?.(cameraMode==='cockpit'&&(state==='run'||state==='count'),Math.abs(p.v)*3.6,!!p.off)
   const rolling=Math.abs(p.v)>2||p.burn>.3
   motor?.tyres(state==='run'&&rolling?Math.max(p.burn,(p.slip-.4)/.6):0,Math.abs(p.v))
   motor?.rivals(state==='run'?all.filter(b=>b.i&&!b.time).map(b=>({id:cars[b.id][0],kmh:Math.abs(b.v)*3.6,dist:Math.hypot(b.x-p.x,b.z-p.z),pan:Math.sin(Math.atan2(b.x-p.x,p.z-b.z)-p.a)})).filter(r=>r.dist<90).sort((a,b)=>a.dist-b.dist).slice(0,2):[])

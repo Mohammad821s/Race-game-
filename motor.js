@@ -63,12 +63,7 @@ export function createMotor(ctx){
  tone.type='lowpass';tone.Q.value=.6;body.type='peaking';body.Q.value=.9;body.gain.value=3
  bus.gain.value=0
  limit.threshold.value=-9;limit.ratio.value=5
- // Cabin: in first person the engine is heard through the bulkhead (duller, more bass) and
- // the road and wind come in under it.
- const cabinCut=ctx.createBiquadFilter(),cabinBass=ctx.createBiquadFilter()
- cabinCut.type='lowpass';cabinCut.frequency.value=20000;cabinCut.Q.value=.5
- cabinBass.type='lowshelf';cabinBass.frequency.value=180;cabinBass.gain.value=0
- tone.connect(body).connect(limit).connect(bus).connect(output).connect(cabinCut).connect(cabinBass).connect(ctx.destination)
+ tone.connect(body).connect(limit).connect(bus).connect(output).connect(ctx.destination)
  const fxBus=ctx.createGain();fxBus.connect(output)
  const decoded=new Map()
  function decode(name){
@@ -133,33 +128,6 @@ export function createMotor(ctx){
   bus.gain.setTargetAtTime(boost?.95:power?.77:.5,now,.035)
   blend(lastRPM,power,now)
   nitrous(boost)
- }
-
- let road=null,inside=false
- function cabin(on,kmh,rough){
-  const now=ctx.currentTime
-  if(on!==inside){
-   inside=on
-   cabinCut.frequency.setTargetAtTime(on?1500:20000,now,.15)
-   cabinBass.gain.setTargetAtTime(on?7:0,now,.15)
-  }
-  if(on&&!road){
-   // Brown noise: tyres on asphalt and wind on the glass.
-   const n=ctx.sampleRate*2,buf=ctx.createBuffer(1,n,ctx.sampleRate),d=buf.getChannelData(0)
-   let last=0;for(let i=0;i<n;i++){last=(last+.02*(Math.random()*2-1))/1.02;d[i]=last*3.2}
-   const src=ctx.createBufferSource();src.buffer=buf;src.loop=true
-   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420
-   const wind=ctx.createBiquadFilter();wind.type='bandpass';wind.frequency.value=900;wind.Q.value=.7
-   const g=ctx.createGain(),gw=ctx.createGain();g.gain.value=0;gw.gain.value=0
-   src.connect(lp).connect(g).connect(output);src.connect(wind).connect(gw).connect(output);src.start()
-   road={src,lp,g,gw}
-  }
-  if(road){
-   const s=Math.min(1,kmh/280)
-   road.g.gain.setTargetAtTime(on&&live?(.05+.3*s)*(rough?2.2:1):0,now,.12)
-   road.gw.gain.setTargetAtTime(on&&live?.22*s*s:0,now,.2)
-   road.lp.frequency.setTargetAtTime(rough?260:380+260*s,now,.1)
-  }
  }
 
  // One-shot and looping effects: recorded tyre squeal, impacts, scrapes, backfire pops,
@@ -245,7 +213,6 @@ export function createMotor(ctx){
  run.setCar=setCar
  run.tyres=tyres
  run.play=play
- run.cabin=cabin
  run.volume=value=>output.gain.setTargetAtTime(value,ctx.currentTime,.05)
  run.stop=stop
  run.finish=()=>{

@@ -42,8 +42,7 @@ export function refineTrim(m,id){
  if(/^glass[1]?_lambo|^d_glass$|^glass$|^WINDOW_EXT$/.test(name)){
   surface(m,0x0b1825,.18,.16)
   m.transparent=true
-  // The V12 Vision GT canopy is clear, so its driver shows through.
-  m.opacity=/lambo/.test(name)?.14:name==='glass'?.38:.78
+  m.opacity=name==='glass'?.38:.78
   m.forceSinglePass=true
   m.depthWrite=false
   m.envMapIntensity=.48
