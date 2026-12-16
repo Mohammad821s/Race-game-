@@ -1,3 +1,4 @@
+import {forecast} from './weather.js'
 import * as T from 'three'
 import {
   BatchedRenderer, ParticleSystem, RenderMode, ConeEmitter, PointEmitter, ConstantValue, IntervalValue,
@@ -56,6 +57,19 @@ export function createNitro(scene) {
     return s
   }
 
+  // Reuse the existing sprite and batch, with independent rear tyre emitters.
+  function spraySystem(){
+    const s=new ParticleSystem({
+      looping:true,duration:1,worldSpace:true,maxParticle:55,
+      startLife:new IntervalValue(.12,.32),startSpeed:new IntervalValue(2,6),
+      startSize:new IntervalValue(.11,.32),startColor:new ConstantColor(new Vector4(.53,.67,.8,.26)),
+      emissionOverTime:new ConstantValue(0),shape:new ConeEmitter({radius:.09,angle:.37}),
+      material:mats.spark,renderMode:RenderMode.BillBoard
+    })
+    s.addBehavior(new ColorOverLife(fade([[.45,.56,.67,0],[.24,.31,.39,1]])))
+    batch.addSystem(s);scene.add(s.emitter)
+    return s
+  }
   return {
     batch,
     attach(rig, b) {
@@ -69,7 +83,8 @@ export function createNitro(scene) {
           scene.add(s.emitter)
           list.push([s, kind, x, y])
         }
-      cars.set(b.i, { list, on: false, b })
+      const spray=forecast.rain?[spraySystem(),spraySystem()]:[]
+      cars.set(b.i, { list,spray, on: false, b })
       // Fire every system once, far below the track, so its buffers are sized and
       // its shader is built now instead of on the first nitro press mid-race.
       for (const [s, kind] of list) {
@@ -79,10 +94,23 @@ export function createNitro(scene) {
       batch.update(0.05); batch.update(0.05)
       for (const [s] of list) s.emissionOverTime = new ConstantValue(0)
     },
-    update(all, dt, player, reach) {
+    update(all, dt, player, reach, density) {
       for (const b of all) {
         const c = cars.get(b.i)
         if (!c) continue
+        if(c.spray.length){
+          const cs=Math.cos(b.a),sn=Math.sin(b.a),back=b.h*.73
+          const rate=Math.abs(b.v)<4||b.off||b.time?0:density*Math.min(1,Math.abs(b.v)/32)*
+            (42*forecast.rain+88*(b.water||0)+(b.splash>0?160:0))
+          for(let j=0;j<2;j++){
+            const s=c.spray[j],x=j?.82:-.82
+            s.emissionOverTime.value=rate
+            if(!rate)continue
+            s.emitter.position.set(b.x+x*cs-back*sn,.12,b.z+x*sn+back*cs)
+            s.emitter.rotation.set(-.42,-b.a+x*.29,0,'YXZ')
+            s.emitter.updateMatrixWorld(true)
+          }
+        }
         const on = !!b.boost && Math.hypot(b.x - player.x, b.z - player.z) < reach
         if (on || c.on) {
           // Tail pipes in world space: car heading a, local +z is the rear.
@@ -105,6 +133,9 @@ export function createNitro(scene) {
     },
     reset() {
       for (const { list } of cars.values()) for (const [s] of list) { s.emitter.removeFromParent(); batch.deleteSystem(s) }
+      for(const {spray} of cars.values())for(const s of spray){
+        s.emitter.removeFromParent();batch.deleteSystem(s)
+      }
       cars.clear()
     },
     dispose() {

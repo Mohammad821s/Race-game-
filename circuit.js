@@ -1,3 +1,4 @@
+import {forecast,puddleDepth,wetGrip,stormClock} from './weather.js'
 import {course,difficulty,drivers} from './tour.js'
 import {cars,acceleration,heavyCarId,handling} from './cars.js'
 export const clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -273,6 +274,7 @@ function slipstream(b,all){
  return best
 }
 export function simulate(all,keys,dt,clock){
+ stormClock(all[0],clock)
  const local=Array.isArray(keys)
  const you=all.find(o=>!o.i)
  for(const b of all){
@@ -289,6 +291,11 @@ export function simulate(all,keys,dt,clock){
   b.hit=Math.max(0,b.hit-dt);b.cool=Math.max(0,b.cool-dt)
   b.steer+=(turn-b.steer)*(1-Math.exp(-dt*(soft?(Math.abs(turn)<Math.abs(b.steer)?17:10):ai?11:15)))
   const forward=b.vx*Math.sin(b.a)-b.vz*Math.cos(b.a),speed=Math.abs(forward)
+  const depth=b.off?0:puddleDepth(b.x,b.z)
+  b.splash=depth>.14&&!(b.water>.14)?.19:Math.max(0,(b.splash??0)-dt)
+  b.water=depth
+  const grip=forecast.rain&&!b.off?wetGrip(speed,depth,b.lane):1
+  const lift=depth*clamp((speed-28)/38,0,1)
   const burnout=sliding&&speed<6
   if(sliding&&!burnout&&!b.drift&&speed>8)b.yaw+=Math.sign(b.steer||turn||1)*(.3+.55*feel.drift)
   b.drift=sliding&&!burnout
@@ -297,6 +304,7 @@ export function simulate(all,keys,dt,clock){
   // Rivals drive the same car physics as an assisted player: same turn rate and grip.
   let rate=soft||ai?clamp(forward*.16,-1.56,1.56)/(1+speed*.003):clamp(forward*.185,-1.66,1.66)/(1+speed*.013)
   rate*=1+b.loose*(.35+.6*feel.drift)
+  rate*=1-.24*(1-grip)-.18*lift
   if(burnout)rate=1.7*b.burn
   // Self-aligning limit: past the car's best slide angle the rear bites and pulls the nose back.
   let align=0
@@ -312,11 +320,16 @@ export function simulate(all,keys,dt,clock){
   b.yaw*=Math.exp(-dt*(b.loose>.3?2.6:5))
   const s=Math.sin(b.a),c=Math.cos(b.a)
   // Lateral grip. A loose car keeps its sideways momentum, longer for natural drifters.
-  const hold=(b.off?3.6:soft||ai?19:12)*feel.grip
+  const hold=(b.off?3.6:soft||ai?19:12)*feel.grip*grip
   const slide=.85+2.8*(1-feel.drift)
   const side0=b.vx*c+b.vz*s
   const v0=b.vx*s-b.vz*c
   let v=v0,side=side0*Math.exp(-dt*(hold+(slide-hold)*b.loose))
+  // Unequal water under the wheels adds a small lateral pull.
+  if(lift>0){
+   const imbalance=puddleDepth(b.x+.8*c,b.z+.8*s)-puddleDepth(b.x-.8*c,b.z-.8*s)
+   side+=dt*lift*imbalance*9
+  }
   // Tyres squeal by slip angle, not by raw sideways speed: a 0.5 m/s correction at 100 m/s is silent.
   const slipAngle=Math.atan2(Math.abs(side),Math.max(4,Math.abs(v)))
   b.slip=Math.max(b.burn,clamp((slipAngle-.09)/(b.drift?.22:.3),0,1))
