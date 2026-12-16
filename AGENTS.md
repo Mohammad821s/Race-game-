@@ -45,6 +45,13 @@ Licence rules:
 
 ## Sources (where everything came from)
 
+Weather stage 4
+- Rain 2.mp3, Ylmir CC0 https://opengameart.org/content/rain-loopable
+- sfx100v2_thunder_01.ogg, rubberduck CC0 https://opengameart.org/content/100-cc0-sfx-2
+- Existing three.quarks batch and sprite, Forrest Sun MIT https://github.com/Alchemist0823/three.quarks/blob/master/LICENSE
+- NASA TN D-2056, conceptual only https://ntrs.nasa.gov/citations/19640000612
+- Aquaplaning, conceptual only https://en.wikipedia.org/wiki/Aquaplaning
+
 Weather stage 3
 - zookeeper ripple heights, CC0, packed at 256 px per frame https://opengameart.org/content/seamless-animated-raindrop-ripples-texture
 - Asphalt 02 by Rob Tuytel, CC0, existing https://polyhaven.com/a/asphalt_02
@@ -180,6 +187,19 @@ Real-GPU performance and real audio have never been measured here: say so instea
 
 ## Current state
 
+### Handoff to Claude - stage 4
+- weather-stage-4, last implementation commit a632c82 (this handoff follows it). Based on 1a4d39f. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
+- Partial wet grip, wheel spray, rain loop and delayed thunder. Changed AGENTS.md, dist/audio/CREDITS.md, dist/audio/sfx/rain.mp3, dist/audio/sfx/thunder.ogg, dist/circuit.js, dist/credits.html, dist/fx.js, dist/motor.js, dist/nitro.js, dist/race.js, dist/scene.js, dist/sw.js, dist/weather.js, physics.mjs.
+- Sources verified for this stage (design references only where indicated)
+- Rain 2.mp3, Ylmir CC0 https://opengameart.org/content/rain-loopable
+- sfx100v2_thunder_01.ogg, rubberduck CC0 https://opengameart.org/content/100-cc0-sfx-2
+- Existing three.quarks batch and sprite, Forrest Sun MIT https://github.com/Alchemist0823/three.quarks/blob/master/LICENSE
+- NASA TN D-2056, conceptual only https://ntrs.nasa.gov/citations/19640000612
+- Aquaplaning, conceptual only https://en.wikipedia.org/wiki/Aquaplaning
+- Local build, physics.mjs and assist.mjs passed. Edge SwiftShader Performance storm at 95 km/h, reduced bright spray after inspection. Web Audio decoded both clips (26 s, 5.265 s). Grip bounds, split and thunder timing tested. No tyre width data. Central strip approximates the racing line.
+- Check on RTX PC and Android: wet steering, spray, bolt intensity and sound balance. No physical GPU, phone or listening test. No pending licence question.
+
+
 ### Handoff to Claude - stage 3
 - weather-stage-3, last implementation commit e6553a1 (this handoff follows it). Based on 6328c86. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
 - World-space puddles, sharp wet reflections and 30-frame ripple atlas. Changed AGENTS.md, AGENTS.md, dist/credits.html, dist/scene.js, dist/sw.js, dist/tour/ripples.png, dist/waterfilm.js, dist/weather.js.
@@ -255,6 +275,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 weather-stage-4 (v16.16 base, unpublished): Partial wet grip, wheel spray, rain loop and delayed thunder. Edge SwiftShader Performance storm at 95 km/h, reduced bright spray after inspection. Web Audio decoded both clips (26 s, 5.265 s). Grip bounds, split and thunder timing tested. No tyre width data. Central strip approximates the racing line.
 
 - 2026-12-16 weather-stage-3 (v16.16 base, unpublished): World-space puddles, sharp wet reflections and 30-frame ripple atlas. Inspected Edge SwiftShader High rainy Marina night grid with wet reflections. Ripple motion not confirmed by still.
 
