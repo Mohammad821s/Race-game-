@@ -41,7 +41,7 @@ setWeather('clear')
 export function weatherLook(base){
  const {cloud,gain,fog}=forecast
  const sky=base.sky,light=(1-cloud)**2
- return {...base,cloud,sunPower:base.sunPower*(1-.77*cloud),
+ return {...base,cloud,elevation:sky.photoSun?43.24:base.elevation,sunPower:base.sunPower*(1-.77*cloud),
   hemi:base.hemi*(1+.12*cloud),env:base.env*(1-.22*cloud),
   fogDensity:base.fogDensity+fog,lens:base.lens*light,
   sky:{...sky,gain:sky.gain*gain,glow:sky.glow.clone().multiplyScalar(light),

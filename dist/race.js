@@ -360,7 +360,7 @@ function clear(){
 }
 function pause(){
  if(!['run','count'].includes(state))return
- state='pause';motor?.(false,0,false,false);clear();dialog('pause','Paused');$('info').textContent=course.name+'   /   '+time(clock)+'   /   '+Math.max(0,all[0].s/1000).toFixed(2)+' km'
+ state='pause';motor?.weather(false);motor?.(false,0,false,false);clear();dialog('pause','Paused');$('info').textContent=course.name+'   /   '+time(clock)+'   /   '+Math.max(0,all[0].s/1000).toFixed(2)+' km'
  for (const [label,id] of [['Music','music'],['Settings','help']]) {
   const button=document.createElement('button')
   button.textContent=label
@@ -412,15 +412,41 @@ $('back').onclick=()=>{
  active.restore?.();active.restore=null;all=[];active.obj.rotation.z=0;for(let m of active.lamps)if(m.emissive)m.emissive.set(0)
  resize();clear();music.setTheme('garage');$('start').focus()
 }
+let introElapsed=0
+const skipIntro=document.createElement('button')
+skipIntro.id='skipIntro'
+skipIntro.hidden=true
+skipIntro.textContent='Skip'
+document.body.append(skipIntro)
+function countdown(){
+ skipIntro.hidden=true
+ display.intro?.(null)
+ clear()
+ state='count'
+ delay=3
+ last=performance.now()
+ $('race').hidden=false
+ hud()
+ drawRace(0)
+}
+function startIntro(){
+ if(!display.intro)return countdown()
+ state='intro'
+ introElapsed=0
+ last=performance.now()
+ $('race').hidden=true
+ skipIntro.hidden=false
+}
+skipIntro.onclick=countdown
 function begin(){
  resetFps();auto.reset();nextHud=nextAudio=0
  motor?.stop();motor?.setCar(cars[id][0]);lastHit=0
  resetFilm()
  lastLapMusic=false
  music.setTheme(course.theme)
- clear();document.body.classList.add('play');$('garage').hidden=true;$('race').hidden=false;state='brief';delay=3;clock=accum=0
+ clear();document.body.classList.add('play');$('garage').hidden=true;$('race').hidden=true;state='brief';delay=3;clock=accum=0
  drawRace(0)
- briefing(all,music,false,()=>{state='count';last=performance.now();clear()})
+ briefing(all,music,false,startIntro)
  last=performance.now();hud()
 }
 $('start').onclick=async()=>{
@@ -566,6 +592,11 @@ function poll() {
 
 window.onkeydown = event => {
  const code = event.code
+ if(state==='intro'){
+  event.preventDefault()
+  if(!event.repeat&&['Enter','Escape','Space'].includes(code))countdown()
+  return
+ }
  if (activeModal()) return
  if (state === 'film') {
   if (['Space','Enter','Escape'].includes(code) && !event.repeat) end()
@@ -691,6 +722,18 @@ const tickLocal=localRace({
 function frame(ms){
  requestAnimationFrame(frame)
  if(state==='brief'){pollBrief();return}
+ if(state==='intro'){
+  if(document.hidden||display.lost?.()){motor?.weather(false);last=ms;return}
+  if(pollBrief()){countdown();return}
+  const step=Math.max(0,Math.min(.18,(ms-last)/1000))
+  introElapsed+=step
+  last=ms
+  if(introElapsed>=10){countdown();return}
+  display.intro(introElapsed/10)
+  motor?.weather(true,all[0])
+  drawRace(step)
+  return
+ }
  if(state==='local'){
   const dt=Math.max(0,Math.min(.18,(ms-last)/1000));last=ms
   tickLocal(dt);if(fpsCounter.parentElement?.classList.contains('racing'))sampleFps(ms);return
@@ -734,7 +777,7 @@ function frame(ms){
  if(ms>=nextAudio||p.time){
   nextAudio=ms+30
   motor?.(state==='run',Math.abs(p.v)*3.6,k.gas||p.boost,p.boost)
-  motor?.weather(state==='run',p)
+  motor?.weather(state==='run'||state==='count',p)
   motor?.wind(state==='run'?p.airflow:0)
   const rolling=Math.abs(p.v)>2||p.burn>.3
   motor?.tyres(state==='run'&&rolling?Math.max(p.burn,(p.slip-.4)/.6):0,Math.abs(p.v))

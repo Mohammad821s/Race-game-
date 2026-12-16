@@ -8,10 +8,10 @@ export function precipitation(scene){
  const geometry=new T.BufferGeometry()
  const maximum=mobileWeather?960:5600
  geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(maximum*8*3),3))
- const uniforms={radius:{value:1},seconds:{value:0},wind:{value:new T.Vector2()},center:{value:new T.Vector2()}}
+ const uniforms={height:{value:0},radius:{value:1},seconds:{value:0},wind:{value:new T.Vector2()},center:{value:new T.Vector2()}}
  const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
   vertexShader:`
-   uniform float seconds,radius; uniform vec2 wind;
+   uniform float seconds,radius,height; uniform vec2 wind;
    uniform vec2 center;
    varying float opacity;
    float random1(float x){return fract(sin(x)*43758.5453);}
@@ -28,7 +28,7 @@ export function precipitation(scene){
     if(part==0){
      float h=max(0.,(.83-t)*15.);
      float y=max(0.,h-tail*(.35+.48*seed));
-     p=vec3(impact.x-wind.x*y,y,impact.y-wind.y*y);
+     p=vec3(impact.x-wind.x*y,y+height,impact.y-wind.y*y);
      opacity=step(t,.83)*(.18+.4*seed)*(1.-tail*.78);
     }else{
      float age=clamp((t-.83)/.17,0.,1.);
@@ -57,6 +57,7 @@ export function precipitation(scene){
   if(!amount)return
   geometry.setDrawRange(0,8*Math.round((mobileWeather?[620,740,850,960]:[1250,2300,3800,5600])[Math.max(0,tier)]*amount))
   uniforms.seconds.value=time
+  uniforms.height.value=Math.max(0,camera.position.y-6)
   uniforms.center.value.set(camera.position.x,camera.position.z)
   uniforms.wind.value.set(Math.cos(forecast.direction),Math.sin(forecast.direction)).multiplyScalar(forecast.wind*.46)
  }

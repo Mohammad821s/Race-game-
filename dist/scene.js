@@ -105,7 +105,7 @@ export function graphics(el){
   composer.render()
  }
  // The sky photo and the light that matches it.
- let filmUpdate,rain,fade=0,baseLook
+ let filmUpdate,rain,fade=0,baseLook,legacySky
  let dome=null,look=LOOKS.night,camMode='normal'
  const imm={ready:false}
  const sunDir=new T.Vector3(0,1,0),skyLight=new Map()
@@ -230,7 +230,21 @@ export function graphics(el){
   wet=strip(-road,road,0,null)
   const wetDraw=wet.onBeforeRender
   // The sea's mirror pass must not trigger the road's own mirror again.
-  drawReflection=function(...a){if(S.userData.mirroring)return;return wetDraw.apply(this,a)}
+  drawReflection=function(...args){
+   if(S.userData.mirroring)return
+   if(forecast.name!=='Clear'||!dome.visible)return wetDraw.apply(this,args)
+   // Match the original clear-road panorama just for the mirror pass.
+   const marinaNight=!day&&course.theme==='marina'
+   const u=dome.material.uniforms
+   const original=u.map.value,blend=u.skyBlend.value
+   if(marinaNight){dome.visible=false;skybox.visible=true}
+   else if(legacySky?.image){u.map.value=legacySky;u.skyBlend.value=0}
+   try{return wetDraw.apply(this,args)}
+   finally{
+    dome.visible=true;skybox.visible=false
+    u.map.value=original;u.skyBlend.value=blend
+   }
+  }
   let mat=wetMat=wet.material
   mat.uniforms.daylight={value:0}
   mat.uniforms.reflected={value:1}
@@ -388,6 +402,9 @@ export function graphics(el){
  // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
  async function prepare(all,profile){
   randomWeather()
+  if(forecast.name==='Clear'&&profile.reflection&&!legacySky){
+   legacySky=new HDRLoader().load('tour/sunflowers_puresky.hdr',t=>{t.wrapS=T.RepeatWrapping},undefined,()=>{legacySky=null})
+  }
   await Promise.race([loadSky(forecast.file,forecast.second,forecast.mix),new Promise(r=>setTimeout(r,8000))])
   lineup(all)
   const S=scene
@@ -450,6 +467,36 @@ export function graphics(el){
   imm.fov+=((portrait>1?66:58)+14*f*f+zoom*7-imm.fov)*ease(2.5)
   C.fov=imm.fov
  }
+ let introTime=null
+ function flyover(field,t){
+  const player=field[0]
+  const last=field.reduce((a,b)=>a.gridSlot>b.gridSlot?a:b)
+  const first=field.find(b=>b.gridSlot===0)||player
+  const position=(car,back,height)=>new T.Vector3(car.x-Math.sin(car.a)*back,height,car.z+Math.cos(car.a)*back)
+  const ease=(start,end)=>T.MathUtils.smoothstep(t,start,end)
+  const finish=C.position.clone(),rotation=C.quaternion.clone()
+  const start=position(first,-12+3*t,34-t)
+  const tail=position(last,10,6)
+  const end=position(player,8,4.5)
+  C.position.copy(start).lerp(tail,ease(.09,.59)).lerp(end,ease(.57,.87))
+  C.position.y+=Math.sin(t*Math.PI)*1.3
+  const sweep=4*Math.sin(Math.PI*ease(.08,.59))
+  C.position.x+=Math.cos(last.a)*sweep
+  C.position.z+=Math.sin(last.a)*sweep
+  const target=position(last,0,1).lerp(position(player,-1,1),ease(.58,.88))
+  // Keep a forward component through the overhead pass so lookAt never flips.
+  const ahead=(target.x-C.position.x)*Math.sin(last.a)-(target.z-C.position.z)*Math.cos(last.a)
+  const correction=Math.max(0,6-ahead)
+  target.x+=Math.sin(last.a)*correction
+  target.z-=Math.cos(last.a)*correction
+  C.lookAt(target)
+  const down=C.quaternion.clone()
+  C.lookAt(C.position.clone().add(dome.material.uniforms.sunDir.value))
+  C.quaternion.slerp(down,ease(.08,.44))
+  C.position.lerp(finish,ease(.83,1))
+  C.quaternion.slerp(rotation,ease(.83,1))
+  C.fov=T.MathUtils.lerp(64,C.fov,ease(.75,1))
+ }
  function drive(all,dt,w,h,film,profile,view=0,side=null){
   applyQuality(profile,side===null?profile:profiles[Math.max(...all.map(b=>profiles.indexOf(b.profile)))])
   const scale=distanceScale()
@@ -477,6 +524,7 @@ export function graphics(el){
    if(shot===2)C.position.set(x+side*(4+u*4),5+u*6,z+6+u*7)
    C.lookAt(x,.66,z);C.fov=(w<h?68:42)+[2,-2,6][shot]
   }
+  if(introTime!==null)flyover(all,introTime)
   if(dome.visible){
    if(side!==1)fade=Math.min(1,fade+dt/1.25)
    const blend=fade*fade*(3-2*fade)
@@ -542,5 +590,5 @@ export function graphics(el){
   canvas.getContext('2d').drawImage(el,0,0)
   car.obj.removeFromParent()
  }
- return {preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
+ return {intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
 }

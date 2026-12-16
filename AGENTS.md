@@ -45,6 +45,7 @@ Licence rules:
 
 ## Sources (where everything came from)
 
+Weather-2 clear mirror: existing Sunflowers Pure Sky https://polyhaven.com/a/sunflowers_puresky (CC0).
 Weather-2 weather icons (sun, moon, cloud, cloud-rain, cloud-storm) by Pawel Kuna, Tabler MIT https://github.com/tabler/tabler-icons/blob/main/LICENSE
 Weather-2 reuses three.quarks (Forrest Sun, MIT) and Three.js r180 (MIT), linked below.
 
@@ -202,6 +203,18 @@ https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
+- weather-2 part 7 on v16.17. Skippable grid flyover and chase handoff. Corrected split overlay and clear mirror. Build, physics and assist passed.
+
+### Handoff to Claude - weather-2
+
+Branch weather-2, based on 2c8d167. Publish the branch tip under the current publisher-only instructions. Merge, bump the label, build, publish main and gh-pages without force, verify live and send Mohammad the link. The v16.17 notes and older stage handoffs below describe past releases.
+
+- Solo shows a briefing and a 10 second flyover. Continue or close, then Skip. Keyboard Enter/Space/Escape or pad A. Split shares a briefing and goes directly to countdown. Clock is display only, 06:00-11:59, 15:00-18:30 or 20:00-03:00. Existing song metadata and assigned grid slots supply the details.
+- Clear restores original reflector strength, asphalt response and the original panorama in the reflection pass (painted Marina night mirror). Main sky stays weather-driven. No extra steering kick. Wheel centres use available mesh axles, else +/-0.82 and body half-length factors. The mobile path omits the expensive wake and extra mist.
+- SwiftShader local Edge on Marina. Controlled P1 screenshots for day, sunset and night across v16.10 (local tag 4cd71a9), v16.17 and this branch. Black, dark red and navy storm paint, forced wheel splash at 9/32/65 m/s, six-car staged drone frames, desktop and portrait briefing. Short offscreen 480x270 samples include JPEG readback, two frames per step, one P1, storm. Short/Normal/Far/Max FPS: Performance 2.84/1.97/1.58/1.98, Balanced 1.36/1.11/.84/1.11, High .95/.96/.94/.88, Ultra .78/.60/.64/.57. These samples are noisy.
+- Verify real Android and RTX performance, physical A input, audio, water wake in motion and camera clearances on other tracks. No exhaustive car or track visual pass. No new unresolved licences.
+
+
 - weather-2 part 6 on v16.17. Race briefing from actual grid, song, time period and forecast. Split shares one briefing.
 
 - weather-2 part 5 on v16.17. Restore v16.10 dry mirror weight and Marina night pavement tint. Local tag v16.10 at 4cd71a9.
@@ -299,6 +312,10 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
 
 ## Tried and removed
 
+- Weather-2 split HUD initially covered the briefing. Hide the HUD for that state and wait for attachment in the browser test.
+
+- weather-2: first overhead aim could rotate at vertical, corrected with a forward offset and lateral arc. Retested with six cars. Discarded random v16.17 comparison screenshots and forced the intended preset inside the test harness. Clear mirror weight alone left different sky tint, so the mirror pass uses the earlier panorama.
+
 - Weather-2 replaced point rings with path wakes. Kenney returned 403 and OGA pixel splatter did not fit, retained the existing particle sprite.
 
 - Weather 3: Windows tar lacked LZMA and py7zr dependencies failed on Python 3.15. Unpacked the CC0 archive with 7zip-bin outside the repo instead.
@@ -321,6 +338,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 weather-2 part 7. Skippable grid flyover and chase handoff. Corrected split overlay and clear mirror. Build, physics and assist passed.
 
 - 2026-12-16 weather-2 part 6. Race briefing from actual grid, song, time period and forecast. Split shares one briefing.
 

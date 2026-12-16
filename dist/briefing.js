@@ -26,8 +26,10 @@ function padDown(){
 }
 export function pollBrief(){
  const down=padDown()
- if(down&&!pressed)close()
+ const tapped=down&&!pressed
+ if(tapped)close()
  pressed=down
+ return tapped
 }
 export function briefing(field,music,split,next){
  const [start,span]=sunset?[900,211]:day?[360,360]:[1200,421]
@@ -43,9 +45,11 @@ export function briefing(field,music,split,next){
   ${drivers.map(b=>`<div class="entry"><b>GRID ${b.gridSlot+1}</b> ${car(b)}</div>`).join('')}
   <p>Music &nbsp; / &nbsp; <span></span></p>
   <button class="continue">Continue &nbsp; &rarr;</button></article>`
- panel.querySelector('span').textContent=music.title()
+ const title=panel.querySelector('span')
+ title.textContent=music.title()
  panel.querySelectorAll('button').forEach(btn=>btn.onclick=close)
  panel.hidden=false
+ panel.querySelector('.continue').focus({preventScroll:true})
  pressed=padDown()
  advance=next
 }
