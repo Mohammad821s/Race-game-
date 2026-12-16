@@ -45,6 +45,8 @@ Licence rules:
 
 ## Sources (where everything came from)
 
+Weather-2 reuses three.quarks (Forrest Sun, MIT) and Three.js r180 (MIT), linked below.
+
 Weather stage 5
 - No new third-party assets. Existing Three.js WebGL renderer, MIT https://github.com/mrdoob/three.js/blob/r180/LICENSE
 
@@ -199,6 +201,8 @@ https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
+- weather-2 part 1 on v16.17. Path wakes and four wheel spray using axle positions with body size fallback.
+
 ### Handoff to Claude - stage 5
 - weather-stage-5, last implementation commit 0559c3f (this handoff follows it). Based on 3d55cf4. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
 - Random race weather and lightweight touch rendering. Changed AGENTS.md, dist/credits.html, dist/look.js, dist/rain.js, dist/scene.js, dist/sw.js, dist/waterfilm.js, dist/weather.js, physics.mjs.
@@ -282,6 +286,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
 
 ## Tried and removed
 
+- Weather-2 replaced point rings with path wakes. Kenney returned 403 and OGA pixel splatter did not fit, retained the existing particle sprite.
+
 - Weather 3: Windows tar lacked LZMA and py7zr dependencies failed on Python 3.15. Unpacked the CC0 archive with 7zip-bin outside the repo instead.
 
 - v16.13 discarded last-child map lookup because the FPS element follows the canvas.
@@ -302,6 +308,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 weather-2 part 1. Path wakes and four wheel spray using axle positions with body size fallback.
 
 - 2026-12-16 roles: Claude now only publishes Codex's work, without a second review, at the owner's request.
 
