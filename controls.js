@@ -1,6 +1,16 @@
 // Small building blocks shared by every window. See DESIGN.md.
 export const icon=name=>'<svg class="i" aria-hidden="true"><use href="icons/ui.svg#'+name+'"/></svg>'
 
+// Loading ring: a real progress arc where the share is known, a slow sweep where it isn't.
+const ringMarkup='<span class="ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="track" cx="18" cy="18" r="15"/><circle class="arc" cx="18" cy="18" r="15" pathLength="100"/></svg></span>'
+// number: show the share inside the ring, for the large ones.
+export function ring(host,p,number=false){
+ let r=host.querySelector('.ring')
+ if(!r){host.insertAdjacentHTML('afterbegin',ringMarkup);r=host.querySelector('.ring')}
+ r.classList.toggle('spin',p==null)
+ if(number)r.dataset.share=p==null?'':Math.round(p*100)+'%'
+ r.querySelector('.arc').style.strokeDasharray=p==null?'26 100':Math.max(4,Math.min(100,p*100))+' 100'
+}
 // A labelled row: what it is, an optional hint, and the control.
 export function field(label,hint,control){
  const row=document.createElement('div');row.className='field'

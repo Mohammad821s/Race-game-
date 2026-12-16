@@ -114,6 +114,12 @@ dialog::backdrop{background:#05081199}
 .ring .arc{stroke-linecap:round;transition:stroke-dasharray .4s var(--out)}
 .ring.spin svg{animation:sweep 1.1s cubic-bezier(.5,.15,.5,.85) infinite}
 @keyframes sweep{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+/* Large rings carry the share inside. */
+.ring[data-share]{position:relative;place-items:center}.ring[data-share]>*{grid-area:1/1}
+.ring[data-share]:after{content:attr(data-share);grid-area:1/1;font:normal .27em/1 var(--cond);color:var(--text);font-variant-numeric:tabular-nums}
+.ring[data-share] svg{width:1em;height:1em}.ring[data-share] circle{stroke-width:2.4}.ring[data-share] .arc{stroke:var(--brand)}
+button.loading .ring{font-size:1.15em}
+.carView .ring{font-size:72px}
 button.loading{cursor:progress;white-space:nowrap}button.loading:disabled{opacity:1}
 .busy-label{font-variant-numeric:tabular-nums}
 
@@ -122,8 +128,12 @@ button.loading{cursor:progress;white-space:nowrap}button.loading:disabled{opacit
 body:not(.flat) #bay{display:none}
 body:not(.play):before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#070a13e6 0,#070a13b8 24%,#070a1300 50%),linear-gradient(#070a1399 0,#070a1300 17%,#070a1300 66%,#070a13eb 92%)}
 #garage{z-index:3;pointer-events:none}#garage :is(button,#route,.event,#paints){pointer-events:auto}
-#carLoad{position:absolute;left:66.5%;top:53%;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .25s;transform:translate(-50%,-50%)}
-#carLoad.shown{opacity:1}#carLoad .ring{width:56px;height:56px;color:var(--text)}
+#garage:has(#start.loading) #paints{pointer-events:none}
+#carLoad{position:absolute;z-index:2;left:66.5%;top:53%;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .25s;transform:translate(-50%,-50%)}
+#carLoad.shown{opacity:1}#carLoad .ring{font-size:clamp(84px,14vmin,136px);color:var(--text)}
+.load-name{margin-top:var(--s3);font:normal var(--t-l)/1 var(--cond);white-space:nowrap;text-shadow:0 1px 8px #000}
+#carLoad .pad{position:absolute;z-index:-1;width:clamp(220px,44vmin,460px);aspect-ratio:1.6;border-radius:50%;background:radial-gradient(closest-side,#070a13b8,transparent)}
+#stage canvas{transition:opacity .5s}
 header{position:absolute;z-index:5;top:max(var(--s4),env(safe-area-inset-top));left:var(--edge);right:var(--edge);display:flex;align-items:center;gap:var(--s5)}
 .brand{display:flex;align-items:center;gap:.36em;font:normal clamp(22px,1.9vw,34px)/1 var(--title);white-space:nowrap}
 .brand svg{width:1.4em;fill:var(--brand)}
@@ -179,6 +189,7 @@ footer{position:absolute;left:var(--edge);right:var(--edge);bottom:max(clamp(12p
 .now-playing{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);margin:0 var(--s5);padding:var(--s4);border-radius:var(--r-card);background:var(--raise)}
 .now-playing small{color:var(--text-3)}.now-playing strong{display:block;font:normal 24px/1.1 var(--cond)}
 .transport{display:flex;gap:var(--s2)}.transport button{border-radius:50%}
+#musicPlay{position:relative}#musicPlay .ring{position:absolute;inset:-5px;width:auto;height:auto;color:var(--brand)}#musicPlay .ring .track{opacity:0}
 #musicPlay .i+.i,#musicPlay.playing .i{display:none}#musicPlay.playing .i+.i{display:block}
 #musicStatus{color:var(--lamp)}#musicStatus:empty{display:none}
 #album{display:grid;gap:2px}
@@ -233,7 +244,7 @@ body:has(#briefing:not([hidden])) #duel,body:has(#briefing:not([hidden])) header
 #duel.selecting{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:var(--s3);padding:var(--s3) var(--edge);overflow:auto;background:linear-gradient(180deg,#0b1122,#141a30 60%,#0b1122);font-size:var(--t-l)}
 #duel .device .i{width:24px;height:24px}
 .duelTitle{text-align:center}.duelTitle h2{font:normal clamp(30px,5vh,46px)/1 var(--title)}.duelTitle p,.duelHint{color:var(--text-2);font-size:16px}
-.duelHint{text-align:center}.duelHint button{margin-left:var(--s4)}
+.duelHint{text-align:center}.duelHint button{margin-left:var(--s4)}.duelHint .ring{font-size:26px;margin-right:var(--s3);vertical-align:middle;color:var(--text)}
 .duelSlots{display:grid;grid-template-columns:1fr 1fr;gap:var(--s5);width:min(1240px,100%)}
 .slot{--side:#ff6a5e;position:relative;display:flex;flex-direction:column;gap:var(--s1);padding:var(--s3) var(--s5);min-height:min(560px,70vh);border-radius:var(--r-win);background:var(--panel-solid);border:1px solid var(--line);box-shadow:inset 0 4px 0 var(--side);font-size:var(--t-s)}
 .slot+.slot{--side:#55a9ff}.slot.empty{align-items:center;justify-content:center;gap:var(--s5);color:var(--text-2)}
