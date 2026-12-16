@@ -1,0 +1,62 @@
+import * as T from 'three'
+import {forecast} from './weather.js'
+
+// Adapted from Kingsley (2026), procedural-weather-threejs rain shaders (MIT).
+// Each group of eight vertices shares one world-space impact point and clock.
+// One falling segment followed by three short ballistic jets on the y=0 road.
+export function precipitation(scene){
+ const geometry=new T.BufferGeometry()
+ const maximum=5600
+ geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(maximum*8*3),3))
+ const uniforms={seconds:{value:0},wind:{value:0},center:{value:new T.Vector2()}}
+ const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
+  vertexShader:`
+   uniform float seconds,wind;
+   uniform vec2 center;
+   varying float opacity;
+   float random1(float x){return fract(sin(x)*43758.5453);}
+   void main(){
+    float id=float(gl_VertexID/8);
+    int part=(gl_VertexID%8)/2;
+    float tail=float(gl_VertexID%2);
+    float seed=random1(id+5.);
+    float t=fract(seconds*(1.02+.32*seed)+random1(id+32.));
+    vec2 anchor=vec2(random1(2.*id+1.),random1(2.*id+2.))*54.;
+    vec2 impact=mod(anchor-center+27.,54.)-27.;
+    float distanceFade=1.-smoothstep(19.,27.,length(impact));
+    vec3 p;
+    if(part==0){
+     float h=max(0.,(.83-t)*15.);
+     float y=max(0.,h-tail*(.35+.48*seed));
+     p=vec3(impact.x-wind*y,y,impact.y+.06*y);
+     opacity=step(t,.83)*(.18+.4*seed)*(1.-tail*.78);
+    }else{
+     float age=clamp((t-.83)/.17,0.,1.);
+     float a=seed*6.283185+float(part)*2.094395;
+     float f=max(0.,age-.24*tail);
+     vec2 q=impact+vec2(sin(a),cos(a))*f*(.1+.17*seed);
+     p=vec3(q.x,.02+f*(1.-f)*(.24+.46*seed),q.y);
+     opacity=step(.83,t)*(1.-age)*.86;
+    }
+    opacity*=distanceFade;
+    p.xz+=center;
+    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+   }`,
+  fragmentShader:`varying float opacity;
+   void main(){gl_FragColor=vec4(.76,.86,1.,opacity);}`
+ })
+ const lines=new T.LineSegments(geometry,material)
+ lines.frustumCulled=false
+ lines.visible=false
+ lines.renderOrder=5
+ scene.add(lines)
+ return (camera,time,tier)=>{
+  const amount=forecast.rain
+  lines.visible=amount>0
+  if(!amount)return
+  geometry.setDrawRange(0,8*Math.round([1250,2300,3800,maximum][Math.max(0,tier)]*amount))
+  uniforms.seconds.value=time
+  uniforms.center.value.set(camera.position.x,camera.position.z)
+  uniforms.wind.value=amount===1?.38:.09
+ }
+}

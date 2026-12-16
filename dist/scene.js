@@ -1,6 +1,7 @@
 import {landscape,isCoastal,groundColor} from './seasons.js'
 import {course} from './tour.js'
 import {studioEnvironment} from './finishes.js'
+import {precipitation} from './rain.js'
 import {forecast,weatherLook} from './weather.js'
 import * as T from 'three'
 import {batchCar,useRenderer} from './vehicles.js'
@@ -103,7 +104,7 @@ export function graphics(el){
   composer.render()
  }
  // The sky photo and the light that matches it.
- let fade=0,baseLook
+ let rain,fade=0,baseLook
  let dome=null,look=LOOKS.night,camMode='normal'
  const imm={ready:false}
  const sunDir=new T.Vector3(0,1,0),skyLight=new Map()
@@ -271,6 +272,7 @@ export function graphics(el){
    seaPending={S,night:!day,summer:course.theme==="summer"}
   }
   weather=landscape(S)
+  rain=precipitation(S)
  }
  function lineup(all){
   if(!scene)setup()
@@ -455,6 +457,7 @@ export function graphics(el){
   sea?.update(performance.now()/1000,dt,C)
   fx?.setScale(h,C.fov)
   if(side!==1)fx?.update(all,dt,performance.now()/1000,player,profile?.range??245)
+  rain(C,waveTime.value,profiles.indexOf(profile))
   weather(x,z,performance.now()/1000,profile?.range??350)
   skybox.position.set(x,628,z)
   dome.position.set(x,0,z)
