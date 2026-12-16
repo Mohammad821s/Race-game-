@@ -13,7 +13,7 @@ const name=d=>d===keyboard?'Keyboard + mouse':'Controller '+(d+1)
 const device=d=>icons[Number(d!==keyboard)]+'<strong>'+name(d)+'</strong>'
 const pads=()=>Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&p.connected!==false&&p.buttons.length>=4)
 const time=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')
-export function localRace({display,enter,leave,assist,sound,map,updateMap,setLight,music,defaults,engine}){
+export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assist,sound,map,updateMap,setLight,music,defaults,engine}){
  const button=document.getElementById('splitStart')
  if(!display.split||!matchMedia('(any-pointer:fine)').matches||navigator.userAgentData?.mobile||
     /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)return
@@ -26,7 +26,7 @@ export function localRace({display,enter,leave,assist,sound,map,updateMap,setLig
  const votes=()=>seats.filter(s=>s?.exit).length
  function action(label,key){return '<button type="button" tabindex="-1" data-action="'+key+'">'+label+'</button>'}
  let original,track,light,settings,volume
- const paint=['#ab2329','#1763ac']
+ const colors=[['Original',null],...palette.slice(1),['Red','#cb2020'],['Blue','#175ae8'],['White','#ededed'],['Yellow','#ffbf00'],['Green','#39ad38'],['Purple','#833ec7']]
  function switchTrack(next){
   if(course===next)return
   display.clearTrack()
@@ -47,7 +47,7 @@ export function localRace({display,enter,leave,assist,sound,map,updateMap,setLig
    const car=await loadCar(s.id,null,s.quality===3)
    if(!seats.includes(s)||phase!=='select'||token!==s.token){car.release();return}
    s.car=car
-   car.paint(paint[owner(s.d)])
+   car.paint(colors[s.colors[s.id]||0][1])
    const canvas=document.createElement('canvas')
    canvas.width=720;canvas.height=310
    display.preview(car,canvas)
@@ -63,6 +63,7 @@ export function localRace({display,enter,leave,assist,sound,map,updateMap,setLig
  }
  function options(s,i){
   const rows=[['car','Car',cars[s.id].slice(1,3).join(' ')],['camera','Camera',s.camera],['quality','Graphics',profiles[s.quality].label]]
+  if(s.car?.paints.length)rows.splice(1,0,['color','Paint',colors[s.colors[s.id]||0][0]])
   if(!i)rows.push(['series','Series',track.formula?'Formula':'Road cars'],['track','Track',track.name],['light','Time',light],['game','Engine',volume.game.value+'%'],['music','Music',volume.music.value+'%'])
   return rows
  }
@@ -73,6 +74,11 @@ export function localRace({display,enter,leave,assist,sound,map,updateMap,setLig
    slider.value=Number(slider.value)+dir*5
    slider.oninput()
    return
+  }
+  if(row==='color'){
+   s.colors[s.id]=((s.colors[s.id]||0)+dir+colors.length)%colors.length
+   s.car.paint(colors[s.colors[s.id]][1])
+   display.preview(s.car,s.image)
   }
   if(row==='camera')s.camera=s.camera==='normal'?'immersive':'normal'
   if(row==='quality')s.quality=cycle([0,1,2,3],s.quality)
@@ -86,7 +92,7 @@ export function localRace({display,enter,leave,assist,sound,map,updateMap,setLig
    if(!seat)continue
    seat.ready=false
    if(row==='series'){
-    seat.id=fleet(track.formula)[0]
+    seat.menu=null;seat.cursor=0;seat.id=fleet(track.formula)[0]
     preview(seat)
    }
   }
@@ -98,11 +104,17 @@ export function localRace({display,enter,leave,assist,sound,map,updateMap,setLig
    const heading='<small>'+label+'</small>'
    if(!s)return '<div class="slot empty">'+heading+action(i?'Join right':'Join left',i?'right':'left')+'<p>Move '+(i?'right':'left')+' to join</p></div>'
    return '<div class="slot"><div class="playerHead">'+heading+device(s.d)+'</div><div class="carView">Loading car…</div>'+
-    options(s,i).map(([key,title,value],index)=>'<div class="setting '+(index===s.cursor?'chosen':'')+'"><span>'+title+'</span>'+action('‹','minus'+index)+'<b>'+value+'</b>'+action('›','plus'+index)+'</div>').join('')+
-    '<div class="duelActions">'+action(s.ready?'Ready ✓':'Ready','ready')+action(s.exit?'Cancel exit':'Exit','exit')+'</div><p>'+(s.d===keyboard?'↑ ↓ Select · ← → Change · Enter Ready · Esc Exit':'D-pad Select / Change · A Ready · B Exit')+'</p></div>'
+    options(s,i).map(([key,title,value],index)=>'<div class="setting '+(index===s.cursor?'chosen':'')+'"><span>'+title+'</span>'+action('‹','minus'+index)+(key==='car'?action(value+' ▾','list'):'<b>'+value+'</b>')+action('›','plus'+index)+'</div>').join('')+
+    (s.menu!=null?'<div class="carList">'+fleet(track.formula).map((id,n)=>action(cars[id].slice(1,3).join(' '),'pick'+n)).join('')+'</div>':'')+
+    '<div class="duelActions">'+action(s.ready?'Ready ✓':'Ready','ready')+action(s.exit?'Cancel exit':'Exit','exit')+'</div><p>'+(s.d===keyboard?'L List · ↑ ↓ Select · ← → Change · Enter Ready · Esc Exit':'X List · D-pad · A Ready · B Exit')+'</p></div>'
   }).join('')+'</div><div class="duelHint">'+(missing?'Reconnect controller':votes()?'Waiting for both exit votes':notice|| (full()?'Both players press Ready to race':'Keyboard + mouse and controller, or two controllers · Press a controller button to connect'))+
    (!seats.some(Boolean)?action('Back','exit'):'')+'</div>'
   seats.forEach((s,i)=>{
+   if(s?.menu!=null){
+    const item=root.querySelectorAll('.slot')[i].querySelector('.carList').children[s.menu]
+    item.className='highlight'
+    item.scrollIntoView({block:'nearest'})
+   }
    if(s?.image)root.querySelectorAll('.slot')[i].querySelector('.carView').replaceChildren(s.image)
   })
   if(!full()){
@@ -118,6 +130,7 @@ export function localRace({display,enter,leave,assist,sound,map,updateMap,setLig
   for(const seat of seats)release(seat)
   switchTrack(original)
   setLight(settings.light,false)
+  document.getElementById('hud').append(fpsCounter)
   field=[];phase='';root.hidden=true;root.replaceChildren()
   document.body.classList.remove('dueling')
   leave()
@@ -153,6 +166,7 @@ export function localRace({display,enter,leave,assist,sound,map,updateMap,setLig
   root.className='racing'
   root.innerHTML=seats.map((s,i)=>'<div class="lane"><div class="laneTop"><small></small>'+action('Exit','exit')+'</div><div class="message"></div><div class="local-speedo"><strong class="local-speed"></strong><label>KM/H</label><div class="local-gear"></div><small class="local-padGauge"></small></div></div>').join('')+
    '<canvas class="localMap" width="320" height="320"></canvas>'
+  resetFps();root.append(fpsCounter)
  }
  function draw(dt){
   const profile=profiles[Math.max(...seats.map(s=>s.quality))]
@@ -168,11 +182,25 @@ export function localRace({display,enter,leave,assist,sound,map,updateMap,setLig
    const j=Number(key==='right')
    if(seats[j])notice='Side taken · Choose the other side'
    else{
-    seats[j]={d,padId:pad?.id,id:track.formula===original.formula?initial:fleet(track.formula)[0],ready:false,exit:false,cursor:0,token:0,...settings}
+    seats[j]={d,padId:pad?.id,id:track.formula===original.formula?initial:fleet(track.formula)[0],ready:false,exit:false,colors:{},cursor:0,token:0,...settings}
     preview(seats[j])
     notice=''
    }
    lobby();return
+  }
+  if(phase==='select'&&!s.ready&&!missing){
+   const ids=fleet(track.formula)
+   if(s.menu!=null){
+    if(key==='ready'||/^pick\d+$/.test(key)){
+     s.id=ids[key==='ready'?s.menu:Number(key.slice(4))]
+     s.menu=null;preview(s)
+    }else if(key==='exit'||key==='list')s.menu=null
+    else if(['up','down','left','right'].includes(key))s.menu=(s.menu+ids.length+(['up','left'].includes(key)?-1:1))%ids.length
+    lobby();return
+   }
+   if(key==='list'||key==='camera'&&d!==keyboard){
+    s.cursor=0;s.menu=ids.indexOf(s.id);lobby();return
+   }
   }
   if(key==='exit'){
    s.exit=!s.exit
@@ -183,6 +211,7 @@ export function localRace({display,enter,leave,assist,sound,map,updateMap,setLig
    if(missing&&key!=='exit')return
    notice=''
    const rows=options(s,i)
+   s.cursor=Math.min(s.cursor,rows.length-1)
    if(!s.ready){
     if(key==='up'||key==='down')s.cursor=(s.cursor+rows.length+(key==='up'?-1:1))%rows.length
     const click=/^(minus|plus)(\d+)$/.exec(key)
@@ -209,7 +238,7 @@ export function localRace({display,enter,leave,assist,sound,map,updateMap,setLig
   e.preventDefault()
   held[e.code]=e.type==='keydown'
   if(!held[e.code]||e.repeat)return
-  const k={KeyV:'camera',ArrowUp:'up',ArrowDown:'down',KeyW:'up',KeyS:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Enter:'ready',Escape:'exit',KeyR:'reset'}[e.code]
+  const k={KeyL:'list',KeyV:'camera',ArrowUp:'up',ArrowDown:'down',KeyW:'up',KeyS:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Enter:'ready',Escape:'exit',KeyR:'reset'}[e.code]
   if(k)command(keyboard,k)
  }
  for(const type of ['keydown','keyup'])window.addEventListener(type,key,true)
@@ -296,7 +325,7 @@ export function localRace({display,enter,leave,assist,sound,map,updateMap,setLig
    chase(b,frozen?0:dt);b.view=inputs[b.i].rear?Math.PI:0
   }
   if(!display.lost()&&(!frozen||!field[0].drawn)){
-   map(root.lastElementChild,field)
+   map(root.querySelector('.localMap'),field)
    draw(dt)
    display.takeEvents();field[0].drawn=true
   }

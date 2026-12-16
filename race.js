@@ -23,7 +23,7 @@ let gpu=!!el.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'hig
 const display=gpu?graphics(el):software(el)
 const auto=adaptiveQuality(gpu?(matchMedia('(pointer: coarse)').matches?1:2):0)
 let quality='Auto',nextHud=0,nextAudio=0,gpuLost=false
-let showFps=false,fpsStart=null,fpsFrames=0,worst=0,worstParts='',lastMs=0,worstAt=0
+let showFps=false,fpsStart=null,fpsFrames=0
 const fpsCounter=$('fps-counter'),fpsValue=$('fps-value')
 try{showFps=localStorage.marinaShowFps==='on'}catch{}
 fpsCounter.hidden=!showFps
@@ -31,20 +31,14 @@ function resetFps(){
  fpsStart=null;fpsFrames=0
  fpsValue.textContent='—'
 }
-// With the FPS counter on, also show the worst frame of the last 2 s and where its
-// time went (3D = WebGL drawing, trails = nitro air streaks, sim = physics). A long
-// frame with small parts means the GPU itself stalled.
-function sampleFps(ms,parts=''){
+function sampleFps(ms){
  if(!showFps)return
- const gap=lastMs?ms-lastMs:0;lastMs=ms
- if(gap>worst){worst=gap;worstParts=parts}
  if(fpsStart===null){fpsStart=ms;return}
  fpsFrames++
  const elapsed=ms-fpsStart
  if(elapsed<500)return
- fpsValue.textContent=Math.round(fpsFrames*1000/elapsed)+' · worst '+Math.round(worst)+'ms '+worstParts
+ fpsValue.textContent=Math.round(fpsFrames*1000/elapsed)
  fpsStart=ms;fpsFrames=0
- if(ms-worstAt>2000){worst=0;worstParts='';worstAt=ms}
 }
 
 const modes=['Auto','Ultra','High','Balanced','Performance']
@@ -169,7 +163,7 @@ function updateMap(){
  map($('route'))
 }
 function map(c,drivers){
- const g=c.getContext('2d'),w=c.width,h=c.height,scale=c.classList.contains("localMap")?w*.86/Math.hypot(dx,dz):Math.min(w/dx,h/dz)*.86
+ const g=c.getContext('2d'),w=c.width,h=c.height,scale=drivers?w*.86/Math.hypot(dx,dz):Math.min(w/dx,h/dz)*.86
  const xy=p=>[w/2+(p.x-x0-dx/2)*scale,h/2+(p.z-z0-dz/2)*scale]
  g.clearRect(0,0,w,h);g.lineJoin='round';g.beginPath()
  for(let p of points)g.lineTo(...xy(p))
@@ -668,6 +662,7 @@ function gpuPopup(){
 }
 $('gpuKeep').onclick=()=>{$('gpuPopup').hidden=true}
 const tickLocal=localRace({
+ palette,fpsCounter,resetFps,
  display,engine:index=>motor?.setCar(cars[index][0]),assist:()=>assist,map,updateMap,setLight,music,defaults:()=>({camera:cameraMode,quality:profiles.indexOf(currentProfile()),light:document.querySelector('#light [aria-pressed="true"]').id}),
  enter(){
   if(state!=='garage'||starting||activeModal())return null
@@ -691,7 +686,7 @@ function frame(ms){
  requestAnimationFrame(frame)
  if(state==='local'){
   const dt=Math.max(0,Math.min(.18,(ms-last)/1000));last=ms
-  tickLocal(dt);return
+  tickLocal(dt);if(fpsCounter.parentElement?.classList.contains('racing'))sampleFps(ms);return
  }
  poll()
  const dt=Math.min(.18,Math.max(0,(ms-last)/1000));last=ms
@@ -714,9 +709,7 @@ function frame(ms){
  if(state==='count'){delay-=dt;if(delay<=0)state='run'}
  else{
   accum+=dt
-  var tSim=performance.now()
   while(accum>=1/120){clock+=1/120;simulate(all,k,1/120,clock);record(all,clock);accum-=1/120;if(all[0].time)break}
-  tSim=performance.now()-tSim
  }
  if(state==='run'&&quality==='Auto'&&clock>1)auto.sample(dt)
  const p=all[0];chase(p,dt)
@@ -727,13 +720,10 @@ function frame(ms){
  const steer=grip?wheel:p.steer
  $('wheel').style.transform='rotate('+steer*94+'deg)'
  if(ms>=nextHud){nextHud=ms+40;hud()}
- const t0=performance.now()
  // A failure in the 2D overlay must never stop the 3D picture from drawing.
  try{air(p,dt,currentProfile().trails,view)}catch(e){console.warn('trails',e)}
- const t1=performance.now()
  drawRace(dt)
- const t2=performance.now()
- sampleFps(ms,'(3D '+Math.round(t2-t1)+' · trails '+Math.round(t1-t0)+' · sim '+Math.round(tSim||0)+(p.boost?' · N₂O':'')+' · prog '+(display.info?.().programs?.length??0)+' · tex '+(display.info?.().memory.textures??0)+')')
+ sampleFps(ms)
  if(ms>=nextAudio||p.time){
   nextAudio=ms+30
   motor?.(state==='run',Math.abs(p.v)*3.6,k.gas||p.boost,p.boost)

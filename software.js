@@ -3,7 +3,8 @@ import {day,icons,decals,slices,stripe} from './art.js'
 import {barriers,panel,bottles} from './circuit.js'
 import {bottleReady} from './track.js'
 const cans=[]
-bottleReady.then(obj=>{
+bottleReady.then(model=>{
+ const obj=model.clone()
  obj.scale.setScalar(1.53);obj.position.y=.63;obj.updateMatrixWorld()
  const draw=bake(obj)
  for(let j=0;j<8;j++){
