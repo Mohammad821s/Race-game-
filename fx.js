@@ -122,8 +122,13 @@ const flameShader={
 }
 
 import {createNitro} from './nitro.js'
+import {createSpray} from './spray.js'
+import {tyreTracks,createTrails} from './wake.js'
 export function createFx(scene,day){
  const nitro=createNitro(scene)
+ // Nothing here is built until the first wet race.
+ const tracks=tyreTracks()
+ let spray,trails,rolled=[]
  const skid=skidLayer(scene),smoke=smokeLayer(scene)
  smoke.pts.material.uniforms.shade.value.set(day?0xe7e5e0:0x9c9aa4)
  const state=new Map(),events=[]
@@ -142,9 +147,9 @@ export function createFx(scene,day){
    card.position.set(x,y,b.h+.95);card.visible=false;rig.group.add(card);cards.push(card)
   }
   state.set(b.i,{cards,mat,left:null,right:null,throttle:false,gear:1,pop:0})
-  nitro.attach(rig,b)
+  nitro.attach(rig,b);tracks.attach(b)
  }
- function update(all,dt,time,player,reach,density=1){
+ function update(all,dt,time,player,reach){
   smoke.step(dt)
   for(const b of all){
    const s=state.get(b.i);if(!s)continue
@@ -175,14 +180,27 @@ export function createFx(scene,day){
    s.mat.uniforms.uPower.value=power;s.mat.uniforms.uTime.value=time%120
    for(const c of s.cards)c.visible=near&&power>.01
   }
-  nitro.update(all,dt,player,reach,density)
+  nitro.update(all,dt,player,reach)
+ }
+ // Wet road only. Returns this frame's tyre strips and landed drops for the wake field.
+ function water(all,dt,player,tier,tone,simple){
+  if(!tone.rain){spray&&(spray.group.visible=false);trails?.hide();return null}
+  spray??=createSpray(scene);dt=Math.min(dt,.05)
+  rolled=tracks.collect(all,dt,player,[45,60,80,100][tier]??60)
+  spray.update(rolled,all,dt,player,tier,tone)
+  if(simple){trails??=createTrails(scene);trails.update(rolled,dt,tone.ambient)}
+  else trails?.hide()
+  return {rolled,drops:spray.landed()}
  }
  return {
   nitroBatch:nitro.batch,
-  attach,update,
+  attach,update,water,
+  // Built ahead of the countdown so its shaders compile behind the loading ring.
+  wetReady(simple){spray??=createSpray(scene);if(simple)trails??=createTrails(scene)},
+  viewWater(player,h,fov){spray?.view(player,h,fov)},
   setScale(h,fov){smoke.pts.material.uniforms.scale.value=h/(2*Math.tan(fov*Math.PI/360))},
   takeEvents(){return events.splice(0)},
-  reset(){nitro.reset();state.clear();flameMats.length=0;skid.clear();smoke.clear();events.length=0},
-  dispose(){nitro.dispose();skid.mesh.geometry.dispose();skid.mesh.material.dispose();smoke.pts.geometry.dispose();smoke.pts.material.dispose();for(const m of flameMats)m.dispose()}
+  reset(){nitro.reset();tracks.clear();spray?.reset();trails?.clear();state.clear();flameMats.length=0;skid.clear();smoke.clear();events.length=0},
+  dispose(){nitro.dispose();spray?.dispose();trails?.dispose();skid.mesh.geometry.dispose();skid.mesh.material.dispose();smoke.pts.geometry.dispose();smoke.pts.material.dispose();for(const m of flameMats)m.dispose()}
  }
 }

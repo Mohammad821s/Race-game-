@@ -1,21 +1,16 @@
 import * as T from 'three'
 
 export const finishes = {
- 'lamborghini-v12-vision': {name:'Verde Bosco', color:'#154d3e', factoryLivery:true},
- 'ferrari-vision-gt': {name:'Rosso Rubino', color:'#741722'},
- 'dodge-srt-tomahawk': {name:'Midnight Blue', color:'#1c345c'}
+ 'lamborghini-v12-vision': {factoryLivery:true},
+ 'ferrari-vision-gt': {},
+ 'dodge-srt-tomahawk': {}
 }
 
 const satin = {
- metalness:.62,
  roughness:.48,
  clearcoat:.19,
  clearcoatRoughness:.41,
  envMapIntensity:.62
-}
-
-export function satinPaint(material){
- return new T.MeshPhysicalMaterial({...satin,side:material.side})
 }
 
 export function softenOriginalPaint(material){
@@ -60,12 +55,13 @@ export function refineTrim(m,id){
 }
 
 // Bake long softboxes once. No extra lights or reflection passes during racing.
-export function studioEnvironment(pm){
+export function studioEnvironment(pm,{sky,power}={sky:null,power:1}){
  const studio=new T.Scene()
- studio.background=new T.Color(0x232735)
+ if(sky)studio.add(sky)
+ else studio.background=new T.Color(0x232735)
  const plane=new T.PlaneGeometry(1,1)
  function panel(x,y,z,w,h,tint,intensity,roll=0){
-  const material=new T.MeshBasicMaterial({color:new T.Color(tint).multiplyScalar(intensity),toneMapped:false})
+  const material=new T.MeshBasicMaterial({color:new T.Color(tint).multiplyScalar(intensity*power),toneMapped:false})
   const mesh=new T.Mesh(plane,material)
   mesh.position.set(x,y,z)
   mesh.lookAt(0,0,0)
@@ -78,9 +74,9 @@ export function studioEnvironment(pm){
  panel(0,6,-2,9,5,0xe6ecff,1.55)
  panel(-6,.8,-3,10,.42,0xfbc5a0,2.6)
  panel(5,.45,3,9,.38,0xb3c9ff,2.1)
- panel(0,-5,0,20,18,0x696274,.46)
+ if(!sky)panel(0,-5,0,20,18,0x696274,.46)
  const target=pm.fromScene(studio,.045)
  plane.dispose()
- for(const card of studio.children)card.material.dispose()
+ for(const card of studio.children)if(card!==sky)card.material.dispose()
  return target
 }

@@ -1,0 +1,55 @@
+/* Race HUD, finish film and split screen lanes. Windows and the garage live in ui.css. */
+.play,#duel{--acid:#d4ff36;--m:4vw}
+.play #bay,.play .brand,.play .collection,.play #build,.play nav .money{display:none}
+.play #stage{cursor:auto}
+.play header{left:auto;top:max(3.4vh,env(safe-area-inset-top));right:var(--m)}
+.play nav button{background:#0a1020a6}
+.play #pause,.play:not(.external) #lookBack{display:inline-flex}#lookBack.held{border-color:var(--acid);color:var(--acid)}
+#race{background:radial-gradient(ellipse,#05021a00 51%,#07031870);text-shadow:0 1px 8px #050515;font:13px/1.2 var(--body)}
+#race label,#duel label{display:block;margin-bottom:5px;color:#d3d8e6;font:700 clamp(10px,.82vw,15px) var(--body);letter-spacing:.08em}
+#race strong{font:normal 1em Rush,Impact,sans-serif}
+#race #hud{position:absolute;display:flex;align-items:center;left:max(var(--m),env(safe-area-inset-left));top:4%;gap:2.6vw;font:18px Rush}#race #hud strong{font-size:clamp(24px,3vw,60px)}#race #rank{color:var(--acid)}
+#wheel,#map,:is(#speedo,.local-speedo),#pedals,#notice,#signal,#recover{position:absolute}
+#wheel{bottom:4%;left:var(--m);width:clamp(126px,25vmin,238px);color:var(--acid);cursor:grab}#wheel svg{display:block;width:100%;pointer-events:none;fill:none;stroke:currentColor;stroke-width:1.8}
+#map{left:var(--m);top:auto;bottom:calc(6% + clamp(126px,25vmin,238px));width:clamp(105px,18vmin,180px);height:auto}
+#pedals{display:flex;right:var(--m);bottom:5%;gap:9px;align-items:end}
+#pedals button{display:block;height:clamp(62px,11vmin,104px);width:clamp(68px,10vmin,112px);padding:0;color:var(--tone);background:#0b0b19aa;border:2px solid;font:normal clamp(16px,2.3vmin,25px)/1.1 Rush,Impact,sans-serif;text-transform:uppercase;border-radius:16px}
+#gas{--tone:var(--acid);height:clamp(88px,15vmin,142px)!important}#brake{--tone:#ff8671}#boost{--tone:#7dfaff}#pedals .held{background:var(--tone);color:#151222;box-shadow:0 0 28px var(--tone)}
+:is(#speedo,.local-speedo){right:var(--m);bottom:calc(7% + clamp(88px,15vmin,142px));border-radius:50%;width:clamp(100px,18vmin,208px);aspect-ratio:1;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,#101120 86%,transparent 89%),conic-gradient(from 220deg,var(--accent,#fff) var(--v,0deg),#ffffff42 0deg 280deg,transparent 280deg)}
+#race #speed,.local-speed{font:normal clamp(36px,7vmin,89px)/1 Rush}:is(#gear,.local-gear){font:18px Rush;color:var(--acid)}
+#notice,#signal{left:50%;transform:translateX(-50%);text-align:center}#signal{top:22%;font:clamp(64px,13vmin,130px) Rush;color:var(--acid)}
+#notice{top:15%;font:normal 21px/1.2 var(--cond);background:#0a1020d9;padding:8px 20px;border-radius:20px}#notice:empty{display:none}
+#recover{top:calc(5% + 62px);right:var(--m);background:#0a1020a6}
+#streaks{pointer-events:none;mask-image:radial-gradient(ellipse at 50% 47%,transparent 19%,#000 61%)}
+#fuel{display:block;color:inherit;font-size:11px;margin:3px 0}
+#boost span{display:block;background:#506575aa;margin:0 auto;width:78%;height:5px;border-radius:3px;overflow:hidden}
+#tank{display:block;background:currentColor;height:100%}#boost.empty{--tone:#a4abb6}
+#fps-counter{position:absolute;top:100%;left:0;margin-top:7px;padding:4px 7px;border-radius:5px;background:#0b0b19b3;color:#ebefff;font:700 12px/1.2 var(--body);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+.external #pedals,.external #wheel,.external #pedals button:not(#boost){display:none}
+:is(#padGauge,.local-padGauge){display:none}.external :is(#padGauge,.local-padGauge){display:block;color:#7cf2ff;margin-top:2px;font-size:11px}.external :is(#speedo,.local-speedo),.external #map{bottom:6%}
+.draftMeter,.splitWind{pointer-events:none;position:absolute}.splitWind{inset:0;width:100%;height:100%}
+.draftMeter{left:50%;top:23%;transform:translateX(-50%);color:#97f6ff;font:clamp(12px,2vmin,18px) Rush;text-align:center;white-space:nowrap;padding:5px 10px 8px;background:#061229d9;border-radius:6px;width:clamp(155px,25vmin,225px)}
+.draftMeter.surge{color:var(--acid)}
+.draftMeter:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:4px;background:linear-gradient(90deg,currentColor var(--fill),#ffffff40 var(--fill));border-radius:3px}
+.localMap,#map{border-radius:50%;background:linear-gradient(145deg,#e3f6ff4d,#0b15247a 45%,#122c4680);backdrop-filter:blur(12px);border:2px solid #ffffff77;box-shadow:inset 0 3px 10px #ffffff44,0 4px 20px #0006;pointer-events:none}
+/* Finish film */
+.cinema #race,.cinema header{display:none}
+#film{position:absolute;inset:0;z-index:6;border-block:6vh solid #05060a;pointer-events:none;background:linear-gradient(transparent 66%,#0008)}
+#film strong{position:absolute;left:var(--m);bottom:4vh;font:normal clamp(26px,5.4vmin,62px)/1.05 var(--title);text-shadow:0 2px 10px #000}
+#film small{display:block;color:var(--text-2);font:500 var(--t-s) var(--body)}
+#skip{position:absolute;right:var(--m);bottom:4vh;pointer-events:auto;background:#0a1020cc}
+/* Split screen lanes */
+#duel.racing{display:flex;font:500 var(--t-m) var(--body)}
+.lane{width:50%;position:relative;background:linear-gradient(#050818bf,transparent 18%,transparent 72%,#050818e6)}.lane+.lane{border-left:3px solid #fff}
+.laneTop{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2);padding:2vh 2vw}.lane:nth-child(2) .laneTop{align-items:flex-end}
+.laneTop small{font:normal clamp(17px,1.7vw,26px)/1.2 var(--cond);font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #000}.laneTop button{background:#0a1020a6}
+.message{position:absolute;top:30%;width:100%;text-align:center;font:normal clamp(30px,3.8vw,66px)/1.1 var(--title);text-shadow:0 2px 14px #000;pointer-events:none}
+#duel .local-speedo{bottom:6%;right:4vw}#duel .local-padGauge{display:block;color:#7cf2ff;font:11px var(--body)}
+#duel .localMap{left:50%;right:auto;bottom:auto;top:2vh;transform:translateX(-50%);width:min(22vh,20vw);height:auto}
+#duel #fps-counter{top:auto;bottom:2%;left:50%;transform:translateX(-50%)}
+@media(max-height:570px) and (orientation:landscape){#notice{top:6%;font-size:15px}#recover{top:19%;font-size:14px}#map{width:88px}.play nav{gap:5px}}
+@media(orientation:portrait){
+ #film strong{font-size:21px}
+ #wheel{width:33vw}#pedals{gap:5px}#pedals button{width:16vw;height:65px}#gas{height:87px!important}#boost{position:absolute;bottom:75px;left:0;height:58px!important;width:19vw!important;font-size:14px!important}
+ :is(#speedo,.local-speedo){bottom:calc(7% + 138px)}#race #hud{gap:12px;font-size:14px}#race #hud strong{font-size:21px}#race #hud label{font-size:10px}.play #full,.play #music{display:none}#notice{top:19%;width:max-content;max-width:92vw;font-size:17px}
+}

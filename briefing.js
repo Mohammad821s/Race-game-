@@ -2,6 +2,7 @@ import {forecast} from './weather.js'
 import {course,levels,difficulty} from './tour.js'
 import {day,sunset} from './mode.js'
 import {cars} from './cars.js'
+import {icon} from './controls.js'
 
 const panel=document.createElement('section')
 panel.id='briefing'
@@ -35,17 +36,19 @@ export function briefing(field,music,split,next){
  const [start,span]=sunset?[900,211]:day?[360,360]:[1200,421]
  const mins=(start+Math.floor(Math.random()*span))%1440
  const clock=[Math.floor(mins/60),mins%60].map(n=>String(n).padStart(2,'0')).join(':')
- const icon=forecast.name==='Storm'?'cloud-storm':forecast.rain?'cloud-rain':forecast.cloud>=.2?'cloud':day?'sun':'moon'
+ const mark=forecast.name==='Storm'?'cloud-storm':forecast.rain?'cloud-rain':forecast.cloud>=.2?'cloud':day?'sun':'moon'
  const car=b=>cars[b.id].slice(1,3).join(' ')
  const drivers=split?field:[field[0]]
- panel.innerHTML=`<button class="dismiss" aria-label="Close briefing">&times;</button>
-  <article><small>${split?'Split screen':'Solo / '+levels[difficulty]} &nbsp; &middot; &nbsp; ${course.laps} laps &nbsp; &middot; &nbsp; ${field.length-1} ${field.length===2?'rival':'rivals'}</small>
-  <h1>${course.name}</h1>
-  <div class="conditions"><img alt="" src="icons/weather-${icon}.svg">${forecast.name} &nbsp; / &nbsp; ${clock}</div>
-  ${drivers.map(b=>`<div class="entry"><b>GRID ${b.gridSlot+1}</b> ${car(b)}</div>`).join('')}
-  <p>Music &nbsp; / &nbsp; <span></span></p>
-  <button class="continue">Continue &nbsp; &rarr;</button></article>`
- const title=panel.querySelector('span')
+ const rivals=field.length-1
+ const fact=(name,value)=>'<div><dt>'+name+'</dt><dd>'+value+'</dd></div>'
+ panel.innerHTML=`<article class="win" role="dialog" aria-modal="true" aria-labelledby="briefTrack">
+  <div class="win-head"><div><h2 id="briefTrack">${course.name}</h2><p>${split?'Split screen':levels[difficulty]+' race'} in ${course.region.split(' · ')[0]}</p></div>
+  <button class="icon dismiss" aria-label="Close briefing">${icon('close')}</button></div>
+  <div class="win-body"><div class="conditions"><img alt="" src="icons/weather-${mark}.svg"><strong>${forecast.name}</strong><span>${clock}</span></div>
+  <dl class="facts">${fact('Distance',(course.km*course.laps).toFixed(1)+' km')}${fact('Laps',course.laps)}${fact('Rivals',rivals)}</dl>
+  <ol class="standings">${drivers.map((b,i)=>`<li class="you"><b>P${b.gridSlot+1}</b><span>${car(b)}</span><time>${split?(i?'Right':'Left'):'Your grid slot'}</time></li>`).join('')}</ol></div>
+  <div class="win-foot"><p class="playing">${icon('music')}<span></span></p><button class="primary continue">To the grid</button></div></article>`
+ const title=panel.querySelector('.playing span')
  title.textContent=music.title()
  panel.querySelectorAll('button').forEach(btn=>btn.onclick=close)
  panel.hidden=false

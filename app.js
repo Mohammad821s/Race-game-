@@ -91,7 +91,6 @@ async function check(){
 export function appControls(container){
  const section=document.createElement('div')
  section.className='app-controls'
- const label=document.createElement('b');label.textContent='App'
  currentInstall=document.createElement('button');currentInstall.type='button';currentInstall.textContent='Install app'
  currentInstall.onclick=async()=>{
   if(installPrompt){
@@ -108,7 +107,7 @@ export function appControls(container){
  }
  currentUpdate=document.createElement('button');currentUpdate.type='button';currentUpdate.onclick=check
  currentStatus=document.createElement('small');currentStatus.setAttribute('role','status')
- section.append(label,currentInstall,currentUpdate,currentStatus)
+ section.append(currentInstall,currentUpdate,currentStatus)
  container.prepend(section)
  render()
 }

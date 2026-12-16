@@ -1,60 +1,71 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Baghdad Rush • World Tour</title>
-<meta name="theme-color" content="#0d0d1b"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/app-192.png"><link rel="apple-touch-icon" href="icons/app-192.png"><link rel="stylesheet" href="garage.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="soundtrack.css"><script type="importmap">{"imports":{"three":"./three.module.min.js","quarks.core":"./quarks.core.js"}}</script><link rel="stylesheet" href="split.css"></head>
+<meta name="theme-color" content="#0d0d1b"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/app-192.png"><link rel="apple-touch-icon" href="icons/app-192.png"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="hud.css"><script type="importmap">{"imports":{"three":"./three.module.min.js","quarks.core":"./quarks.core.js"}}</script></head>
 <body>
 <canvas id="bay"></canvas><div id="stage"><div id="carLoad" role="status" aria-label="Loading car" hidden><span class="pad"></span></div></div>
-<header><div class="brand"><svg viewBox="0 0 55 34"><path d="M13 1H51L44 14H33L36 9H19L9 33H0ZM20 14H30L22 33H12ZM31 18H42L48 33H36Z"/></svg>BAGHDAD<em>RUSH</em></div><div class="collection"><button id="roster"><svg viewBox="0 0 20 20"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg><b id="seriesName">Garage</b> <span>26</span></button><button id="switch"></button></div><nav><div class="money"><img src="tour/cash.webp" alt=""><b id="cash"></b></div><div id="light"><button id="day">Day</button><button id="sunset">Sunset</button><button id="night">Night</button></div>
-<a href="credits.html" target="_blank" id="credits">Credits</a><small id="build" style="opacity:.55;font-size:11px;margin:0 6px">v16.18 · weather 2</small>
-<button id="music" title="Music" aria-label="Music"><span aria-hidden="true">♫</span></button>
-<button id="help" title="Settings" aria-label="Settings">?</button>
-<button id="sound" aria-label="Mute game audio" title="Mute game audio"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M15 9Q18 12 15 15M18 6Q24 12 18 18"/><path id="mute" d="M16 9L22 15M22 9L16 15"/></svg></button>
-<button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
-<button id="lookBack" type="button" tabindex="-1" title="Hold to look back" aria-label="Hold to look back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a5 5 0 1 0 0-10"/></svg></button>
-<button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" style="stroke-width:4"><path d="M8 5V19M16 5V19"/></svg></button></nav></header>
+<header><div class="brand"><svg viewBox="0 0 55 34" aria-hidden="true"><path d="M13 1H51L44 14H33L36 9H19L9 33H0ZM20 14H30L22 33H12ZM31 18H42L48 33H36Z"/></svg>Baghdad Rush</div>
+<div class="collection"><button id="roster"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#cars"/></svg><b id="seriesName">Garage</b> <span>26</span></button><button id="switch"></button></div>
+<nav><small id="build">v16.19 · garage and spray</small><div class="money"><img src="tour/cash.webp" alt="Cash"><b id="cash"></b></div>
+<button id="music" class="icon" title="Music" aria-label="Music"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#music"/></svg></button>
+<button id="help" class="icon" title="Settings" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#gear"/></svg></button>
+<button id="sound" class="icon" aria-label="Mute game audio" title="Mute game audio"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#volume"/></svg><svg class="i" aria-hidden="true"><use href="icons/ui.svg#mute"/></svg></button>
+<button id="full" class="icon" title="Fullscreen" aria-label="Fullscreen"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#full"/></svg></button>
+<button id="lookBack" class="icon" type="button" tabindex="-1" title="Hold to look back" aria-label="Hold to look back"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#eye"/></svg></button>
+<button id="pause" class="icon" aria-label="Pause"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#pause"/></svg></button></nav></header>
 <main id="garage">
-<div id="data"><div class="meta"><b id="tier"></b><span id="count"></span></div>
-<h2 id="make"></h2><h1 id="model"></h1>
-<div class="stats"><div><label>TOP SPEED</label><strong id="top"></strong> km/h</div><div><label>0 – 100 KM/H</label><strong id="acc"></strong> s</div><div><label>DRIFT</label><strong id="driftStat"></strong> /10</div><div><label>WEIGHT</label><strong id="mass"></strong> kg</div></div>
-<label id="paintlabel">Body finish &nbsp; <b>•</b> &nbsp; <span id="paintname">Signature</span></label><div id="paints"></div>
+<div id="data"><h2 id="make"></h2><h1 id="model"></h1>
+<div class="meta"><b id="tier"></b><span id="count"></span></div>
+<dl class="stats"><div><dt>Top speed</dt><dd><strong id="top"></strong> km/h</dd></div><div><dt>0 to 100</dt><dd><strong id="acc"></strong> s</dd></div><div><dt>Drift</dt><dd><strong id="driftStat"></strong> / 10</dd></div><div><dt>Weight</dt><dd><strong id="mass"></strong> kg</dd></div></dl>
+<div id="paintbox"><div id="paintlabel"><b id="paintname"></b> <span id="paintkind"></span></div><div id="paints" role="group" aria-label="Car colour"></div></div>
 </div>
-<div class="orbit"><button id="prev" aria-label="Previous car">‹</button><span id="drag">360° &nbsp; / &nbsp; Drag to rotate</span><button id="next" aria-label="Next car">›</button></div>
-<footer><canvas id="route" width="170" height="140"></canvas><div class="event"><label id="venue"></label><h3 id="eventName"></h3><small id="details"></small></div><button id="setup"><svg viewBox="0 0 24 24"><path d="M2 6h5m4 0h11M2 17h11m4 0h5"/><circle cx="9" cy="6" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Race setup</button><div class="prize"><label>First prize</label><strong id="earn"></strong></div><button id="splitStart" hidden>Split screen</button><button id="start" disabled>Loading</button></footer>
+<div class="orbit"><button id="prev" class="icon" aria-label="Previous car"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#left"/></svg></button><span id="drag">Drag to rotate</span><button id="next" class="icon" aria-label="Next car"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#right"/></svg></button></div>
+<footer><canvas id="route" width="170" height="140"></canvas><div class="event"><span id="venue"></span><h3 id="eventName"></h3><small id="details"></small></div>
+<button id="setup"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#sliders"/></svg>Race setup</button>
+<div id="light" class="seg" role="group" aria-label="Time of day"><button id="day" title="Day"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#sun"/></svg><span>Day</span></button><button id="sunset" title="Sunset"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#sunset"/></svg><span>Sunset</span></button><button id="night" title="Night"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#moon"/></svg><span>Night</span></button></div>
+<div class="prize"><span>First prize</span><strong id="earn"></strong></div><button id="splitStart" hidden><svg class="i" aria-hidden="true"><use href="icons/ui.svg#split"/></svg>Split screen</button><button id="start" class="primary" disabled>Loading</button></footer>
 </main>
 <section id="race" hidden><canvas id="streaks" aria-hidden="true"></canvas>
 <div class="draftMeter" id="draftMeter" hidden></div><div id="hud"><div><label>POS</label><strong id="rank">1</strong> / 6</div><div><label>LAP</label><strong id="lap">1</strong> / 2</div><div><label>TIME</label><strong id="time">0:00.00</strong></div><span id="fps-counter" hidden><span id="fps-value">—</span> FPS</span></div>
 <canvas id="map" width="320" height="320"></canvas>
 <div id="speedo"><strong id="speed">0</strong><label>KM/H</label><div id="gear"></div><small id="padGauge"></small></div>
-<div id="notice"></div><div id="signal"></div><button id="recover" aria-label="Return to track">↶ &nbsp; Reset</button>
+<div id="notice"></div><div id="signal"></div><button id="recover" aria-label="Return to track"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#retry"/></svg>Reset</button>
 <div id="wheel" role="slider" aria-label="Steering" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
 <svg viewBox="-100 -100 200 200"><circle r="88" stroke="#060712" stroke-width="22"/><circle r="88" stroke="#b3bdd4" stroke-opacity=".45" stroke-width="14"/><path d="M-88 -6L-23 -15H23L88 -6V9L29 20L13 88H-13L-29 20L-88 9Z" fill="#151827" stroke="#99a1b2" stroke-width="2"/><circle r="31" fill="#161626" stroke="#656978" stroke-width="4"/><path d="M-15 10L-6 -10H2L-7 10ZM-3 10L6 -10H14L5 10Z" fill="currentColor" stroke="none"/><path d="M0 -97V-79" stroke="currentColor" stroke-width="9"/></svg></div>
 <div id="pedals"><button id="boost">NITRO <small id="fuel">100%</small><span><b id="tank"></b></span></button><button id="brake">Brake</button><button id="gas">Gas</button></div></section>
-<div id="film" hidden><strong><small id="shot"></small><span id="placing"></span></strong><button id="skip">Skip  »</button></div>
-<aside id="gpuPopup" hidden><article><h3>Graphics overload</h3><div id="gpuInfo">Your device could not keep up with the <b id="gpuNow"></b> graphics setting and had to restart its graphics. The race is paused. Pick a lighter setting to continue:</div><div class="quality" id="gpuModes" role="group" aria-label="Graphics quality"></div><button id="gpuKeep">Keep current setting</button></article></aside><aside id="overlay" hidden><article><button id="close" aria-label="Close">×</button><h3 id="title"></h3><div id="info"></div><button id="resume" data-pad-right="restart">Resume</button><button id="restart" data-pad-left="resume" data-pad-right="back">Restart</button><button id="back" data-pad-left="restart">Garage</button></article></aside>
-<dialog id="tour" aria-label="Race setup">
-<div class="bar"><strong>Race setup</strong><div><button id="series0">Road</button><button id="series1">Formula</button></div><button id="cancelTour" aria-label="Cancel">×</button></div>
-<div class="sheet"><div id="tracks"></div>
-<div id="atlas"><label id="region"></label><svg id="trace"><path id="outline" stroke-linejoin="round" stroke-width="20"/><circle r="32" fill="#fff"/></svg><small id="distance"></small></div>
+<div id="film" hidden><strong><small id="shot"></small><span id="placing"></span></strong><button id="skip">Skip<svg class="i" aria-hidden="true"><use href="icons/ui.svg#next"/></svg></button></div>
+<aside id="gpuPopup" hidden><article class="win"><div class="win-head"><h2>Graphics overload</h2></div><div class="win-body"><p id="gpuInfo">Your device could not keep up with the <b id="gpuNow"></b> setting and had to restart its graphics. The race is paused. Pick a lighter setting to continue.</p><div class="seg" id="gpuModes" role="group" aria-label="Graphics quality"></div></div><div class="win-foot"><button id="gpuKeep">Keep current setting</button></div></article></aside>
+<aside id="overlay" hidden><article class="win"><div class="win-head"><div><h2 id="title"></h2><p id="subtitle"></p></div><button id="close" class="icon" aria-label="Close"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></div><div id="info" class="win-body"></div>
+<div class="win-foot"><button id="back" data-pad-right="restart resume">Garage</button><button id="restart" data-pad-left="back" data-pad-right="resume">Restart</button><button id="resume" class="primary" data-pad-left="restart back">Resume</button></div></article></aside>
+<dialog id="tour" class="win wide" aria-labelledby="tourHeading">
+<div class="win-head"><h2 id="tourHeading">Race setup</h2><div class="seg" role="group" aria-label="Series"><button id="series0">Road cars</button><button id="series1">Formula</button></div><button id="cancelTour" class="icon" aria-label="Cancel"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></div>
+<div class="win-body sheet"><div id="tracks" role="group" aria-label="Track"></div>
+<div id="atlas"><svg id="trace" aria-hidden="true"><path id="outline" stroke-linejoin="round" stroke-width="20"/><circle r="32"/></svg><div><b id="region"></b><small id="distance"></small></div></div>
 <div class="settings">
-<label>Opponents</label><div><button id="easier" data-pad-down="minus plus" aria-label="Previous difficulty">‹</button><strong id="level"></strong><button id="harder" data-pad-down="plus minus" aria-label="Next difficulty">›</button></div>
-<label>Drivers including you</label><div><button id="minus" data-pad-down="apply" data-pad-up="easier" aria-label="Fewer drivers">−</button><strong id="countGrid"></strong><button id="plus" data-pad-down="apply" data-pad-up="harder" aria-label="More drivers">+</button></div>
-<label>First prize</label><div class="money"><img src="tour/cash.webp" alt=""><strong id="reward"></strong></div>
-<small id="paid"></small></div></div>
-<div class="tour-actions"><small class="tour-pad-hint">Y / Triangle to apply</small><button id="apply" data-pad-up="plus minus">Apply Changes</button></div>
-</dialog><dialog class="rush-panel" id="musicPanel" aria-labelledby="musicHeading">
- <div class="panel-header"><h3 id="musicHeading">Music</h3><button id="musicAuto" aria-pressed="true">Auto</button><button id="musicClose" aria-label="Close music">×</button></div>
- <div class="now-playing"><div><small>Soundtrack</small><strong id="musicTitle"></strong></div>
- <div class="transport"><button id="musicPrev" aria-label="Previous track">‹</button><button id="musicPlay">Play</button><button id="musicNext" aria-label="Next track">›</button></div></div>
- <p id="musicStatus" aria-live="polite"></p><div id="album" aria-label="Full album" hidden></div>
+<div class="field"><div class="field-text"><b>Opponents</b></div><div class="stepper"><button id="easier" class="icon" data-pad-down="minus plus" aria-label="Previous difficulty"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#left"/></svg></button><strong id="level"></strong><button id="harder" class="icon" data-pad-down="plus minus" aria-label="Next difficulty"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#right"/></svg></button></div></div>
+<div class="field"><div class="field-text"><b>Drivers</b><small>including you</small></div><div class="stepper"><button id="minus" class="icon" data-pad-down="apply" data-pad-up="easier" aria-label="Fewer drivers"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#minus"/></svg></button><strong id="countGrid"></strong><button id="plus" class="icon" data-pad-down="apply" data-pad-up="harder" aria-label="More drivers"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg></button></div></div>
+<div class="reward"><span>First prize</span><strong id="reward"></strong><small id="paid"></small></div></div></div>
+<div class="win-foot"><small class="tour-pad-hint">Y / Triangle to apply</small><button id="apply" class="primary" data-pad-up="plus minus">Apply changes</button></div>
 </dialog>
-<dialog class="rush-panel" id="settingsPanel" aria-labelledby="settingsHeading">
- <div class="panel-header"><h3 id="settingsHeading">Settings</h3><button id="settingsClose" aria-label="Close settings">×</button></div>
- <div class="settings-tabs" role="group" aria-label="Settings section"><button id="audioTab" aria-pressed="true" aria-controls="settingsOptions">Audio</button><button id="graphicsTab" aria-pressed="false" aria-controls="settingsOptions">Graphics</button></div>
- <div class="quality" id="driverPick" role="group" aria-label="Your driver"><b>Driver</b><button data-d="m">Male</button><button data-d="f">Female</button></div>
- <div id="settingsOptions"></div>
- <details class="controller-help"><summary>Controls</summary>
- <p><b>Controller</b> · D-pad or left stick to move between buttons. A / Cross selects. B / Circle goes back. Right stick rotates the car. In a race, RT / R2 accelerates, LT / L2 brakes, A / Cross boosts, Y / Triangle resets, Menu / Options pauses. Use the right stick to look around and hold R3 / RS for a rear view.</p>
- <p><b>Keyboard</b> · WASD or arrow keys to drive. Space boosts, W + S together drifts (a burnout when stopped), R resets, P pauses. Hold Q / E to look sideways or C to look back. Tab and Enter to use menus.</p>
- <p><b>Touch</b> · Hold Gas and Brake together to drift, or to burn out when stopped. Drag the view left or right to look around. Hold the rear-view button to look back.</p>
- </details>
- <div id="settingsApp"></div>
+<dialog class="win rush-panel" id="musicPanel" aria-labelledby="musicHeading">
+<div class="win-head"><h2 id="musicHeading">Music</h2><button id="musicClose" class="icon" aria-label="Close music"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></div>
+<div class="now-playing"><div><small>Now playing</small><strong id="musicTitle"></strong></div>
+<div class="transport"><button id="musicPrev" class="icon" aria-label="Previous track"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#back"/></svg></button><button id="musicPlay" class="icon primary" aria-label="Play"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#play"/></svg><svg class="i" aria-hidden="true"><use href="icons/ui.svg#pause"/></svg></button><button id="musicNext" class="icon" aria-label="Next track"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#next"/></svg></button></div></div>
+<div class="win-body"><div class="field"><div class="field-text"><b>Match the track</b><small>Picks music for the circuit you race on</small></div><button id="musicAuto" class="switch" role="switch" aria-checked="true" aria-label="Match music to the track"></button></div>
+<p id="musicStatus" aria-live="polite"></p><div id="album" aria-label="Full album" hidden></div></div>
+</dialog>
+<dialog class="win wide rush-panel" id="settingsPanel" aria-labelledby="settingsHeading">
+<div class="win-head"><h2 id="settingsHeading">Settings</h2><button id="settingsClose" class="icon" aria-label="Close settings"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></div>
+<div class="win-split"><div class="rail" role="group" aria-label="Settings section">
+<button data-tab="sound"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#volume"/></svg><span>Sound</span></button><button data-tab="graphics"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#monitor"/></svg><span>Graphics</span></button><button data-tab="driving"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#wheel"/></svg><span>Driving</span></button><button data-tab="controls"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#pad"/></svg><span>Controls</span></button><button data-tab="app"><svg class="i" aria-hidden="true"><use href="icons/ui.svg#app"/></svg><span>App</span></button></div>
+<div class="win-body">
+<section id="setSound" data-panel="sound"></section>
+<section id="setGraphics" data-panel="graphics"></section>
+<section id="setDriving" data-panel="driving"></section>
+<section data-panel="controls" class="guide">
+<div><h3><svg class="i" aria-hidden="true"><use href="icons/ui.svg#keyboard"/></svg>Keyboard</h3><dl><dt>Drive</dt><dd>WASD or arrows</dd><dt>Nitro</dt><dd>Space</dd><dt>Drift</dt><dd>W + S, or a burnout when stopped</dd><dt>Reset car</dt><dd>R</dd><dt>Camera</dt><dd>V</dd><dt>Look sideways</dt><dd>Hold Q or E</dd><dt>Look back</dt><dd>Hold C</dd><dt>Pause</dt><dd>P or Esc</dd></dl></div>
+<div><h3><svg class="i" aria-hidden="true"><use href="icons/ui.svg#pad"/></svg>Controller</h3><dl><dt>Steer</dt><dd>Left stick or D-pad</dd><dt>Gas, brake</dt><dd>RT / R2, LT / L2</dd><dt>Nitro</dt><dd>A / Cross</dd><dt>Reset car</dt><dd>Y / Triangle</dd><dt>Look around</dt><dd>Right stick, hold R3 for the rear</dd><dt>Pause</dt><dd>Menu / Options</dd><dt>In menus</dt><dd>A selects, B goes back, LB and RB change car or settings tab</dd></dl></div>
+<div><h3><svg class="i" aria-hidden="true"><use href="icons/ui.svg#hand"/></svg>Touch</h3><dl><dt>Drift</dt><dd>Hold Gas and Brake together</dd><dt>Look around</dt><dd>Drag the view left or right</dd><dt>Look back</dt><dd>Hold the rear view button</dd></dl></div>
+</section>
+<section data-panel="app" id="settingsApp"><p class="about">Baghdad Rush <span id="aboutBuild"></span><a href="credits.html" target="_blank" id="credits">Credits and licences</a></p></section>
+</div></div>
 </dialog>
 <script type="module" src="race.js"></script></body></html>

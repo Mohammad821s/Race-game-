@@ -1,5 +1,9 @@
 import {course,events,levels,difficulty,drivers,prize,configureRace} from './tour.js'
 import {cars} from './cars.js'
+const trace=(race,n)=>{
+ const pts=race.curve.getSpacedPoints(n),x=pts.map(p=>p.x),y=pts.map(p=>p.z),left=Math.min(...x),top=Math.min(...y)
+ return {box:[left-85,top-85,Math.max(...x)-left+170,Math.max(...y)-top+170].join(' '),line:'M'+pts.map(p=>p.x.toFixed(1)+','+p.z.toFixed(1)).join(' ')+'Z'}
+}
 const $=s=>document.getElementById(s),usd=n=>'$'+n.toLocaleString('en-US')
 let balance=0
 try{balance=Number(localStorage.rushCash)||0}catch{}
@@ -20,8 +24,8 @@ function refreshGarageSummary(){
  $('rank').nextSibling.data=' / '+drivers
  $('lap').nextSibling.data=' / '+course.laps
  $('eventName').textContent=course.name
- $('details').textContent=(course.km*course.laps).toFixed(2)+' km  /  '+course.laps+' lap'+(course.laps>1?'s':'')+'  /  '+drivers+' drivers'
- $('venue').textContent=course.region.split(' · ')[0]+'   /   '+levels[difficulty]
+ $('details').textContent=(course.km*course.laps).toFixed(2)+' km, '+course.laps+' lap'+(course.laps>1?'s':'')+', '+drivers+' drivers'
+ $('venue').textContent=course.region.split(' · ')[0]+', '+levels[difficulty].toLowerCase()
  $('seriesName').textContent=course.formula?'Formula':'Garage'
  $('switch').textContent=course.formula?'Road cars':'Formula'
 }
@@ -37,9 +41,11 @@ export function lobby(current, onApply, canOpen){
   const tracks=$('tracks')
   if(displayedSeries!==race.formula){
    displayedSeries=race.formula
-   tracks.replaceChildren(...list.map((event,index)=>{
+   tracks.replaceChildren(...list.map(event=>{
     const button=document.createElement('button')
-    button.innerHTML='<small>0'+(index+1)+'</small>'+event.name
+    const t=trace(event,90)
+    button.innerHTML='<svg viewBox="'+t.box+'" aria-hidden="true"><path d="'+t.line+'"/></svg><span><b>'+event.name+'</b><small>'+(event.km*event.laps).toFixed(1)+' km, '+event.laps+' lap'+(event.laps>1?'s':'')+'</small></span>'
+    button.style.setProperty('--ink',event.color)
     button.dataset.padRight='easier'
     button.onclick=()=>{race=event;render()}
     return button
@@ -48,12 +54,10 @@ export function lobby(current, onApply, canOpen){
   for(const [index,button] of [...tracks.children].entries()){
    button.setAttribute('aria-pressed',String(list[index]===race))
   }
-  const pts=race.curve.getSpacedPoints(260)
-  const x=pts.map(p=>p.x),y=pts.map(p=>p.z),left=Math.min(...x),top=Math.min(...y)
-  $('trace').setAttribute('viewBox',[left-85,top-85,Math.max(...x)-left+170,Math.max(...y)-top+170].join(' '))
-  $('outline').setAttribute('d','M'+pts.map(p=>p.x+','+p.z).join(' ')+'Z')
+  const t=trace(race,260)
+  $('trace').setAttribute('viewBox',t.box);$('outline').setAttribute('d',t.line)
   $('region').textContent=race.region
-  $('distance').textContent=race.km.toFixed(2)+' km × '+race.laps+'  /  '+(race.km*race.laps).toFixed(2)+' km'
+  $('distance').textContent=race.km.toFixed(2)+' km lap, '+race.laps+' lap'+(race.laps>1?'s':'')+', '+(race.km*race.laps).toFixed(2)+' km in total'
   $('countGrid').textContent=count
   $('minus').disabled=count===2;$('plus').disabled=count===10
   if(document.activeElement===$('minus')&&$('minus').disabled)$('plus').focus()

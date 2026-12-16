@@ -1,20 +1,22 @@
+import {icon} from './controls.js'
 import {briefing,pollBrief} from './briefing.js'
 import {cars} from './cars.js'
 import {fleet} from './lobby.js'
 import {course,events,localCourse} from './tour.js'
 import {rebuildCircuit,grid,simulate,recover,order,laps} from './circuit.js'
 import {loadCar} from './vehicles.js'
+import {choices,paintOf} from './paints.js'
 import {chase,wind,draftMeter} from './chase.js'
 import {profiles,resolution} from './quality.js'
 
 import {transmission} from './motor.js'
-const icons=['keyboard','controller'].map(id=>'<img alt="" src="icons/'+id+'.svg">')
+const icons=['keyboard','pad'].map(icon)
 const keyboard='keys'
 const name=d=>d===keyboard?'Keyboard + mouse':'Controller '+(d+1)
-const device=d=>icons[Number(d!==keyboard)]+'<strong>'+name(d)+'</strong>'
+const device=d=>'<span class="device">'+icons[Number(d!==keyboard)]+'<strong>'+name(d)+'</strong></span>'
 const pads=()=>Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&p.connected!==false&&p.buttons.length>=4)
 const time=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')
-export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assist,sound,map,updateMap,setLight,music,defaults,engine}){
+export function localRace({garagePaint,fpsCounter,resetFps,display,enter,leave,assist,sound,map,updateMap,setLight,music,defaults,engine}){
  const button=document.getElementById('splitStart')
  if(!display.split||!matchMedia('(any-pointer:fine)').matches||navigator.userAgentData?.mobile||
     /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)return
@@ -28,7 +30,9 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
  const votes=()=>seats.filter(s=>s?.exit).length
  function action(label,key){return '<button type="button" tabindex="-1" data-action="'+key+'">'+label+'</button>'}
  let original,track,light,settings,volume
- const colors=[['Original',null],...palette.slice(1),['Red','#cb2020'],['Blue','#175ae8'],['White','#ededed'],['Yellow','#ffbf00'],['Green','#39ad38'],['Purple','#833ec7']]
+ // Each seat starts with the paint this car wears in the garage.
+ const paintFor=s=>paintOf(cars[s.id][0],s.colors[s.id]??garagePaint(s.id))
+ const wear=s=>{const paint=paintFor(s);s.car.paint(paint.color?paint:null)}
  function switchTrack(next){
   if(course===next)return
   display.clearTrack()
@@ -49,7 +53,7 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
    const car=await loadCar(s.id,null,s.quality===3)
    if(!seats.includes(s)||phase!=='select'||token!==s.token){car.release();return}
    s.car=car
-   car.paint(colors[s.colors[s.id]||0][1])
+   wear(s)
    const canvas=document.createElement('canvas')
    canvas.width=720;canvas.height=310
    display.preview(car,canvas)
@@ -59,13 +63,13 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
    console.error(e)
    s.failed=true
    release(s)
-   notice='Car unavailable · Change car or retry'
+   notice='This car did not load. Change car or press Ready to retry.'
   }
   if(phase==='select')lobby()
  }
  function options(s,i){
   const rows=[['car','Car',cars[s.id].slice(1,3).join(' ')],['camera','Camera',s.camera],['quality','Graphics',profiles[s.quality].label]]
-  if(s.car?.paints.length)rows.splice(1,0,['color','Paint',colors[s.colors[s.id]||0][0]])
+  if(s.car?.paints.length)rows.splice(1,0,['color','Paint',paintFor(s).name])
   if(!i)rows.push(['series','Series',track.formula?'Formula':'Road cars'],['track','Track',track.name],['light','Time',light],['game','Engine',volume.game.value+'%'],['music','Music',volume.music.value+'%'])
   return rows
  }
@@ -78,8 +82,9 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
    return
   }
   if(row==='color'){
-   s.colors[s.id]=((s.colors[s.id]||0)+dir+colors.length)%colors.length
-   s.car.paint(colors[s.colors[s.id]][1])
+   const list=choices(cars[s.id][0])
+   s.colors[s.id]=list[(list.findIndex(c=>c.key===paintFor(s).key)+dir+list.length)%list.length].key
+   wear(s)
    display.preview(s.car,s.image)
   }
   if(row==='camera')s.camera=s.camera==='normal'?'immersive':'normal'
@@ -101,15 +106,15 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
  }
  function lobby(){
   root.className='selecting'
-  root.innerHTML='<div class="duelTitle"><h2>Split garage</h2>'+track.name+' · '+track.laps+' laps · '+light+' · '+(track.formula?'Formula':'Road cars')+'</div><div class="duelSlots">'+seats.map((s,i)=>{
-   const label=i?'Right':'Left · Host'
+  root.innerHTML='<div class="duelTitle"><h2>Split screen</h2><p>'+track.name+', '+track.laps+' laps, '+light+', '+(track.formula?'Formula':'road cars')+'</p></div><div class="duelSlots">'+seats.map((s,i)=>{
+   const label=i?'Right side':'Left side, host'
    const heading='<small>'+label+'</small>'
    if(!s)return '<div class="slot empty">'+heading+action(i?'Join right':'Join left',i?'right':'left')+'<p>Move '+(i?'right':'left')+' to join</p></div>'
    return '<div class="slot"><div class="playerHead">'+heading+device(s.d)+'</div><div class="carView">Loading car…</div>'+
     options(s,i).map(([key,title,value],index)=>'<div class="setting '+(index===s.cursor?'chosen':'')+'"><span>'+title+'</span>'+action('‹','minus'+index)+(key==='car'?action(value+' ▾','list'):'<b>'+value+'</b>')+action('›','plus'+index)+'</div>').join('')+
     (s.menu!=null?'<div class="carList">'+fleet(track.formula).map((id,n)=>action(cars[id].slice(1,3).join(' '),'pick'+n)).join('')+'</div>':'')+
-    '<div class="duelActions">'+action(s.ready?'Ready ✓':'Ready','ready')+action(s.exit?'Cancel exit':'Exit','exit')+'</div><p>'+(s.d===keyboard?'L List · ↑ ↓ Select · ← → Change · Enter Ready · Esc Exit':'X List · D-pad · A Ready · B Exit')+'</p></div>'
-  }).join('')+'</div><div class="duelHint">'+(missing?'Reconnect controller':votes()?'Waiting for both exit votes':notice|| (full()?'Both players press Ready to race':'Keyboard + mouse and controller, or two controllers · Press a controller button to connect'))+
+    '<div class="duelActions">'+action(s.ready?'Ready ✓':'Ready','ready')+action(s.exit?'Cancel exit':'Exit','exit')+'</div><p>'+(s.d===keyboard?'Arrows pick and change, L lists cars, Enter is ready, Esc leaves':'D-pad picks and changes, X lists cars, A is ready, B leaves')+'</p></div>'
+  }).join('')+'</div><div class="duelHint">'+(missing?'Reconnect controller':votes()?'Waiting for both exit votes':notice|| (full()?'Both players press Ready to race':'Use keyboard and mouse with a controller, or two controllers. Press a button to connect one.'))+
    (!seats.some(Boolean)?action('Back','exit'):'')+'</div>'
   seats.forEach((s,i)=>{
    if(s?.menu!=null){
@@ -139,7 +144,7 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
  }
  async function start(){
   phase='loading';root.className='selecting'
-  root.textContent='Preparing '+track.name+'…  ·  Esc / B to vote to exit'
+  root.textContent='Preparing '+track.name+'… Esc or B votes to leave.'
   try{
    switchTrack(track)
    setLight(light,false)
@@ -190,7 +195,7 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
    if(key==='exit'&&!seats.some(Boolean))return finish()
    if(key!=='left'&&key!=='right')return
    const j=Number(key==='right')
-   if(seats[j])notice='Side taken · Choose the other side'
+   if(seats[j])notice='That side is taken. Choose the other one.'
    else{
     seats[j]={d,padId:pad?.id,id:track.formula===original.formula?initial:fleet(track.formula)[0],ready:false,exit:false,colors:{},cursor:0,token:0,...settings}
     preview(seats[j])
@@ -215,7 +220,7 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
   if(key==='exit'){
    s.exit=!s.exit
    if(!full()||votes()===2)return finish()
-   if(phase==='loading')root.textContent=votes()?'Exit requested · Waiting for other player':'Preparing race…'
+   if(phase==='loading')root.textContent=votes()?'Waiting for the other player to agree to leave':'Preparing race…'
   }
   if(phase==='select'){
    if(missing&&key!=='exit')return
@@ -279,7 +284,7 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
   missing=lost.length>0
   if(missing&&phase==='select'&&!full()){
    for(const s of lost){release(s);seats[owner(s.d)]=null}
-   notice='Controller disconnected · Join again';changed=true;missing=false
+   notice='Controller disconnected. Join again.';changed=true;missing=false
   }
   if(missing&&phase!=='select')paused=true
   if(changed&&phase==='select')lobby()

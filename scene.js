@@ -1,7 +1,8 @@
 import {landscape,isCoastal,groundColor} from './seasons.js'
 import {course} from './tour.js'
-import {studioEnvironment} from './finishes.js'
+import {createBay} from './bay.js'
 import {waterFilm} from './waterfilm.js'
+import {createWake} from './wake.js'
 import {precipitation} from './rain.js'
 import {forecast,weatherLook,randomWeather,mobileWeather} from './weather.js'
 import * as T from 'three'
@@ -57,19 +58,8 @@ export function graphics(el){
  R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.85
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
  const room=new RoomEnvironment(),pm=new T.PMREMGenerator(R),env=pm.fromScene(room,.03);room.dispose()
- let studio
- const garage=new T.Scene(),C=new T.PerspectiveCamera(20,1,.12,1400)
- garage.environment=env.texture;garage.environmentIntensity=.93
- garage.add(new T.HemisphereLight(0xfff6e9,0x9d85d0,.53))
- for(let [x,y,z,col,pow] of [[4,6,4,0xffe6cd,2.3],[-5,2,-4,0x93c2ff,2.2],[0,3,4,0xff8559,1.3]]){
-  const l=new T.DirectionalLight(col,pow);l.position.set(x,y,z);garage.add(l)
- }
- const platform=new T.Group();garage.add(platform)
- for(let j=0;j<3;j++)plane(platform,3.84,7,0,.001,0,0x04030b,.96)
- const floor=new Reflector(new T.PlaneGeometry(25,25),{textureWidth:640,textureHeight:320,multisample:0})
- floor.rotation.x=-Math.PI/2;floor.position.y=-.009;floor.material.transparent=true;floor.material.depthWrite=false
- floor.material.fragmentShader=floor.material.fragmentShader.replace('vec4( blendOverlay( base.rgb, color ), 1.0 )','vec4(base.rgb,base.a*.21)')
- garage.add(floor)
+ const C=new T.PerspectiveCamera(20,1,.12,1400)
+ let bay
  const waveTime={value:0}
  let seaPending=null,sea=null,fx,weather,scene,rigs=[],yaw=0,skybox,sun,decor,rim,hemi,postLight,asphaltMat,wetMat,wet,drawReflection,activeQuality
  function draw(S,w,h){
@@ -105,24 +95,38 @@ export function graphics(el){
   composer.render()
  }
  // The sky photo and the light that matches it.
- let filmUpdate,rain,fade=0,baseLook,legacySky
+ let film,rain,fade=0,baseLook,legacySky
  let dome=null,look=LOOKS.night,camMode='normal'
+ const light={ambient:new T.Color(),sun:new T.Color()},skyFill=new T.Color()
+ let nightTone=1,wetFrame=null
+ // One wake field per view, made on the first wet race with a mirror-capable tier.
+ const wakes=[null,null]
+ const wakeFor=tier=>mobileWeather||tier<1?0:[0,256,320,384][tier]
+ function wake(side,texels){
+  if(wakes[side]?.texels!==texels){wakes[side]?.dispose();wakes[side]=texels?createWake(R,texels):null}
+  return wakes[side]
+ }
  const imm={ready:false}
  const sunDir=new T.Vector3(0,1,0),skyLight=new Map()
  // Real night-city light (Shanghai Bund, Poly Haven, CC0) for reflections in the city at night.
  let nightCity=null
  new HDRLoader().load('tour/night_city.hdr',t=>{nightCity=pm.fromEquirectangular(t).texture;t.dispose()})
- function showroom(car,angle,w,h){
-  if(car.obj.parent!==platform){platform.children.filter(a=>a.isGroup).forEach(a=>platform.remove(a));platform.add(car.obj)}
-  // The transmission pass may leave its white half-alpha clear on a model switch.
-  R.setClearColor(0x000000,0)
-  if(car.finish)studio??=studioEnvironment(pm)
-  garage.environment=car.finish?studio.texture:env.texture
-  garage.environmentIntensity=car.finish?(day?1.25:1.04):.93
-  R.toneMappingExposure=day?.89:.78
+ // centre: where the car stands on screen, 0 to 1. free: the share of the width left for it.
+ function showroom(car,angle,w,h,{x=.5,y=.5,free=1,tier=2}={}){
+  bay??=createBay(pm)
+  const {platform}=bay
+  if(car.obj.parent!==platform){platform.children.filter(o=>o.userData.car).forEach(o=>platform.remove(o));car.obj.userData.car=true;platform.add(car.obj)}
+  bay.set(day?(sunset?'sunset':'day'):'night')
+  const look=bay.look
+  R.toneMappingExposure=look.exposure
   platform.rotation.y=-angle
-  C.position.set(0,2.95,9.84);C.lookAt(0,.75,0);C.fov=2*Math.atan(Math.max(2.94,5.94*h/w)/20)*180/Math.PI
-  draw(garage,w,h)
+  const half=Math.max(1.72,2.62*h/(w*free))
+  C.position.set(0,1.32,9.84);C.lookAt(0,.86,0);C.fov=2*Math.atan(half/9.84)*180/Math.PI
+  C.setViewOffset(w,h,(.5-x)*w,(.5-y)*h,w,h)
+  try{
+   if(tier>=2){sunDir.copy(look.sun);glowDraw(bay.scene,w,h,look)}
+   else draw(bay.scene,w,h)
+  }finally{C.clearViewOffset()}
  }
  const wetFinish=new Map()
  function fillCar(obj){
@@ -172,6 +176,7 @@ export function graphics(el){
   scene.userData.disposed=true
   for(const t of scene.userData.impostorTargets||[])t.dispose()
   fx?.dispose();fx=null
+  wake(0,0);wake(1,0)
   const geometries=new Set(),materials=new Set(),textures=new Set()
   scene.traverse(object=>{
    if(object.isReflector)object.dispose()
@@ -214,16 +219,17 @@ export function graphics(el){
   const grass=new T.Mesh(new T.PlaneGeometry(4000,4000,80,80),new T.MeshStandardMaterial({color:0x493f50,map:asphalt.clone(),roughness:.8}))
   asphaltMat=grass.material;grass.material.map.repeat.set(390,390);grass.rotation.x=-Math.PI/2;grass.position.y=-.18;grass.receiveShadow=true;S.add(grass)
   function strip(l,r,y,mat,span=1,skip=0,selector=()=>true){
-   let vertices=[],indices=[],uv=[]
+   let vertices=[],indices=[],uv=[],heading=[]
    for(let i=0;i<N;i+=span+skip){
     if(!selector(i))continue
     let k=vertices.length/3
     for(let n of [i,i+span])for(let x of [l,r]){
-     const p=at(n*step,x);vertices.push(p.x,-p.z,0);uv.push(x/4,n*step/4)
+     const p=at(n*step,x);vertices.push(p.x,-p.z,0);uv.push(x/4,n*step/4);if(!mat)heading.push(Math.sin(p.a),Math.cos(p.a))
     }
     indices.push(k,k+1,k+2,k+2,k+1,k+3)
    }
    let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals()
+   if(!mat)g.setAttribute('heading',new T.Float32BufferAttribute(heading,2))
    let m=mat?new T.Mesh(g,mat):new Reflector(g,{textureWidth:mobileWeather?2:innerWidth<800?448:768,textureHeight:mobileWeather?2:384,multisample:0,clipBias:.0001})
    m.rotation.x=-Math.PI/2;m.position.y=y;S.add(m);return m
   }
@@ -233,40 +239,22 @@ export function graphics(el){
   drawReflection=function(...args){
    if(S.userData.mirroring)return
    if(forecast.name!=='Clear'||!dome.visible)return wetDraw.apply(this,args)
-   // Match the original clear-road panorama just for the mirror pass.
-   const marinaNight=!day&&course.theme==='marina'
-   const u=dome.material.uniforms
-   const original=u.map.value,blend=u.skyBlend.value
-   if(marinaNight){dome.visible=false;skybox.visible=true}
-   else if(legacySky?.image){u.map.value=legacySky;u.skyBlend.value=0}
+   // In clear weather the mirror sees the v16.10 panorama and grade, so the road keeps its old shine.
+   const u=dome.material.uniforms,old=baseLook.sky,keep={}
+   for(const k of ['map','skyBlend','haze','gain','clampTop','discGain'])keep[k]=u[k].value
+   if(!day&&course.theme==='marina'){dome.visible=false;skybox.visible=true}
+   else{
+    if(legacySky?.image){u.map.value=legacySky;u.skyBlend.value=0}
+    u.haze.value=0;u.gain.value=old.gain;u.clampTop.value=old.clampTop;u.discGain.value=old.discGain
+   }
    try{return wetDraw.apply(this,args)}
    finally{
     dome.visible=true;skybox.visible=false
-    u.map.value=original;u.skyBlend.value=blend
+    for(const k in keep)u[k].value=keep[k]
    }
   }
-  let mat=wetMat=wet.material
-  mat.uniforms.daylight={value:0}
-  mat.uniforms.reflected={value:1}
-  mat.uniforms.tTar={value:asphalt}
-  mat.vertexShader='varying vec2 roadUV;\n'+mat.vertexShader.replace('vUv = textureMatrix','roadUV = uv;vUv = textureMatrix')
-  mat.fragmentShader='varying vec2 roadUV;uniform sampler2D tTar;uniform float daylight, reflected;\n'+mat.fragmentShader.replace('vec4 base = texture2DProj( tDiffuse, vUv );',`
-   vec3 tar=texture2D(tTar,roadUV).rgb;
-   vec2 screenUV=vUv.xy/vUv.w;
-   float n=texture2D(tTar,roadUV*vec2(.32,1.3)).r-.32;
-   screenUV+=vec2(.009,.04)*n;
-   vec3 reflection=vec3(0.);
-   if(reflected>.5){
-   reflection=texture2D(tDiffuse,screenUV).rgb*.4;
-   for(int j=1;j<=3;j++){
-    vec2 delta=vec2(.00085,.004)*float(j);
-    reflection+=.1*(texture2D(tDiffuse,screenUV+delta).rgb+texture2D(tDiffuse,screenUV-delta).rgb);
-   }
-   }
-   float wetness=clamp(.31+n*.8+min(.38,vUv.w*.004),.14,.8);
-   vec3 pavement=mix(vec3(.043,.049,.087),vec3(.24,.26,.29),daylight)*tar*1.7; wetness*=1.-daylight*.58;
-  `).replace('blendOverlay( base.rgb, color )','pavement+reflection*wetness')
-  filmUpdate=waterFilm(mat)
+  wetMat=wet.material
+  film=waterFilm(wetMat,asphalt)
   for(let side of [-1,1]){
    strip(side*11.45,side*11.64,.015,basic(0xffefc9,{side:T.DoubleSide}))
    strip(side*4,side*4+.12,.017,basic(0xffeeda,{side:T.DoubleSide}),1,2)
@@ -319,7 +307,8 @@ export function graphics(el){
   weather=landscape(S)
   rain=precipitation(S)
  }
- function lineup(all){
+ function lineup(all,startTier=profiles[1]){
+  bay?.rest()
   if(!scene)setup()
   R.toneMappingExposure=day?1.02:.79
   skybox.material.map.needsUpdate=true
@@ -360,9 +349,14 @@ export function graphics(el){
    const tint=course.theme==='marina'?0:.18
    if(tint)sun.color.lerp(new T.Color(course.color),tint*.6)
    scene.fog.color.set(look.fog).lerp(new T.Color(course.color),tint);scene.fog.density=look.fogDensity
-   wetMat.uniforms.daylight.value=neonCity&&forecast.name==="Clear"?0:look.wet
+   // Marina nights moved to the photo sky with a brighter exposure. The dry road keeps its
+   // v16.10 tone there; the wet look takes over as rain builds.
+   const wetNight=T.MathUtils.smoothstep(forecast.rain,0,.45)
+   wetMat.uniforms.daylight.value=neonCity?look.wet*wetNight:look.wet
+   nightTone=neonCity?T.MathUtils.lerp(.79/look.exposure,1,wetNight):1
    if(!day&&course.theme!=='marina'){asphaltMat.color.set(groundColor(course.theme)).multiplyScalar(1.15);rim.intensity=150}
   }else{dome.visible=false;skybox.visible=true}
+  film.sky(dome.material,{palms:isCoastal(course.theme),hedge:{spring:[0xf0b4cf,11],autumn:[0xc8682c,11],winter:[0xa9b9c6,10],desert:[0xb87745,9],italy:[0x77706a,10],uk:[0x6c7a52,9]}[course.theme],night:!day,lamp:postLight.color.clone().multiplyScalar(day?0:.5)})
   clearCars()
   yaw=all[0].a
   rigs=all.map(b=>{
@@ -384,6 +378,8 @@ export function graphics(el){
   })
   fx??=createFx(scene,day)
   fx.reset()
+  wake(0,0);wake(1,0)
+  if(forecast.rain)fx.wetReady(!wakeFor(Math.max(0,profiles.indexOf(startTier))))
   rigs.forEach((r,i)=>fx.attach(r,all[i]))
   // Every car's textures and shaders, and the nitro particles, go to the GPU now,
   // while the grid is still loading.
@@ -402,11 +398,10 @@ export function graphics(el){
  // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
  async function prepare(all,profile){
   randomWeather()
-  if(forecast.name==='Clear'&&profile.reflection&&!legacySky){
-   legacySky=new HDRLoader().load('tour/sunflowers_puresky.hdr',t=>{t.wrapS=T.RepeatWrapping},undefined,()=>{legacySky=null})
-  }
-  await Promise.race([loadSky(forecast.file,forecast.second,forecast.mix),new Promise(r=>setTimeout(r,8000))])
-  lineup(all)
+  // Wait for the mirror's panorama too, whatever the tier: Auto can move up to a mirror mid-race.
+  const oldSky=forecast.name==='Clear'&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
+  await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix),oldSky]),new Promise(r=>setTimeout(r,8000))])
+  lineup(all,profile)
   const S=scene
   await Promise.race([Promise.allSettled(S.userData.loads||[]),new Promise(r=>setTimeout(r,15000))])
   if(scene!==S||lost)return
@@ -428,7 +423,9 @@ export function graphics(el){
  function applyQuality(profile,shared=profile){
   if(!profile||profile===activeQuality)return
   activeQuality=profile
-  const mirror=profile.reflection>0&&(!mobileWeather||forecast.name==="Clear")
+  // Phones drop the second scene pass only in rain, when drops and spray need the time.
+  // Without the mirror the shader draws a cheap reflection of sky, towers, palms and lamps.
+  const mirror=profile.reflection>0&&!(mobileWeather&&forecast.rain)
   wetMat.uniforms.reflected.value=Number(mirror)
   wet.onBeforeRender=mirror?drawReflection:()=>{}
   if(mirror&&shared.reflection)wet.getRenderTarget().setSize(shared.reflection,shared.reflection/2)
@@ -497,7 +494,7 @@ export function graphics(el){
   C.quaternion.slerp(rotation,ease(.83,1))
   C.fov=T.MathUtils.lerp(64,C.fov,ease(.75,1))
  }
- function drive(all,dt,w,h,film,profile,view=0,side=null){
+ function drive(all,dt,w,h,replay,profile,view=0,side=null){
   applyQuality(profile,side===null?profile:profiles[Math.max(...all.map(b=>profiles.indexOf(b.profile)))])
   const scale=distanceScale()
   const range=(profile?.range??350)*scale
@@ -508,17 +505,17 @@ export function graphics(el){
   if(side!==null)player.localYaw=yaw
   const heading=yaw+view
   const s=Math.sin(heading),c=Math.cos(heading),{x,z}=player
-  const zoom=film?0:player.zoom??0,back=(w/h<1?9:7.4)+zoom*1.04
+  const zoom=replay?0:player.zoom??0,back=(w/h<1?9:7.4)+zoom*1.04
   const motion=side===null?imm:(player.motion??={ready:false})
-  if((side===null?camMode:player.camera)==='immersive'&&!film)immersive(player,heading,zoom,dt,w,h,motion)
+  if((side===null?camMode:player.camera)==='immersive'&&!replay)immersive(player,heading,zoom,dt,w,h,motion)
   else{
   C.position.set(x-s*back,3.04+zoom*.19+.35*Math.abs(Math.sin(view*.5)),z+c*back);C.lookAt(x+s*7,.91,z-c*7)
   C.fov=54+(player.cameraSpeed??0)*.085+zoom*3.35
   motion.ready=false
   }
-  if(!film)C.fov+=4*(player.airflow??0)
-  if(film){
-   const {shot,u,side}=film
+  if(!replay)C.fov+=4*(player.airflow??0)
+  if(replay){
+   const {shot,u,side}=replay
    if(shot===0)C.position.set(x+side*(5-u*2),1.04+u*.55,z-7.6)
    if(shot===1)C.position.set(all[0].x+side*8,2.6+u*1.65,0)
    if(shot===2)C.position.set(x+side*(4+u*4),5+u*6,z+6+u*7)
@@ -529,7 +526,7 @@ export function graphics(el){
    if(side!==1)fade=Math.min(1,fade+dt/1.25)
    const blend=fade*fade*(3-2*fade)
    sun.intensity=T.MathUtils.lerp(baseLook.sunPower,look.sunPower,blend)
-   const flash=film?0:all[0].lightning??0
+   const flash=replay?0:all[0].lightning??0
    sun.intensity+=flash*3
    sun.shadow.radius=1+forecast.cloud*3
    hemi.intensity=T.MathUtils.lerp(baseLook.hemi,look.hemi,blend)+flash*1.8
@@ -543,10 +540,27 @@ export function graphics(el){
   }
   sea?.update(performance.now()/1000,dt,C)
   fx?.setScale(h,C.fov)
-  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,range,mobileWeather?.18:[.32,.56,.8,1][profiles.indexOf(profile)])
-  filmUpdate(all,waveTime.value,profiles.indexOf(profile))
+  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,range)
   rain(C,waveTime.value,profiles.indexOf(profile),scale)
   weather(x,z,performance.now()/1000,range)
+  if(!wetMat.uniforms.reflected.value){
+   const near=buildings.filter(b=>Math.hypot(b.x-x,b.z-z)<420&&(b.x-x)*s-(b.z-z)*c>-20).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))
+   wetMat.uniforms.blocks.value.forEach((v,i)=>{const b=near[i];b?v.set(b.x,b.z,b.w,b.height):v.set(0,0,0,0)})
+  }
+  // What falls on water and spray: sky fill plus sun, dim at night.
+  light.ambient.copy(sun.color).multiplyScalar(sun.intensity*sunDir.y).add(skyFill.copy(hemi.color).multiplyScalar(hemi.intensity)).multiplyScalar(day?.255:.075)
+  light.sun.copy(sun.color).multiplyScalar(sun.intensity*(day?1.2:.5))
+  if(fx){
+   // Split runs the simulation once, with both cars, and gives each view its own wake window.
+   const tier=Math.max(0,profiles.indexOf(profile)),texels=wakeFor(tier)
+   light.rain=forecast.rain;light.night=day?0:1;light.dir=sunDir
+   if(side!==1)wetFrame=fx.water(all,dt,player,tier,light,!texels)
+   fx.viewWater(replay?{}:player,h,C.fov)
+   if(wetFrame)wake(side??0,texels)?.update(wetFrame.rolled,wetFrame.drops,player,Math.min(dt,.066))
+  }
+  // High and Ultra grade Marina nights with more contrast, so the road needs less dimming there.
+  film.update(waveTime.value,profiles.indexOf(profile),dome.material.uniforms.gain.value,forecast.rain?wakes[side??0]:null,light)
+  wetMat.uniforms.match.value=Math.min(1,nightTone*(profiles.indexOf(profile)>=2?1.2:1))
   skybox.position.set(x,628,z)
   dome.position.set(x,0,z)
   sun.position.set(x+sunDir.x*112,sunDir.y*112,z+sunDir.z*112);sun.target.position.set(x,0,z);rim.position.set(x+6,7,z-3)
@@ -561,8 +575,8 @@ export function graphics(el){
    for(let m of b.car.lamps)if(m.emissive)m.emissive.set(b.brake?0xff1010:0x800109)
    for(let t of r.tails)t.material.opacity=b.brake?.94:(day?.06:.41)+forecast.rain*.24
    for(let t of r.flares)t.scale.setScalar(b.brake?1.35:(day?.26:.76)+forecast.rain*.34)
-   r.boost.visible=b.i||film?!!b.boost:zoom>.01
-   r.boost.material.opacity=b.i||film?1:zoom
+   r.boost.visible=b.i||replay?!!b.boost:zoom>.01
+   r.boost.material.opacity=b.i||replay?1:zoom
   }
   const tier=profiles.indexOf(profile)
   if(side!==null){C.aspect=w/h;C.updateProjectionMatrix();R.render(scene,C);return}
@@ -586,7 +600,7 @@ export function graphics(el){
   }
  }
  function preview(car,canvas){
-  showroom(car,2.37,canvas.width,canvas.height)
+  showroom(car,2.37,canvas.width,canvas.height,{free:.8,tier:0})
   canvas.getContext('2d').drawImage(el,0,0)
   car.obj.removeFromParent()
  }
