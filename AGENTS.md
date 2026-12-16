@@ -45,6 +45,9 @@ Licence rules:
 
 ## Sources (where everything came from)
 
+Weather stage 5
+- No new third-party assets. Existing Three.js WebGL renderer, MIT https://github.com/mrdoob/three.js/blob/r180/LICENSE
+
 Weather stage 4
 - Rain 2.mp3, Ylmir CC0 https://opengameart.org/content/rain-loopable
 - sfx100v2_thunder_01.ogg, rubberduck CC0 https://opengameart.org/content/100-cc0-sfx-2
@@ -187,6 +190,15 @@ Real-GPU performance and real audio have never been measured here: say so instea
 
 ## Current state
 
+### Handoff to Claude - stage 5
+- weather-stage-5, last implementation commit 0559c3f (this handoff follows it). Based on 3d55cf4. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
+- Random race weather and lightweight touch rendering. Changed AGENTS.md, dist/credits.html, dist/look.js, dist/rain.js, dist/scene.js, dist/sw.js, dist/waterfilm.js, dist/weather.js, physics.mjs.
+- Sources verified for this stage (design references only where indicated)
+- No new third-party assets. Existing Three.js WebGL renderer, MIT https://github.com/mrdoob/three.js/blob/r180/LICENSE
+- Local build, physics.mjs and assist.mjs passed. Random choice tests, wet starts for 34 car definitions on applicable circuits and two AI finishes per track in storm simulation. Reviewed Edge SwiftShader Marina split storm and solo screenshots. Short frame samples across stages, FPS: Performance storm 0.87, Balanced storm 0.61, High rain 0.29, Ultra rain 0.47. Simulated touch Performance 720x360 DPR 0.65, two cars, six frame intervals: clear night 1.35 vs storm night 1.23. Different fields and scenes across tiers, no GPU inference. No visual verification of every car or season.
+- Check on RTX PC and Android: actual FPS, transitions, rain and nitro together, road readability and grip at speed. Keep the newer main handoff instructions when merging. Stage branches are cumulative. No physical GPU, phone or listening test. No pending licence question.
+
+
 ### Handoff to Claude - stage 4
 - weather-stage-4, last implementation commit a632c82 (this handoff follows it). Based on 1a4d39f. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
 - Partial wet grip, wheel spray, rain loop and delayed thunder. Changed AGENTS.md, dist/audio/CREDITS.md, dist/audio/sfx/rain.mp3, dist/audio/sfx/thunder.ogg, dist/circuit.js, dist/credits.html, dist/fx.js, dist/motor.js, dist/nitro.js, dist/race.js, dist/scene.js, dist/sw.js, dist/weather.js, physics.mjs.
@@ -277,6 +289,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 weather-stage-5 (v16.16 base, unpublished): Random race weather and lightweight touch rendering. Random choice tests, wet starts for 34 car definitions on applicable circuits and two AI finishes per track in storm simulation. Reviewed Edge SwiftShader Marina split storm and solo screenshots. Short frame samples across stages, FPS: Performance storm 0.87, Balanced storm 0.61, High rain 0.29, Ultra rain 0.47. Simulated touch Performance 720x360 DPR 0.65, two cars, six frame intervals: clear night 1.35 vs storm night 1.23. Different fields and scenes across tiers, no GPU inference. No visual verification of every car or season.
 
 - 2026-12-16 weather-stage-4 (v16.16 base, unpublished): Partial wet grip, wheel spray, rain loop and delayed thunder. Edge SwiftShader Performance storm at 95 km/h, reduced bright spray after inspection. Web Audio decoded both clips (26 s, 5.265 s). Grip bounds, split and thunder timing tested. No tyre width data. Central strip approximates the racing line.
 
