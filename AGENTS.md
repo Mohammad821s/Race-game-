@@ -158,6 +158,13 @@ Real-GPU performance and real audio have never been measured here: say so instea
 - Do not run the downloaded KTX-Software `toktx` binary without his explicit approval.
 - Prefer small, reversible releases. Every release gets its own commit so we can go back.
 
+## Weather system handoff (set by the owner, 2026-12-16)
+
+Codex builds it in stages on branches `weather-stage-N` (worktree `D:/Projects/RushWeather`) and leaves a
+handoff note in this file. For each handoff Claude: reviews the branch, checks licences in `dist/credits.html`,
+merges to main, bumps the version label, deploys (see "Build, deploy, verify"), verifies the live site and
+updates this file. Never copy code from Project Endurance or from the GPL faraz demo. Report in Arabic.
+
 ## Current state
 
 Version: v16.16 · marina sky (published 2026-12-16).
@@ -195,6 +202,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 weather: recorded the stage handoff process. No stage delivered yet (`weather-stage-1` has no commits beyond main).
 
 - 2026-12-16 v16.16 release: removed the neonCity exception for the sky in scene.js. Checked with an Edge SwiftShader race screenshot on Dusk Marina night at High. Physics and assist passed.
 - 2026-12-16 finding (no code change): Dusk Marina at night does not use the photo sky or NASA moon. `neonCity` in scene.js keeps the painted canvas sky from art.js, where the moon is a plain filled circle. So the v16.15 moon fix does not reach Dusk Marina night.
