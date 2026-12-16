@@ -117,8 +117,9 @@ cd /home/claude/race-game-   # or wherever the repo is checked out
 npm run build
 git add -A && git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit -qm "vX.Y: what changed"
 git push -q origin main
-git branch -D gh-pages -q; git subtree split --prefix dist -b gh-pages
-git -c push.negotiate=true push -q -f origin gh-pages
+git fetch -q origin
+c=$(git commit-tree HEAD:dist -p origin/gh-pages -m "vX.Y: what changed")   # on top of the live branch
+git push -q origin $c:refs/heads/gh-pages                                    # no force, uploads only changes
 ```
 
 Wait 60-120 s, then check the live label:
@@ -192,6 +193,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 publish method: gh-pages is now a commit on top of origin/gh-pages (no subtree split, no force). A split history that diverged after a connector publish tried to upload 420 MB.
 
 - 2026-12-16 v16.14 release: Claude reviewed the diff, rebuilt, ran physics and assist (passed) and published main + gh-pages. Split screen, audio and real GPU not re-tested in a browser.
 

@@ -23,5 +23,6 @@ When a release or a working rule changes, update this file too.
   on commit.
 - A push can stop at the "Connect to GitHub" sign-in window. Commit first, check that the commit exists,
   then push.
-- Publish `gh-pages` with `--force-with-lease` against the current remote hash, never plain `-f`.
+- Publish `gh-pages` as a new commit on top of `origin/gh-pages` (see `AGENTS.md`), never subtree split or force:
+  a diverged history re-uploads the whole game (420 MB).
 - Fetch before pushing: Codex may already have published through the GitHub connector.
