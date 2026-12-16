@@ -6,11 +6,11 @@ When a release or a working rule changes, update this file too.
 
 ## Current state (2026-12-16)
 
-- Live: v16.19 · garage and spray - https://mohammad821s.github.io/Race-game-/
+- Live: v16.20 · garage loading - https://mohammad821s.github.io/Race-game-/
 - Split screen is desktop only (hidden on phones). Not yet tried with physical controllers, a real GPU
   or audio.
 - Interface rules are in `DESIGN.md`.
-- Branch `garage-loading`: car-only loading in the garage and loading rings, ready to publish. See the change log in `AGENTS.md`.
+- v16.20 includes car-only loading in the garage and loading rings. See the change log in `AGENTS.md`.
 - Known: `verify.mjs` fails on the Ferrari SF90 XX geometry.
 
 ## Claude's role

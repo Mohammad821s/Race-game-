@@ -228,7 +228,12 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-### v16.19 ? garage and spray (published 2026-12-16)
+### v16.20 · garage loading (published 2026-12-16)
+
+The garage loads once and stays visible during car swaps. Loading rings appear on race buttons, split previews and lobby, music play and app update.
+Codex built and verified the live label (gh-pages aa88e9a). Claude reported passing physics and assist checks and CPU-rendered browser tests. The music and app update rings were not observed running. Real GPU, phone, controllers and audio remain unchecked. The known Ferrari SF90 XX geometry failure in verify.mjs remains open.
+
+### v16.19 · garage and spray (published 2026-12-16)
 
 Polish-3 merged into main and published as a fast-forward update to gh-pages (33cab9b). Codex ran the release build and verified the live label. Claude reported passing physics and assist checks and tested the changes in SwiftShader.
 Real GPU, Android hardware, physical controllers and audio remain unchecked. The known Ferrari SF90 XX geometry issue in verify.mjs remains open.
@@ -369,7 +374,7 @@ Debug URL ?cloud=1&rain=1&wind=.8&direction=1&fog=.004&lightning=1 (direction ra
 - Check on RTX PC and Android: cloud exposure, moon, fog and fallback loading. No physical GPU, phone or listening test. No pending licence question.
 
 
-Version: v16.19 · garage and spray (published 2026-12-16). Before it v16.18 · weather 2. Weather-2 (race briefing, grid flyover, wheel spray and wakes, render range, correlated weather) merged from Codex without second review; see its handoff note above for unchecked hardware items.
+Previous release: v16.19 · garage and spray (published 2026-12-16). Before it v16.18 · weather 2. Weather-2 (race briefing, grid flyover, wheel spray and wakes, render range, correlated weather) merged from Codex without second review; see its handoff note above for unchecked hardware items.
 - Weather stages 1-5 are merged and live (handoffs above are history). Release fix: the race now waits for moon.jpg as well as the sky HDR.
 - Design behaviour: road mirror reflections appear only in overcast, rain and storm on non-touch devices; clear races have a dry road.
 - Not checked: real GPU frame rate, phone, listening test of rain and thunder, split screen in this review.
@@ -427,8 +432,10 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
 
 ## Change log (newest first)
 
+- 2026-12-16 v16.20 release: published garage-loading to keep the garage visible during car swaps and show loading rings at the relevant controls. Build passed and live label verified.
+
 - 2026-12-16 rule from the owner: Claude sends finished work to Codex for publishing automatically, without asking. Owner also played v16.19 and is very happy with the physics and the assets: keep both as they are.
-- 2026-12-16 branch `garage-loading` (unpublished, on top of v16.19), owner request: changing car no longer blanks the garage. The terrace stays on screen, only the car
+- 2026-12-16 branch `garage-loading` (based on v16.19), owner request: changing car no longer blanks the garage. The terrace stays on screen, only the car
   leaves, and a ring with the car's name stands in its place until the new one is loaded and its shaders are built (`display.warm`). The terrace fades in once at start
   (`display.openGarage`, 10 s limit). Loading rings everywhere something is fetched: race start and restart (on the button pressed), split screen previews and race start, the music play button, app update. The full-screen loading panel first built here was removed at the owner's request: no panel, no dimming, the garage loads once. Checked on the CPU renderer with slowed
   downloads: desktop, phone portrait, split screen, no WebGL, race to the finish and back. The music and app update rings were not seen running. Not checked: real GPU, phone.
