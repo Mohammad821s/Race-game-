@@ -388,7 +388,7 @@ export function graphics(el){
  // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
  async function prepare(all,profile){
   randomWeather()
-  await Promise.race([loadSky(forecast.file),new Promise(r=>setTimeout(r,8000))])
+  await Promise.race([loadSky(forecast.file,forecast.second,forecast.mix),new Promise(r=>setTimeout(r,8000))])
   lineup(all)
   const S=scene
   await Promise.race([Promise.allSettled(S.userData.loads||[]),new Promise(r=>setTimeout(r,15000))])

@@ -147,11 +147,14 @@ import {cars} from './dist/cars.js'
 import {forecast,randomWeather,skies} from './dist/weather.js'
 const rng=Math.random
 try{
- Object.values(skies).forEach((sky,i)=>{
-  Math.random=()=>(i+.5)/4
+ for(const sample of [.01,.2,.5,.65,.8,.99]){
+  Math.random=()=>sample
   randomWeather()
-  assert.equal(forecast,sky)
- })
+  assert(forecast.rain>=0&&forecast.rain<=1)
+  assert(forecast.cloud>=.55||!forecast.rain)
+  assert(!forecast.lightning||forecast.rain>=.72)
+  assert(forecast.name&&forecast.mix>=0&&forecast.mix<=1)
+ }
 }finally{Math.random=rng}
 for(const track of events){
  configureRace(track,1,6)
