@@ -69,3 +69,16 @@ for(const [level,expected] of [[1,.3],[2,.5],[3,1]]){
  assert.equal(field.filter(b=>b.canNitro).length,Math.round(expected*9))
 }
 console.log('Drift, burnout, slipstream, impact and nitro rights passed')
+
+// Local players have separate controls, even on a tour configured for ten drivers.
+for(const index of [0,1]){
+ const pair=grid(0,0)
+ assert.equal(pair.length,2)
+ const controls=[{turn:0},{turn:0}]
+ controls[index]={gas:true,nitro:true,turn:0}
+ for(let tick=1;tick<=60;tick++)simulate(pair,controls,1/120,tick/120)
+ assert(pair[index].v>0&&pair[index].charge<1)
+ assert.equal(Math.abs(pair[1-index].v),0)
+ assert.equal(pair[1-index].charge,1)
+}
+console.log('Local input isolation passed')

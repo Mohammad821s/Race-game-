@@ -77,6 +77,7 @@ Audio:
 - Music (`dist/music/`): original AI-generated soundtrack made by Mohammad with Gemini. Not from any
   third-party source.
 
+Control icons: dist/icons/controller.svg and keyboard.svg by Antigravity, adapted from Tabler Icons (MIT, https://github.com/tabler/tabler-icons).
 Fonts: Barlow and Barlow Condensed (SIL OFL).
 Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
 
@@ -133,6 +134,15 @@ No GPU in the dev sandbox. Test with Playwright + Chrome using SwiftShader
 set localStorage before load, take screenshots, and READ the images before claiming anything works.
 Real-GPU performance and real audio have never been measured here: say so instead of guessing.
 
+## Who does what (set by the owner, 2026-12-16)
+
+- **Codex**: main worker. Reads code, makes changes, runs tests, updates this file.
+- **Claude**: small share only, to save its weekly usage. Briefs the task and checks the final diff of
+  important changes.
+- **Antigravity**: ideas and second opinions; no file edits. Images go outside the project.
+- **Mohammad**: decides, tries the game, approves commit, push and deploy.
+- Only one agent edits files at a time. Keep reports short.
+
 ## Working rules with the owner
 
 - Mohammad can interrupt at any time ("stop", "wait", "ستوب", "اصبر"). Stop immediately, do not
@@ -146,7 +156,8 @@ Real-GPU performance and real audio have never been measured here: say so instea
 
 ## Current state
 
-Version: v16.10 · music credited (live).
+Version: v16.12 · split garage (published 2026-12-16).
+- v16.12 split garage live. Desktop WebGL2. Left controls series, track, light and volume. Each side selects car, camera and quality. Shared canvas uses higher resolution budget, split draws skip solo postprocessing. Physical pads, GPU and audio pending.
 - Cameras: Normal and Immersive (V key / camera button).
 - Day / Sunset / Night looks, Poly Haven sky, NASA moon, FFT ocean, Ultra graphics with KTX2 car textures.
 - Lamborghini V12 Vision GT canopy glass is clear (opacity .14 in `finishes.js`).
@@ -157,6 +168,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
 
 ## Tried and removed
 
+- Drift-entry kick fix in `dist/circuit.js` (no kick with a centred wheel, no stacking on brake taps),
+  dropped by the owner on 2026-12-16 as not useful. Never committed. Do not redo it unless asked.
 - First-person (cockpit) camera, v17.0 to v17.2, removed by the owner on 2026-12-16 because it was full
   of problems. The site was restored to the v16.7 code (released as v16.8). The whole attempt is kept in
   git history: commits `7cca910`, `ff8979b`, `6e3045f` (and the removal `76eb5ea`). It included real-size
@@ -171,6 +184,22 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 v16.12: Edge SwiftShader mixed race passed with Performance/Normal left and Ultra/Immersive right, both P1 cars accelerating. Shared render resolution and no solo bloom pass in split.
+
+- 2026-12-16 v16.12 release: Claude reviewed and committed locally. Git sign-in blocked the CLI push. Codex published using the GitHub connector. Known: verify.mjs Ferrari SF90 XX geometry failure (pre-existing); sw.js asset hashes built on Windows CRLF checkout (cache-buster only, harmless).
+- 2026-12-16 v16.12: Edge SwiftShader virtual controls passed series switch, dual Ready, day Marina P1 views, HUD, map, isolation and exit. Ultra preview checked. Corrected test SVG MIME and dial size. Physics and assist passed.
+- 2026-12-16 v16.12: Split garage, host controls, per-player camera and quality, synchronized start, round map, original gauges and full-color Antigravity icons.
+
+- 2026-12-16 v16.11 local: Build regenerated sw.js. physics.mjs and assist.mjs passed. Playwright Edge SwiftShader with virtual pads verified simultaneous acceleration, reconnect, two-pad lobby, blocked opposite clicks, dual exit and hidden touch-mobile entry. No physical pads, GPU, audio or full race finish tested.
+
+- 2026-12-16 v16.11 local: Compare absolute speed in local regression test because stationary velocity can be negative zero. Unrelated verify.mjs fails on Ferrari SF90 XX geometry. No model edits.
+
+- 2026-12-16 v16.11 local: Edge SwiftShader smoke test with simulated pads passed owner lock, blocked mouse, two-camera P1 race on Marina and dual exit. Improved full-lobby prompts and retained occupied seats on disconnect. Added local physics checks.
+
+- 2026-12-16 v16.11 local: Added desktop Side Select, per-device car choices, dual exit, isolated input and non-paying two-human race. Fixed accidental id substitution during review. Browser testing pending.
+
+- 2026-12-16 v16.11 local: Separate two human inputs from AI rules and render two scissored chase views in one scene. Lobby and verification pending.
 
 - 2026-12-16 v16.10: music credited as AI-generated (Gemini) in `credits.html`; AGENTS.md added.
 - 2026-12-16 v16.9: clear Vision GT canopy restored.
