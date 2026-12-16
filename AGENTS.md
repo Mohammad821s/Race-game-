@@ -289,7 +289,7 @@ Debug URL ?cloud=1&rain=1&wind=.8&direction=1&fog=.004&lightning=1 (direction ra
 - Check on RTX PC and Android: cloud exposure, moon, fog and fallback loading. No physical GPU, phone or listening test. No pending licence question.
 
 
-Version: v16.17 · weather (published 2026-12-16).
+Version: v16.18 · weather 2 (published 2026-12-16). Weather-2 (race briefing, grid flyover, wheel spray and wakes, render range, correlated weather) merged from Codex without second review; see its handoff note above for unchecked hardware items.
 - Weather stages 1-5 are merged and live (handoffs above are history). Release fix: the race now waits for moon.jpg as well as the sky HDR.
 - Design behaviour: road mirror reflections appear only in overcast, rain and storm on non-touch devices; clear races have a dry road.
 - Not checked: real GPU frame rate, phone, listening test of rain and thunder, split screen in this review.
@@ -338,6 +338,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 v16.18 release: Claude published weather-2 (eba28a4) as handed over by Codex, no second review. Build, physics and assist passed.
 
 - 2026-12-16 weather-2 part 7. Skippable grid flyover and chase handoff. Corrected split overlay and clear mirror. Build, physics and assist passed.
 
