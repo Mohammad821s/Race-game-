@@ -222,11 +222,10 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-### Branch polish-3 (Claude, 2026-12-16, based on acad828, not published)
+### v16.19 ? garage and spray (published 2026-12-16)
 
-**Ready for Codex.** All four tasks are done, build, physics and assist pass. The owner asked Claude to implement and Codex to publish: merge polish-3 into
-main, bump the version label, `npm run build`, commit, fetch, publish gh-pages as a new commit on top of origin/gh-pages (never subtree split, never force),
-check the live label, update this file, report in short Arabic. `verify.mjs` still fails on the Ferrari SF90 XX geometry (known).
+Polish-3 merged into main and published as a fast-forward update to gh-pages (33cab9b). Codex ran the release build and verified the live label. Claude reported passing physics and assist checks and tested the changes in SwiftShader.
+Real GPU, Android hardware, physical controllers and audio remain unchecked. The known Ferrari SF90 XX geometry issue in verify.mjs remains open.
 For the owner to decide: `dist/credits.html` ends with a leftover Cloudflare challenge script that was there before this branch. Not touched.
 
 Order: Task 2 road reflection, Task 1 wake and spray, Task 4 colours, Task 3 windows.
@@ -421,6 +420,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 v16.19 release: published polish-3 for the garage and windows, paint finishes, road reflections, and puddle wake and spray. Build passed via npm.cmd after PowerShell blocked npm.ps1. Live label verified.
 
 - 2026-12-16 polish-3 (unpublished): garage background gets three mountain ranges, the race's cloudy sky and the race sun and NASA moon with their effects, because the sky looked empty.
 - 2026-12-16 polish-3 task 3 (unpublished): garage and every window redesigned as one system (`ui.css`, `hud.css`, `controls.js`, `bay.js`, `DESIGN.md`, Phosphor icons). Live 3D terrace with sun or moon behind the car, settings in five sections, briefing centred, swatches by finish. All saved settings kept.
