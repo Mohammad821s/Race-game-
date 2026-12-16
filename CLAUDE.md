@@ -18,6 +18,8 @@ When a release or a working rule changes, update this file too.
 - Main worker (roles swapped by the owner, 2026-12-16): do the heavy work, check licences and credits, run
   build, physics, assist and browser tests, and keep `AGENTS.md` and this file current (Rule 0).
 - Work on a branch and hand over to Codex with a short note in `AGENTS.md` (what changed, tested, unchecked).
+  **Send it to Codex automatically in the same turn, never ask the owner whether to publish** (how: "Handoff
+  from Claude to Codex" in `AGENTS.md`). Hold only if he says so, a check fails, or his decision is still open.
   Codex only publishes: merge, version label, build, deploy, live check and the link to Mohammad.
 - Only one agent edits files at a time. Keep reports short, in Arabic.
 

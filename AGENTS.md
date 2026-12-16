@@ -214,6 +214,12 @@ Real-GPU performance and real audio have never been measured here: say so instea
 
 ## Handoff from Claude to Codex (set by the owner, 2026-12-16)
 
+**Automatic.** When a task is finished, tested and pushed, Claude tells Codex to publish it in the same turn, without asking
+Mohammad. Hold only if he says to wait, a check fails, or a decision of his is still open. How: `orca agent list --json` to find
+the Codex chat of this repo, then `orca orchestration send --to orca_session_id:<id> --type handoff --subject "..." --body-file <file>`
+with branch, commit hash, changes, checks, what is unchecked and the publishing steps. If no Codex chat is open, tell Mohammad.
+After sending, Claude edits nothing until Codex is done.
+
 Claude hands over finished work (a branch or commits) with a short note in this file: what changed, what was
 tested, what is unchecked. Codex publishes it without a second review, so quality, licences and tests are
 Claude's job before handing over. Publish as in "Build, deploy, verify": gh-pages is a new commit on top of
@@ -363,7 +369,7 @@ Debug URL ?cloud=1&rain=1&wind=.8&direction=1&fog=.004&lightning=1 (direction ra
 - Check on RTX PC and Android: cloud exposure, moon, fog and fallback loading. No physical GPU, phone or listening test. No pending licence question.
 
 
-Version: v16.18 · weather 2 (published 2026-12-16). Weather-2 (race briefing, grid flyover, wheel spray and wakes, render range, correlated weather) merged from Codex without second review; see its handoff note above for unchecked hardware items.
+Version: v16.19 · garage and spray (published 2026-12-16). Before it v16.18 · weather 2. Weather-2 (race briefing, grid flyover, wheel spray and wakes, render range, correlated weather) merged from Codex without second review; see its handoff note above for unchecked hardware items.
 - Weather stages 1-5 are merged and live (handoffs above are history). Release fix: the race now waits for moon.jpg as well as the sky HDR.
 - Design behaviour: road mirror reflections appear only in overcast, rain and storm on non-touch devices; clear races have a dry road.
 - Not checked: real GPU frame rate, phone, listening test of rain and thunder, split screen in this review.
@@ -421,6 +427,7 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
 
 ## Change log (newest first)
 
+- 2026-12-16 rule from the owner: Claude sends finished work to Codex for publishing automatically, without asking. Owner also played v16.19 and is very happy with the physics and the assets: keep both as they are.
 - 2026-12-16 branch `garage-loading` (unpublished, on top of v16.19), owner request: changing car no longer blanks the garage. The terrace stays on screen, only the car
   leaves, and a ring with the car's name stands in its place until the new one is loaded and its shaders are built (`display.warm`). The terrace fades in once at start
   (`display.openGarage`, 10 s limit). Loading rings everywhere something is fetched: race start and restart (on the button pressed), split screen previews and race start, the music play button, app update. The full-screen loading panel first built here was removed at the owner's request: no panel, no dimming, the garage loads once. Checked on the CPU renderer with slowed
