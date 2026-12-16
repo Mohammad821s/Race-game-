@@ -11,7 +11,7 @@ import {raceDecor} from './track.js'
 import {day,sunset} from './mode.js'
 import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,lensPass,gradePass,applyGrade} from './look.js'
 import {createFx} from './fx.js'
-import {driversReady,seatDriver,updateDriver,firstPerson} from './drivers.js'
+import {driversReady,seatDriver} from './drivers.js'
 import {EffectComposer} from './post/postprocessing/EffectComposer.js'
 import {RenderPass} from './post/postprocessing/RenderPass.js'
 import {UnrealBloomPass} from './post/postprocessing/UnrealBloomPass.js'
@@ -104,7 +104,7 @@ export function graphics(el){
  // The sky photo and the light that matches it.
  loadSky()
  let dome=null,look=LOOKS.night,camMode='normal'
- const imm={ready:false},fp={ready:false,rig:null}
+ const imm={ready:false}
  const sunDir=new T.Vector3(0,1,0),skyLight=new Map()
  // Real night-city light (Shanghai Bund, Poly Haven, CC0) for reflections in the city at night.
  let nightCity=null
@@ -122,8 +122,6 @@ export function graphics(el){
   draw(garage,w,h)
  }
  function clearCars(){
-  cockpitOff()
-  for(const r of rigs)for(const m of r.cockpit?.hidden||[])m.visible=true
   for(const {group,car} of rigs){
    if(car.obj.parent===group)group.remove(car.obj)
    group.removeFromParent()
@@ -341,7 +339,6 @@ export function graphics(el){
   driversReady().then(templates=>{
    if(rigs!==current||!scene)return
    rigs.forEach((r,i)=>{try{seatDriver(templates,r,all[i],i?i%3===1:you==='f')}catch(e){console.warn('driver',e)}})
-   fp.rig=null
    for(const r of rigs)warm(r.group)
   }).catch(e=>console.warn('drivers',e))
  }
@@ -409,125 +406,6 @@ export function graphics(el){
   imm.fov+=((portrait>1?66:58)+14*f*f+zoom*7-imm.fov)*ease(2.5)
   C.fov=imm.fov
  }
-
- // First person: the camera sits in the driver's helmet. The head rides the car: it shifts
- // against the corner and the throttle, nods under braking, looks into the turn and shakes
- // with the road, the kerbs, the nitro and every hit. Q / E, a drag or the right stick turn
- // the head to the side windows; holding look-back shows the rear.
- const glassTest=/glass|window|windscreen|windshield|wind_|visor|scheib|vetro/i
- function cockpitOn(rig){
-  if(fp.rig===rig)return
-  cockpitOff()
-  fp.rig=rig;fp.ready=false
-  firstPerson(rig,true)
-  // Glass goes nearly clear and every surface shows both faces, so nothing vanishes from inside.
-  fp.saved=[]
-  rig.car.obj.traverse(o=>{
-   if(!o.isMesh)return
-   for(const m of Array.isArray(o.material)?o.material:[o.material]){
-    if(!m||fp.saved.some(s=>s.m===m))continue
-    const glass=glassTest.test(m.name||'')||(m.transparent&&m.opacity<.9&&!m.map)||m.transmission>0
-    fp.saved.push({m,side:m.side,opacity:m.opacity,transparent:m.transparent,depthWrite:m.depthWrite})
-    if(glass){m.transparent=true;m.opacity=Math.min(m.opacity,.12);m.depthWrite=false}
-    if(m.side!==T.DoubleSide){m.side=T.DoubleSide;m.needsUpdate=true}
-   }
-  })
-  fpMirror(true)
- }
- function cockpitOff(){
-  if(!fp.rig)return
-  firstPerson(fp.rig,false)
-  for(const s of fp.saved||[]){Object.assign(s.m,{side:s.side,opacity:s.opacity,transparent:s.transparent,depthWrite:s.depthWrite});s.m.needsUpdate=true}
-  fp.saved=[];fp.rig=null;fp.ready=false
-  C.near=.12
-  fpMirror(false)
- }
- const V3=new T.Vector3(),Q4=new T.Quaternion()
- function cockpit(p,rig,view,zoom,dt,w,h){
-  cockpitOn(rig)
-  const t=Math.min(dt,.05),ease=r=>1-Math.exp(-r*t),ck=rig.cockpit
-  const v=Math.abs(p.cameraSpeed??p.v??0),f=clamp(v*3.6/260,0,1)
-  if(!fp.ready)Object.assign(fp,{ready:true,a:p.a,speed:v,lat:0,lon:0,nod:0,look:0,time:0,kick:0,hit:p.hit||0,fov:72})
-  const yawRate=wrap(p.a-fp.a)/Math.max(t,1e-3);fp.a=p.a
-  const accel=(v-fp.speed)/Math.max(t,1e-3);fp.speed=v
-  fp.time+=t
-  // g-forces move the head (metres): out of the turn, back on throttle, forward on the brakes.
-  const latG=clamp(v*yawRate/9.81,-3,3)
-  fp.lat+=(clamp(-latG*.016,-.045,.045)-fp.lat)*ease(5)
-  fp.lon+=(clamp(accel*.0045,-.05,.045)-fp.lon)*ease(4.5)
-  fp.nod+=(clamp(-accel*.006,-.03,.09)-fp.nod)*ease(4)
-  fp.look+=(clamp((p.steer||0)*.16+latG*.02,-.3,.3)-fp.look)*ease(3)
-  if((p.hit||0)>fp.hit+.05)fp.kick=Math.min(1.4,fp.kick+.6+(p.hit-fp.hit)*3)
-  fp.hit=p.hit||0;fp.kick*=Math.exp(-t*6)
-  const k=fp.time,rough=(p.off?3.2:1)*(.25+f)+(p.boost?1.4:0)+zoom*.8
-  const amp=.0011*rough+.012*fp.kick
-  const jx=(Math.sin(k*41.7)+Math.sin(k*23.3)*.6)*amp,jy=(Math.sin(k*53.1)+Math.sin(k*31.9)*.7+Math.sin(k*7.3)*.4)*amp*1.3
-  const rear=Math.abs(view)>2.3
-  const local=V3.copy(ck.eye)
-  if(rear)local.set(0,ck.eye.y+.16,(p.h||2.3)*.92)
-  else local.add(new T.Vector3(fp.lat+jx,jy-Math.abs(fp.lat)*.2,fp.lon))
-  rig.group.updateWorldMatrix(true,false)
-  C.position.copy(rig.group.localToWorld(local))
-  rig.group.getWorldQuaternion(Q4);C.quaternion.copy(Q4)
-  C.rotateZ(rig.car.obj.rotation.z)
-  if(rear){C.rotateY(Math.PI);C.rotateX(-.05)}
-  else{
-   C.rotateY(-clamp(view,-1.85,1.85)-fp.look)
-   C.rotateX(-.045-fp.nod+jy*2.2)
-   C.rotateZ(fp.lat*1.6+jx*1.4)
-  }
-  C.near=.03
-  fp.fov+=((w<h?80:64)+8*f+zoom*7+fp.kick*2-fp.fov)*ease(3)
-  C.fov=fp.fov
- }
- // Rear-view mirror and both door mirrors, fed by one small wide picture of the road behind.
- // Its low resolution is the blur.
- let mirror=null,mirrorTick=0
- function fpMirror(on){
-  if(on&&!mirror){
-   const target=new T.WebGLRenderTarget(320,96,{depthBuffer:true})
-   const cam=new T.PerspectiveCamera(30,320/96,.5,320)
-   const frame=new T.MeshBasicMaterial({color:0x050508,depthTest:false,depthWrite:false,toneMapped:false})
-   const pane=(u0,u1,wd,ht)=>{
-    const geo=new T.PlaneGeometry(wd,ht),uv=geo.attributes.uv
-    // Mirrored: the left of the picture shows on the right.
-    for(let i=0;i<uv.count;i++)uv.setX(i,u1+(u0-u1)*uv.getX(i))
-    const m=new T.Mesh(geo,new T.MeshBasicMaterial({map:target.texture,depthTest:false,depthWrite:false,color:0xbfc4cc}))
-    const back=new T.Mesh(new T.PlaneGeometry(wd+.012,ht+.012),frame)
-    back.renderOrder=998;m.renderOrder=999;back.position.z=-.001
-    const g=new T.Group();g.add(back,m);return g
-   }
-   const center=pane(.32,.68,.2,.055),left=pane(.76,1,.11,.07),right=pane(0,.24,.11,.07)
-   const all=new T.Group();all.add(center,left,right)
-   all.traverse(o=>{o.frustumCulled=false})
-   mirror={target,cam,center,left,right,all}
-  }
-  if(!mirror)return
-  if(on&&scene)scene.add(mirror.all);else mirror.all.removeFromParent()
- }
- function mirrorDraw(p,rig){
-  if(!mirror||!scene)return
-  const ck=rig.cockpit,g=rig.group
-  // Mirrors are fixed to the car: one at the top of the windscreen, one on each door.
-  const place=(o,x,y,z,yaw)=>{o.position.copy(g.localToWorld(V3.set(x,y,z)));g.getWorldQuaternion(o.quaternion);o.rotateY(yaw);o.rotateX(.05)}
-  const e=ck.eye
-  mirror.center.visible=!ck.open
-  place(mirror.center,ck.mirror.x,ck.mirror.y,ck.mirror.z,-Math.atan2(ck.mirror.x-e.x,e.z-ck.mirror.z)*.5)
-  place(mirror.left,-.95,e.y-.13,e.z-.55,.5)
-  place(mirror.right,.95,e.y-.13,e.z-.55,-.5)
-  if(++mirrorTick%2)return
-  const cam=mirror.cam
-  cam.position.copy(g.localToWorld(V3.set(0,e.y+.12,(p.h||2.3)*.95)))
-  g.getWorldQuaternion(cam.quaternion);cam.rotateY(Math.PI);cam.rotateX(-.03)
-  cam.fov=30;cam.aspect=320/96;cam.updateProjectionMatrix()
-  const was=g.visible,before=wet?.onBeforeRender
-  g.visible=false;mirror.all.visible=false
-  if(wet)wet.onBeforeRender=()=>{}
-  const old=R.getRenderTarget()
-  R.setRenderTarget(mirror.target);R.render(scene,cam);R.setRenderTarget(old)
-  if(wet)wet.onBeforeRender=before
-  g.visible=was;mirror.all.visible=true
- }
  function drive(all,dt,w,h,film,profile,view=0){
   applyQuality(profile)
   const player=all[0]
@@ -535,10 +413,7 @@ export function graphics(el){
   const heading=yaw+view
   const s=Math.sin(heading),c=Math.cos(heading),{x,z}=player
   const zoom=film?0:player.zoom??0,back=(w/h<1?9:7.4)+zoom*1.04
-  const inCar=camMode==='cockpit'&&!film&&rigs[0]?.cockpit
-  if(!inCar)cockpitOff()
-  if(inCar){}
-  else if(camMode==='immersive'&&!film)immersive(player,heading,zoom,dt,w,h)
+  if(camMode==='immersive'&&!film)immersive(player,heading,zoom,dt,w,h)
   else{
   C.position.set(x-s*back,3.04+zoom*.19+.35*Math.abs(Math.sin(view*.5)),z+c*back);C.lookAt(x+s*7,.91,z-c*7)
   C.fov=54+(player.cameraSpeed??0)*.085+zoom*3.35
@@ -570,7 +445,6 @@ export function graphics(el){
    if(!r.group.visible)continue
    r.group.position.set(b.x,.04,b.z);r.group.rotation.y=-b.a
    b.car.obj.rotation.z=b.steer*.025
-   if(r.cockpit&&dist<70)updateDriver(r,b.steer)
    for(let wheel of b.car.wheels)wheel.rotateX(-b.v*dt/(wheel.userData.radius||.34))
    for(let m of b.car.lamps)if(m.emissive)m.emissive.set(b.brake?0xff1010:0x800109)
    for(let t of r.tails)t.material.opacity=b.brake?.94:day?.06:.41
@@ -579,10 +453,8 @@ export function graphics(el){
    r.boost.material.opacity=b.i||film?1:zoom
   }
   const tier=profiles.indexOf(profile)
-  if(inCar){cockpit(player,rigs[0],view,zoom,dt,w,h);if(tier>=1)mirrorDraw(player,rigs[0])}
   if(tier>=2&&dome.visible)glowDraw(scene,w,h,look)
   else if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
  }
- if(typeof window!=='undefined')window.__race={get scene(){return scene},C,R,get rigs(){return rigs}}
  return {camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
 }
