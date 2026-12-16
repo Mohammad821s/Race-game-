@@ -136,7 +136,7 @@ function findSeat(car,b,wheelX,wheelZ){
   return {x,z:back-.12,seat:Math.max(.12,min-.22),roof:min-.22+.88,open:true}
  }
  // With the car's own wheel known, the hip sits a natural reach behind it.
- if(wheelZ!==undefined&&Math.abs((wheelX??x)-x)<.12){const z=wheelZ+.62,roof=cast(W(x,.42,z),dirW(0,1,0),2);if(roof&&roof.y<1.6)best={z,roof:roof.y}}
+ if(wheelZ!==undefined&&Math.abs((wheelX??x)-x)<.12&&best)best={z:wheelZ+.62,roof:best.roof}
  const from=xx=>cast(W(xx,Math.min(best.roof-.05,1.1),best.z),dirW(0,-1,0),1.2)
  const seat=from(x)
  return {x,z:best.z,seat:Math.max(.12,seat?seat.y:.3),roof:best.roof}
