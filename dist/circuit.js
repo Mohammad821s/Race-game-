@@ -142,7 +142,7 @@ export function grid(id,second=null){
  const pickups=Array.from({length:laps},()=>new Uint8Array(bottles.length))
  return list.map((id,i)=>{
   const k=slotOf(i),line=(k%2?1:-1)*3.5,start=-Math.floor(k/2)*8,feel=handling(id)
-  return {...at(start,line),i,id,line,charge:1,pickups,picked:pickups[0],flash:0,wait:0,locked:false,lane:line,w:.98,h:cars[id][5]/2,inv:1500/feel.mass,feel,canNitro:duel||armed.has(i),loose:0,drift:false,burn:0,slip:0,draft:0,throttle:false,mistake:0,mistakeKind:0,mistakeSide:1,vx:0,vz:0,yaw:0,v:0,time:0,s:start,valid:start,gate:1,off:false,wrong:false,miss:false,hit:0,cool:0,stuck:0,steer:0,passLane:null,avoidUntil:0}
+  return {...at(start,line),i,id,line,charge:1,pickups,picked:pickups[0],flash:0,wait:0,locked:false,lane:line,w:.98,h:cars[id][5]/2,inv:1500/feel.mass,feel,canNitro:duel||armed.has(i),loose:0,drift:false,burn:0,slip:0,draft:0,draftCharge:0,draftBoost:0,throttle:false,mistake:0,mistakeKind:0,mistakeSide:1,vx:0,vz:0,yaw:0,v:0,time:0,s:start,valid:start,gate:1,off:false,wrong:false,miss:false,hit:0,cool:0,stuck:0,steer:0,passLane:null,avoidUntil:0}
  })
 }
 // Oriented footprints. Resolve the shallowest separating axis, then normal and friction impulses.
@@ -189,7 +189,7 @@ export function recover(b,all,automatic=false){
   if(all.some(o=>o!==b&&!o.time&&Math.hypot(o.x-r.x,o.z-r.z)<4.8))continue
   Object.assign(b,r,{lane:l,s:where,valid:where,v:speed,
    vx:speed*Math.sin(r.a),vz:-speed*Math.cos(r.a),yaw:0,
-   lostFor:0,returned:automatic?1:0,cameraSpeed:speed,stuck:0,miss:false,off:false,wrong:false,steer:0,cool:1})
+   draftCharge:0,draftBoost:0,airflow:0,lostFor:0,returned:automatic?1:0,cameraSpeed:speed,stuck:0,miss:false,off:false,wrong:false,steer:0,cool:1})
   return true
  }
  return false
@@ -321,17 +321,25 @@ export function simulate(all,keys,dt,clock){
   const slipAngle=Math.atan2(Math.abs(side),Math.max(4,Math.abs(v)))
   b.slip=Math.max(b.burn,clamp((slipAngle-.09)/(b.drift?.22:.3),0,1))
   nitrous(b,nitro&&!brake&&(!ai||b.canNitro),dt);b.brake=brake||sliding;b.throttle=!!(gas||b.boost)
-  b.draft+=(slipstream(b,all)-b.draft)*(1-Math.exp(-dt*4))
+  const wake=slipstream(b,all)
+  if(!ai){
+   if(b.draftBoost>0)b.draftBoost=b.draftBoost<=dt+1e-9?0:b.draftBoost-dt
+   else{
+    b.draftCharge=Math.max(0,b.draftCharge+dt*(wake>0?Math.min(.5,.2+.45*wake):-.65))
+    if(b.draftCharge>=1-1e-9){b.draftBoost=1.5;b.draftCharge=0}
+   }
+  }
+  b.draft+=(wake-b.draft)*(1-Math.exp(-dt*4))
   // Rival pace: Hard and Impossible rivals run a tuned car slightly beyond showroom top speed.
   // Performance balance: a rival's top speed is at least a share of yours, so the fastest
   // car in a class still meets real opposition.
   const pace=ai?[.95,1,1.04,1.08][difficulty]*(b.push||1):1
   const floor=ai&&you?cars[you.id][3]*[.9,.96,1,1.04][difficulty]:0
-  const top=Math.max(cars[b.id][3],floor)/3.6*(b.boost?1.19:1)*(1+.07*b.draft)*pace,acc=acceleration(cars[b.id][4])*(ai?[.95,1,1.05,1.1][difficulty]:1)
+  const top=Math.max(cars[b.id][3],floor)/3.6*(b.boost?1.19:1)*(b.draftBoost>0?1.15:1+.07*b.draft)*pace,acc=acceleration(cars[b.id][4])*(ai?[.95,1,1.05,1.1][difficulty]:1)
   if(burnout)v=Math.max(0,Math.abs(v)-dt*9)*Math.sign(v)
   else if(brake)v=ai?Math.max(0,v-31*dt):Math.max(-11,v-(v>0?35:7)*dt)
   else if(gas||b.boost){
-   const thrust=(acc*(1-.55*Math.max(0,v)/top)+(b.boost?12:0)+5*b.draft)*(b.drift?.62:1)
+   const thrust=(acc*(1-.55*Math.max(0,v)/top)+(b.boost?12:0)+(b.draftBoost>0?12:5*b.draft))*(b.drift?.62:1)
    v=v<top?Math.min(top,v+dt*thrust):Math.max(top,v-dt*12)
   }
   else v=Math.sign(v)*Math.max(0,Math.abs(v)-dt*(2+.0009*v*v*(1-.35*b.draft)))

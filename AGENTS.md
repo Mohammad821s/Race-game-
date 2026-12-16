@@ -159,7 +159,9 @@ Real-GPU performance and real audio have never been measured here: say so instea
 
 ## Current state
 
-Version: v16.13 · race picks.
+Version: v16.14 · slipstream (published 2026-12-16).
+- Human drivers in solo and split retain normal drafting (+7% cap, +5 m/s^2 maximum). Same wake eligibility. Charge takes 2 s close and centred, up to 5 s near edges, drains 65 percentage points/s outside. Full automatically replaces normal drafting with +15% cap and +12 m/s^2 under throttle for 1.5 s, independent of nitro. AI unchanged. Recovery clears the bonus.
+- Per-view meter and wind trails, up to +4 degrees chase FOV, rising filtered existing hiss.wav panned in split. Physical audio and GPU unverified.
 - Split Original paint and per-seat palette where supported. Click name or L / controller X for current series. Round solo map, FPS only in both modes. Shared full refill bottles per validated lap, passive refill unchanged. Sketchfab bottle integrated with environment reflections, cyan glow and ground ring.
 - v16.12 split garage live. Desktop WebGL2. Left controls series, track, light and volume. Each side selects car, camera and quality. Shared canvas uses higher resolution budget, split draws skip solo postprocessing. Physical pads, GPU and audio pending.
 - Cameras: Normal and Immersive (V key / camera button).
@@ -190,6 +192,10 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 v16.14 release: Claude reviewed the diff, rebuilt, ran physics and assist (passed) and published main + gh-pages. Split screen, audio and real GPU not re-tested in a browser.
+
+- 2026-12-16 v16.14 local: Added charged slipstream to make passing more noticeable. Physics timing and assist checked. Edge SwiftShader screenshots with injected charge showed solo meter and independent split states. Increased faint trail thickness after review. No new assets or deployment.
 
 - 2026-12-16 v16.13 release: Owner approved direct publishing for future releases. Skip the local preview server by default and verify the live build.
 

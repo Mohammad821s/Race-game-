@@ -101,3 +101,25 @@ console.log('Local input isolation passed')
   assert.equal(second.picked[0],1)
  }
 }
+
+// Hold a fixed gap to isolate slipstream timing from steering and car choice.
+for(const seat of [0,1]){
+ const pair=grid(0,0),follower=pair[seat],leader=pair[1-seat]
+ const input={gas:true,assist:false,turn:0}
+ function follow(gap){
+  const pos=at(10),s=Math.sin(pos.a),c=Math.cos(pos.a)
+  Object.assign(follower,pos,{v:35,vx:35*s,vz:-35*c})
+  Object.assign(leader,pos,{x:pos.x+s*gap,z:pos.z-c*gap,v:35,vx:35*s,vz:-35*c})
+  simulate(pair,seat?[input,input]:input,1/120,1)
+ }
+ for(let i=0;i<239;i++)follow(8)
+ assert(follower.draftCharge>.99&&!follower.draftBoost)
+ const before=follower.v
+ follow(8)
+ assert.equal(follower.draftBoost,1.5)
+ assert(follower.v>before+.05&&!leader.draftCharge)
+ for(let i=0;i<181;i++)follow(40)
+ assert(!follower.draftBoost&&!follower.draftCharge)
+ follow(8);assert(follower.draftCharge>0)
+ follow(40);assert.equal(follower.draftCharge,0)
+}
