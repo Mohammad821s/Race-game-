@@ -295,7 +295,7 @@ export function graphics(el){
   // The photographed sky graded for the time of day; the old painted sky stays as the fallback.
   look=LOOKS[day?(sunset?'sunset':'day'):'night']
   sunDir.copy(sunDirection(look))
-  if(skyReady()&&!neonCity){
+  if(skyReady()){
    gradeSky(dome.material,look,sunDir);dome.visible=true;skybox.visible=false
    const key=day?(sunset?'sunset':'day'):'night'
    if(!skyLight.has(key))skyLight.set(key,skyEnvironment(pm,look,sunDir))
