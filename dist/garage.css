@@ -142,7 +142,9 @@ footer div,#route{cursor:pointer}#setup{font:bold 10px Arial;letter-spacing:.1em
 #tour .tour-actions #apply{padding:.52em 1.15em}
 @media(orientation:landscape) and (max-height:420px){#tour .sheet{height:calc(96dvh - 115px)}.tour-actions{margin-top:5px;padding-top:5px}}
 @media(max-height:350px) and (orientation:landscape){#tour .sheet{height:auto}#tour #atlas{min-height:175px}}
-#lookBack{display:none}
+#lookBack,#camSwitch{display:none}
+.play #camSwitch{display:grid;background:#0b0b19b8}
+#camSwitch.held{border-color:#d4ff36;color:#d4ff36}
 .play:not(.external) #lookBack{display:grid;background:#0b0b19b8}
 #lookBack.held{border-color:#d4ff36;color:#d4ff36}
 
