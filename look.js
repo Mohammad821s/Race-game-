@@ -63,16 +63,24 @@ void main(){
  float h=clamp(d.y,0.,1.);
  c*=mix(horizon,zenith,pow(h,.42))*gain;
  float s=max(dot(d,sunDir),0.);
- c+=glow*(pow(s,glowPow)+.25*pow(s,glowPow*.12))*(1.-photoSun*.6);
+ c+=glow*(pow(s,glowPow)+.25*pow(s,glowPow*.12))*(1.-photoSun*.6)*(1.-.4*night);
  if(night>.5&&hasMoon>.5){
   vec3 rr0=normalize(cross(vec3(0.,1.,0.),sunDir)),uu0=cross(sunDir,rr0);
-  vec2 q=vec2(dot(d,rr0),dot(d,uu0))/.036;float r2=dot(q,q);
-  if(s>.9&&r2<1.){
-   vec3 n=vec3(q,sqrt(1.-r2));
-   vec3 m=texture2D(moonMap,vec2(atan(n.x,n.z)/6.2831853+.5,asin(clamp(n.y,-1.,1.))/3.14159265+.5)).rgb;
-   c+=m*discGain*.085*smoothstep(1.,.9,r2)*(1.-cloud*.5);
+  vec2 q=vec2(dot(d,rr0),dot(d,uu0))/.036;float r=length(q);
+  if(s>.9){
+   // Soft halo and two thin rings around the disc.
+   float out1=smoothstep(.96,1.06,r);
+   float halo=.3*exp(-max(r-1.,0.)*1.7)+.05*exp(-pow((r-2.9)/.28,2.))+.025*exp(-pow((r-4.6)/.5,2.));
+   c+=sunTint*halo*out1*discGain/16.*(1.-cloud*.4);
+   if(r<1.04){
+    // The disc replaces the glow behind it: adding on top washed the craters out.
+    vec3 n=vec3(q,sqrt(max(0.,1.-r*r)));
+    vec3 m=texture2D(moonMap,vec2(atan(n.x,n.z)/6.2831853+.5,asin(clamp(n.y,-1.,1.))/3.14159265+.5)).rgb;
+    m=pow(m,vec3(1.55))*1.9*mix(.72,1.,n.z);
+    float k=(1.-smoothstep(.97,1.03,r))*(1.-cloud*.25);
+    c=c*(1.-.9*k*min(discGain/16.,1.))+m*discGain*.095*k;
+   }
   }
-  c+=sunTint*smoothstep(.9992,1.,s)*discGain*.006;
  }else c+=sunTint*smoothstep(disc,1.,s)*discGain*(1.-cloud*.55);
  if(night>.5){
   vec3 p=floor(d*520.);
