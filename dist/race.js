@@ -7,7 +7,7 @@ import {drivers,course,difficulty,prize} from './tour.js'
 import {finishes} from './finishes.js'
 import {choices,kinds,swatch,paintOf,readPaint,defaultPaint,isLivery} from './paints.js'
 import {appControls} from './app.js'
-import {icon,field,segmented,toggle} from './controls.js'
+import {icon,field,segmented,toggle,ring,loadPanel} from './controls.js'
 import {distanceOptions,renderDistance,setRenderDistance,profiles,resolution,adaptiveQuality} from './quality.js'
 import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
@@ -221,14 +221,6 @@ function finishColor(){
  try{localStorage.marinaGarage=JSON.stringify({id,paints,finishVersion:3})}catch{}
  dirty=true
 }
-// Loading ring: a real progress arc where the share is known, a slow sweep where it isn't.
-const ringMarkup='<span class="ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="track" cx="18" cy="18" r="15"/><circle class="arc" cx="18" cy="18" r="15" pathLength="100"/></svg></span>'
-function ring(host,p){
- let r=host.querySelector('.ring')
- if(!r){host.insertAdjacentHTML('afterbegin',ringMarkup);r=host.querySelector('.ring')}
- r.classList.toggle('spin',p==null)
- r.querySelector('.arc').style.strokeDasharray=p==null?'26 100':Math.max(4,Math.min(100,p*100))+' 100'
-}
 function busy(button,label,p){
  if(!button.classList.contains('loading')){button.classList.add('loading');button.setAttribute('aria-busy','true');button.replaceChildren();const l=document.createElement('span');l.className='busy-label';button.append(l)}
  ring(button,p);button.querySelector('.busy-label').textContent=label
@@ -256,17 +248,31 @@ async function choose(n){
  $('make').textContent=make;$('top').textContent=top
  {const f=handling(id);$('driftStat').textContent=(f.drift*10).toFixed(1);$('mass').textContent=f.mass.toLocaleString('en-US')}
  $('acc').textContent=(-Math.log(1-.55*100/top)*top/3.6/(.55*acceleration(tier))).toFixed(1)
- $('start').disabled=true;busy($('start'),'Loading car',null);el.style.opacity=0
- // The ring sits where the car will appear; it only shows if loading takes a moment.
- const holder=$('carLoad');ring(holder,null);holder.classList.remove('shown');holder.hidden=false
+ // Only the car is new: the terrace stays in view, the ring stands where the car will.
+ $('start').disabled=true;busy($('start'),'Loading car',null);dirty=true
+ if(!gpu)el.style.opacity=0
+ // It only shows if loading takes a moment.
+ const holder=$('carLoad');ring(holder,null,true);holder.querySelector('.load-name').textContent=terrace||!gpu?make+' '+name:'Opening the garage';holder.classList.remove('shown');holder.hidden=false
  const reveal=setTimeout(()=>holder.classList.add('shown'),160)
  try{
-  let car=await loadCar(id,p=>{if(token===seq)ring(holder,p)})
+  let car=await loadCar(id,p=>{if(token===seq)ring(holder,p,true)})
   if(token!==seq){car.release();return}
-  active=car;finishColor();el.style.opacity=1;turnIn=performance.now();$('start').disabled=false;idle($('start'),'Start race')
+  // Shaders are built before the car shows, so the ring keeps moving instead of freezing.
+  ring(holder,null,true);await display.warm?.(car)
+  if(token!==seq){car.release();return}
+  active=car;finishColor();if(!gpu)el.style.opacity=1;turnIn=performance.now();$('start').disabled=false;idle($('start'),'Start race')
+  await opened
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
  }catch(e){console.error(e);if(token===seq){$('start').disabled=false;idle($('start'),'Retry')}}
  finally{if(token===seq){clearTimeout(reveal);holder.hidden=true;holder.classList.remove('shown')}}
 }
+// The terrace fades in once, when all of it has arrived. After that it never leaves the screen.
+let terrace=false
+if(gpu)el.style.opacity=0
+const opened=gpu&&display.openGarage?Promise.race([display.openGarage(),new Promise(r=>setTimeout(r,10000))]).catch(e=>console.warn('garage',e)).then(()=>{
+ terrace=true;dirty=true;turnIn=performance.now()
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.opacity=1}))
+}):Promise.resolve()
 const step=d=>roster[(roster.indexOf(id)+d+roster.length)%roster.length]
 $('prev').onclick=()=>choose(step(-1));$('next').onclick=()=>choose(step(1))
 el.onpointerdown=e=>{if(state==='garage'){drag={id:e.pointerId,x:e.clientX,angle};el.setPointerCapture(e.pointerId)}}
@@ -360,6 +366,8 @@ async function rerun(button,text){
 // Picks the field, loads each rival in its own colour, then readies the track and the GPU.
 async function prepareRace(button){
  const rivals=drivers-1,total=rivals+1
+ const panel=loadPanel(course.name,['Rivals','Sky','Scenery','Graphics'])
+ try{
  busy(button,'Rivals 0 / '+rivals,0)
  for(const b of all.slice(1)){b.car?.obj.removeFromParent();b.car?.release()}
  display.clearCars?.()
@@ -367,12 +375,14 @@ async function prepareRace(button){
  let done=0
  await Promise.all(slots.slice(1).map(async b=>{
   b.car=await loadCar(b.id);b.car.paint(rivalPaint(b.id))
-  done++;busy(button,'Rivals '+done+' / '+rivals,done/total)
+  done++;busy(button,'Rivals '+done+' / '+rivals,done/total);panel.set(0,done/rivals,done+' / '+rivals)
  }))
  all=slots
  busy(button,'Preparing track',rivals/total+.5/total)
- await display.prepare(all,currentProfile())
+ panel.set(0,1)
+ await display.prepare(all,currentProfile(),panel.set)
  busy(button,'Ready',1)
+ }finally{panel.close()}
 }
 $('back').onclick=()=>{
  motor?.stop()
@@ -719,8 +729,8 @@ function frame(ms){
   // Off phones the garage always gets the race's bloom, sun flare and grade: it draws one frame per change.
   // A short turn onto its mark when a car arrives. Otherwise the garage only draws when something changes.
   const t=still.matches?1:Math.min(1,(ms-turnIn)/850),ease=1-(1-t)**4
-  if(active&&(dirty||t<1)){
-   dirty=t<1
+  if((active||gpu)&&(terrace||!gpu)&&(dirty||t<1)){
+   dirty=!!active&&t<1
    const p=currentProfile(),[w,h]=gpu?resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu):[0,1].map(i=>Math.round([el.clientWidth,el.clientHeight][i]*Math.min(devicePixelRatio*1.2,2.5,2400/el.clientWidth)))
    const tall=innerWidth<innerHeight,flat=innerHeight<520,tier=Math.max(profiles.indexOf(p),mobileWeather?0:2)
    display.showroom(active,angle-(1-ease)*.55,w,h,!gpu?!!drag:tall?{x:.5,y:.43,free:1.02,tier}:{x:.665,y:flat?.5:.53,free:flat?.56:.62,tier})

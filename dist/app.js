@@ -1,3 +1,4 @@
+import {ring} from './controls.js'
 let registration,installPrompt,watching=null,checking=false,applying=false
 let status=''
 const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
@@ -13,6 +14,8 @@ function render(){
   currentUpdate.hidden=!supported
   currentUpdate.textContent=pending?'Apply update':'Check for updates'
   currentUpdate.disabled=checking||applying
+  currentUpdate.classList.toggle('loading',checking||applying)
+  if(checking||applying)ring(currentUpdate,null)
  }
  if(currentStatus)currentStatus.textContent=status||(pending?'Update ready to install.':'Installed: '+(document.getElementById('build')?.textContent||''))
 }

@@ -11,6 +11,7 @@ When a release or a working rule changes, update this file too.
   or audio.
 - Ready to publish: branch `polish-3` (road reflection, puddle wake, car colours, new garage and windows). Implemented by Claude, published by
   Codex, at the owner's request. Details and open checks are in `AGENTS.md`. Interface rules are in `DESIGN.md`.
+- Branch `garage-loading`: car-only loading in the garage and loading rings, ready to publish. See the change log in `AGENTS.md`.
 - Known: `verify.mjs` fails on the Ferrari SF90 XX geometry.
 
 ## Claude's role

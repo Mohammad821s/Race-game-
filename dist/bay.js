@@ -145,7 +145,7 @@ export function createBay(pm){
  for(const p of late)p.then(()=>{mood='';changed()},e=>console.warn('garage',e))
  function changed(){window.dispatchEvent(new Event('resize'))}
 
- return {scene,platform,
+ return {scene,platform,ready:Promise.allSettled([cityReady,...late]),
   get look(){return light},
   // Relight the terrace for a time of day. Cheap when nothing changed.
   set(next){

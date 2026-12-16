@@ -1,3 +1,4 @@
+import {ring} from './controls.js'
 import {album} from './album.js'
 
 const trackGroups = {
@@ -90,6 +91,14 @@ export function soundtrack({onGameVolume, onMasterMute}) {
   document.addEventListener('pointerdown', unlock, {capture: true})
   document.addEventListener('keydown', unlock, {capture: true})
   for (const event of ['play', 'playing', 'pause']) audio.addEventListener(event, update)
+  // The play button carries a ring while a track is on its way.
+  const wait = on => {
+    const button = get('musicPlay')
+    if (on) ring(button, null)
+    else button.querySelector('.ring')?.remove()
+  }
+  for (const event of ['waiting', 'loadstart']) audio.addEventListener(event, () => wait(activated && !preferences.paused))
+  for (const event of ['playing', 'pause', 'error']) audio.addEventListener(event, () => wait(false))
   audio.addEventListener('playing', () => { get('musicStatus').textContent = '' })
   audio.addEventListener('error', () => { get('musicStatus').textContent = 'Track unavailable. Try Play again.' })
   audio.addEventListener('ended', () => {

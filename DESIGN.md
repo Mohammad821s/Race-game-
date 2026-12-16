@@ -50,7 +50,9 @@ Sentence case. Numbers that change use tabular figures. Short plain words, a hin
 - **Field** `.field`: label and hint on the left, control on the right, wraps under the label on a phone.
 - **Swatch** `.chips button`: painted by `paints.swatch()`, grouped by finish. A ring marks the selected one.
 - **Rail** `.rail`: settings sections on the left, icon tabs on top on a phone.
-- **Ring** `.ring`: loading. A real share where it is known, a slow sweep where it is not.
+- **Ring** `.ring`: loading. A real share where it is known, a slow sweep where it is not. It stands exactly where the missing thing will appear,
+  and nothing that is already loaded leaves the screen.
+- **Load panel** `loadPanel()`: for waits that fill the screen. One large ring with the share, one small ring per part.
 
 ## States
 

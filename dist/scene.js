@@ -115,7 +115,9 @@ export function graphics(el){
  function showroom(car,angle,w,h,{x=.5,y=.5,free=1,tier=2}={}){
   bay??=createBay(pm)
   const {platform}=bay
-  if(car.obj.parent!==platform){platform.children.filter(o=>o.userData.car).forEach(o=>platform.remove(o));car.obj.userData.car=true;platform.add(car.obj)}
+  // No car yet: the same terrace, empty.
+  platform.visible=!!car
+  if(car&&car.obj.parent!==platform){platform.children.filter(o=>o.userData.car).forEach(o=>platform.remove(o));car.obj.userData.car=true;platform.add(car.obj)}
   bay.set(day?(sunset?'sunset':'day'):'night')
   const look=bay.look
   R.toneMappingExposure=look.exposure
@@ -127,6 +129,17 @@ export function graphics(el){
    if(tier>=2){sunDir.copy(look.sun);glowDraw(bay.scene,w,h,look)}
    else draw(bay.scene,w,h)
   }finally{C.clearViewOffset()}
+ }
+ const openGarage=()=>(bay??=createBay(pm)).ready
+ // Build a car's shaders for the terrace before it is shown.
+ async function warmCar(car){
+  bay??=createBay(pm)
+  bay.set(day?(sunset?'sunset':'day'):'night')
+  let built
+  const before=R.getRenderTarget()
+  if(composer)R.setRenderTarget(composer.renderTarget1)
+  try{built=R.compileAsync(car.obj,C,bay.scene)}catch(e){console.warn('warm',e)}finally{R.setRenderTarget(before)}
+  await Promise.race([built,new Promise(r=>setTimeout(r,3000))]).catch(()=>{})
  }
  const wetFinish=new Map()
  function fillCar(obj){
@@ -396,14 +409,22 @@ export function graphics(el){
  }
  // Everything a race needs, done behind the loading ring before the countdown:
  // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
- async function prepare(all,profile){
+ async function prepare(all,profile,step=()=>{}){
   randomWeather()
+  step(1,null)
   // Wait for the mirror's panorama too, whatever the tier: Auto can move up to a mirror mid-race.
   const oldSky=forecast.name==='Clear'&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
   await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix),oldSky]),new Promise(r=>setTimeout(r,8000))])
+  step(1,1);step(2,null)
   lineup(all,profile)
-  const S=scene
-  await Promise.race([Promise.allSettled(S.userData.loads||[]),new Promise(r=>setTimeout(r,15000))])
+  const S=scene,loads=S.userData.loads||[]
+  let placed=0
+  for(const l of loads)l.then(()=>{if(scene===S)step(2,++placed/loads.length,placed+' / '+loads.length)})
+  await Promise.race([Promise.allSettled(loads),new Promise(r=>setTimeout(r,15000))])
+  if(scene!==S||lost)return
+  step(2,1);step(3,null)
+  // Let the rings paint once before the long shader build.
+  await new Promise(r=>setTimeout(r,30))
   if(scene!==S||lost)return
   applyQuality(profile)
   if(seaPending&&seaPending.S===scene){
@@ -419,6 +440,7 @@ export function graphics(el){
   })
   try{R.compileAsync?await R.compileAsync(scene,C):R.compile(scene,C)}catch(e){console.warn('prepare',e)}
   for(const o of hidden)o.visible=false
+  step(3,1)
  }
  function applyQuality(profile,shared=profile){
   if(!profile||profile===activeQuality)return
@@ -604,5 +626,5 @@ export function graphics(el){
   canvas.getContext('2d').drawImage(el,0,0)
   car.obj.removeFromParent()
  }
- return {intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
+ return {openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
 }
