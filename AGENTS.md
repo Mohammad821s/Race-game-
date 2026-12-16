@@ -1,0 +1,183 @@
+# AGENTS.md - Baghdad Rush / World Tour (read this first)
+
+This file is the handoff for any AI that continues this project (Claude, ChatGPT, Codex, anything else).
+The owner is Mohammad. He directs the work; the AI builds it.
+
+## RULE 0 - keep this file alive
+
+After EVERY step (a fix, a feature, a revert, a new asset, a failed attempt), update this file before you
+finish your turn:
+
+1. Update "Current state" below (version label, what works, what is open).
+2. Add one line at the top of "Change log" (newest first): date, version, what changed, why.
+3. If something was tried and abandoned, add it to "Tried and removed" with the reason.
+4. If a new asset was added, add it to "Sources" and to `dist/credits.html`.
+
+A new AI must be able to read only this file plus the repo and know exactly where we are. If this file
+and the code disagree, fix the file.
+
+## What this is
+
+A browser car-racing game (three.js r180, plain ES modules, no bundler). Dusk Marina plus a World Tour of
+tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night looks, ocean, mountains,
+nitro, gamepad and touch controls, installable PWA.
+
+- Repo: Mohammad821s/Race-game- (public)
+- Live: https://mohammad821s.github.io/Race-game-/ (served from the `gh-pages` branch)
+- Source of truth for the game files: `dist/`
+- Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
+
+## Core principle: human-made assets first
+
+We do NOT make things from scratch when a good, properly licensed, human-made asset exists. Cars,
+buildings, textures, skies, sounds, fonts and shaders all come from existing sources (list below). We
+write our own code to wire them together, tune them and fit them to the game.
+Before building anything visual or audible, search the sources below first. Only generate/draw
+something ourselves when no suitable licensed asset exists, and say so.
+
+Licence rules:
+- OK: CC0, CC BY (credit it), MIT, Apache 2.0, SIL OFL.
+- Careful: CC BY-SA (share-alike), CC BY-NC-ND. The Mercedes W14 (`mercedes-w14`) is CC BY-NC-ND:
+  load it raw, never modify the model.
+- NOT allowed: anything unlicensed. Do not copy code from "Project Endurance" (no licence). Only copy
+  public-domain/CC0 assets and our own code.
+- Every asset that ships must appear in `dist/credits.html` (and `dist/audio/CREDITS.md` for sound).
+
+## Sources (where everything came from)
+
+Models:
+- Sketchfab (https://sketchfab.com): most cars (authors such as redgrund for formula cars, vecarz, kevin,
+  iSteven, DFLEX, BlackSnow, SDC Performance), Kralzfiller GTR, boats, villas, skyscrapers, grandstands,
+  warehouses. Downloaded with an API token that lives ONLY as the GitHub repo secret `SKETCHFAB_TOKEN`.
+  Never put the token in chat, code, or files.
+- Carros collection: https://github.com/pedrosoandre/carros (Ferrari, McLaren, Aston Martin cars)
+- Codriver 3D assets (CC BY 4.0): https://github.com/codriver-io/codriver-3d-assets (towers, bridges)
+- Mint free 3D models (CC0): https://github.com/mintdotgg/free-3d-models (temples, houses, palaces)
+- Kenney (CC0): https://github.com/ETdoFresh/kenney.nl (garages, offices, houses, rocks, lantern)
+- ToxSam open-source 3D assets: https://github.com/ToxSam/open-source-3D-assets (Lamp01, BellStructure)
+
+Textures and sky:
+- Poly Haven (CC0): https://polyhaven.com (asphalt, mud, brick, plaster, concrete, sand, rocks, metal,
+  HDR skies Kloppenheim and Sunflowers). Some came through Horizon County:
+  https://github.com/Uttkarshchambiyal/horizon-county
+- NASA Scientific Visualization Studio: https://svs.gsfc.nasa.gov (Moon image, `tour/moon.jpg`)
+
+Shaders and libraries:
+- three.js (MIT): https://github.com/mrdoob/three.js (core, loaders, Water, VignetteShader)
+- fft-ocean (MIT): https://github.com/jbouny/fft-ocean (far ocean)
+- glsl-studies (MIT): https://github.com/gokayfem/glsl-studies (exhaust flame shader)
+- three.quarks (MIT): https://github.com/Alchemist0823/three.quarks (nitro particles)
+- Basis Universal (Apache 2.0) and ktx2-encoder (MIT): Ultra-quality car texture compression
+
+Audio:
+- Engine packs: https://github.com/justinagaudelli-eng/supercar-engine-sound
+- Wikimedia Commons recordings of Lamborghini / McLaren / Porsche engines (CC BY 3.0)
+- Freesound (CC0 / CC BY): tyre squeal, nitro, impacts - see `dist/credits.html`
+- Stunt Rally 3 (CC BY 4.0): electric motor loop for the Porsche Mission R
+- Music (`dist/music/`): original AI-generated soundtrack made by Mohammad with Gemini. Not from any
+  third-party source.
+
+Fonts: Barlow and Barlow Condensed (SIL OFL).
+Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
+
+## Repo layout
+
+- `dist/` - the whole game. Key modules:
+  - `index.html` - UI, HUD, help text, build label `<small id="build">`
+  - `scene.js` - three.js scene, cameras, car rigs per frame
+  - `race.js` - race loop, HUD, input, camera cycling (Normal / Immersive, key V)
+  - `cars.js` - car table: id, brand, name, top speed, class, length, paint material
+  - `vehicles.js`, `drive.js`, `chase.js` - car physics and boost smoothing
+  - `drivers.js` - driver models seated in cars (male/female), steering wheel
+  - `finishes.js` - paint, glass and trim materials per car
+  - `motor.js` - engine audio; `soundtrack.js` - music
+  - `track.js`, `circuit.js`, `tour.js` - tracks and World Tour
+  - `quality.js`, `look.js`, `lighting.js`, `seasons.js` - quality tiers and Day/Sunset/Night looks
+  - `sea.js`, `fftocean.js`, `stands.js`, `garden.js`, `grove.js`, `impostor.js`, `texlib.js`
+  - `raster.js`, `software.js` - fallback for devices without WebGL 2
+  - `nitro.js`, `fx.js` - nitro effect, tyre marks, smoke, flames
+  - `sw.js` - GENERATED service worker; never edit by hand
+  - `credits.html` - attribution page
+- `scripts/build-worker.mjs` - generates `dist/sw.js` (run through `npm run build`)
+- `verify.mjs`, `physics.mjs`, `assist.mjs` - model and behaviour checks (`node verify.mjs` etc.)
+- `environment-sources.md`, `DESIGN.md`, `README.md` - older notes (README is partly outdated)
+
+Saved settings (localStorage): `rushTour`, `marinaLight`, `marinaGarage` ({id,paints}), `rushDriver` ('m'|'f'),
+`marinaQuality`, `marinaShowFps`, `marinaAssist`, `marinaCamera` ('normal'|'immersive').
+Tracks are numbered 0 (Dusk Marina) to 7 (Abbey GP); formula cars need track 6.
+
+## Build, deploy, verify
+
+```
+cd /home/claude/race-game-   # or wherever the repo is checked out
+npm run build
+git add -A && git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit -qm "vX.Y: what changed"
+git push -q origin main
+git branch -D gh-pages -q; git subtree split --prefix dist -b gh-pages
+git -c push.negotiate=true push -q -f origin gh-pages
+```
+
+Wait 60-120 s, then check the live label:
+
+```
+curl -s "https://mohammad821s.github.io/Race-game-/?x=$RANDOM" | grep -o 'v1[0-9]\.[0-9]* · [a-z ]*'
+```
+
+Change the version label in `dist/index.html` for every release (`vMAJOR.MINOR · short words`). The first
+check can still show the old version; "repository moved" notices are harmless.
+
+## Testing
+
+No GPU in the dev sandbox. Test with Playwright + Chrome using SwiftShader
+(`--use-angle=swiftshader --enable-unsafe-swiftshader`), serve `dist/` with `python3 -m http.server`,
+set localStorage before load, take screenshots, and READ the images before claiming anything works.
+Real-GPU performance and real audio have never been measured here: say so instead of guessing.
+
+## Working rules with the owner
+
+- Mohammad can interrupt at any time ("stop", "wait", "ستوب", "اصبر"). Stop immediately, do not
+  continue the old plan, and ask what he wants. Only stop processes you started yourself.
+- Do exactly what was asked. Do not remove, rename or "improve" things that were not mentioned.
+- Never say something works unless you looked at it. If a car was not checked, say it was not checked.
+- The sandbox cannot reach most websites; npm and pip work. Sketchfab downloads go through the GitHub
+  Actions workflow `.github/workflows/sketchfab.yml`, which uses the Sketchfab secret.
+- Do not run the downloaded KTX-Software `toktx` binary without his explicit approval.
+- Prefer small, reversible releases. Every release gets its own commit so we can go back.
+
+## Current state
+
+Version: v16.10 · music credited (live).
+- Cameras: Normal and Immersive (V key / camera button).
+- Day / Sunset / Night looks, Poly Haven sky, NASA moon, FFT ocean, Ultra graphics with KTX2 car textures.
+- Lamborghini V12 Vision GT canopy glass is clear (opacity .14 in `finishes.js`).
+- Drivers exist in cars (code from v16.7). Seat placement per car is NOT fully verified.
+
+Open ideas (none started): hood and bumper camera, GTAO for Ultra, dawn/storm looks, rain and puddles,
+real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize tuning.
+
+## Tried and removed
+
+- First-person (cockpit) camera, v17.0 to v17.2, removed by the owner on 2026-12-16 because it was full
+  of problems. The site was restored to the v16.7 code (released as v16.8). The whole attempt is kept in
+  git history: commits `7cca910`, `ff8979b`, `6e3045f` (and the removal `76eb5ea`). It included real-size
+  drivers, hands on a turning wheel, blurred mirrors, cabin audio, head sway. Do not bring it back unless
+  the owner asks.
+  Lessons from it, useful for any driver/seat work:
+  - Seat position cannot be guessed from the model. Cars differ: centre tunnels, single centre wheel
+    (Kralzfiller), seat mistaken for roof (Jesko), driver on the right or left.
+  - What worked: top-down cutaway renders of every car to see seats and wheel, then a per-car seat table
+    plus the car's own steering wheel mesh (found by name) to decide the driver side.
+  - Open-cockpit cars (Bugatti Bolide) kept the car's original steering wheel visible next to ours,
+    because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
+
+## Change log (newest first)
+
+- 2026-12-16 v16.10: music credited as AI-generated (Gemini) in `credits.html`; AGENTS.md added.
+- 2026-12-16 v16.9: clear Vision GT canopy restored.
+- 2026-12-16 v16.8: whole game restored to v16.7 code (before first person), by the owner's request.
+- 2026-12-16 v17.0-v17.2: first-person camera and driver work (later removed, see above).
+- 2026-12 v16.5-v16.7: Immersive chase camera; driver seat fixes.
+- 2026-12 v16.3-v16.4: Poly Haven sky and Day/Sunset/Night looks; sky seam fix; brighter moonlit night;
+  NASA moon.
+- Earlier: mountains, roads, textures, FFT ocean, Sketchfab models, gamepad, nitro, rolling wheels,
+  Ultra graphics, prize scaling, loading rings, random rivals and colours.
