@@ -4,13 +4,18 @@ const trace=(race,n)=>{
  const pts=race.curve.getSpacedPoints(n),x=pts.map(p=>p.x),y=pts.map(p=>p.z),left=Math.min(...x),top=Math.min(...y)
  return {box:[left-85,top-85,Math.max(...x)-left+170,Math.max(...y)-top+170].join(' '),line:'M'+pts.map(p=>p.x.toFixed(1)+','+p.z.toFixed(1)).join(' ')+'Z'}
 }
-const $=s=>document.getElementById(s),usd=n=>'$'+n.toLocaleString('en-US')
-let balance=0
+const $=s=>document.getElementById(s)
+export const usd=n=>'$'+n.toLocaleString('en-US')
+export let balance=0
 try{balance=Number(localStorage.rushCash)||0}catch{}
+// Adds to the saved balance. The caller shows it.
+export function earn(amount){
+ try{balance=(Number(localStorage.rushCash)||0)+amount;localStorage.rushCash=balance}
+ catch{balance+=amount}
+}
 export function award(id,place){
  const earned=prize(cars[id][4],course,difficulty,drivers,place)
- try{balance=(Number(localStorage.rushCash)||0)+earned;localStorage.rushCash=balance}
- catch{balance+=earned}
+ earn(earned)
  $('cash').textContent=usd(balance)
  return usd(earned)
 }

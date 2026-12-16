@@ -9,6 +9,7 @@
 #race label,#duel label{display:block;margin-bottom:5px;color:#d3d8e6;font:700 clamp(10px,.82vw,15px) var(--body);letter-spacing:.08em}
 #race strong{font:normal 1em Rush,Impact,sans-serif}
 #race #hud{position:absolute;display:flex;align-items:center;left:max(var(--m),env(safe-area-inset-left));top:4%;gap:2.6vw;font:18px Rush}#race #hud strong{font-size:clamp(24px,3vw,60px)}#race #rank{color:var(--acid)}
+#ghostGap{min-width:5.2em}#race #gap{color:#ff9d8a;font-variant-numeric:tabular-nums}#race .ahead #gap{color:#7dfaff}
 #wheel,#map,:is(#speedo,.local-speedo),#pedals,#notice,#signal,#recover{position:absolute}
 #wheel{bottom:4%;left:var(--m);width:clamp(126px,25vmin,238px);color:var(--acid);cursor:grab}#wheel svg{display:block;width:100%;pointer-events:none;fill:none;stroke:currentColor;stroke-width:1.8}
 #map{left:var(--m);top:auto;bottom:calc(6% + clamp(126px,25vmin,238px));width:clamp(105px,18vmin,180px);height:auto}
@@ -51,5 +52,38 @@
 @media(orientation:portrait){
  #film strong{font-size:21px}
  #wheel{width:33vw}#pedals{gap:5px}#pedals button{width:16vw;height:65px}#gas{height:87px!important}#boost{position:absolute;bottom:75px;left:0;height:58px!important;width:19vw!important;font-size:14px!important}
- :is(#speedo,.local-speedo){bottom:calc(7% + 138px)}#race #hud{gap:12px;font-size:14px}#race #hud strong{font-size:21px}#race #hud label{font-size:10px}.play #full,.play #music{display:none}#notice{top:19%;width:max-content;max-width:92vw;font-size:17px}
+ :is(#speedo,.local-speedo){bottom:calc(7% + 138px)}#race #hud{gap:12px;font-size:14px}#race #hud strong{font-size:21px}#race #hud label{font-size:10px}.play #full,.play #music{display:none}#race #ghostGap{position:absolute;top:calc(100% + 10px);left:5.4em}#notice{top:19%;width:max-content;max-width:92vw;font-size:17px}
 }
+/* Drift: grade letter, live score, money, test buttons */
+#drift,#driftPay{--size:clamp(76px,21vmin,230px);--mid:34%;position:absolute;left:50%;translate:-50%;text-align:center;pointer-events:none;white-space:nowrap}
+#drift{top:calc(var(--mid) - var(--size)*.5)}
+/* The money stands right under the letter, where the live score was */
+#driftPay{top:calc(var(--mid) + var(--size)*.5);z-index:1}
+#driftLetter{--c:#fff;--g:#ffffff66;--r:.1em;position:relative;height:1em;font:var(--size)/1 RacingSans,var(--title);color:var(--c);letter-spacing:-.03em;text-shadow:0 0 var(--r) var(--g),0 .03em 0 #0009;will-change:transform}
+.gC #driftLetter{--g:#ffffffb3;--r:.18em}
+.gB #driftLetter{--c:#ffe03a;--g:#ffcf00a6;--r:.22em}
+.gA #driftLetter{--c:#ff9d2e;--g:#ff7a00c4;--r:.28em}
+.gS #driftLetter{--c:#ff5a2b;--g:#ff3a10;--r:.34em;text-shadow:0 0 .1em #ff3a10,0 0 var(--r) var(--g)}
+.gSSS #driftLetter{--c:#ff1f2d;--g:#ff0a1e;--r:.5em;text-shadow:0 0 .12em #ff0a1e,0 0 var(--r) var(--g),0 0 .95em #ff0a1eb3}
+/* White core over the red letter */
+.gSSS #driftLetter:after{content:attr(data-k);position:absolute;inset:0;text-shadow:none;color:transparent;background:linear-gradient(#ff1f2d00 22%,#fff 45% 56%,#ff1f2d00 78%);background-clip:text;-webkit-background-clip:text}
+:is(.gS,.gSSS) #driftLetter:before{content:attr(data-k);position:absolute;inset:0;color:transparent;text-shadow:0 0 .3em var(--g),0 0 .6em var(--g);animation:driftGlow .5s ease-in-out infinite alternate}
+/* With the 3D art the glow comes from behind it, the text effects are off */
+#driftLetter.art{display:grid;align-items:center;text-shadow:none!important}#driftLetter.art:after{content:none!important}
+#driftLetter img{display:block;height:.9em;width:auto;margin:auto;position:relative}
+#drift #driftLetter.art:before{content:"";position:absolute;inset:-22% -30%;background:radial-gradient(closest-side,var(--g),transparent);opacity:var(--glow,.35);text-shadow:none}
+.gC #driftLetter{--glow:.5}.gB #driftLetter{--glow:.6}.gA #driftLetter{--glow:.7}.gS #driftLetter{--glow:.8}.gSSS #driftLetter{--glow:1}
+@keyframes driftGlow{from{opacity:.15}}
+#driftScore{font:normal clamp(22px,4.4vmin,48px)/1.1 var(--cond);font-variant-numeric:tabular-nums;text-shadow:0 0 3px #000,0 1px 10px #000}
+#drift.lost{filter:grayscale(1)}#drift.lost #driftLetter{opacity:.45}
+#driftPay div{display:flex;justify-content:center;align-items:center;gap:.18em;font:normal clamp(32px,7vmin,76px)/1 var(--title)}#driftPay img{height:.82em;width:auto;filter:drop-shadow(0 1px 3px #000)}
+#race #driftPay strong{--o:.045em;font:inherit;text-align:left;color:#ffc93c;font-variant-numeric:tabular-nums;text-shadow:var(--o) 0 #1a1003,calc(-1*var(--o)) 0 #1a1003,0 var(--o) #1a1003,0 calc(-1*var(--o)) #1a1003,.032em .032em #1a1003,-.032em .032em #1a1003,.032em -.032em #1a1003,-.032em -.032em #1a1003,0 .08em .2em #000c}
+#driftPay small{font:normal clamp(13px,2vmin,20px)/1.2 var(--cond);color:var(--text);text-shadow:0 0 3px #000,0 1px 6px #000}
+.play.paying nav .money{display:flex;color:var(--lamp);text-shadow:0 1px 8px #000}
+#driftTest{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);display:flex;gap:6px}#driftTest button{min-width:44px;padding:0 .6em;background:#0a1020cc}
+@media(orientation:portrait){.play.paying nav .money{position:fixed;top:calc(env(safe-area-inset-top) + 156px);right:calc(env(safe-area-inset-right) + 16px)}#drift,#driftPay{--mid:30%}#driftTest{bottom:47%}}
+/* Broken glass over the HUD, under every window */
+#shatter{z-index:6;pointer-events:none}
+/* The letter covers the middle of the road, so it turns lighter once it has been read */
+#driftLetter img{animation:driftRest .5s 1.1s forwards}
+@keyframes driftRest{to{opacity:.6}}
