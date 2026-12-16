@@ -1,3 +1,4 @@
+import {localRace} from './split.js'
 import {soundtrack} from './soundtrack.js'
 import {menuPad} from './menu-pad.js'
 import {lobby,award,roster} from './lobby.js'
@@ -149,11 +150,11 @@ function resize(){
 }
 window.addEventListener('resize',resize)
 // Three times of day: day, sunset (a day race with a low sun) and night.
-function setLight(mode){
+function setLight(mode,save=true){
  const v=mode!=='night'
  lighting(v,mode==='sunset');document.body.classList.toggle('day',v);document.body.classList.toggle('sunset',mode==='sunset')
  for(let k of ['day','sunset','night'])$(k).setAttribute('aria-pressed',String(k===mode))
- try{localStorage.marinaLight=mode}catch{}
+ if(save)try{localStorage.marinaLight=mode}catch{}
  resize()
 }
 let savedLight='night'
@@ -168,14 +169,17 @@ function updateMap(){
  map($('route'))
 }
 function map(c,drivers){
- const g=c.getContext('2d'),w=c.width,h=c.height,scale=Math.min(w/dx,h/dz)*.86
+ const g=c.getContext('2d'),w=c.width,h=c.height,scale=c.classList.contains("localMap")?w*.86/Math.hypot(dx,dz):Math.min(w/dx,h/dz)*.86
  const xy=p=>[w/2+(p.x-x0-dx/2)*scale,h/2+(p.z-z0-dz/2)*scale]
  g.clearRect(0,0,w,h);g.lineJoin='round';g.beginPath()
  for(let p of points)g.lineTo(...xy(p))
  g.closePath();g.lineWidth=w*.044;g.strokeStyle='#10111ea8';g.stroke();g.lineWidth=w*.019;g.strokeStyle='#fff';g.stroke()
  const [x,y]=xy(points[0]);g.fillStyle=drivers?'#d4ff36':'#ff393d';g.fillRect(x-7,y-4,14,8)
  if(drivers)for(let p of [...drivers].reverse()){
-  g.save();g.translate(...xy(p));g.rotate(p.a);g.fillStyle=p.i?'#ff744e':'#d4ff36';g.strokeStyle='#181322';g.lineWidth=3;g.beginPath()
+  const pos=xy(p)
+  const local=c.classList.contains('localMap')
+  if(local&&Math.hypot(...xy(drivers[0]).map((n,i)=>n-xy(drivers[1])[i]))<20)pos[0]+=p.i?10:-10
+  g.save();g.translate(...pos);g.rotate(p.a);g.fillStyle=local?(p.i?'#55baff':'#ff625a'):p.i?'#ff744e':'#d4ff36';g.strokeStyle='#181322';g.lineWidth=3;g.beginPath()
   if(p.i)g.arc(0,0,8,0,7);else{g.moveTo(0,-17);g.lineTo(13,13);g.lineTo(0,8);g.lineTo(-13,13);g.closePath()}
   g.fill();g.stroke();g.restore()
  }
@@ -663,8 +667,32 @@ function gpuPopup(){
  row.querySelector('[data-quality="'+(quality==='Ultra'?'High':quality==='High'?'Balanced':'Performance')+'"]')?.focus()
 }
 $('gpuKeep').onclick=()=>{$('gpuPopup').hidden=true}
+const tickLocal=localRace({
+ display,engine:index=>motor?.setCar(cars[index][0]),assist:()=>assist,map,updateMap,setLight,music,defaults:()=>({camera:cameraMode,quality:profiles.indexOf(currentProfile()),light:document.querySelector('#light [aria-pressed="true"]').id}),
+ enter(){
+  if(state!=='garage'||starting||activeModal())return null
+  state='local';clear();audio()
+  document.body.classList.add('play')
+  el.style.opacity=1
+  return id
+ },
+ sound(on,field){
+  const [p,q]=field
+  motor?.(on&&!p.time,Math.abs(p.v)*3.6,p.throttle,p.boost)
+  motor?.rivals(on&&!q.time?[{id:cars[q.id][0],kmh:Math.abs(q.v)*3.6,dist:3,pan:.6}]:[])
+ },
+ leave(){
+  state='garage';clear();motor?.stop();music.setTheme('garage')
+  document.body.classList.remove('play')
+  resize();$('splitStart').focus()
+ }
+})
 function frame(ms){
  requestAnimationFrame(frame)
+ if(state==='local'){
+  const dt=Math.max(0,Math.min(.18,(ms-last)/1000));last=ms
+  tickLocal(dt);return
+ }
  poll()
  const dt=Math.min(.18,Math.max(0,(ms-last)/1000));last=ms
  if(state==='garage'){

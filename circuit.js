@@ -115,10 +115,11 @@ export function wallContact(b,n){
   b.yaw-=side*Math.min(.38,speed*.027)
  }
 }
-export function grid(id){
- const tier=cars[id][4],list=[id]
+export function grid(id,second=null){
+ const duel=second!==null
+ const tier=cars[id][4],list=duel?[id,second]:[id]
  const legal=cars.map((_,i)=>i).filter(i=>i!==id&&cars[i][0]!==heavyCarId&&(cars[i][4]===6)===(tier===6))
- while(list.length<drivers){
+ while(!duel&&list.length<drivers){
   const n=list.length
   // Rivals come from your class. Hard adds the odd faster car, Impossible puts two above you.
   const higher=tier<5&&(difficulty===3&&n<=2||difficulty===2&&Math.random()<.35)
@@ -135,11 +136,11 @@ export function grid(id){
  const order=Array.from({length:rivals},(_,i)=>i+1).sort(()=>Math.random()-.5)
  for(const i of order.slice(0,share))armed.add(i)
  // Grid slots stay in order for the rivals; you drop into a random slot each race.
- const mine=Math.floor(Math.random()*list.length)
+ const mine=duel?0:Math.floor(Math.random()*list.length)
  const slotOf=i=>i===0?mine:i<=mine?i-1:i
  return list.map((id,i)=>{
   const k=slotOf(i),line=(k%2?1:-1)*3.5,start=-Math.floor(k/2)*8,feel=handling(id)
-  return {...at(start,line),i,id,line,charge:1,picked:new Float32Array(18),flash:0,wait:0,locked:false,lane:line,w:.98,h:cars[id][5]/2,inv:1500/feel.mass,feel,canNitro:armed.has(i),loose:0,drift:false,burn:0,slip:0,draft:0,throttle:false,mistake:0,mistakeKind:0,mistakeSide:1,vx:0,vz:0,yaw:0,v:0,time:0,s:start,valid:start,gate:1,off:false,wrong:false,miss:false,hit:0,cool:0,stuck:0,steer:0,passLane:null,avoidUntil:0}
+  return {...at(start,line),i,id,line,charge:1,picked:new Float32Array(18),flash:0,wait:0,locked:false,lane:line,w:.98,h:cars[id][5]/2,inv:1500/feel.mass,feel,canNitro:duel||armed.has(i),loose:0,drift:false,burn:0,slip:0,draft:0,throttle:false,mistake:0,mistakeKind:0,mistakeSide:1,vx:0,vz:0,yaw:0,v:0,time:0,s:start,valid:start,gate:1,off:false,wrong:false,miss:false,hit:0,cool:0,stuck:0,steer:0,passLane:null,avoidUntil:0}
  })
 }
 // Oriented footprints. Resolve the shallowest separating axis, then normal and friction impulses.
@@ -270,19 +271,21 @@ function slipstream(b,all){
  return best
 }
 export function simulate(all,keys,dt,clock){
+ const local=Array.isArray(keys)
  const you=all.find(o=>!o.i)
  for(const b of all){
   if(b.time)continue
-  const input=b.i?pilot(b,all):keys
-  const soft=!b.i&&keys.assist!==false
+  const ai=!!b.i&&!local
+  const input=ai?pilot(b,all):local?keys[b.i]:keys
+  const soft=!ai&&input.assist!==false
   const feel=b.feel||handling(b.id)
   const {gas,nitro}=input
   // Gas and brake together is the drift input: a handbrake slide when moving, a burnout when still.
-  const sliding=!b.i&&gas&&input.brake
+  const sliding=!ai&&gas&&input.brake
   const brake=input.brake&&!sliding
-  let turn=soft&&!sliding?wheelInput(b,keys.turn||0):input.turn||0
+  let turn=soft&&!sliding?wheelInput(b,input.turn||0):input.turn||0
   b.hit=Math.max(0,b.hit-dt);b.cool=Math.max(0,b.cool-dt)
-  b.steer+=(turn-b.steer)*(1-Math.exp(-dt*(soft?(Math.abs(turn)<Math.abs(b.steer)?17:10):b.i?11:15)))
+  b.steer+=(turn-b.steer)*(1-Math.exp(-dt*(soft?(Math.abs(turn)<Math.abs(b.steer)?17:10):ai?11:15)))
   const forward=b.vx*Math.sin(b.a)-b.vz*Math.cos(b.a),speed=Math.abs(forward)
   const burnout=sliding&&speed<6
   if(sliding&&!burnout&&!b.drift&&speed>8)b.yaw+=Math.sign(b.steer||turn||1)*(.3+.55*feel.drift)
@@ -290,7 +293,7 @@ export function simulate(all,keys,dt,clock){
   b.burn=burnout?Math.min(1,b.burn+dt*3):Math.max(0,b.burn-dt*2)
   b.loose=b.drift?Math.min(1,b.loose+dt*6):Math.max(0,b.loose-dt*(1.4+2.2*(1-feel.drift)))
   // Rivals drive the same car physics as an assisted player: same turn rate and grip.
-  let rate=soft||b.i?clamp(forward*.16,-1.56,1.56)/(1+speed*.003):clamp(forward*.185,-1.66,1.66)/(1+speed*.013)
+  let rate=soft||ai?clamp(forward*.16,-1.56,1.56)/(1+speed*.003):clamp(forward*.185,-1.66,1.66)/(1+speed*.013)
   rate*=1+b.loose*(.35+.6*feel.drift)
   if(burnout)rate=1.7*b.burn
   // Self-aligning limit: past the car's best slide angle the rear bites and pulls the nose back.
@@ -307,7 +310,7 @@ export function simulate(all,keys,dt,clock){
   b.yaw*=Math.exp(-dt*(b.loose>.3?2.6:5))
   const s=Math.sin(b.a),c=Math.cos(b.a)
   // Lateral grip. A loose car keeps its sideways momentum, longer for natural drifters.
-  const hold=(b.off?3.6:soft||b.i?19:12)*feel.grip
+  const hold=(b.off?3.6:soft||ai?19:12)*feel.grip
   const slide=.85+2.8*(1-feel.drift)
   const side0=b.vx*c+b.vz*s
   const v0=b.vx*s-b.vz*c
@@ -315,16 +318,16 @@ export function simulate(all,keys,dt,clock){
   // Tyres squeal by slip angle, not by raw sideways speed: a 0.5 m/s correction at 100 m/s is silent.
   const slipAngle=Math.atan2(Math.abs(side),Math.max(4,Math.abs(v)))
   b.slip=Math.max(b.burn,clamp((slipAngle-.09)/(b.drift?.22:.3),0,1))
-  nitrous(b,nitro&&!brake&&(!b.i||b.canNitro),dt);b.brake=brake||sliding;b.throttle=!!(gas||b.boost)
+  nitrous(b,nitro&&!brake&&(!ai||b.canNitro),dt);b.brake=brake||sliding;b.throttle=!!(gas||b.boost)
   b.draft+=(slipstream(b,all)-b.draft)*(1-Math.exp(-dt*4))
   // Rival pace: Hard and Impossible rivals run a tuned car slightly beyond showroom top speed.
   // Performance balance: a rival's top speed is at least a share of yours, so the fastest
   // car in a class still meets real opposition.
-  const pace=b.i?[.95,1,1.04,1.08][difficulty]*(b.push||1):1
-  const floor=b.i&&you?cars[you.id][3]*[.9,.96,1,1.04][difficulty]:0
-  const top=Math.max(cars[b.id][3],floor)/3.6*(b.boost?1.19:1)*(1+.07*b.draft)*pace,acc=acceleration(cars[b.id][4])*(b.i?[.95,1,1.05,1.1][difficulty]:1)
+  const pace=ai?[.95,1,1.04,1.08][difficulty]*(b.push||1):1
+  const floor=ai&&you?cars[you.id][3]*[.9,.96,1,1.04][difficulty]:0
+  const top=Math.max(cars[b.id][3],floor)/3.6*(b.boost?1.19:1)*(1+.07*b.draft)*pace,acc=acceleration(cars[b.id][4])*(ai?[.95,1,1.05,1.1][difficulty]:1)
   if(burnout)v=Math.max(0,Math.abs(v)-dt*9)*Math.sign(v)
-  else if(brake)v=b.i?Math.max(0,v-31*dt):Math.max(-11,v-(v>0?35:7)*dt)
+  else if(brake)v=ai?Math.max(0,v-31*dt):Math.max(-11,v-(v>0?35:7)*dt)
   else if(gas||b.boost){
    const thrust=(acc*(1-.55*Math.max(0,v)/top)+(b.boost?12:0)+5*b.draft)*(b.drift?.62:1)
    v=v<top?Math.min(top,v+dt*thrust):Math.max(top,v-dt*12)
@@ -346,11 +349,12 @@ export function simulate(all,keys,dt,clock){
   for(let o of all)if(o.i>b.i&&!o.time)collide(b,o)
  }
  for(const b of all)if(!b.time){
+  const ai=!!b.i&&!local
   const n=nearest(b.x,b.z),prev=b.s
   wallContact(b,n)
   b.s=n.d+length*Math.round((prev-n.d)/length);b.lane=n.l;b.off=n.dist>road
   b.wrong=Math.cos(b.a-n.a)<-.15&&b.v>1
-  if(!b.i&&b.lostFor>0&&!b.off&&Math.abs(b.s-b.valid)>gap){
+  if(!ai&&b.lostFor>0&&!b.off&&Math.abs(b.s-b.valid)>gap){
    b.miss=true
    recover(b,all,true)
    continue
@@ -366,12 +370,12 @@ export function simulate(all,keys,dt,clock){
   }
   b.miss=!b.time&&b.s>=b.gate*gap
   if(!b.off&&!b.miss&&b.s>=(b.gate-1)*gap)b.valid=b.s
-  if(!b.i&&!b.time){
+  if(!ai&&!b.time){
    b.returned=Math.max(0,(b.returned||0)-dt)
    b.lostFor=b.off||b.miss?(b.lostFor||0)+dt:0
    if(b.lostFor>=1.1||b.miss&&(!b.off||b.lostFor>=.55))recover(b,all,true)
   }
-  if(b.i){
+  if(ai){
    b.stuck=b.off||b.wrong||b.miss||clock>3&&b.v<2?b.stuck+dt:0
    if(b.stuck>1.6-difficulty*.3)recover(b,all)
   }

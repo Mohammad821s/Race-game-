@@ -33,12 +33,12 @@ export const setCarQuality=v=>{hq=!!v}
 export const carQuality=()=>hq
 export const hqBase=new URL('./fleet-hq/',import.meta.url).href
 // onProgress gets the downloaded share (0..1) when the size is known.
-export async function loadCar(i,onProgress){
+export async function loadCar(i,onProgress,highQuality=hq){
  const id=cars[i][0]
  const tick=onProgress&&(e=>{if(e.lengthComputable&&e.total)onProgress(Math.min(1,e.loaded/e.total))})
  let gltf
  if(id===heavyCarId)gltf=await loadMercedes()
- else if(hq)gltf=await loader.loadAsync(hqBase+id+'.glb',tick).catch(e=>{console.warn('ultra model missing',id,e);return loader.loadAsync('fleet/'+id+'.glb',tick)})
+ else if(highQuality)gltf=await loader.loadAsync(hqBase+id+'.glb',tick).catch(e=>{console.warn('ultra model missing',id,e);return loader.loadAsync('fleet/'+id+'.glb',tick)})
  else gltf=await loader.loadAsync('fleet/'+id+'.glb',tick)
  return prepare(gltf.scene,i)
 }
