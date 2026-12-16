@@ -1,3 +1,4 @@
+import {briefing,pollBrief} from './briefing.js'
 import {localRace} from './split.js'
 import {soundtrack} from './soundtrack.js'
 import {menuPad} from './menu-pad.js'
@@ -417,7 +418,9 @@ function begin(){
  resetFilm()
  lastLapMusic=false
  music.setTheme(course.theme)
- clear();document.body.classList.add('play');$('garage').hidden=true;$('race').hidden=false;state='count';delay=3;clock=accum=0
+ clear();document.body.classList.add('play');$('garage').hidden=true;$('race').hidden=false;state='brief';delay=3;clock=accum=0
+ drawRace(0)
+ briefing(all,music,false,()=>{state='count';last=performance.now();clear()})
  last=performance.now();hud()
 }
 $('start').onclick=async()=>{
@@ -687,6 +690,7 @@ const tickLocal=localRace({
 })
 function frame(ms){
  requestAnimationFrame(frame)
+ if(state==='brief'){pollBrief();return}
  if(state==='local'){
   const dt=Math.max(0,Math.min(.18,(ms-last)/1000));last=ms
   tickLocal(dt);if(fpsCounter.parentElement?.classList.contains('racing'))sampleFps(ms);return

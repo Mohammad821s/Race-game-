@@ -45,6 +45,7 @@ Licence rules:
 
 ## Sources (where everything came from)
 
+Weather-2 weather icons (sun, moon, cloud, cloud-rain, cloud-storm) by Pawel Kuna, Tabler MIT https://github.com/tabler/tabler-icons/blob/main/LICENSE
 Weather-2 reuses three.quarks (Forrest Sun, MIT) and Three.js r180 (MIT), linked below.
 
 Weather stage 5
@@ -201,6 +202,8 @@ https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
+- weather-2 part 6 on v16.17. Race briefing from actual grid, song, time period and forecast. Split shares one briefing.
+
 - weather-2 part 5 on v16.17. Restore v16.10 dry mirror weight and Marina night pavement tint. Local tag v16.10 at 4cd71a9.
 
 - weather-2 part 4 on v16.17. Continuous correlated weather with two HDRs and URL overrides.
@@ -318,6 +321,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 weather-2 part 6. Race briefing from actual grid, song, time period and forecast. Split shares one briefing.
 
 - 2026-12-16 weather-2 part 5. Restore v16.10 dry mirror weight and Marina night pavement tint. Local tag v16.10 at 4cd71a9.
 

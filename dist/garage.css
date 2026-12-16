@@ -154,3 +154,15 @@ footer div,#route{cursor:pointer}#setup{font:bold 10px Arial;letter-spacing:.1em
 .draftMeter{position:absolute;left:50%;top:23%;transform:translateX(-50%);pointer-events:none;color:#97f6ff;font:clamp(12px,2vmin,18px) Rush;text-align:center;letter-spacing:.08em;white-space:nowrap;padding:5px 10px 8px;background:#061229d9;border-radius:6px;width:clamp(155px,25vmin,225px)}
 .draftMeter.surge{color:var(--acid)}
 .draftMeter:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:4px;background:linear-gradient(90deg,currentColor var(--fill),#ffffff40 var(--fill));border-radius:3px}
+
+#briefing{position:fixed;inset:0;z-index:500;display:flex;align-items:center;overflow:auto;background:linear-gradient(100deg,#06091afa 12%,#0a1023df 48%,#06091a59);color:white;text-align:left;padding:4vh 7vw;font:clamp(16px,3.1vmin,30px) Rush}
+#briefing article{margin:auto 0;width:min(85vw,820px)}
+#briefing small,#briefing b{color:var(--acid);letter-spacing:.08em}
+#briefing h1{font:clamp(34px,9vmin,108px)/1 Rush;letter-spacing:-.025em;margin:2vh 0;text-transform:uppercase}
+#briefing .conditions{display:flex;align-items:center;gap:.6em;color:#9deaff;margin-bottom:3vh}
+#briefing img{width:1.45em;filter:brightness(0) invert(1)}
+#briefing .entry{border-top:1px solid #ffffff45;padding:1.4vh 0}
+#briefing b{margin-right:1em}
+#briefing p{font:inherit;color:#bfc9e5;margin:1.5vh 0 3vh}
+#briefing .continue{background:var(--acid);color:#091123;padding:.65em 2em;font:inherit}
+#briefing .dismiss,#skipIntro{position:fixed;right:4vw;top:4vh;z-index:501;font:22px Rush;min-width:46px;min-height:46px;background:#060a1cdd;color:white}
