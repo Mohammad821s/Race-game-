@@ -55,11 +55,11 @@
  :is(#speedo,.local-speedo){bottom:calc(7% + 138px)}#race #hud{gap:12px;font-size:14px}#race #hud strong{font-size:21px}#race #hud label{font-size:10px}.play #full,.play #music{display:none}#race #ghostGap{position:absolute;top:calc(100% + 10px);left:5.4em}#notice{top:19%;width:max-content;max-width:92vw;font-size:17px}
 }
 /* Drift: grade letter, live score, money, test buttons */
-#drift,#driftPay{position:absolute;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;white-space:nowrap}
-#drift{top:36%}
-/* The money stands in front of the letter */
-#driftPay{top:41%;z-index:1}
-#driftLetter{--c:#fff;--g:#ffffff66;--r:.1em;position:relative;height:1em;font:clamp(76px,21vmin,230px)/1 RacingSans,var(--title);color:var(--c);letter-spacing:-.03em;text-shadow:0 0 var(--r) var(--g),0 .03em 0 #0009;will-change:transform}
+#drift,#driftPay{--size:clamp(76px,21vmin,230px);--mid:34%;position:absolute;left:50%;translate:-50%;text-align:center;pointer-events:none;white-space:nowrap}
+#drift{top:calc(var(--mid) - var(--size)*.5)}
+/* The money stands right under the letter, where the live score was */
+#driftPay{top:calc(var(--mid) + var(--size)*.5);z-index:1}
+#driftLetter{--c:#fff;--g:#ffffff66;--r:.1em;position:relative;height:1em;font:var(--size)/1 RacingSans,var(--title);color:var(--c);letter-spacing:-.03em;text-shadow:0 0 var(--r) var(--g),0 .03em 0 #0009;will-change:transform}
 .gC #driftLetter{--g:#ffffffb3;--r:.18em}
 .gB #driftLetter{--c:#ffe03a;--g:#ffcf00a6;--r:.22em}
 .gA #driftLetter{--c:#ff9d2e;--g:#ff7a00c4;--r:.28em}
@@ -69,18 +69,19 @@
 .gSSS #driftLetter:after{content:attr(data-k);position:absolute;inset:0;text-shadow:none;color:transparent;background:linear-gradient(#ff1f2d00 22%,#fff 45% 56%,#ff1f2d00 78%);background-clip:text;-webkit-background-clip:text}
 :is(.gS,.gSSS) #driftLetter:before{content:attr(data-k);position:absolute;inset:0;color:transparent;text-shadow:0 0 .3em var(--g),0 0 .6em var(--g);animation:driftGlow .5s ease-in-out infinite alternate}
 /* With the 3D art the glow comes from behind it, the text effects are off */
-#driftLetter.art{height:auto;text-shadow:none!important}#driftLetter.art:after{content:none!important}
+#driftLetter.art{display:grid;align-items:center;text-shadow:none!important}#driftLetter.art:after{content:none!important}
 #driftLetter img{display:block;height:.9em;width:auto;margin:auto;position:relative}
 #drift #driftLetter.art:before{content:"";position:absolute;inset:-22% -30%;background:radial-gradient(closest-side,var(--g),transparent);opacity:var(--glow,.35);text-shadow:none}
 .gC #driftLetter{--glow:.5}.gB #driftLetter{--glow:.6}.gA #driftLetter{--glow:.7}.gS #driftLetter{--glow:.8}.gSSS #driftLetter{--glow:1}
 @keyframes driftGlow{from{opacity:.15}}
 #driftScore{font:normal clamp(22px,4.4vmin,48px)/1.1 var(--cond);font-variant-numeric:tabular-nums;text-shadow:0 0 3px #000,0 1px 10px #000}
 #drift.lost{filter:grayscale(1)}#drift.lost #driftLetter{opacity:.45}
-#race #driftPay strong{display:block;font:normal clamp(24px,4.6vmin,50px)/1 var(--cond);color:var(--lamp);font-variant-numeric:tabular-nums;text-shadow:0 0 4px #000,0 0 4px #000,0 2px 14px #000}
+#driftPay div{display:flex;justify-content:center;align-items:center;gap:.18em;font:normal clamp(32px,7vmin,76px)/1 var(--title)}#driftPay img{height:.82em;width:auto;filter:drop-shadow(0 1px 3px #000)}
+#race #driftPay strong{--o:.045em;font:inherit;text-align:left;color:#ffc93c;font-variant-numeric:tabular-nums;text-shadow:var(--o) 0 #1a1003,calc(-1*var(--o)) 0 #1a1003,0 var(--o) #1a1003,0 calc(-1*var(--o)) #1a1003,.032em .032em #1a1003,-.032em .032em #1a1003,.032em -.032em #1a1003,-.032em -.032em #1a1003,0 .08em .2em #000c}
 #driftPay small{font:normal clamp(13px,2vmin,20px)/1.2 var(--cond);color:var(--text);text-shadow:0 0 3px #000,0 1px 6px #000}
 .play.paying nav .money{display:flex;color:var(--lamp);text-shadow:0 1px 8px #000}
 #driftTest{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);display:flex;gap:6px}#driftTest button{min-width:44px;padding:0 .6em;background:#0a1020cc}
-@media(orientation:portrait){.play.paying nav .money{position:fixed;top:calc(env(safe-area-inset-top) + 156px);right:calc(env(safe-area-inset-right) + 16px)}#drift{top:30%}#driftPay{top:33%}#driftTest{bottom:47%}}
+@media(orientation:portrait){.play.paying nav .money{position:fixed;top:calc(env(safe-area-inset-top) + 156px);right:calc(env(safe-area-inset-right) + 16px)}#drift,#driftPay{--mid:30%}#driftTest{bottom:47%}}
 /* Broken glass over the HUD, under every window */
 #shatter{z-index:6;pointer-events:none}
 /* The letter covers the middle of the road, so it turns lighter once it has been read */

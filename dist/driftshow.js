@@ -1,11 +1,16 @@
 import {GRADES,TIER_PAY,payout} from './drift.js'
 import {tiers} from './cars.js'
 import {balance,earn,usd} from './lobby.js'
+import {CountUp} from './countup/countUp.min.js'
 // Everything the player sees of a drift: letter, live score, money. The view itself (ring, shake, glass) is in shatter.js.
 const $=id=>document.getElementById(id)
+const COUNT=.8 // seconds the bonus takes to count up
+const ADD=.45 // seconds the balance takes to count up
+// One counter per number. The game's own money stays the only balance, this only draws it.
+const counter=(el,from,to,duration,prefix)=>{const c=new CountUp(el,to,{startVal:from,duration,prefix,smartEasingThreshold:Infinity,easingFn:(t,b,c,d)=>c*(1-(1-Math.min(1,t/d))**3)+b});c.start();return c}
 const LEAD=.2 // seconds from the grade to the boom when there is no sound to follow
 export function driftShow({display,motor,shaken}){
- const box=$('drift'),letter=$('driftLetter'),score=$('driftScore'),pay=$('driftPay'),cash=$('cash')
+ const box=$('drift'),letter=$('driftLetter'),score=$('driftScore'),pay=$('driftPay'),cash=$('cash'),sum=pay.querySelector('strong'),note=pay.querySelector('small')
  // 3D letters. The plain font stands in if one has not arrived.
  const art={}
  for(const {key} of GRADES){const i=new Image();i.src='drift/grade_'+key+'.webp';i.alt='';i.decode().then(()=>{art[key]=i}).catch(()=>{})}
@@ -32,7 +37,7 @@ export function driftShow({display,motor,shaken}){
  }
  function settle(){
   if(!money)return
-  money=null;pay.hidden=true;document.body.classList.remove('paying');cash.textContent=usd(balance)
+  money.counter.onDestroy();money=null;pay.hidden=true;document.body.classList.remove('paying');cash.textContent=usd(balance)
  }
  function reward(index,tier){
   const amount=payout(index,tier)
@@ -40,33 +45,29 @@ export function driftShow({display,motor,shaken}){
   settle()
   const from=balance
   earn(amount);total+=amount
-  money={amount,from,t:0,count:.45+.11*index,phase:'count'}
-  pay.hidden=false;pay.style.opacity=1
-  pay.firstElementChild.textContent='+$0'
-  pay.lastElementChild.textContent=GRADES[index].key+' × '+TIER_PAY[tier]+' '+tiers[tier]
+  pay.hidden=false;pay.style.opacity=1;note.style.visibility=''
+  // Room for the final number from the start, so nothing moves while it counts.
+  sum.style.width='';sum.textContent='+'+usd(amount);sum.style.width=Math.ceil(sum.offsetWidth+1)+'px'
+  money={amount,from,t:0,phase:'count',counter:counter(sum,0,amount,COUNT,'+$')}
+  note.textContent=GRADES[index].key+' × '+TIER_PAY[tier]+' '+tiers[tier]
   cash.textContent=usd(from);document.body.classList.add('paying')
  }
  function payment(dt){
   if(!money)return
   money.t+=dt
   if(money.phase==='count'){
-   const x=Math.min(1,money.t/money.count)
-   pay.firstElementChild.textContent='+'+usd(Math.round(money.amount*(1-(1-x)**3)))
-   if(money.t<money.count+.35)return
-   const a=pay.firstElementChild.getBoundingClientRect(),b=cash.getBoundingClientRect()
+   if(money.t<COUNT+.35)return
+   const a=pay.getBoundingClientRect(),b=cash.parentElement.getBoundingClientRect()
    const dx=(b.left+b.right-a.left-a.right)/2,dy=(b.top+b.bottom-a.top-a.bottom)/2
-   pay.lastElementChild.textContent=''
+   note.style.visibility='hidden'
    pay.animate([{transform:'none',opacity:1},{transform:`translate(${dx*.35}px,${dy*.2-20}px) scale(1.05)`,opacity:1,offset:.4},{transform:`translate(${dx}px,${dy}px) scale(.4)`,opacity:.5}],{duration:480,easing:'cubic-bezier(.5,0,.8,.6)',fill:'none'})
    money.phase='fly';money.t=0
   }else if(money.phase==='fly'){
    if(money.t<.47)return
    pay.style.opacity=0;money.phase='add';money.t=0
+   money.counter.onDestroy();money.counter=counter(cash,money.from,money.from+money.amount,ADD,'$')
    cash.parentElement.animate([{transform:'scale(1.18)'},{transform:'none'}],{duration:320,easing:'ease-out'})
-  }else{
-   const x=Math.min(1,money.t/.45)
-   cash.textContent=usd(Math.round(money.from+money.amount*(1-(1-x)**3)))
-   if(money.t>1.5)settle()
-  }
+  }else if(money.t>1.5)settle()
  }
  return {
   grade,
@@ -80,8 +81,8 @@ export function driftShow({display,motor,shaken}){
     if(box.hidden)return
     box.classList.add('lost');show('Drift lost');leaving=.9
    }else{
-    // The letter stays behind the money while it counts up.
-    reward(e.grade,tier);leaving=money?money.count+.45:.5;if(money)show('')
+    // The letter stays above the money while it counts up.
+    reward(e.grade,tier);leaving=money?COUNT+.45:.5;if(money)show('')
    }
   },
   // Called once per drawn frame, before the 3D picture.

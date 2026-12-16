@@ -55,7 +55,7 @@ Sentence case. Numbers that change use tabular figures. Short plain words, a hin
   and nothing that is already loaded leaves the screen.
 - A race loads behind the ring on the button that started it. No panel, no dimming, the garage looks the same throughout (owner's decision).
 
-- **Drift grade**: centred, 36% down (30% on an upright phone), 3D art 19vmin high, fading to 60% after 1.1 s. Money in a smaller font in front of it. Broken glass is above the HUD, never above windows. D and C white, B yellow, A orange, S red-orange, SSS red with a white core.
+- **Drift grade**: centred, 34% down (30% on an upright phone), 3D art 19vmin high, fading to 60% after 1.1 s. Money right under it: cash image, Barlow Condensed italic 7vmin, gold with a dark outline, equal-width digits, 0.8 s count, then it flies to the balance. Broken glass is above the HUD, never above windows. D and C white, B yellow, A orange, S red-orange, SSS red with a white core.
   Glow, ring, shake and sound grow with the grade. Numbers are in the table in `dist/drift.js`.
 
 ## States

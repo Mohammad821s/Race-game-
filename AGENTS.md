@@ -222,10 +222,10 @@ Branch `ghost-drift` (not pushed, not published, the owner tries it first):
   this car has a saved lap here, also from lap 2 of the race that set it. Lap 1 counts from the green light, the others from the line. No ghost car
   without WebGL 2 (the time gap still shows).
 - **Drift score**, solo only. Live points from angle, speed and time, grades D to SSS, money at the end times the car's tier, a wall cancels it.
-  Letters are centred 3D art (`drift/grade_*.webp`, 19% of the screen height), the plain font stands in until they load; money in front, glass above the HUD.
+  Letters are centred 3D art (`drift/grade_*.webp`, 19% of the screen height), the plain font stands in until they load; money right under it (CountUp.js in `countup/`, it only draws the balance from `lobby.js`), glass above the HUD.
   The letter, shake and ring land on the boom, followed on the audio clock. SSS breaks the screen for 4.4 s. Picture and sound only: physics, lap
   time and ghost never change. Settings, Driving: "Shake and screen break" and "Drift test buttons".
-- Open before publishing: source and licence of the owner's broken-glass photo. Not heard by ear, no real phone.
+- Open before publishing: not heard by ear, no real phone.
 
 Open:
 - Never checked by an AI: real GPU speed, real phone, physical controllers, audio by ear. The music and app update rings were not seen running.
