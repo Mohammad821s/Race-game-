@@ -3,7 +3,7 @@ import {fleet} from './lobby.js'
 import {course,events,localCourse} from './tour.js'
 import {rebuildCircuit,grid,simulate,recover,order,laps} from './circuit.js'
 import {loadCar} from './vehicles.js'
-import {chase} from './chase.js'
+import {chase,wind,draftMeter} from './chase.js'
 import {profiles,resolution} from './quality.js'
 
 import {transmission} from './motor.js'
@@ -19,6 +19,7 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
     /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)return
  button.hidden=false
  const root=document.createElement('div')
+ const trails=[]
  root.id='duel';root.hidden=true;document.body.append(root)
  let phase='',seats,field,held,previous,clock,delay,accum,paused,missing,initial,notice,devices,closing
  const owner=d=>seats.findIndex(s=>s?.d===d)
@@ -164,8 +165,14 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
   if(closing)return finish()
   clock=accum=0;delay=3
   root.className='racing'
-  root.innerHTML=seats.map((s,i)=>'<div class="lane"><div class="laneTop"><small></small>'+action('Exit','exit')+'</div><div class="message"></div><div class="local-speedo"><strong class="local-speed"></strong><label>KM/H</label><div class="local-gear"></div><small class="local-padGauge"></small></div></div>').join('')+
+  root.innerHTML=seats.map((s,i)=>'<div class="lane"><div class="draftMeter" hidden></div><div class="laneTop"><small></small>'+action('Exit','exit')+'</div><div class="message"></div><div class="local-speedo"><strong class="local-speed"></strong><label>KM/H</label><div class="local-gear"></div><small class="local-padGauge"></small></div></div>').join('')+
    '<canvas class="localMap" width="320" height="320"></canvas>'
+  root.querySelectorAll('.lane').forEach((lane,i)=>{
+   const canvas=document.createElement('canvas')
+   canvas.className='splitWind'
+   lane.prepend(canvas)
+   trails[i]=wind(canvas,true)
+  })
   resetFps();root.append(fpsCounter)
  }
  function draw(dt){
@@ -323,6 +330,8 @@ export function localRace({palette,fpsCounter,resetFps,display,enter,leave,assis
    dial.style.setProperty('--v',Math.min(280,280*v/(cars[b.id][3]*1.19))+'deg')
    dial.style.setProperty('--accent',b.boost?'#55eaff':'#d4ff36')
    chase(b,frozen?0:dt);b.view=inputs[b.i].rear?Math.PI:0
+   draftMeter(lane.querySelector('.draftMeter'),b)
+   trails[b.i](b,frozen?0:dt,profiles[s.quality].trails,b.view)
   }
   if(!display.lost()&&(!frozen||!field[0].drawn)){
    map(root.querySelector('.localMap'),field)

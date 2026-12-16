@@ -149,3 +149,8 @@ footer div,#route{cursor:pointer}#setup{font:bold 10px Arial;letter-spacing:.1em
 /* The version label makes the top bar too wide on phones and pushes the corner
    buttons off screen; there it is shown in Settings instead. */
 @media(max-width:1000px){#build{display:none}}
+
+.splitWind{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.draftMeter{position:absolute;left:50%;top:23%;transform:translateX(-50%);pointer-events:none;color:#97f6ff;font:clamp(12px,2vmin,18px) Rush;text-align:center;letter-spacing:.08em;white-space:nowrap;padding:5px 10px 8px;background:#061229d9;border-radius:6px;width:clamp(155px,25vmin,225px)}
+.draftMeter.surge{color:var(--acid)}
+.draftMeter:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:4px;background:linear-gradient(90deg,currentColor var(--fill),#ffffff40 var(--fill));border-radius:3px}

@@ -6,7 +6,7 @@ import {drivers,course,difficulty,prize} from './tour.js'
 import {finishes} from './finishes.js'
 import {appControls} from './app.js'
 import {profiles,resolution,adaptiveQuality} from './quality.js'
-import {chase,wind,stickView,orbitView} from './chase.js'
+import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
 import {handling,cars,tiers,acceleration} from './cars.js'
 import {loadCar,setCarQuality,carQuality} from './vehicles.js'
@@ -616,7 +616,7 @@ function hud(){
  $('fuel').textContent=Math.round(p.charge*100)+'%'
  $('padGauge').textContent='N₂O '+Math.round(p.charge*100)+'%'
  $('boost').classList.toggle('empty',p.locked)
- $('notice').textContent=p.miss?'Returning to track':p.off?'Off road · Return to track':p.returned>0?'Back on track':p.wrong?'Wrong way':p.flash>0?'Nitro full':p.hit>.15?'Contact':p.burn>.5?'Burnout':p.drift&&Math.abs(p.v)>8?'Drift':p.draft>.35?'Slipstream':''
+ $('notice').textContent=p.miss?'Returning to track':p.off?'Off road · Return to track':p.returned>0?'Back on track':p.wrong?'Wrong way':p.flash>0?'Nitro full':p.hit>.15?'Contact':p.burn>.5?'Burnout':p.drift&&Math.abs(p.v)>8?'Drift':''
  map($('map'),all)
 }
 let elapsed=0
@@ -674,6 +674,7 @@ const tickLocal=localRace({
  sound(on,field){
   const [p,q]=field
   motor?.(on&&!p.time,Math.abs(p.v)*3.6,p.throttle,p.boost)
+  motor?.wind(on&&!p.time?p.airflow:0,on&&!q.time?q.airflow:0)
   motor?.rivals(on&&!q.time?[{id:cars[q.id][0],kmh:Math.abs(q.v)*3.6,dist:3,pan:.6}]:[])
  },
  leave(){
@@ -719,7 +720,7 @@ function frame(ms){
  rearButton.classList.toggle('held',rear)
  const steer=grip?wheel:p.steer
  $('wheel').style.transform='rotate('+steer*94+'deg)'
- if(ms>=nextHud){nextHud=ms+40;hud()}
+ if(ms>=nextHud){nextHud=ms+40;hud();draftMeter($('draftMeter'),p)}
  // A failure in the 2D overlay must never stop the 3D picture from drawing.
  try{air(p,dt,currentProfile().trails,view)}catch(e){console.warn('trails',e)}
  drawRace(dt)
@@ -727,6 +728,7 @@ function frame(ms){
  if(ms>=nextAudio||p.time){
   nextAudio=ms+30
   motor?.(state==='run',Math.abs(p.v)*3.6,k.gas||p.boost,p.boost)
+  motor?.wind(state==='run'?p.airflow:0)
   const rolling=Math.abs(p.v)>2||p.burn>.3
   motor?.tyres(state==='run'&&rolling?Math.max(p.burn,(p.slip-.4)/.6):0,Math.abs(p.v))
   motor?.rivals(state==='run'?all.filter(b=>b.i&&!b.time).map(b=>({id:cars[b.id][0],kmh:Math.abs(b.v)*3.6,dist:Math.hypot(b.x-p.x,b.z-p.z),pan:Math.sin(Math.atan2(b.x-p.x,p.z-b.z)-p.a)})).filter(r=>r.dist<90).sort((a,b)=>a.dist-b.dist).slice(0,2):[])

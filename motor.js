@@ -118,7 +118,7 @@ export function createMotor(ctx){
   bus.gain.cancelScheduledValues(now)
   bus.gain.setValueAtTime(0,now)
   for(const s of bank)if(s.src){s.src.stop(now);s.src.disconnect();s.src=null}
-  tyres(0,0);rivals([])
+  tyres(0,0);rivals([]);run.wind(0,0)
   if(hiss)hiss.gain.setTargetAtTime(0,now,.05)
  }
  function run(audible,speed,power,boost){
@@ -215,7 +215,32 @@ export function createMotor(ctx){
  run.play=play
  run.volume=value=>output.gain.setTargetAtTime(value,ctx.currentTime,.05)
  run.stop=stop
+ // Reuse the recorded hiss with independent pitch, filtering and stereo position.
+ const winds=[0,1].map(i=>{
+  const gain=ctx.createGain(),filter=ctx.createBiquadFilter()
+  const pan=ctx.createStereoPanner?.()
+  gain.gain.value=0
+  filter.connect(gain)
+  if(pan)gain.connect(pan).connect(fxBus)
+  else gain.connect(fxBus)
+  let source,buffer
+  shots.hiss.then(b=>buffer=b)
+  return (level,split)=>{
+   if(!source){
+    if(!buffer||!level)return
+    source=ctx.createBufferSource()
+    source.buffer=buffer;source.loop=true;source.connect(filter);source.start()
+   }
+   const now=ctx.currentTime
+   if(pan)pan.pan.setTargetAtTime(split?(i?.7:-.7):0,now,.04)
+   filter.frequency.setTargetAtTime(700+4300*level,now,.07)
+   source.playbackRate.setTargetAtTime(.55+.65*level,now,.07)
+   gain.gain.setTargetAtTime(.32*level,now,.06)
+  }
+ })
+ run.wind=(left=0,right)=>{winds[0](left,right!=null);winds[1](right??0,true)}
  run.finish=()=>{
+  run.wind(0,0)
   if(!live)return
   live=false
   tyres(0,0);nitrous(false)

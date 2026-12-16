@@ -423,6 +423,7 @@ export function graphics(el){
   C.fov=54+(player.cameraSpeed??0)*.085+zoom*3.35
   motion.ready=false
   }
+  if(!film)C.fov+=4*(player.airflow??0)
   if(film){
    const {shot,u,side}=film
    if(shot===0)C.position.set(x+side*(5-u*2),1.04+u*.55,z-7.6)
