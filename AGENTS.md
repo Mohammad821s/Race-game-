@@ -174,11 +174,12 @@ Real-GPU performance and real audio have never been measured here: say so instea
 
 ## Who does what (set by the owner, 2026-12-16)
 
-- **Codex**: main worker. Reads code, makes changes, reviews its own work, checks licences and credits, runs
-  tests, updates this file.
-- **Claude**: publisher only (owner, 2026-12-16). Takes Codex's work and publishes it directly with no second
-  review: merge, version label, `npm run build`, commit, push, deploy, check the live label, update this file
-  and `CLAUDE.md`, and send the owner the page link. Stop and report only if the merge, build or push fails.
+- **Claude**: main worker (owner, 2026-12-16, roles swapped). Does the heavy work: reads code, builds features
+  and fixes, checks licences and credits, runs build, physics, assist and browser tests, updates this file and
+  `CLAUDE.md`. Works on a branch, then hands over to Codex with a note (see "Handoff").
+- **Codex**: publisher only. Takes Claude's finished work and publishes it with no second review: merge, bump the
+  version label, `npm run build`, commit, push, deploy without force, check the live label, update this file,
+  and send the owner the page link. Stops and reports only if the merge, build or push fails.
 - **Antigravity**: ideas and second opinions; no file edits. Images go outside the project.
 - **Mohammad**: decides and tries the published game. Direct publishing is approved by default.
 - Only one agent edits files at a time. Keep reports short.
@@ -194,12 +195,13 @@ Real-GPU performance and real audio have never been measured here: say so instea
 - Do not run the downloaded KTX-Software `toktx` binary without his explicit approval.
 - Prefer small, reversible releases. Every release gets its own commit so we can go back.
 
-## Handoff from Codex to Claude (set by the owner, 2026-12-16)
+## Handoff from Claude to Codex (set by the owner, 2026-12-16)
 
-Codex hands over finished work (a branch or commits) with a short note here. Claude publishes it without a
-second review (see "Who does what"), so quality, licences and tests are Codex's job before handing over.
-Never copy code from Project Endurance or from the GPL faraz demo. Claude reports in Arabic with the link:
-https://mohammad821s.github.io/Race-game-/
+Claude hands over finished work (a branch or commits) with a short note in this file: what changed, what was
+tested, what is unchecked. Codex publishes it without a second review, so quality, licences and tests are
+Claude's job before handing over. Publish as in "Build, deploy, verify": gh-pages is a new commit on top of
+origin/gh-pages, never force or subtree split. Never copy code from Project Endurance or from the GPL faraz
+demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
@@ -338,6 +340,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 roles swapped by the owner: Claude is now the main worker and hands over to Codex, who only publishes.
 
 - 2026-12-16 v16.18 release: Claude published weather-2 (eba28a4) as handed over by Codex, no second review. Build, physics and assist passed.
 

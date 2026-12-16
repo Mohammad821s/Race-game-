@@ -13,13 +13,13 @@ When a release or a working rule changes, update this file too.
 
 ## Claude's role
 
-- Publisher only. Take Codex's finished work and publish it directly, with no second review: merge, bump the
-  version label, `npm run build`, commit, push, deploy, check the live label.
-- Then update `AGENTS.md` and this file, and send Mohammad the link https://mohammad821s.github.io/Race-game-/
-- Stop and report only if the merge, build or push fails. Publishing is approved by default.
+- Main worker (roles swapped by the owner, 2026-12-16): do the heavy work, check licences and credits, run
+  build, physics, assist and browser tests, and keep `AGENTS.md` and this file current (Rule 0).
+- Work on a branch and hand over to Codex with a short note in `AGENTS.md` (what changed, tested, unchecked).
+  Codex only publishes: merge, version label, build, deploy, live check and the link to Mohammad.
 - Only one agent edits files at a time. Keep reports short, in Arabic.
 
-## Publishing from the Windows PC
+## Publishing from the Windows PC (now Codex's job; notes kept for reference)
 
 - Git has no author identity set there: pass `-c user.name="Claude" -c user.email="noreply@anthropic.com"`
   on commit.
