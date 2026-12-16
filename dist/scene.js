@@ -124,7 +124,36 @@ export function graphics(el){
   C.position.set(0,2.95,9.84);C.lookAt(0,.75,0);C.fov=2*Math.atan(Math.max(2.94,5.94*h/w)/20)*180/Math.PI
   draw(garage,w,h)
  }
+ const wetFinish=new Map()
+ function fillCar(obj){
+  const amount=forecast.rain
+  if(!amount)return
+  obj.traverse(mesh=>{
+   for(const m of [].concat(mesh.material||[])){
+    if(!m.isMeshStandardMaterial||wetFinish.has(m))continue
+    wetFinish.set(m,[m.onBeforeCompile,m.customProgramCacheKey])
+    const key=m.customProgramCacheKey()
+    const original=m.onBeforeCompile
+    m.customProgramCacheKey=()=>key+'-wet-car'
+    m.onBeforeCompile=function(shader,renderer){
+     original.call(this,shader,renderer)
+     shader.uniforms.stormFill={value:amount}
+     shader.fragmentShader='uniform float stormFill;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float rimWet=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+      outgoingLight+=stormFill*(diffuseColor.rgb*.38+vec3(.032,.043,.062)*(.48+rimWet*3.));
+      #include <opaque_fragment>`)
+    }
+    m.needsUpdate=true
+   }
+  })
+ }
  function clearCars(){
+  for(const [material,[compile,key]] of wetFinish){
+   material.onBeforeCompile=compile
+   material.customProgramCacheKey=key
+   material.needsUpdate=true
+  }
+  wetFinish.clear()
   activeQuality=null
   for(const {group,car} of rigs){
    if(car.obj.parent===group)group.remove(car.obj)
@@ -326,6 +355,7 @@ export function graphics(el){
    let group=new T.Group();scene.add(group)
    b.car.obj.removeFromParent();b.car.obj.rotation.set(0,0,0)
    if(!b.car.restore)batchCar(b.car)
+   fillCar(b.car.obj)
    group.add(b.car.obj)
    plane(group,3.8,7,0,.05,0,0x090415,.95);plane(group,3.6,6,0,.055,0,0x090415,.9)
    let tails=[],flares=[]
@@ -481,8 +511,8 @@ export function graphics(el){
    b.car.obj.rotation.z=b.steer*.025
    if(side===null||side===b.i)for(let wheel of b.car.wheels)wheel.rotateX(-b.v*dt/(wheel.userData.radius||.34))
    for(let m of b.car.lamps)if(m.emissive)m.emissive.set(b.brake?0xff1010:0x800109)
-   for(let t of r.tails)t.material.opacity=b.brake?.94:day?.06:.41
-   for(let t of r.flares)t.scale.setScalar(b.brake?1.35:day?.26:.76)
+   for(let t of r.tails)t.material.opacity=b.brake?.94:(day?.06:.41)+forecast.rain*.24
+   for(let t of r.flares)t.scale.setScalar(b.brake?1.35:(day?.26:.76)+forecast.rain*.34)
    r.boost.visible=b.i||film?!!b.boost:zoom>.01
    r.boost.material.opacity=b.i||film?1:zoom
   }

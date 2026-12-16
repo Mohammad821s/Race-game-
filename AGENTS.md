@@ -201,6 +201,8 @@ https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
+- weather-2 part 3 on v16.17. Wet weather body fill and rim shader plus brighter rear lamps.
+
 - weather-2 part 2 on v16.17. Independent render range 0.7x to 2x with scaled fog and mobile cap.
 
 - weather-2 part 1 on v16.17. Path wakes and four wheel spray using axle positions with body size fallback.
@@ -310,6 +312,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 weather-2 part 3. Wet weather body fill and rim shader plus brighter rear lamps.
 
 - 2026-12-16 weather-2 part 2. Independent render range 0.7x to 2x with scaled fog and mobile cap.
 
