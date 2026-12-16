@@ -77,6 +77,9 @@ void main(){vDir=(modelMatrix*vec4(position,0.)).xyz;gl_Position=projectionMatri
 const skyFragment=`varying vec3 vDir;
 uniform sampler2D map,moonMap,secondMap;uniform float skyBlend;uniform float hasMoon,haze;uniform float rot,gain,clampTop,glowPow,disc,discGain,night,photoSun,hasMap;
 uniform vec3 zenith,horizon,glow,sunDir,sunTint;
+#ifdef CLOSE
+uniform sampler2D closeMap;uniform float hasClose;
+#endif
 float hash(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,45.164)))*43758.5453);}
 void main(){
  vec3 d=normalize(vDir);
@@ -84,6 +87,12 @@ void main(){
  float v=asin(clamp(d.y,-1.,1.))/3.14159265+.5;
  vec3 photo=hasMap>.5?texture2D(map,vec2(u,max(v,.502+.084*haze))).rgb:vec3(.6,.7,.85);
  if(skyBlend>0.)photo=mix(photo,texture2D(secondMap,vec2(u,max(v,.502+.084*haze))).rgb,skyBlend);
+ #ifdef CLOSE
+ // Straight ahead, the same photo from its 8K original: the garage lens is too long for the 1K one.
+ vec2 near=vec2(atan(d.x,-d.z)/1.66+.5,asin(clamp(d.y,-1.,1.))/.424);
+ float rim=smoothstep(0.,.14,near.x)*smoothstep(1.,.86,near.x);
+ photo=mix(photo,texture2D(closeMap,vec2(near.x,max(near.y,.004))).rgb*4.,hasClose*rim*smoothstep(1.,.75,near.y));
+ #endif
  float cloud=clamp(dot(photo,vec3(.33))*.9,0.,1.);
  vec3 c=min(photo,vec3(clampTop));
  float h=clamp(d.y,0.,1.);
@@ -119,9 +128,9 @@ void main(){
  #include <colorspace_fragment>
 }`
 
-export function skyMaterial(){
- return new T.ShaderMaterial({
-  uniforms:{secondMap:{value:null},skyBlend:{value:0},haze:{value:0},map:{value:null},moonMap:{value:null},hasMoon:{value:0},hasMap:{value:0},rot:{value:0},gain:{value:1},clampTop:{value:60},glowPow:{value:48},disc:{value:.9995},discGain:{value:60},night:{value:0},photoSun:{value:1},
+export function skyMaterial(close=false){
+ return new T.ShaderMaterial({defines:close?{CLOSE:1}:{},
+  uniforms:{closeMap:{value:null},hasClose:{value:0},secondMap:{value:null},skyBlend:{value:0},haze:{value:0},map:{value:null},moonMap:{value:null},hasMoon:{value:0},hasMap:{value:0},rot:{value:0},gain:{value:1},clampTop:{value:60},glowPow:{value:48},disc:{value:.9995},discGain:{value:60},night:{value:0},photoSun:{value:1},
    zenith:{value:c3(1,1,1)},horizon:{value:c3(1,1,1)},glow:{value:c3(0,0,0)},sunDir:{value:v3(0,1,0)},sunTint:{value:c3(1,1,1)}},
   vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,fog:false
  })

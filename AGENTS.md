@@ -49,7 +49,8 @@ Polish-3 garage and windows
 - Phosphor Icons, bold, MIT, as one sprite `dist/icons/ui.svg` https://github.com/phosphor-icons/core (licence kept in `dist/icons/phosphor-license.txt`)
 - Guidance only, nothing copied, all MIT: https://github.com/Leonxlnx/taste-skill, https://github.com/nextlevelbuilder/ui-ux-pro-max-skill,
   https://github.com/emilkowalski/skills, https://github.com/VoltAgent/awesome-design-md
-- Garage terrace uses assets already here: Codriver towers, palms, Asphalt 02, kloofendal_43d_clear (Poly Haven CC0), NASA moon.
+- Garage terrace uses assets already here: Codriver towers, palms, Asphalt 02, quarry_cloudy (Poly Haven CC0), Namaqualand boulders 03 and 04 (Poly Haven CC0), NASA moon.
+- `dist/tour/quarry_cloudy_low.webp` is the low sky cut from the 8K original of quarry_cloudy, CC0 https://polyhaven.com/a/quarry_cloudy (colours stored divided by 4)
 
 Polish-3 water
 - Kenney Particle Pack 1.1, CC0, only the alpha of `smoke_07.png` at 256 px for mist https://kenney.nl/assets/particle-pack
@@ -262,7 +263,12 @@ Order: Task 2 road reflection, Task 1 wake and spray, Task 4 colours, Task 3 win
 - Every localStorage key read back after a reload (quality, distance, FPS, camera, assist, driver, light, paint, tour, audio, mute).
 - Seen in SwiftShader at 1920x1080, 1440x810, 1366x768, 1280x720, 1024x768, 844x390, 390x844, 360x740 in all three times of day, plus reduced motion, no WebGL, mocked
   controller, split lobby and race. Finish checked by placing the car 190 m before the line and driving over it: film, results, prize money, garage, no errors. Unchecked: real GPU, real phone, real controllers, audio.
-- Cost: the terrace takes about 1.3 s per drawn frame on the CPU renderer (old bay .24 s), more than half of it the mirror. It matters only while turning the car. Not measured on a GPU.
+- Garage background (owner request after task 3): three ranges of the race mountains behind the towers (near, mid, far, paler with distance), the race's cloudy sky
+  (quarry_cloudy) at all times of day, sun and NASA moon from the race sky shader, moved down clear of the top bar. The garage lens is long, so the visible part of the sky comes from
+  an 8K crop (52 KB, `CLOSE` define in `look.js`, garage only). Off phones the garage always uses bloom, sun flare and grade. Phones get them on High and Ultra.
+  Day, sunset and night viewed on desktop, plus phone day (portrait) and sunset (landscape). Full race to the garage and back without errors. Adds 152k triangles, twice with the mirror.
+  Latest CPU reading 1.9 s per drawn frame without post effects. Not measured on a GPU.
+- Cost before that: the terrace takes about 1.3 s per drawn frame on the CPU renderer (old bay .24 s), more than half of it the mirror. It matters only while turning the car. Not measured on a GPU.
 
 **Task 4, car colours: done.** `dist/paints.js` holds the palette, signatures, shader and swatch styles. `finishes.js` keeps glass, trim and `factoryLivery`.
 - Livery cars, never repainted: all Formula cars (SF23, MCL60, AMR23, A523, RB19, AT04, W14), Ferrari 499P, Porsche Mission R.
@@ -416,6 +422,7 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
 
 ## Change log (newest first)
 
+- 2026-12-16 polish-3 (unpublished): garage background gets three mountain ranges, the race's cloudy sky and the race sun and NASA moon with their effects, because the sky looked empty.
 - 2026-12-16 polish-3 task 3 (unpublished): garage and every window redesigned as one system (`ui.css`, `hud.css`, `controls.js`, `bay.js`, `DESIGN.md`, Phosphor icons). Live 3D terrace with sun or moon behind the car, settings in five sections, briefing centred, swatches by finish. All saved settings kept.
 
 - 2026-12-16 polish-3 task 4 (unpublished): new `paints.js`. 30 shared paints in six finishes (solid, metallic, pearl, candy, satin, matte) plus a named signature per car. One shader for all finishes: clear coat, flakes, second colour on turned panels. Rivals on factory livery cars keep their livery.

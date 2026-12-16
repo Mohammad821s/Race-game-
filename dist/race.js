@@ -12,6 +12,7 @@ import {distanceOptions,renderDistance,setRenderDistance,profiles,resolution,ada
 import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
 import {handling,cars,tiers,acceleration} from './cars.js'
+import {mobileWeather} from './weather.js'
 import {loadCar,setCarQuality,carQuality} from './vehicles.js'
 import {graphics} from './scene.js'
 import {software} from './software.js'
@@ -715,13 +716,14 @@ function frame(ms){
  poll()
  const dt=Math.min(.18,Math.max(0,(ms-last)/1000));last=ms
  if(state==='garage'){
+  // Off phones the garage always gets the race's bloom, sun flare and grade: it draws one frame per change.
   // A short turn onto its mark when a car arrives. Otherwise the garage only draws when something changes.
   const t=still.matches?1:Math.min(1,(ms-turnIn)/850),ease=1-(1-t)**4
   if(active&&(dirty||t<1)){
    dirty=t<1
    const p=currentProfile(),[w,h]=gpu?resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu):[0,1].map(i=>Math.round([el.clientWidth,el.clientHeight][i]*Math.min(devicePixelRatio*1.2,2.5,2400/el.clientWidth)))
-   const tall=innerWidth<innerHeight,flat=innerHeight<520
-   display.showroom(active,angle-(1-ease)*.55,w,h,!gpu?!!drag:tall?{x:.5,y:.43,free:1.02,tier:profiles.indexOf(p)}:{x:.665,y:flat?.5:.53,free:flat?.56:.62,tier:profiles.indexOf(p)})
+   const tall=innerWidth<innerHeight,flat=innerHeight<520,tier=Math.max(profiles.indexOf(p),mobileWeather?0:2)
+   display.showroom(active,angle-(1-ease)*.55,w,h,!gpu?!!drag:tall?{x:.5,y:.43,free:1.02,tier}:{x:.665,y:flat?.5:.53,free:flat?.56:.62,tier})
   }
   return
  }
