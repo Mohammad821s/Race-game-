@@ -1,6 +1,7 @@
 import {landscape,isCoastal,groundColor} from './seasons.js'
 import {course} from './tour.js'
 import {studioEnvironment} from './finishes.js'
+import {waterFilm} from './waterfilm.js'
 import {precipitation} from './rain.js'
 import {forecast,weatherLook} from './weather.js'
 import * as T from 'three'
@@ -104,7 +105,7 @@ export function graphics(el){
   composer.render()
  }
  // The sky photo and the light that matches it.
- let rain,fade=0,baseLook
+ let filmUpdate,rain,fade=0,baseLook
  let dome=null,look=LOOKS.night,camMode='normal'
  const imm={ready:false}
  const sunDir=new T.Vector3(0,1,0),skyLight=new Map()
@@ -222,6 +223,7 @@ export function graphics(el){
    float wetness=clamp(.31+n*.8+min(.38,vUv.w*.004),.14,.8);
    vec3 pavement=mix(vec3(.043,.049,.087),vec3(.24,.26,.29),daylight)*tar*1.7; wetness*=1.-daylight*.58;
   `).replace('blendOverlay( base.rgb, color )','pavement+reflection*wetness')
+  filmUpdate=waterFilm(mat)
   for(let side of [-1,1]){
    strip(side*11.45,side*11.64,.015,basic(0xffefc9,{side:T.DoubleSide}))
    strip(side*4,side*4+.12,.017,basic(0xffeeda,{side:T.DoubleSide}),1,2)
@@ -457,6 +459,7 @@ export function graphics(el){
   sea?.update(performance.now()/1000,dt,C)
   fx?.setScale(h,C.fov)
   if(side!==1)fx?.update(all,dt,performance.now()/1000,player,profile?.range??245)
+  filmUpdate(all,waveTime.value,profiles.indexOf(profile))
   rain(C,waveTime.value,profiles.indexOf(profile))
   weather(x,z,performance.now()/1000,profile?.range??350)
   skybox.position.set(x,628,z)

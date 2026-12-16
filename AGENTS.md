@@ -215,6 +215,8 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
 
 ## Tried and removed
 
+- Weather 3: Windows tar lacked LZMA and py7zr dependencies failed on Python 3.15. Unpacked the CC0 archive with 7zip-bin outside the repo instead.
+
 - v16.13 discarded last-child map lookup because the FPS element follows the canvas.
 
 - Drift-entry kick fix in `dist/circuit.js` (no kick with a centred wheel, no stacking on brake taps),

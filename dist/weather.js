@@ -17,3 +17,11 @@ export function weatherLook(base){
   sky:{...sky,gain:sky.gain*gain,glow:sky.glow.clone().multiplyScalar(light),
    discGain:sky.discGain*light,clampTop:cloud?2:sky.clampTop}}
 }
+
+export function puddleDepth(x,z){
+ if(!forecast.rain)return 0
+ const basin=.45*Math.sin(.51*x+.13*z)+.35*Math.cos(.41*z-.17*x)+.2*Math.sin(.93*x+.66*z)
+ const edge=.58-.38*forecast.rain
+ const t=Math.max(0,Math.min(1,(basin-edge)/(.94-edge)))
+ return forecast.rain*t*t*(3-2*t)
+}
