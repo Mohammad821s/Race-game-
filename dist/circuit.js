@@ -94,9 +94,9 @@ export function nitrous(b,held,dt){
  }else if(b.wait>0)b.wait-=dt
  else b.charge=Math.min(1,b.charge+dt/20)
  for(const p of bottles){
-  if(b.picked[p.i]>0){b.picked[p.i]-=dt;continue}
+  if(b.picked[p.i])continue
   if(b.charge<.999&&(p.x-b.x)**2+(p.z-b.z)**2<2.45**2){
-   b.charge=1;b.wait=0;b.locked=false;b.flash=1.05;b.picked[p.i]=18
+   b.charge=1;b.wait=0;b.locked=false;b.flash=1.05;b.picked[p.i]=1
   }
  }
 }
@@ -138,9 +138,11 @@ export function grid(id,second=null){
  // Grid slots stay in order for the rivals; you drop into a random slot each race.
  const mine=duel?0:Math.floor(Math.random()*list.length)
  const slotOf=i=>i===0?mine:i<=mine?i-1:i
+ // Each validated lap has one shared set, including for lapped racers.
+ const pickups=Array.from({length:laps},()=>new Uint8Array(bottles.length))
  return list.map((id,i)=>{
   const k=slotOf(i),line=(k%2?1:-1)*3.5,start=-Math.floor(k/2)*8,feel=handling(id)
-  return {...at(start,line),i,id,line,charge:1,picked:new Float32Array(18),flash:0,wait:0,locked:false,lane:line,w:.98,h:cars[id][5]/2,inv:1500/feel.mass,feel,canNitro:duel||armed.has(i),loose:0,drift:false,burn:0,slip:0,draft:0,throttle:false,mistake:0,mistakeKind:0,mistakeSide:1,vx:0,vz:0,yaw:0,v:0,time:0,s:start,valid:start,gate:1,off:false,wrong:false,miss:false,hit:0,cool:0,stuck:0,steer:0,passLane:null,avoidUntil:0}
+  return {...at(start,line),i,id,line,charge:1,pickups,picked:pickups[0],flash:0,wait:0,locked:false,lane:line,w:.98,h:cars[id][5]/2,inv:1500/feel.mass,feel,canNitro:duel||armed.has(i),loose:0,drift:false,burn:0,slip:0,draft:0,throttle:false,mistake:0,mistakeKind:0,mistakeSide:1,vx:0,vz:0,yaw:0,v:0,time:0,s:start,valid:start,gate:1,off:false,wrong:false,miss:false,hit:0,cool:0,stuck:0,steer:0,passLane:null,avoidUntil:0}
  })
 }
 // Oriented footprints. Resolve the shallowest separating axis, then normal and friction impulses.
@@ -366,6 +368,7 @@ export function simulate(all,keys,dt,clock){
   const rejoined=b.miss&&b.s>=gate&&b.s<=gate+4&&advance>0
   if(!b.off&&!b.wrong&&(crossed||rejoined)){
    b.gate++
+   if(b.gate%90===1&&b.gate<=90*laps)b.picked=b.pickups[(b.gate-1)/90]
    if(b.gate>90*laps){b.time=clock-dt*clamp((b.s-gate)/(b.s-prev),0,1);b.s=length*laps}
   }
   b.miss=!b.time&&b.s>=b.gate*gap

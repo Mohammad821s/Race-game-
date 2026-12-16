@@ -82,3 +82,22 @@ for(const index of [0,1]){
  assert.equal(pair[1-index].charge,1)
 }
 console.log('Local input isolation passed')
+{
+ const [first,second]=grid(0,0)
+ for(const driver of [first,second]){
+  Object.assign(driver,{x:bottles[0].x,z:bottles[0].z,charge:.3})
+  nitrous(driver,false,1/120)
+ }
+ assert.equal(first.charge,1)
+ assert(second.charge>.3&&second.charge<.4)
+ assert.equal(second.picked[0],1)
+ assert.equal(grid(0,0)[0].picked[0],0)
+ if(first.pickups.length>1){
+  Object.assign(first,at(length-.05,0),{gate:90,s:length-.05,valid:length-.05,v:30})
+  first.vx=30*Math.sin(first.a);first.vz=-30*Math.cos(first.a)
+  simulate([first,second],[{turn:0},{turn:0}],1/120,1)
+  assert.equal(first.gate,91)
+  assert.equal(first.picked[0],0)
+  assert.equal(second.picked[0],1)
+ }
+}

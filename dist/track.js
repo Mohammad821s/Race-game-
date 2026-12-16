@@ -4,7 +4,26 @@ import {GLTFLoader} from './GLTFLoader.js'
 import {at,barriers,panel,buildings,bottles} from './circuit.js'
 import {surface} from './texlib.js'
 import {day,decals,slices,meshes,cityReady,stripe} from './art.js'
-export const bottleReady=new GLTFLoader().loadAsync('nitro.glb').then(a=>a.scene)
+export const bottleReady=new GLTFLoader().loadAsync('nitro.glb').then(({scene})=>{
+ const bounds=new T.Box3().setFromObject(scene)
+ const size=bounds.getSize(new T.Vector3())
+ const center=bounds.getCenter(new T.Vector3())
+ // Keep the pickup at the old bottle's scale and spin it around its center.
+ const scale=1.6/size.y
+ const bottle=new T.Group()
+ scene.position.sub(center.multiplyScalar(scale))
+ scene.scale.multiplyScalar(scale)
+ scene.traverse(object=>{
+  if(!object.isMesh||!object.material.isMeshStandardMaterial)return
+  const material=object.material
+  material.envMapIntensity=1.25
+  material.emissive.setHex(0x49c8ff)
+  material.emissiveMap=material.map
+  material.emissiveIntensity=.22
+ })
+ bottle.add(scene)
+ return bottle
+})
 export function raceDecor(S,pool,trees,renderer){
  const trackBuildings=buildings.slice(),trackBottles=bottles.slice()
  const verts=[],texcoords=[],indices=[]
@@ -114,7 +133,7 @@ export function raceDecor(S,pool,trees,renderer){
    aura.scale.set(3.6,3.9,1);group.add(aura)
    const ring=new T.Mesh(new T.RingGeometry(.82,.91,36),new T.MeshBasicMaterial({color:0x5bf6ff,side:T.DoubleSide,toneMapped:false}))
    ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.061,p.z)
-   S.add(group,ring);pickups.push({p,group,ring,can})
+   S.add(group,ring);pickups.push({p,group,ring,can,aura})
   }
  })
  return (driver,t,range)=>{
@@ -129,9 +148,10 @@ export function raceDecor(S,pool,trees,renderer){
    impostors.material.uniforms.glow.value.set(day?0x000000:0x2a3a34)
   }
   for(const o of towers)o.visible=(driver.x-o.position.x)**2+(driver.z-o.position.z)**2<range**2
-  for(let {p,group,ring,can} of pickups){
+  for(const {p,group,ring,can,aura} of pickups){
    group.visible=ring.visible=driver.picked[p.i]<=0&&Math.hypot(p.x-driver.x,p.z-driver.z)<250
    group.position.set(p.x,1.55+.19*Math.sin(t*3+p.i),p.z)
+   aura.material.opacity=(day?.24:.42)+.08*Math.sin(t*3+p.i)
    can.rotation.y=t*1.8+p.i
   }
  }

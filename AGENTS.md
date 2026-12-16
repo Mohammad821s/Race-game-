@@ -46,6 +46,7 @@ Licence rules:
 ## Sources (where everything came from)
 
 Models:
+- Car Nitro Bottle by ion.fbx (CC BY 4.0): https://sketchfab.com/3d-models/car-nitro-bottle-653db48eeaf543f3abec580e5f59fdbc. Downloaded through inbox and used as dist/nitro.glb with in-game scaling, reflections and glow.
 - Sketchfab (https://sketchfab.com): most cars (authors such as redgrund for formula cars, vecarz, kevin,
   iSteven, DFLEX, BlackSnow, SDC Performance), Kralzfiller GTR, boats, villas, skyscrapers, grandstands,
   warehouses. Downloaded with an API token that lives ONLY as the GitHub repo secret `SKETCHFAB_TOKEN`.
@@ -109,6 +110,8 @@ Tracks are numbered 0 (Dusk Marina) to 7 (Abbey GP); formula cars need track 6.
 
 ## Build, deploy, verify
 
+Publish releases directly after build and automated checks. Skip the local preview server and owner preview step unless Mohammad explicitly requests them. His standing approval covers commit, push and deploy. An explicit hold or local-only request takes precedence. Verify the live build label.
+
 ```
 cd /home/claude/race-game-   # or wherever the repo is checked out
 npm run build
@@ -130,7 +133,7 @@ check can still show the old version; "repository moved" notices are harmless.
 ## Testing
 
 No GPU in the dev sandbox. Test with Playwright + Chrome using SwiftShader
-(`--use-angle=swiftshader --enable-unsafe-swiftshader`), serve `dist/` with `python3 -m http.server`,
+(`--use-angle=swiftshader --enable-unsafe-swiftshader`), use the published site by default,
 set localStorage before load, take screenshots, and READ the images before claiming anything works.
 Real-GPU performance and real audio have never been measured here: say so instead of guessing.
 
@@ -140,7 +143,7 @@ Real-GPU performance and real audio have never been measured here: say so instea
 - **Claude**: small share only, to save its weekly usage. Briefs the task and checks the final diff of
   important changes.
 - **Antigravity**: ideas and second opinions; no file edits. Images go outside the project.
-- **Mohammad**: decides, tries the game, approves commit, push and deploy.
+- **Mohammad**: decides and tries the published game. Direct publishing is approved by default.
 - Only one agent edits files at a time. Keep reports short.
 
 ## Working rules with the owner
@@ -156,7 +159,8 @@ Real-GPU performance and real audio have never been measured here: say so instea
 
 ## Current state
 
-Version: v16.12 · split garage (published 2026-12-16).
+Version: v16.13 · race picks.
+- Split Original paint and per-seat palette where supported. Click name or L / controller X for current series. Round solo map, FPS only in both modes. Shared full refill bottles per validated lap, passive refill unchanged. Sketchfab bottle integrated with environment reflections, cyan glow and ground ring.
 - v16.12 split garage live. Desktop WebGL2. Left controls series, track, light and volume. Each side selects car, camera and quality. Shared canvas uses higher resolution budget, split draws skip solo postprocessing. Physical pads, GPU and audio pending.
 - Cameras: Normal and Immersive (V key / camera button).
 - Day / Sunset / Night looks, Poly Haven sky, NASA moon, FFT ocean, Ultra graphics with KTX2 car textures.
@@ -167,6 +171,8 @@ Open ideas (none started): hood and bumper camera, GTAO for Ultra, dawn/storm lo
 real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize tuning.
 
 ## Tried and removed
+
+- v16.13 discarded last-child map lookup because the FPS element follows the canvas.
 
 - Drift-entry kick fix in `dist/circuit.js` (no kick with a centred wheel, no stacking on brake taps),
   dropped by the owner on 2026-12-16 as not useful. Never committed. Do not redo it unless asked.
@@ -184,6 +190,18 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Change log (newest first)
+
+- 2026-12-16 v16.13 release: Owner approved direct publishing for future releases. Skip the local preview server by default and verify the live build.
+
+- 2026-12-16 v16.13 local: Integrated and credited ion.fbx bottle from inbox. Verified night appearance in Edge SwiftShader with a temporary test-only placement near the grid. Build and physics passed. Local server started. Real GPU and software fallback visuals untested.
+
+- 2026-12-16 v16.13 local: Retried Sketchfab workflow launch. GitHub connector lacks dispatch, no CLI credential is cached and browser connection failed. Inbox still has no replacement bottle.
+
+- 2026-12-16 v16.13 local: Build, physics (including shared pickup, recharge and lap crossing), assist passed. Edge SwiftShader virtual pad and keyboard screenshots checked P1 Original/Copper, list, split and solo maps and FPS. Other models and physical hardware untested.
+- 2026-12-16 v16.13 local: Fixed blank split map after adding FPS by selecting canvas explicitly. First test pad join was too early, reran after preview load.
+- 2026-12-16 v16.13 local: Added split paint and list, round solo map, simple FPS, per-lap bottle claims. Sketchfab download blocked by missing workflow dispatch and browser connection.
+
+- 2026-12-16 docs: CLAUDE.md now carries the current state, Claude's role and Windows publishing notes, at the owner's request. Local only, not committed.
 
 - 2026-12-16 v16.12: Edge SwiftShader mixed race passed with Performance/Normal left and Ultra/Immersive right, both P1 cars accelerating. Shared render resolution and no solo bloom pass in split.
 
