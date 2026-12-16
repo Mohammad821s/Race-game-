@@ -5,6 +5,14 @@ export const skies={
  rain:{file:'quarry_cloudy',cloud:.82,rain:.58,gain:.34,fog:.0025},
  storm:{file:'castel_st_angelo_roof',cloud:1,rain:1,gain:.19,fog:.004}
 }
+export const mobileWeather=typeof matchMedia==='function'&&
+ (matchMedia('(pointer: coarse)').matches||/Android|iPhone|iPad/i.test(navigator.userAgent))
+
+export function randomWeather(){
+ const names=Object.keys(skies)
+ setWeather(names[Math.floor(Math.random()*names.length)])
+}
+
 export let forecast=skies.clear
 export function setWeather(name){forecast=skies[name]??skies.clear}
 
@@ -21,7 +29,7 @@ export function weatherLook(base){
 export function puddleDepth(x,z){
  if(!forecast.rain)return 0
  const basin=.45*Math.sin(.51*x+.13*z)+.35*Math.cos(.41*z-.17*x)+.2*Math.sin(.93*x+.66*z)
- const edge=.58-.38*forecast.rain
+ const edge=.58-.38*forecast.rain+(mobileWeather?.16:0)
  const t=Math.max(0,Math.min(1,(basin-edge)/(.94-edge)))
  return forecast.rain*t*t*(3-2*t)
 }

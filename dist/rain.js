@@ -1,12 +1,12 @@
 import * as T from 'three'
-import {forecast} from './weather.js'
+import {forecast,mobileWeather} from './weather.js'
 
 // Adapted from Kingsley (2026), procedural-weather-threejs rain shaders (MIT).
 // Each group of eight vertices shares one world-space impact point and clock.
 // One falling segment followed by three short ballistic jets on the y=0 road.
 export function precipitation(scene){
  const geometry=new T.BufferGeometry()
- const maximum=5600
+ const maximum=mobileWeather?960:5600
  geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(maximum*8*3),3))
  const uniforms={seconds:{value:0},wind:{value:0},center:{value:new T.Vector2()}}
  const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
@@ -38,7 +38,7 @@ export function precipitation(scene){
      p=vec3(q.x,.02+f*(1.-f)*(.24+.46*seed),q.y);
      opacity=step(.83,t)*(1.-age)*.86;
     }
-    opacity*=distanceFade;
+    opacity*=distanceFade*${mobileWeather?"1.4":"1."};
     p.xz+=center;
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    }`,
@@ -54,7 +54,7 @@ export function precipitation(scene){
   const amount=forecast.rain
   lines.visible=amount>0
   if(!amount)return
-  geometry.setDrawRange(0,8*Math.round([1250,2300,3800,maximum][Math.max(0,tier)]*amount))
+  geometry.setDrawRange(0,8*Math.round((mobileWeather?[620,740,850,960]:[1250,2300,3800,5600])[Math.max(0,tier)]*amount))
   uniforms.seconds.value=time
   uniforms.center.value.set(camera.position.x,camera.position.z)
   uniforms.wind.value=amount===1?.38:.09

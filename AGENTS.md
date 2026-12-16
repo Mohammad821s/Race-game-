@@ -202,7 +202,7 @@ Real-GPU performance and real audio have never been measured here: say so instea
 
 ### Handoff to Claude - stage 3
 - weather-stage-3, last implementation commit e6553a1 (this handoff follows it). Based on 6328c86. Review in sequence. Claude owns release label, build, merge, deploy and live verification.
-- World-space puddles, sharp wet reflections and 30-frame ripple atlas. Changed AGENTS.md, AGENTS.md, dist/credits.html, dist/scene.js, dist/sw.js, dist/tour/ripples.png, dist/waterfilm.js, dist/weather.js.
+- World-space puddles, sharp wet reflections and 30-frame ripple atlas. Changed AGENTS.md, dist/credits.html, dist/scene.js, dist/sw.js, dist/tour/ripples.png, dist/waterfilm.js, dist/weather.js.
 - Sources verified for this stage (design references only where indicated)
 - zookeeper ripple heights, CC0, packed at 256 px per frame https://opengameart.org/content/seamless-animated-raindrop-ripples-texture
 - Asphalt 02 by Rob Tuytel, CC0, existing https://polyhaven.com/a/asphalt_02
@@ -238,7 +238,9 @@ Real-GPU performance and real audio have never been measured here: say so instea
 - Check on RTX PC and Android: cloud exposure, moon, fog and fallback loading. No physical GPU, phone or listening test. No pending licence question.
 
 
-Version: v16.16 · marina sky (published 2026-12-16).
+Weather stage 5 pending Claude release. Random 25% each per WebGL race including restart, shared by split players. Coarse touch devices skip the mirror and atlas, use smaller puddles and 620-960 storm drops. Physics and presentation share the same mask. Existing seasonal particles still run.
+
+Published base version: v16.16 · marina sky (published 2026-12-16).
 - Dusk Marina night now uses the graded photo sky and NASA moon like the other tracks (owner request). The painted neon sky is only the fallback if the HDR fails to load.
 - Night moon: disc replaces the sky glow behind it (craters visible), soft halo and two faint rings, calmer night glow. Checked on a sky-only SwiftShader render, not in a race or on a real GPU.
 - Human drivers in solo and split retain normal drafting (+7% cap, +5 m/s^2 maximum). Same wake eligibility. Charge takes 2 s close and centred, up to 5 s near edges, drains 65 percentage points/s outside. Full automatically replaces normal drafting with +15% cap and +12 m/s^2 under throttle for 1.5 s, independent of nitro. AI unchanged. Recovery clears the bonus.
@@ -250,7 +252,7 @@ Version: v16.16 · marina sky (published 2026-12-16).
 - Lamborghini V12 Vision GT canopy glass is clear (opacity .14 in `finishes.js`).
 - Drivers exist in cars (code from v16.7). Seat placement per car is NOT fully verified.
 
-Open ideas (none started): hood and bumper camera, GTAO for Ultra, dawn/storm looks, rain and puddles,
+Open ideas (none started): hood and bumper camera, GTAO for Ultra, dawn look,
 real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize tuning.
 
 ## Tried and removed

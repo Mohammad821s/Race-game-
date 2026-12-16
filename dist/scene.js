@@ -3,7 +3,7 @@ import {course} from './tour.js'
 import {studioEnvironment} from './finishes.js'
 import {waterFilm} from './waterfilm.js'
 import {precipitation} from './rain.js'
-import {forecast,weatherLook} from './weather.js'
+import {forecast,weatherLook,randomWeather,mobileWeather} from './weather.js'
 import * as T from 'three'
 import {batchCar,useRenderer} from './vehicles.js'
 import {Reflector} from './Reflector.js'
@@ -195,7 +195,7 @@ export function graphics(el){
     indices.push(k,k+1,k+2,k+2,k+1,k+3)
    }
    let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals()
-   let m=mat?new T.Mesh(g,mat):new Reflector(g,{textureWidth:innerWidth<800?448:768,textureHeight:384,multisample:0,clipBias:.0001})
+   let m=mat?new T.Mesh(g,mat):new Reflector(g,{textureWidth:mobileWeather?2:innerWidth<800?448:768,textureHeight:mobileWeather?2:384,multisample:0,clipBias:.0001})
    m.rotation.x=-Math.PI/2;m.position.y=y;S.add(m);return m
   }
   wet=strip(-road,road,0,null)
@@ -304,12 +304,12 @@ export function graphics(el){
   sunDir.copy(sunDirection(look))
   if(skyReady()){
    gradeSky(dome.material,look,sunDir);dome.visible=true;skybox.visible=false
-   const key=forecast.file+':'+(day?(sunset?'sunset':'day'):'night')
+   const key=skyReady().uuid+':'+(day?(sunset?'sunset':'day'):'night')
    if(!skyLight.has(key)){
     for(const target of skyLight.values())target.dispose()
     skyLight.clear()
+    skyLight.set(key,skyEnvironment(pm,look,sunDir))
    }
-   if(!skyLight.has(key))skyLight.set(key,skyEnvironment(pm,look,sunDir))
    scene.environment=skyLight.get(key).texture;scene.environmentIntensity=look.env
    R.toneMappingExposure=look.exposure
    hemi.color.set(look.hemiSky);hemi.groundColor.set(look.hemiGround);hemi.intensity=look.hemi
@@ -357,6 +357,7 @@ export function graphics(el){
  // Everything a race needs, done behind the loading ring before the countdown:
  // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
  async function prepare(all,profile){
+  randomWeather()
   await Promise.race([loadSky(forecast.file),new Promise(r=>setTimeout(r,8000))])
   lineup(all)
   const S=scene
@@ -380,9 +381,10 @@ export function graphics(el){
  function applyQuality(profile,shared=profile){
   if(!profile||profile===activeQuality)return
   activeQuality=profile
-  wetMat.uniforms.reflected.value=Number(profile.reflection>0)
-  wet.onBeforeRender=profile.reflection?drawReflection:()=>{}
-  if(shared.reflection)wet.getRenderTarget().setSize(shared.reflection,shared.reflection/2)
+  const mirror=!mobileWeather&&forecast.cloud>0&&profile.reflection>0
+  wetMat.uniforms.reflected.value=Number(mirror)
+  wet.onBeforeRender=mirror?drawReflection:()=>{}
+  if(!mobileWeather&&shared.reflection)wet.getRenderTarget().setSize(shared.reflection,shared.reflection/2)
   sun.castShadow=profile.shadows>0
   if(shared.shadows&&sun.shadow.mapSize.x!==shared.shadows){
    sun.shadow.map?.dispose();sun.shadow.map=null
@@ -460,7 +462,7 @@ export function graphics(el){
   }
   sea?.update(performance.now()/1000,dt,C)
   fx?.setScale(h,C.fov)
-  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,profile?.range??245,[.32,.56,.8,1][profiles.indexOf(profile)])
+  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,profile?.range??245,mobileWeather?.18:[.32,.56,.8,1][profiles.indexOf(profile)])
   filmUpdate(all,waveTime.value,profiles.indexOf(profile))
   rain(C,waveTime.value,profiles.indexOf(profile))
   weather(x,z,performance.now()/1000,profile?.range??350)

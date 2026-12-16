@@ -5,8 +5,9 @@ import {ShaderPass} from './post/postprocessing/ShaderPass.js'
 let hdr,source,loading,moonTex
 export function loadSky(file){
  if(source===file&&loading)return loading
+ hdr?.dispose();hdr=null
  source=file
- if(!moonTex)moonTex=new T.TextureLoader().load('tour/moon.jpg',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping})
+ if(!moonTex)new T.TextureLoader().load('tour/moon.jpg',t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;moonTex=t},undefined,()=>{})
  const request=async()=>{
   let t
   for(const name of [file,'sunflowers_puresky']){
@@ -14,7 +15,6 @@ export function loadSky(file){
    catch(e){console.warn('sky',name,e)}
   }
   if(source!==file){t?.dispose();return}
-  hdr?.dispose()
   hdr=t
   if(t)t.wrapS=T.RepeatWrapping
   else loading=null

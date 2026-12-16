@@ -141,3 +141,28 @@ assert(wetField.every(b=>Number.isFinite(b.v)&&b.water>=0&&b.water<=1))
 setWeather('clear')
 assert.equal(puddleDepth(3,5),0)
 console.log('Weather timing, grip and split simulation passed')
+
+import {rebuildCircuit} from './dist/circuit.js'
+import {cars} from './dist/cars.js'
+import {forecast,randomWeather,skies} from './dist/weather.js'
+const rng=Math.random
+try{
+ Object.values(skies).forEach((sky,i)=>{
+  Math.random=()=>(i+.5)/4
+  randomWeather()
+  assert.equal(forecast,sky)
+ })
+}finally{Math.random=rng}
+for(const track of events){
+ configureRace(track,1,6)
+ rebuildCircuit()
+ const ids=cars.flatMap((car,id)=>(car[4]===6)===!!track.formula?[id]:[])
+ for(const id of ids){
+  setWeather(id%2?'storm':'rain')
+  const f=grid(id)
+  for(let i=1;i<=240;i++)simulate(f,{gas:true,nitro:true,turn:0},1/120,i/120)
+  assert(f.every(b=>Number.isFinite(b.v+b.x+b.z+b.water)))
+ }
+}
+setWeather('clear')
+console.log('Weather selection and wet grid simulation:',events.length,'tracks,',cars.length,'cars')
