@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {GRADES,TIER_PAY,RULES,payout,slide,driftScore} from './dist/drift.js'
 import {tiers} from './dist/cars.js'
 import {grid,simulate,at,wallContact,nearest,guard,length} from './dist/circuit.js'
-assert.equal(TIER_PAY.length,tiers.length)
+assert.equal(TIER_PAY.length,tiers.length);assert.equal(new Set(TIER_PAY).size,tiers.length,'every tier pays differently')
+for(let g=0;g<GRADES.length;g++)for(let t=0;t<tiers.length;t++)assert(Number.isInteger(payout(g,t)),'whole dollars')
 for(let i=1;i<GRADES.length;i++)for(const k of ['score','pay','shake','volume','ring','zoom'])assert(GRADES[i][k]>GRADES[i-1][k],k+' grows with the grade')
 assert.equal(payout(-1,4),0);assert.equal(payout(5,4),GRADES[5].pay*TIER_PAY[4])
 // A car pointing north that moves at `kmh`, `deg` degrees off its nose.

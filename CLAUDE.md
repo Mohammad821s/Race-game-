@@ -9,7 +9,7 @@ When a release or a working rule changes, update this file too.
 - Live: v16.20 · garage loading - https://mohammad821s.github.io/Race-game-/
 - Split screen is desktop only (hidden on phones). Not yet tried with physical controllers, a real GPU
   or audio.
-- Branch `ghost-drift` (not pushed): lap records, ghost car, drift score, SSS screen break. The owner tries it before publishing.
+- Branch `ghost-drift` (handed to Codex to publish, 2026-12-17): lap records, ghost car, drift score and money, SSS screen break.
 - Interface rules are in `DESIGN.md`.
 - v16.20 includes car-only loading in the garage and loading rings. History is in `CHANGELOG.md`.
 - Known: `verify.mjs` fails on the Ferrari SF90 XX geometry.

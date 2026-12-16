@@ -194,7 +194,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.20 · garage loading** (published 2026-12-16, gh-pages aa88e9a). Nothing waiting to be published.
+Live: **v16.20 · garage loading** (published 2026-12-16, gh-pages aa88e9a). Waiting: `ghost-drift`, handed to Codex on 2026-12-17.
 Details of every release: "Release notes" in `CHANGELOG.md`.
 
 What is in the game now:
@@ -217,15 +217,15 @@ What is in the game now:
 
 The owner played v16.19 and is very happy with the physics and the assets: keep both as they are.
 
-Branch `ghost-drift` (not pushed, not published, the owner tries it first):
+Branch `ghost-drift` (the owner asked on 2026-12-17 to publish it, Codex publishes):
 - **Lap records and ghost**, solo only. Best lap per track, car and surface, shown under the track name in the garage. The ghost appears only when
   this car has a saved lap here, also from lap 2 of the race that set it. Lap 1 counts from the green light, the others from the line. No ghost car
   without WebGL 2 (the time gap still shows).
-- **Drift score**, solo only. Live points from angle, speed and time, grades D to SSS, money at the end times the car's tier, a wall cancels it.
+- **Drift score**, solo only. Live points from angle, speed and time, grades D to SSS, money at the end times the car's tier (Street 0.5 to GOD 6, all different), a wall cancels it.
   Letters are centred 3D art (`drift/grade_*.webp`, 19% of the screen height), the plain font stands in until they load; money right under it (CountUp.js in `countup/`, it only draws the balance from `lobby.js`), glass above the HUD.
   The letter, shake and ring land on the boom, followed on the audio clock. SSS breaks the screen for 4.4 s. Picture and sound only: physics, lap
   time and ghost never change. Settings, Driving: "Shake and screen break" and "Drift test buttons".
-- Open before publishing: not heard by ear, no real phone.
+- Unchecked: not heard by ear, no real phone.
 
 Open:
 - Never checked by an AI: real GPU speed, real phone, physical controllers, audio by ear. The music and app update rings were not seen running.

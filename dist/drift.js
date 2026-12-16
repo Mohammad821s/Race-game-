@@ -11,7 +11,7 @@ export const GRADES=[
  {key:'SSS',score:1600,pay:2500,shake:.028, shakeFor:.4, zoom:.070,ring:1.25,bend:.044,volume:1,  pitch:.84}
 ]
 // Same order as `tiers` in cars.js:  Street Sport Rare Elite Legend GOD Formula
-export const TIER_PAY=              [1,     1,    2,   3,    4,     6,  5]
+export const TIER_PAY=              [.5,    1,    2,   3,    4,     6,  5]
 export const RULES={
  minSpeed:45,        // km/h, no points below
  minAngle:8,         // degrees between where the car points and where it goes. Normal cornering stays under 4

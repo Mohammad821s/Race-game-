@@ -11,6 +11,7 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
   Checked in headless Edge on that card: every grade, day, sunset, night, upright and sideways phone size, Performance to High, pause, lost graphics context, settings off, wall, finish.
   Owner notes the same day: glass drawn on its own canvas above the HUD (touches pass through), letter centred in 3D at 19% of the screen height, money right under it.
   Shards and 3D letters were made by Codex with image generation. On upright phones the balance shows under Reset while a drift pays.
+  Drift money per tier, owner request: Street 0.5 (was 1), Sport 1, Rare 2, Elite 3, Legend 4, Formula 5, GOD 6.
   Not checked: real phone, sound by ear.
 
 - 2026-12-17 branch `ghost-drift`, owner request, part 1: lap records and ghost car (`ghost.js`, `ghostcar.js`, `laps.mjs`). 30 samples a second, about 30 KB a lap. The ghost
