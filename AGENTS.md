@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.23 · photo mode** (being published 2026-12-17).
+- Live: **v16.23 · photo mode** (published 2026-12-17, gh-pages 3c9ec32). Label and six files verified, one photo taken on the live site.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -198,7 +198,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.23 · photo mode** (being published 2026-12-17).
+Live: **v16.23 · photo mode** (published 2026-12-17, gh-pages 3c9ec32). Label and six files verified, one photo taken on the live site.
 Details of every release: "Release notes" in `CHANGELOG.md`.
 
 What is in the game now:
