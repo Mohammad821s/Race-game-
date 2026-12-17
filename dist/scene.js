@@ -19,7 +19,8 @@ import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,
 import {createFx} from './fx.js'
 import {createScreen} from './shatter.js'
 import {createGhost,GHOST_LAYER} from './ghostcar.js'
-import {driversReady,seatDriver,seatFigure} from './drivers.js'
+import {driversReady,seatDriver,seatFigure,steerCar,restCar} from './drivers.js'
+import {cars} from './cars.js'
 import {EffectComposer} from './post/postprocessing/EffectComposer.js'
 import {RenderPass} from './post/postprocessing/RenderPass.js'
 import {UnrealBloomPass} from './post/postprocessing/UnrealBloomPass.js'
@@ -193,7 +194,9 @@ export function graphics(el){
   wetFinish.clear()
   activeQuality=null
   ghost?.dispose();ghost=null
-  for(const {group,car,figure} of rigs){
+  for(const rig of rigs){
+   const {group,car,figure}=rig
+   restCar(rig)
    figure?.children[0].geometry.dispose()
    if(car.obj.parent===group)group.remove(car.obj)
    car.obj.visible=true;for(const light of car.lods||[])light.removeFromParent()
@@ -409,7 +412,7 @@ export function graphics(el){
     flare.position.set(side*.69,.66,b.h+.02);group.add(flare);flares.push(flare)
    }
    const boost=plane(group,1.8,6,0,.087,b.h+1.8,0x20bfff,1,true)
-   return {group,car:b.car,tails,flares,beams,boost,ground,level:[0,0]}
+   return {group,car:b.car,id:cars[b.id][0],tails,flares,beams,boost,ground,level:[0,0]}
   })
   // Split screen has no ghost. It stays hidden until a saved lap gives it a place.
   if(all[0].solo){ghost=createGhost(all[0].car.obj);scene.add(ghost.group)}
@@ -558,7 +561,7 @@ export function graphics(el){
   car.lods?.forEach((light,i)=>{light.visible=level===i+1})
   if(driver)driver.visible=level===0
   // Very light cars have dark solid glass, so only an open cockpit still shows its driver.
-  if(figure)figure.visible=level===1||level===2&&!!r.seat.open
+  if(figure)figure.visible=level===1||level===2&&!!r.seat?.open
   // Shadow and light pools on the road are under a pixel tall out there.
   for(const o of ground)o.visible=level<2
  }
@@ -596,6 +599,8 @@ export function graphics(el){
    b.car.obj.rotation.z=b.steer*.025
    if(level===1)b.car.lods[0].rotation.z=b.steer*.025
    if(dt&&level===0&&(side===null||side===b.i))for(let wheel of b.car.wheels)wheel.rotateX(-b.v*dt/(wheel.userData.radius||.34))
+   if(level===0&&(side===null||side===b.i))steerCar(r,b.steer,dt)
+   if(r.driver)r.driver.rotation.z=b.steer*.025
    for(let m of b.car.lamps)if(m.emissive)m.emissive.set(b.brake?0xff1010:0x800109)
    for(let t of r.tails)t.material.opacity=b.brake?.94:(day?.06:.41)+forecast.rain*.24
    for(let t of r.flares)t.scale.setScalar(b.brake?1.35:(day?.26:.76)+forecast.rain*.34)
