@@ -229,18 +229,14 @@ What is in the game now:
 
 The owner played v16.19 and is very happy with the physics and the assets: keep both as they are.
 
-Added in v16.23: **Photo Mode**, solo only, WebGL 2 only. Camera button, key P (Esc pauses now), gamepad View, or the pause menu. The race and the scene clock stop, and leaving draws
-the same frame again (measured: only film grain differs). `display.photo` in `scene.js` draws from the drone: distances come from `photoDistances`, always the Ultra look on PC and High on
-phones. The drone stays within 300 m of the car. Photos: 2x screen on PC (download), screen size on phones (share sheet). New scenery that the drone must not enter goes into
-`obstacles.js` through `userData`. Also fixed: v16.22 had lost nitro flames, tyre smoke and tyre marks (`fx.update` got no distance).
+Photo Mode (v16.23), lap records, ghost car and drift score (v16.21): solo only. How they work: "Notes moved from AGENTS.md" in `CHANGELOG.md`.
+Scenery the drone must not enter goes into `obstacles.js` through `userData`.
 
-Added in v16.21:
-- **Lap records and ghost**, solo only. Best lap per track, car and surface, shown under the track name in the garage. The ghost appears only when
-  this car has a saved lap here, also from lap 2 of the race that set it. Lap 1 counts from the green light, the others from the line. No ghost car
-  without WebGL 2 (the time gap still shows).
-- **Drift score**, solo only. Live points from angle, speed and time, grades D to SSS, money at the end times the car's tier (Street 0.5 to GOD 6, all different), a wall cancels it.
-  How it is shown: "Drift score display" in `CHANGELOG.md`.
-- Unchecked: not heard by ear, no real phone.
+**In progress, branch `cabin-sky`** (Claude with Codex as helper, owner request 2026-12-17):
+- Done and seen in pictures: night sky and horizon on Marina (`look.js`, `scripts/clean-skies.mjs`), measured wheels on all 34 cars (`axles.js`, used by
+  `mountWheels` in `vehicles.js`), a new Audi R8 with a real cabin (the old one was empty in its Sketchfab original too).
+- Open: a saved seat per car and driver (`seats.js`), the car's own steering wheel turning with the hands on it (`car.helm`, `drivers.js`), the sky on the other tracks.
+- When a car model changes: rerun `scripts/car-lods.mjs` and measure its wheels again. `axles.js` is keyed by geometry, unknown geometry keeps its wheels still and warns.
 
 Open:
 - Never checked by an AI: real GPU speed, real phone, physical controllers, audio by ear. The music and app update rings were not seen running.

@@ -169,6 +169,21 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 - Earlier: mountains, roads, textures, FFT ocean, Sketchfab models, gamepad, nitro, rolling wheels,
   Ultra graphics, prize scaling, loading rings, random rivals and colours.
 
+## Notes moved from AGENTS.md (2026-12-17)
+
+Added in v16.23: **Photo Mode**, solo only, WebGL 2 only. Camera button, key P (Esc pauses now), gamepad View, or the pause menu. The race and the scene clock stop, and leaving draws
+the same frame again (measured: only film grain differs). `display.photo` in `scene.js` draws from the drone: distances come from `photoDistances`, always the Ultra look on PC and High on
+phones. The drone stays within 300 m of the car. Photos: 2x screen on PC (download), screen size on phones (share sheet). New scenery that the drone must not enter goes into
+`obstacles.js` through `userData`. Also fixed: v16.22 had lost nitro flames, tyre smoke and tyre marks (`fx.update` got no distance).
+
+Added in v16.21:
+- **Lap records and ghost**, solo only. Best lap per track, car and surface, shown under the track name in the garage. The ghost appears only when
+  this car has a saved lap here, also from lap 2 of the race that set it. Lap 1 counts from the green light, the others from the line. No ghost car
+  without WebGL 2 (the time gap still shows).
+- **Drift score**, solo only. Live points from angle, speed and time, grades D to SSS, money at the end times the car's tier (Street 0.5 to GOD 6, all different), a wall cancels it.
+  How it is shown: "Drift score display" in `CHANGELOG.md`.
+- Unchecked: not heard by ear, no real phone.
+
 ## Release notes and handoffs
 
 ### v16.23 · photo mode (published 2026-12-17)
