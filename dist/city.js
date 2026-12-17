@@ -8,7 +8,7 @@ import {D} from './distances.js'
 import {day,sunset} from './mode.js'
 import {forecast} from './weather.js'
 
-const night={value:0},LAYERS=4
+const night={value:0}
 // Under heavy cloud the sky is pale only near the horizon. A far tower fades into the sky behind it, not into
 // the pale haze at its foot, or it would stand there as a white cut-out.
 const cloud={value:0}
@@ -22,21 +22,21 @@ export function tallHaze(sh){
   #endif`)
 }
 let walls=null
-// The picture walls: one layer each, the first is plain white.
-function pictures(){
- if(walls)return walls
- const S=1024,data=new Uint8Array(S*S*4*LAYERS).fill(255);walls=new T.DataArrayTexture(data,S,S,LAYERS)
- Object.assign(walls,{colorSpace:T.SRGBColorSpace,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,anisotropy:4,needsUpdate:true})
- walls.ready=new T.ImageLoader().loadAsync('city/walls.webp').then(image=>{
-  const c=document.createElement('canvas');c.width=S;c.height=S*(LAYERS-1);const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0)
-  data.set(g.getImageData(0,0,S,S*(LAYERS-1)).data,S*S*4);walls.needsUpdate=true
- }).catch(e=>console.warn('walls',e))
- return walls
+// The picture walls of this track: one layer each, the first is plain white. Half see-through spots are windows.
+function pictures(names,size){
+ const key=names.join()+size;if(walls?.key===key)return walls
+ walls?.dispose()
+ const S=size,n=names.length+1,data=new Uint8Array(S*S*4*n).fill(255),t=walls=new T.DataArrayTexture(data,S,S,n)
+ Object.assign(t,{key,colorSpace:T.SRGBColorSpace,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,anisotropy:4,needsUpdate:true})
+ t.ready=Promise.all(names.map((name,i)=>new T.ImageLoader().loadAsync('city/walls/'+name+'.webp').then(image=>{
+  const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0,S,S)
+  data.set(g.getImageData(0,0,S,S).data,S*S*4*(i+1))
+ }).catch(e=>console.warn('walls',name,e)))).then(()=>{t.needsUpdate=true})
+ return t
 }
-export function cityMaterial(){
+export function cityMaterial(map,snow=false){
  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,metalness:1})
- const map=pictures()
- m.customProgramCacheKey=()=>'city'
+ m.customProgramCacheKey=()=>'city'+snow
  m.onBeforeCompile=sh=>{
   tallHaze(sh);sh.uniforms.wallMap={value:map};sh.uniforms.cityNight=night
   sh.vertexShader='attribute vec4 surface;varying vec4 vSurface;varying vec2 vWall;varying vec3 vPlace,vSide;varying float vSeed;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
@@ -47,12 +47,16 @@ export function cityMaterial(){
   sh.fragmentShader=`precision highp sampler2DArray;uniform sampler2DArray wallMap;uniform float cityNight;varying vec4 vSurface;varying vec2 vWall;varying vec3 vPlace,vSide;varying float vSeed;
    float cityHash(vec3 p){p=fract(p*vec3(.1031,.11369,.13787));p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);}\n`+sh.fragmentShader
    .replace('#include <map_fragment>',`
-    float layer=floor(vSurface.w*8.+.5);
-    vec3 wall=texture(wallMap,vec3(vWall,layer)).rgb;diffuseColor.rgb*=wall;
+    float layer=floor(vSurface.w*32.+.5);
+    vec4 wall=texture(wallMap,vec3(vWall,layer));diffuseColor.rgb*=wall.rgb;
+    // .35 and .7 are the windows of homes, .5 and 1 those of offices.
+    float home=step(.3,vSurface.z)*step(vSurface.z,.42)+step(.6,vSurface.z)*step(vSurface.z,.8),pane=vSurface.z>.6?1.:clamp((1.-wall.a)*2.,0.,1.);
     // Bare plaster and concrete are never one flat tone: soft streaks and floor lines.
     float bare=step(vSurface.z,.25)*step(layer,.5);
     vec3 spot=vPlace*vec3(.31,.07,.31);float stain=sin(spot.x*3.1+sin(spot.z*2.3+spot.y*5.))*sin(spot.z*2.7+spot.y*3.)*.5+.5;
-    diffuseColor.rgb*=mix(1.,.86+.16*stain,bare);`)
+    diffuseColor.rgb*=mix(1.,.86+.16*stain,bare);${snow?`
+    // Snow on everything that looks up.
+    float lies=smoothstep(.42,.62,vSide.y+.12*stain);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.88,.94),lies);`:''}`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=vSurface.x;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=vSurface.y;')
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
@@ -64,8 +68,9 @@ export function cityMaterial(){
      float frame=smoothstep(0.,.08+soft,in2.x)*smoothstep(0.,.08+soft,1.-in2.x)*smoothstep(0.,.14+soft,in2.y)*smoothstep(0.,.1+soft,1.-in2.y);
      // Far away single rooms turn into an even glow, so they do not sparkle.
      float lit=mix(on*frame*(.45+.9*fract(dice*17.)),.36,smoothstep(.35,1.1,soft));
-     // On a picture wall only its dark panes are windows.
-     if(vSurface.z<.75)lit*=1.-smoothstep(.1,.3,dot(wall,vec3(.3,.59,.11)));
+     // At home a lamp lights the whole window, and most people are in.
+     if(home>.5){float who=cityHash(vec3(floor(vPlace.x/3.7)+floor(vPlace.z/3.7)*7.,floor(vPlace.y/3.1),vSeed*57.));lit=who>.32?.55+.5*fract(who*13.):.04;dice=fract(who*5.)*.5;}
+     lit*=pane;
      vec3 lamp=mix(vec3(1.,.66,.33),vec3(.72,.86,1.),step(.78,fract(dice*7.3)));
      totalEmissiveRadiance+=lamp*lit*cityNight*1.15;
     }`)
@@ -73,6 +78,9 @@ export function cityMaterial(){
  return m
 }
 const files=new Map()
+// What the builder knows of each building: half width and depth in metres, and its picture walls.
+let book=null
+export const houseBook=()=>book||=fetch('city/houses.json').then(r=>r.json())
 const fetchHouse=name=>{
  if(!files.has(name))files.set(name,new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('city/'+name+'.glb').then(({scene})=>{
   scene.updateMatrixWorld(true);const out={}
@@ -86,13 +94,15 @@ const fetchHouse=name=>{
  return files.get(name)
 }
 // spots: {name,x,z,a (turn),k (size),tall}
-export async function city(S,spots){
- const names=[...new Set(spots.map(s=>s.name))],models=new Map(await Promise.all(names.map(async n=>[n,await fetchHouse(n)])));await pictures().ready
+export async function city(S,spots,{snow=false,size=1024}={}){
+ const names=[...new Set(spots.map(s=>s.name))],models=new Map(await Promise.all(names.map(async n=>[n,await fetchHouse(n)]))),book=await houseBook(),pics=[...new Set(names.flatMap(n=>book[n].walls))],map=pictures(pics,size);await map.ready
  if(S.userData.disposed||!spots.length)return ()=>{}
  let v=0,i=0;for(const m of models.values())for(const g of [m.near,m.light]){v+=g.attributes.position.count;i+=g.index.count}
- const mesh=new T.BatchedMesh(spots.length,v,i,cityMaterial()),ids=new Map(),o=new T.Object3D(),tone=new T.Color()
+ const mesh=new T.BatchedMesh(spots.length,v,i,cityMaterial(map,snow)),ids=new Map(),o=new T.Object3D(),tone=new T.Color()
  mesh.name='city';mesh.castShadow=mesh.receiveShadow=true;mesh.sortObjects=false;mesh.frustumCulled=false
- for(const [n,m] of models)ids.set(n,{near:mesh.addGeometry(m.near),light:mesh.addGeometry(m.light)})
+ // A model knows its own pictures by number; here they get their place in this track's stack.
+ const placed=(g,own)=>{const q=g.clone(),a=q.attributes.surface.array;for(let i=3;i<a.length;i+=4)a[i]=Math.round((own[Math.round(a[i]/255*16)-1]??0)*255/32);return q}
+ for(const [n,m] of models){const own=book[n].walls.map(w=>pics.indexOf(w)+1);ids.set(n,{near:mesh.addGeometry(placed(m.near,own)),light:mesh.addGeometry(placed(m.light,own))})}
  const all=spots.map((s,k)=>{
   const g=ids.get(s.name),id=mesh.addInstance(g.light),box=models.get(s.name).near.boundingBox,tall=s.k*(s.tall??1)
   o.position.set(s.x,s.y??-.15,s.z);o.rotation.set(0,s.a,0);o.scale.set(s.k,tall,s.k);o.updateMatrix();mesh.setMatrixAt(id,o.matrix)

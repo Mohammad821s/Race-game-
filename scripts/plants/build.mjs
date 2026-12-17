@@ -26,7 +26,7 @@ for(const [name,c] of Object.entries(species)){
  const leaf=await sharp(bin(o.raw),{raw:{width:o.size,height:o.size,channels:4}}).resize(ship,ship).webp({quality:c.q||80,alphaQuality:80,effort:6,exact:true}).toBuffer()
  const m=d.createMaterial(name).setAlphaMode('MASK').setDoubleSided(true).setBaseColorTexture(d.createTexture('leaf').setImage(leaf).setMimeType('image/webp'))
  // The bark travels in the slot for glow, the only other colour picture glTF has.
- if(o.bark)m.setEmissiveTexture(d.createTexture('bark').setMimeType('image/webp').setImage(await sharp(bin(o.bark.split(',')[1])).removeAlpha().webp({quality:78,effort:6}).toBuffer())).setEmissiveFactor([1,1,1])
+ if(o.bark)m.setEmissiveTexture(d.createTexture('bark').setMimeType('image/webp').setImage(await sharp(bin(o.bark.split(',')[1])).removeAlpha().linear(c.barkTint||1,0).webp({quality:78,effort:6}).toBuffer())).setEmissiveFactor([1,1,1])
  const scene=d.createScene()
  for(const l of ['near','mid']){if(!o[l].tris)continue
   const g=o[l],a=(t,x)=>d.createAccessor().setType(t).setArray(x).setBuffer(buf)
