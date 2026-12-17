@@ -15,7 +15,7 @@ import {raceDecor} from './track.js'
 import {scenery as plantTrack} from './planting.js'
 import {breeze} from './flora.js'
 import {day,sunset} from './mode.js'
-import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,airColour,lensPass,gradePass,applyGrade} from './look.js'
+import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,airColour,airBlend,lensPass,gradePass,applyGrade} from './look.js'
 import {createFx} from './fx.js'
 import {createScreen} from './shatter.js'
 import {createGhost,GHOST_LAYER} from './ghostcar.js'
@@ -378,7 +378,7 @@ export function graphics(el){
    if(tint)sun.color.lerp(new T.Color(course.color),tint*.6)
    scene.fog.color.set(look.fog).lerp(new T.Color(course.color),day?tint*(1-.6*forecast.cloud):tint*.25);scene.fog.density=look.fogDensity
    airColour(look,scene.fog.color,scene.fog.color);farAir.copy(scene.fog.color)
-   dome.material.uniforms.thick.value=T.MathUtils.smoothstep(forecast.cloud,0,.35)
+   dome.material.uniforms.thick.value=airBlend(look)
    // Marina nights moved to the photo sky with a brighter exposure. The dry road keeps its
    // v16.10 tone there; the wet look takes over as rain builds.
    const wetNight=T.MathUtils.smoothstep(forecast.rain,0,.45)

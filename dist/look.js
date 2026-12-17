@@ -52,9 +52,12 @@ function low(t){
   for(let x=0;x<w;x+=8){const i=(y*w+x)*4,v=k=>half?T.DataUtils.fromHalfFloat(data[i+k]):data[i+k];sum.add(c3(v(0),v(1),v(2)));n++}}
  sum.divideScalar(n);lows.set(t,sum);return sum
 }
-// The colour far things fade into. In clear weather the look's own, under clouds what the sky shows at the horizon.
+// How far the air and the sky melt into one another at the horizon: fully under clouds, mostly on a clear night,
+// when nothing lights the air but the sky itself.
+export const airBlend=look=>Math.max(T.MathUtils.smoothstep(look.cloud??0,0,.35),look.sky.night?.8:0)
+// The colour far things fade into. On a clear day the look's own, else what the sky shows at the horizon.
 export function airColour(look,clear,out){
- const under=T.MathUtils.smoothstep(look.cloud??0,0,.35)
+ const under=airBlend(look)
  out.copy(clear)
  if(!under||!hdr?.image?.data)return out
  const s=look.sky,c=low(hdr).clone();if(other?.image?.data)c.lerp(low(other),blend)
