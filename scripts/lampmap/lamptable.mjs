@@ -32,4 +32,6 @@ for(const id of ['ferrari-scuderia-f1','mclaren-mcl60-f1','aston-martin-f1-amr23
 
 // Codex took the yellow dampers for headlights on this one: the lamps are the white Y strips on the wings.
 export const fix={'lamborghini-v12-vision':{head:[[-.61,.41,.6,.58],[.61,.41,.6,.58]]},
- 'ferrari-scuderia-f1':{endplates:[[-.6,.76,.06,.26],[.6,.76,.06,.26]]}}
+ // Where the row of small lamps runs on the rear wing end plates, measured on each model: lowest and highest lamp.
+ ...Object.fromEntries(Object.entries({'ferrari-scuderia-f1':[.6,.58,.735],'mclaren-mcl60-f1':[.605,.685,.865],'aston-martin-f1-amr23':[.595,.735,.89],'alpine-a523':[.585,.725,.875],
+ 'red-bull-rb19':[.59,.725,.875],'alphatauri-at04':[.59,.725,.875],'mercedes-w14':[.53,.69,.885]}).map(([id,[x,a,b]])=>[id,{endplates:[-x,x].map(q=>[q,(a+b)/2,.17,b-a])}]))}

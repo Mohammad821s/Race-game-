@@ -5,6 +5,10 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-18 v16.29 release, branch `f1-strips`, owner asked to check the SF23 rear wing: its lamps are modelled at 0.58 to 0.735 m, but v16.28 lit 0.65 to 0.87 m.
+  The strips of all seven F1 cars now cover only the lamps in their models (heights in `scripts/lampmap/lamptable.mjs`). No other lamp changed. Looked at: all seven at night in a race, close up and at an angle; SF23 and RB19 in rain by day.
+  For the exhaust job: the Kralzfiller "tips" from Codex are clear lamp lenses, not exhausts; the Ferrari Vision GT shows no certain exhaust.
+
 - 2026-12-18 v16.28 release, branch `real-lights`, owner request: real head, tail and F1 rain lights on all 34 cars, the old red and blue glow planes are gone. Published by Claude on the owner's order.
   - How: `scripts/lampmap` renders the lamp parts of every model from behind and in front and stores their shape (`lampmap.webp`) and depth (`lampmap.js`). `lamps.js` draws them as a thin relief
     plus a glow (spotlight_1 in races, spotlight_2 in the garage), one draw per car, hidden by anything in front. Old glowing materials are switched off so nothing is lit twice.

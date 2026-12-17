@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.28 · real lights** (2026-12-18).
+- Live: **v16.29 · F1 rain lights** (2026-12-18).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -202,7 +202,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.28 · real lights** (2026-12-18).
+Live: **v16.29 · F1 rain lights** (2026-12-18).
 
 **Running job** (owner, 2026-12-17): Claude does everything and publishes, Codex only identifies lamps and exhaust tips. Order: 1 new Senna (done), 2 real
 head and tail lights (done), 3 red light trails (three variants first, owner picks), 4 exhaust flames and sounds (three cars first). Each part is its own release.
@@ -237,7 +237,8 @@ Photo Mode (v16.23), lap records, ghost car and drift score (v16.21): solo only.
 Scenery the drone must not enter goes into `obstacles.js` through `userData`.
 
 **Lights** (v16.28, `lamps.js`): the car's own lamp parts glow, plus one soft glow texture. Headlights at night only; tail lights at night, brighter when braking, by day only
-when braking (sunset counts as day). F1: rain light only. Kralzfiller has no headlights in its model. When a car model changes, rerun `scripts/lampmap`.
+when braking (sunset counts as day). F1: rain light only. Kralzfiller has no headlights in its model. When a car model changes, rerun `scripts/lampmap`
+(F1 wing strip heights are in `lamptable.mjs`).
 
 **Drivers, steering, wheels and sky** (v16.26). Details under "Release notes" in `CHANGELOG.md`.
 - Change a seat in `seats.js`, a steering wheel in `helms.js`, a road wheel in `axles.js`.
