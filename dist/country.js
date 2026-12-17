@@ -24,20 +24,20 @@ const LANDS={
   row:[['sakura',7.5,10,2,[1.12,.98,1.06]],['sakura_round',7,10,2,[1.05,.95,1.02]],['sakura_weep',6,8.5,1,[1.12,.98,1.06]]],rowEvery:[8.5,15],rowShare:.8,
   group:[['sakura',7,11,2,[1.12,.98,1.06]],['sakura_round',8,11,2],['oak_big',10,14,1,[1.12,1.14,.8]],['spruce_c',13,18,.5]],wood:[['sakura_round',8,12,2],['sakura',8,12,2,[1.1,.98,1.05]],['oak_big',11,16,2,[1.1,1.12,.8]],['spruce_c',14,20,2]],far:[['spruce_c',14,22,3],['oak_big',12,17,2],['sakura_round',9,13,2]],
   houses:[['jp_house',1.1,1.35],['jp_farm',1.05,1.3]],villages:5,size:5,single:150},
- summer:{ground:'city',style:{lawn:[1.05,1,.85],mown:.5,dry:.5},coast:true,open:.3,farOpen:.42,
+ summer:{ground:'city',style:{lawn:[1.45,1.02,.68],mown:0,dry:.8},coast:true,open:.24,farOpen:.3,
   low:[['grass',.3,.55,3],['gazania',.35,.5,2],['sorrel',.25,.4],['meadow',.4,.8,2,[1.25,1.1,.75]]],lowShare:.5,
   bush:[['hibiscus',1.5,2.6],['ixora',1,1.6,1.5],['fan_low',1,1.8],['yucca',1,1.9,.6]],
   row:[['date_tall',9,13,2],['lombardy',8,12,1.3,[.82,.88,.8]],['date_fruit',8,11,1.2]],rowEvery:[24,24],rowShare:.7,rowAt:17.2,
   group:[['canary',3,4.4,.8],['lemon',3.5,5,1.6],['orange',3.5,5,1.6],['olive',6,9,1.5],['lombardy',10,15,1.5,[.82,.88,.8]],['flame',6,9,.8],['jacaranda',9,13,.6]],wood:[['olive',6,10,2],['lombardy',11,17,2,[.82,.88,.8]],['lemon',4,5.5],['carob',6,9]],far:[['olive',7,11,2],['lombardy',12,18,2,[.8,.86,.8]],['flame_green',9,13,1]],
-  houses:[['villa_a',1.1,1.3],['villa_b',1,1.2],['villa_c',1.1,1.3],['medhome',.95,1.1],['villa_it',.95,1.1]],villages:5,size:5,single:95,
+  houses:[['villa_a',1.1,1.3],['villa_b',1,1.2],['villa_c',1.1,1.3],['medhome',.95,1.1],['villa_it',.95,1.1]],villages:7,size:6,single:80,
   towers:[['waves',.8,1],['hilton',.8,1],['resid_a',.9,1.2],['resid_b',.9,1.1],['glass_a',.9,1.1],['vertascan',.6,.75],['isosceles',.6,.8]]},
- autumn:{ground:'autumn',style:{lawn:[1.18,.98,.68],mown:0,dry:.6},open:.3,farOpen:.3,
+ autumn:{ground:'autumn',style:{lawn:[1.3,.98,.6],mown:0,dry:.9},open:.3,farOpen:.3,
   low:[['grass',.3,.6,4,[1.3,1.05,.62]],['meadow',.45,.95,3,[1.45,1.05,.6]],['fern',.5,.9,2,[1.9,1,.45]]],lowShare:.6,
   bush:[['fringe_green',1.1,1.9,2,rust],['buckeye',1.8,2.8,1,[1.8,1.05,.4]],['willow',1.6,2.6,1,[1.6,1.1,.42]]],
   row:[['oak_red',7,10,2],['oak_orange',6.5,9.5,2],['oak_rust',8.5,11.5,1.5],['lombardy_gold',9,12.5,.8],['poplar_gold',11,14,.6]],rowEvery:[8.5,16],rowShare:.8,
   group:[['oak_red',7,11,2],['oak_orange',7,10,2],['oak_rust',9,13,2],['poplar_gold',12,17,1.2],['spruce_old',8,13,.7]],wood:[['oak_rust',9,14,3],['oak_red',8,12,2],['poplar_gold',13,18,1.5],['spruce_old',10,16,1.6]],far:[['oak_rust',10,15,3],['spruce_old',11,18,2],['poplar_gold',14,19,1.4],['oak_orange',9,12,1.6]],
   houses:[['log_home',1.15,1.35],['log_hut',1.1,1.3],['usahouse',1,1.15],['farmhouse',1,1.15],['victorian',1,1.1]],villages:5,size:6,single:130},
- winter:{ground:'winter',snow:true,style:{lawn:[1,1.02,1.05],mown:0,dry:0},open:.38,farOpen:.34,
+ winter:{ground:'winter',snow:true,style:{lawn:[.88,.91,.96],mown:0,dry:0},open:.38,farOpen:.34,
   low:[['meadow',.4,.8,1,[1.35,1.2,1]],['grass',.25,.4,1,[1.4,1.25,1]]],lowShare:.2,
   bush:[['spruce_old',1.2,2.6,2],['willow',1.4,2.2,.8,[1.1,.95,.85]]],
   row:[['spruce_a',8,12],['spruce_b',9,13],['blue_spruce',7,11,.7],['spruce_old',6,9]],rowEvery:[10,19],rowShare:.66,
@@ -48,12 +48,12 @@ const LANDS={
   bush:[['fringe_green',1.2,2],['hibiscus',1.5,2.3,.5]],
   row:[['lombardy',12,17]],rowEvery:[9,9],rowShare:.3,rowAt:27,
   group:[['oak_big',11,16,2],['oak',12,17],['chestnut_b',9,13],['lombardy',13,18]],wood:[['oak_big',12,17,2],['oak',13,18,2],['chestnut',9,14,1.5],['poplar_b',15,21]],far:[['oak_big',13,18,3],['poplar_b',16,22,2],['lombardy',14,20,1.5],['chestnut_b',10,15]],
-  houses:[['villa_it',1,1.2],['medhome',.9,1.1],['kruglov',.95,1.1],['villa_a',1,1.2]],villages:4,size:4,single:330},
- uk:{ground:'park',formula:true,style:{lawn:[.88,1.02,.85],mown:.8,dry:.12},open:.46,farOpen:.5,hedges:true,
+  houses:[['villa_it',1,1.2],['medhome',.9,1.1],['kruglov',.95,1.1],['villa_a',1,1.2]],villages:5,size:5,single:230},
+ uk:{ground:'park',formula:true,style:{lawn:[.88,1.02,.85],mown:.8,dry:.12},open:.4,farOpen:.42,hedges:true,
   low:[['grass',.3,.5,4],['meadow',.45,.9,2],['fern',.5,.8],['lupine',.7,1.1,.6]],lowShare:.42,
   bush:[['fringe_green',1.2,2,2],['willow',1.6,2.6],['buckeye',1.8,2.8,.7]],
   row:[],group:[['oak_big',11,15,2],['oak',12,16],['chestnut',9,12],['willow',3.5,5]],wood:[['oak_big',12,16,2],['chestnut_b',9,13],['chestnut',9,13],['poplar_b',14,19,.7]],far:[['oak_big',12,17,3],['oak',12,17,2],['chestnut_b',10,14,2],['poplar_b',15,20]],
-  houses:[['tudor',1.1,1.25],['tudor_a',1.1,1.3],['tudor_b',1.1,1.3],['old_house',1.1,1.25],['old_tower',1.1,1.25],['cottage',1.1,1.3],['kruglov',.8,.95]],villages:6,size:7,single:240}
+  houses:[['tudor',1.1,1.25],['tudor_a',1.1,1.3],['tudor_b',1.1,1.3],['old_house',1.1,1.25],['old_tower',1.1,1.25],['cottage',1.1,1.3],['kruglov',.8,.95]],villages:7,size:7,single:170}
 }
 export const land=theme=>LANDS[theme]
 const GROUND=/^(grass|gaza|sorrel|meadow|fern|lupine)/,BUSH=/^(ixora|hibiscus|fan_low|yucca|fringe|cactus|buckeye|willow)/
@@ -124,7 +124,7 @@ export function countryPlan(theme,taken,book){
  for(const side of [-1,1]){
   for(let d=2;d<length-2;d+=between(.9,1.7)){
    const n=noise(d*2.1,side*1.3);if(n<1-L.lowShare)continue
-   const water=sea(d,side),l=L.formula?between(17.5,25):14.7+rand()**1.4*8.6,p=at(d,side*l);if(nearest(p.x,p.z).dist<(L.formula?17:14.5))continue
+   const water=sea(d,side),l=L.formula?between(17.5,25):14.7+rand()**1.4*8.6,p=at(d,side*l);if(nearest(p.x,p.z).dist<(L.formula?17:14.5)||(L.coast?l<19.8:L.formula&&bend(d)*side<-.26))continue
    const q=choose(L.low);grow(q,p.x,p.z,l>23.4||L.formula?-.16:-.01);if(water&&l>18&&rand()<.2)continue
   }
   // Beside the road: a row with gaps. On the inside of a bend it stands back, so the corner stays in view.
@@ -153,8 +153,8 @@ export function countryPlan(theme,taken,book){
  }
  // Palms, water plants and grass where the desert has water.
  if(L.oasis)for(const o of oases){
-  for(let i=0;i<46;i++){const a=rand()*6.28,r=Math.sqrt(rand())*62;put(choose(L.oasis),o.x+Math.cos(a)*r,o.z+Math.sin(a)*r,25.5,1.6,2.6)}
-  for(let i=0;i<60;i++){const a=rand()*6.28,r=Math.sqrt(rand())*60;put([['fan_low',1,1.8],['yucca',1,1.7],['meadow',.6,1.1]][i%3],o.x+Math.cos(a)*r,o.z+Math.sin(a)*r,21,.8,1.8)}
+  for(let i=0;i<110;i++){const a=rand()*6.28,r=rand()**.7*64;put(choose(L.oasis),o.x+Math.cos(a)*r,o.z+Math.sin(a)*r,25.5,1.6,2.6)}
+  for(let i=0;i<130;i++){const a=rand()*6.28,r=Math.sqrt(rand())*60;put([['fan_low',1,1.8],['yucca',1,1.7],['meadow',.6,1.1]][i%3],o.x+Math.cos(a)*r,o.z+Math.sin(a)*r,21,.8,1.8)}
  }
  // Hedges between the fields.
  if(L.hedges)for(let i=0;i<26;i++){
@@ -181,11 +181,11 @@ export function countryMap(plan){
  const blob=(u,v,r)=>{g.beginPath();g.arc(u,v,r,0,7);g.fill()}
  g.fillStyle=RED;g.fillRect(x,z,w,h)
  // Worn patches in the open.
- g.fillStyle=BARE;for(let i=0;i<w*h/5200;i++){const u=x+rand()*w,v=z+rand()*h,r=2+rand()*6;for(let k=0;k<3;k++)blob(u+rand()*r*2,v+rand()*r*2,r*(.5+rand()*.5))}
- g.fillStyle=GREEN;for(const [u,v,r] of plan.beds)blob(u,v,r+.4)
+ g.fillStyle=L.snow?BLUE:BARE;for(let i=0;i<w*h/5200;i++){const u=x+rand()*w,v=z+rand()*h,r=2+rand()*6;for(let k=0;k<3;k++)blob(u+rand()*r*2,v+rand()*r*2,r*(.5+rand()*.5))}
+ g.fillStyle=GREEN;for(const [u,v,r] of plan.beds)if(!L.snow||rand()<.35)blob(u,v,L.snow?r*.45:r+.4)
  for(const o of plan.oases)if(L.oasis)for(let i=0;i<26;i++){const a=rand()*6.28,r=rand()*56;blob(o.x+Math.cos(a)*r,o.z+Math.sin(a)*r,3+rand()*6)}
  g.strokeStyle=L.snow?BARE:BLUE;g.lineWidth=4.6;for(const [a,b] of plan.lanes){g.beginPath();g.moveTo(a.x,a.z);g.quadraticCurveTo((a.x+b.x)/2+4,(a.z+b.z)/2-4,b.x,b.z);g.stroke()}
- for(const q of plan.rects){g.save();g.translate(q.x,q.z);g.rotate(-q.a);g.fillStyle=L.snow?BARE:BLUE;g.fillRect(-q.w-1.6,-q.d-1.6,q.w*2+3.2,q.d*2+6);g.restore()}
+ for(const q of plan.rects){g.save();g.translate(q.x,q.z);g.rotate(-q.a);g.fillStyle=BLUE;g.fillRect(-q.w-1.6,-q.d-1.6,q.w*2+3.2,q.d*2+6);g.restore()}
  // Formula tracks: gravel on the outside of fast bends.
  if(L.formula)for(const side of [-1,1]){g.fillStyle=BLUE;for(let d=0;d<length;d+=step)if(bend(d)*side<-.3){g.beginPath();for(const [u,v] of [[d-.6,14],[d+step+.6,14],[d+step+.6,24.5],[d-.6,24.5]]){const p=at(u,side*v);g.lineTo(p.x,p.z)}g.fill()}}
  // The shore.

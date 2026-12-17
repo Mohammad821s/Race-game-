@@ -41,8 +41,8 @@ const CUT=`
  leaf.a=vBark>.5?1.:leaf.a*(1.+min(level,5.)*.16);
  float noise=${DITHER};if(noise<vFade.x||noise>=vFade.y)discard;`
 // Snow lies on what looks up, in clumps that follow the picture of the leaves.
-const SNOW=`\n float lies=smoothstep(.42,1.02,vUp+1.5*(dot(leaf.rgb,vec3(.6))-.1)+.3*sin(vLeafUv.x*61.)*sin(vLeafUv.y*57.));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.91),lies*(vBark>.5?.5:.93));`
+const SNOW=`\n float lies=smoothstep(.72,1.3,vUp+1.5*(dot(leaf.rgb,vec3(.6))-.1)+.3*sin(vLeafUv.x*61.)*sin(vLeafUv.y*57.));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.91),lies*(vBark>.5?.4:.86));`
 export function plantMaterial(map,bark,height,snow=false){
  const m=new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,roughness:.74,metalness:0,alphaTest:.45,...SOFT})
  const uniforms={plantTime:air.time,plantWind:air.wind,plantWet:air.wet,plantHeight:{value:height},plantBark:{value:bark},plantAtlas:{value:map.image.width}}

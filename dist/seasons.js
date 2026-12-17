@@ -10,6 +10,7 @@ import { course } from "./tour.js";
 import { length, at, nearest } from "./circuit.js";
 import { seed } from "./art.js";
 import { springs } from "./country.js";
+import { hillHaze } from "./city.js";
 export const isCoastal = theme => theme === "summer" || theme === "marina";
 // Which row of the distance table turns a model into its far picture. Measured: villas, grandstands and pit
 // buildings gain nothing from one, so they stay models.
@@ -218,6 +219,9 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
             sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n float l = dot(diffuseColor.rgb, vec3(.3,.59,.11));\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l), .7);");
             sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n float up = dot(normal, (viewMatrix * vec4(0.,1.,0.,0.)).xyz);\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.), smoothstep(.35,.7,up));");
           };
+          const shade = o.material.onBeforeCompile;
+          o.material.onBeforeCompile = (sh, r) => { shade?.call(o.material, sh, r); hillHaze(sh); };
+          o.material.customProgramCacheKey = () => "hill" + theme;
           o.castShadow = false;
         }
         inst.castShadow = inst.receiveShadow = true;

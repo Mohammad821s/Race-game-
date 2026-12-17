@@ -7,6 +7,7 @@ import {MeshoptDecoder} from './meshopt_decoder.module.js'
 import {D} from './distances.js'
 import {day,sunset} from './mode.js'
 import {forecast} from './weather.js'
+import {course} from './tour.js'
 
 const night={value:0}
 // Under heavy cloud the sky is pale only near the horizon. A far tower fades into the sky behind it, not into
@@ -20,6 +21,13 @@ export function tallHaze(sh){
    float veil=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
    gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*(1.-.76*climb),veil*(1.-.2*climb));
   #endif`)
+}
+// A mountain keeps its body in the haze: bluer and darker than the mist at its foot, never paler than the sky.
+export function hillHaze(sh){
+ tallHaze(sh)
+ sh.fragmentShader=sh.fragmentShader.replace('gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*(1.-.76*climb),veil*(1.-.2*climb));',`
+   float top=smoothstep(.0,.16,dot(-normalize(vViewPosition),(viewMatrix*vec4(0.,1.,0.,0.)).xyz));
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*mix(vec3(1.),vec3(.5,.63,.8),top)*(1.-.5*climb),veil*(1.-.22*top));`)
 }
 let walls=null
 // The picture walls of this track: one layer each, the first is plain white. Half see-through spots are windows.
@@ -36,9 +44,9 @@ function pictures(names,size){
 }
 export function cityMaterial(map,snow=false){
  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,metalness:1})
- m.customProgramCacheKey=()=>'city'+snow
+ m.customProgramCacheKey=()=>'city'+snow+course.theme
  m.onBeforeCompile=sh=>{
-  tallHaze(sh);sh.uniforms.wallMap={value:map};sh.uniforms.cityNight=night
+  (course.theme==='marina'?tallHaze:hillHaze)(sh);sh.uniforms.wallMap={value:map};sh.uniforms.cityNight=night
   sh.vertexShader='attribute vec4 surface;varying vec4 vSurface;varying vec2 vWall;varying vec3 vPlace,vSide;varying float vSeed;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
    vSurface=surface;vWall=uv;vPlace=position;vSide=objectNormal;vSeed=0.;
    #ifdef USE_BATCHING
