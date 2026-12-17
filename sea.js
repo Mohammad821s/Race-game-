@@ -64,26 +64,29 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
   const farGeo = new T.PlaneGeometry(farW, farL, GRID[tier][0], GRID[tier][1])
   const far = new T.Mesh(farGeo, farMat)
   far.rotation.x = -Math.PI / 2
-  far.position.set(SPLIT + 10 - farW / 2, -0.35, -64)
+  far.position.set(SPLIT + 30 - farW / 2, -0.35, -64)
   far.frustumCulled = false
   group.add(far)
 
   // ---- near: three.js Water ------------------------------------------------
   const normals = new T.TextureLoader().load('tour/tex/waternormals.webp', (t) => { t.wrapS = t.wrapT = T.RepeatWrapping })
   normals.wrapS = normals.wrapT = T.RepeatWrapping
-  const nearW = SHORE - SPLIT
+  // It reaches past the seam and thins out there, so the two seas have no edge between them.
+  const EDGE = SPLIT - 17, nearW = SHORE - EDGE
   const water = new Water(new T.PlaneGeometry(nearW, 1510), {
     textureWidth: Math.max(MIRROR[tier], 128), textureHeight: Math.max(MIRROR[tier], 128),
     waterNormals: normals,
     fog: !!S.fog,
   })
   water.rotation.x = -Math.PI / 2
-  water.position.set((SHORE + SPLIT) / 2, -0.06, -64)
+  water.position.set((SHORE + EDGE) / 2, -0.06, -64)
   water.material.uniforms.size.value = 2.5
+  water.material.transparent = true
+  water.material.fragmentShader = water.material.fragmentShader.replace('vec4( outgoingLight, alpha )', `vec4( outgoingLight, alpha * smoothstep( ${EDGE.toFixed(1)}, ${(SPLIT + 25).toFixed(1)}, worldPosition.x ) )`)
   function mood(dark) {
     night = dark
-    farMat.color.set(night ? 0x0b1430 : summer ? 0x0b5b78 : 0x123a52)
-    farMat.metalness = night ? 0.75 : 0.35; farMat.envMapIntensity = night ? 0.35 : 0.9
+    farMat.color.set(night ? 0x0b1430 : summer ? 0x0b5b78 : 0x6b8ea0)
+    farMat.metalness = night ? 0.75 : summer ? 0.35 : 0.6; farMat.envMapIntensity = night ? 0.35 : 0.9
     const u = water.material.uniforms
     u.sunDirection.value.set(-0.4, night ? 0.35 : 0.8, -0.6).normalize()
     u.sunColor.value.set(night ? 0x8a6cff : 0xfff3dc)
