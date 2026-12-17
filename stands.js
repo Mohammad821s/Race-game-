@@ -1,3 +1,4 @@
+import { D as far } from "./distances.js";
 import * as T from "three";
 import { mergeGeometries } from "./BufferGeometryUtils.js";
 import { surface } from "./texlib.js";
@@ -80,18 +81,18 @@ export function grandstands(S, stands, theme) {
   }
   const color = new T.Color();
   let lastKey = "";
-  return (x, z, t, range) => {
+  return (x, z) => {
     const count = { tiers: 0, sides: 0, roof: 0, steel: 0, seat: 0 };
     const near = [];
     for (const s of stands) {
       const d2 = (x - s.x) ** 2 + (z - s.z) ** 2;
-      if (d2 > Math.min(380, range) ** 2) continue;
+      if (d2 > far.scenery ** 2) continue;
       meshes.tiers.setMatrixAt(count.tiers++, s.matrix);
       if (s.covered) {
         meshes.roof.setMatrixAt(count.roof++, s.matrix);
         meshes.steel.setMatrixAt(count.steel++, s.matrix);
       } else meshes.sides.setMatrixAt(count.sides++, s.matrix);
-      if (d2 < 170 ** 2) near.push([d2, s]);
+      if (d2 < far.seats ** 2) near.push([d2, s]);
     }
     near.sort((a, b) => a[0] - b[0]);
     const pick = near.slice(0, 8), key = pick.map(([, s]) => stands.indexOf(s)).join();

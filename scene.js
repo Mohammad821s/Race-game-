@@ -17,7 +17,7 @@ import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,
 import {createFx} from './fx.js'
 import {createScreen} from './shatter.js'
 import {createGhost,GHOST_LAYER} from './ghostcar.js'
-import {driversReady,seatDriver} from './drivers.js'
+import {driversReady,seatDriver,seatFigure} from './drivers.js'
 import {EffectComposer} from './post/postprocessing/EffectComposer.js'
 import {RenderPass} from './post/postprocessing/RenderPass.js'
 import {UnrealBloomPass} from './post/postprocessing/UnrealBloomPass.js'
@@ -25,6 +25,7 @@ import {OutputPass} from './post/postprocessing/OutputPass.js'
 import {HDRLoader} from './HDRLoader.js'
 import {createSea} from './sea.js'
 import {profiles,distanceScale} from './quality.js'
+import {D,applyDistances} from './distances.js'
 const basic=(color,opt)=>new T.MeshBasicMaterial({color,...opt})
 function tex(c){let m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return m}
 const blob=canvas(128,128)
@@ -44,6 +45,14 @@ export function graphics(el){
  // mid-race: the picture freezes while the race carries on. Upload textures and
  // compile shaders up front, before anything comes into view.
  const warmed=new WeakSet()
+ // A shader built for the screen is not the one the bloom buffer or the road mirror needs, so build for what the race
+ // will really draw into.
+ const buffer=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});let targets=[null]
+ function aim(profile,solo){
+  const bloomed=solo&&(profiles.indexOf(profile)>=2||!day&&profile.reflection>0)
+  targets=bloomed?[buffer]:profile.reflection>0?[null,buffer]:[null]
+ }
+ const into=(target,run)=>{const was=R.getRenderTarget();R.setRenderTarget(target);try{return run()}finally{R.setRenderTarget(was)}}
  function warm(root,cam){
   if(!root||lost)return
   const hidden=[]
@@ -52,11 +61,11 @@ export function graphics(el){
    const mats=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]
    for(const m of mats)for(const k in m){const t=m[k];if(t?.isTexture&&!warmed.has(t)&&(t.image||t.isRenderTargetTexture)){try{R.initTexture(t)}catch{}warmed.add(t)}}
   })
-  try{R.compile(root,cam||C,scene)}catch(e){console.warn('warm',e)}
+  try{for(const target of targets)into(target,()=>R.compile(root,cam||C,scene))}catch(e){console.warn('warm',e)}
   for(const o of hidden)o.visible=false
  }
  el.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;console.warn('WebGL context lost')})
- el.addEventListener('webglcontextrestored',()=>{lost=false;screen?.restored();console.warn('WebGL context restored')})
+ el.addEventListener('webglcontextrestored',()=>{lost=false;screen?.restored();try{for(const bake of scene?.userData.rebake||[])bake()}catch(e){console.warn('rebake',e)};console.warn('WebGL context restored')})
  R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.85
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
  const room=new RoomEnvironment(),pm=new T.PMREMGenerator(R),env=pm.fromScene(room,.03);room.dispose()
@@ -177,8 +186,10 @@ export function graphics(el){
   wetFinish.clear()
   activeQuality=null
   ghost?.dispose();ghost=null
-  for(const {group,car} of rigs){
+  for(const {group,car,figure} of rigs){
+   figure?.children[0].geometry.dispose()
    if(car.obj.parent===group)group.remove(car.obj)
+   car.obj.visible=true;for(const light of car.lods||[])light.removeFromParent()
    group.removeFromParent()
    for(const object of group.children){
     if(object.userData.driver)continue
@@ -214,7 +225,7 @@ export function graphics(el){
   scene.clear()
   scene=weather=decor=skybox=dome=sun=rim=hemi=postLight=asphaltMat=wetMat=wet=drawReflection=null
  }
- function setup(){
+ function setup(tier){
   const coast=isCoastal(course.theme)
   const ground=groundColor(course.theme)
   activeQuality=null
@@ -322,12 +333,12 @@ export function graphics(el){
   if(coast){
    seaPending={S,night:!day,summer:course.theme==="summer"}
   }
-  weather=landscape(S)
+  weather=landscape(S,R,mobileWeather?{sharp:.8,frames:16,most:192}:{sharp:[.7,.8,.9,1.1][tier],frames:24,most:512})
   rain=precipitation(S)
  }
  function lineup(all,startTier=profiles[1]){
   bay?.rest()
-  if(!scene)setup()
+  if(!scene)setup(Math.max(0,profiles.indexOf(startTier)))
   R.toneMappingExposure=day?1.02:.79
   skybox.material.map.needsUpdate=true
   scene.fog.color.set(day?0xb6cfe1:0x362e58)
@@ -383,16 +394,17 @@ export function graphics(el){
    if(!b.car.restore)batchCar(b.car)
    fillCar(b.car.obj)
    group.add(b.car.obj)
-   plane(group,3.8,7,0,.05,0,0x090415,.95);plane(group,3.6,6,0,.055,0,0x090415,.9)
+   for(const light of b.car.lods||[]){fillCar(light);group.add(light)}
+   const ground=[plane(group,3.8,7,0,.05,0,0x090415,.95),plane(group,3.6,6,0,.055,0,0x090415,.9)]
    let tails=[],flares=[]
    for(let side of [-1,1]){
     tails.push(plane(group,1.7,5.8,side*.69,.065,b.h+1.1,0xff1233,.6,true))
-    plane(group,4.4,15,side*.7,.044,-6,0x6dcaff,day?0:.23,true)
+    ground.push(plane(group,4.4,15,side*.7,.044,-6,0x6dcaff,day?0:.23,true),tails.at(-1))
     let flare=new T.Sprite(new T.SpriteMaterial({map:pool,color:0xff1628,transparent:true,opacity:.68,blending:T.AdditiveBlending,depthWrite:false}))
     flare.position.set(side*.69,.66,b.h+.02);group.add(flare);flares.push(flare)
    }
    const boost=plane(group,1.8,6,0,.087,b.h+1.8,0x20bfff,1,true)
-   return {group,car:b.car,tails,flares,boost}
+   return {group,car:b.car,tails,flares,boost,ground,level:[0,0]}
   })
   // Split screen has no ghost. It stays hidden until a saved lap gives it a place.
   if(all[0].solo){ghost=createGhost(all[0].car.obj);scene.add(ghost.group)}
@@ -410,7 +422,7 @@ export function graphics(el){
   let you='m';try{you=localStorage.rushDriver==='f'?'f':'m'}catch{}
   driversReady().then(templates=>{
    if(rigs!==current||!scene)return
-   rigs.forEach((r,i)=>{try{seatDriver(templates,r,all[i],i?i%3===1:you==='f')}catch(e){console.warn('driver',e)}})
+   rigs.forEach((r,i)=>{try{r.driver=seatDriver(templates,r,all[i],i?i%3===1:you==='f');if(r.car.lods&&r.driver)r.figure=seatFigure(templates,r,all[i])}catch(e){console.warn('driver',e)}})
    for(const r of rigs)warm(r.group)
   }).catch(e=>console.warn('drivers',e))
  }
@@ -423,6 +435,7 @@ export function graphics(el){
   const oldSky=forecast.name==='Clear'&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
   await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix),oldSky]),new Promise(r=>setTimeout(r,8000))])
   step(1,1);step(2,null)
+  aim(profile,all[0].solo)
   lineup(all,profile)
   const S=scene,loads=S.userData.loads||[]
   let placed=0
@@ -437,6 +450,8 @@ export function graphics(el){
   if(seaPending&&seaPending.S===scene){
    sea=createSea(scene,R,{tier:Math.max(0,profiles.indexOf(profile)),night:seaPending.night,summer:seaPending.summer});seaPending=null
   }
+  if(sea)await Promise.race([sea.ready,new Promise(r=>setTimeout(r,6000))])
+  if(scene!==S||lost)return
   const player=all[0]
   C.position.set(player.x,3,player.z+7);C.lookAt(player.x,.9,player.z-7)
   const hidden=[]
@@ -445,7 +460,7 @@ export function graphics(el){
    const mats=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]
    for(const m of mats)for(const k in m){const t=m[k];if(t?.isTexture&&!warmed.has(t)&&(t.image||t.isRenderTargetTexture)){try{R.initTexture(t)}catch{}warmed.add(t)}}
   })
-  try{R.compileAsync?await R.compileAsync(scene,C):R.compile(scene,C)}catch(e){console.warn('prepare',e)}
+  try{for(const target of targets)await into(target,()=>R.compileAsync?R.compileAsync(scene,C):R.compile(scene,C))}catch(e){console.warn('prepare',e)}
   for(const o of hidden)o.visible=false
   if(all[0].solo){
    screen??=createScreen(R)
@@ -527,10 +542,25 @@ export function graphics(el){
   C.quaternion.slerp(rotation,ease(.83,1))
   C.fov=T.MathUtils.lerp(64,C.fov,ease(.75,1))
  }
+ // Full model, light, very light or gone. A little slack stops a car that keeps its distance from flickering.
+ function carLevel(r,dist,was=0){
+  if(!r.car.lods)return dist<D.carPlain?0:3
+  return dist<D.carLod1*(was>0?.95:1.05)?0:dist<D.carLod2*(was>1?.95:1.05)?1:dist<D.carCull*(was>2?.95:1)?2:3
+ }
+ function showLevel(r,level){
+  const {car,ground,driver,figure}=r
+  car.obj.visible=level===0
+  car.lods?.forEach((light,i)=>{light.visible=level===i+1})
+  if(driver)driver.visible=level===0
+  // Very light cars have dark solid glass, so only an open cockpit still shows its driver.
+  if(figure)figure.visible=level===1||level===2&&!!r.seat.open
+  // Shadow and light pools on the road are under a pixel tall out there.
+  for(const o of ground)o.visible=level<2
+ }
  function drive(all,dt,w,h,replay,profile,view=0,side=null){
   applyQuality(profile,side===null?profile:profiles[Math.max(...all.map(b=>profiles.indexOf(b.profile)))])
   const scale=distanceScale()
-  const range=(profile?.range??350)*scale
+  applyDistances(profiles.indexOf(profile))
   C.far=1400*scale
   const player=all[side??0]
   if(side!==null)yaw=player.localYaw??player.a
@@ -573,9 +603,9 @@ export function graphics(el){
   }
   sea?.update(performance.now()/1000,dt,C)
   fx?.setScale(h,C.fov)
-  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,range)
+  if(side!==1)fx?.update(all,dt,performance.now()/1000,player)
   rain(C,waveTime.value,profiles.indexOf(profile),scale)
-  weather(x,z,performance.now()/1000,range)
+  weather(x,z,performance.now()/1000)
   if(!wetMat.uniforms.reflected.value){
    const near=buildings.filter(b=>Math.hypot(b.x-x,b.z-z)<420&&(b.x-x)*s-(b.z-z)*c>-20).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))
    wetMat.uniforms.blocks.value.forEach((v,i)=>{const b=near[i];b?v.set(b.x,b.z,b.w,b.height):v.set(0,0,0,0)})
@@ -597,18 +627,21 @@ export function graphics(el){
   skybox.position.set(x,628,z)
   dome.position.set(x,0,z)
   sun.position.set(x+sunDir.x*112,sunDir.y*112,z+sunDir.z*112);sun.target.position.set(x,0,z);rim.position.set(x+6,7,z-3)
-  decor(player,performance.now()/1000,range)
+  decor(player,performance.now()/1000)
   for(let b of all){
    let r=rigs[b.i],dist=Math.hypot(x-b.x,z-b.z)
-   r.group.visible=dist<245*scale&&(!b.time||(side===null?!b.i:b===player))
+   const level=r.level[side??0]=carLevel(r,dist,r.level[side??0])
+   r.group.visible=level<3&&(!b.time||(side===null?!b.i:b===player))
    if(!r.group.visible)continue
+   showLevel(r,level)
    r.group.position.set(b.x,.04,b.z);r.group.rotation.y=-b.a
    b.car.obj.rotation.z=b.steer*.025
-   if(side===null||side===b.i)for(let wheel of b.car.wheels)wheel.rotateX(-b.v*dt/(wheel.userData.radius||.34))
+   if(level===1)b.car.lods[0].rotation.z=b.steer*.025
+   if(level===0&&(side===null||side===b.i))for(let wheel of b.car.wheels)wheel.rotateX(-b.v*dt/(wheel.userData.radius||.34))
    for(let m of b.car.lamps)if(m.emissive)m.emissive.set(b.brake?0xff1010:0x800109)
    for(let t of r.tails)t.material.opacity=b.brake?.94:(day?.06:.41)+forecast.rain*.24
    for(let t of r.flares)t.scale.setScalar(b.brake?1.35:(day?.26:.76)+forecast.rain*.34)
-   r.boost.visible=b.i||replay?!!b.boost:zoom>.01
+   r.boost.visible=level<2&&(b.i||replay?!!b.boost:zoom>.01)
    r.boost.material.opacity=b.i||replay?1:zoom
   }
   ghost?.place(replay?null:player.ghost,player)

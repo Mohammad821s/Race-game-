@@ -1,3 +1,4 @@
+import { D } from "./distances.js";
 import * as T from "three";
 import { gardenTree } from "./garden.js";
 import { at, length, nearest } from "./circuit.js";
@@ -41,15 +42,18 @@ export function grove(S, type, trees) {
   });
   let lastX = Infinity,
     lastZ = Infinity;
-  return (x, z, t, range) => {
-    if (Math.hypot(lastX - x, lastZ - z) < 5) return;
+  let lastFar = 0, lastLow = 0;
+  return (x, z) => {
+    if (Math.hypot(lastX - x, lastZ - z) < 5 && lastFar === D.trees && lastLow === D.treesLow) return;
+    lastFar = D.trees;
+    lastLow = D.treesLow;
     lastX = x;
     lastZ = z;
     const count = [0, 0, 0, 0, 0, 0];
     trees.forEach(({ q, matrix }, i) => {
       const d = (q.x - x) ** 2 + (q.z - z) ** 2;
-      if (d > Math.min(305, range) ** 2) return;
-      const k = (i % 3) * 2 + Number(d > Math.min(82, range * 0.21) ** 2);
+      if (d > D.trees ** 2) return;
+      const k = (i % 3) * 2 + Number(d > D.treesLow ** 2);
       for (const m of groups[k]) m.setMatrixAt(count[k], matrix);
       count[k]++;
     });

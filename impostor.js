@@ -3,61 +3,151 @@
 // the angle it is seen from, so it reads as 3D from anywhere for two triangles.
 import * as T from 'three'
 
-export function bakeImpostor(renderer,model,frames=8,size=256){
- const box=new T.Box3().setFromObject(model),centre=box.getCenter(new T.Vector3()),dim=box.getSize(new T.Vector3())
- const half=Math.max(dim.x,dim.z)*.5,height=dim.y
- const target=new T.WebGLRenderTarget(size*frames,size*Math.ceil(height/(2*half)),{colorSpace:T.SRGBColorSpace})
- const scene=new T.Scene()
- scene.add(new T.HemisphereLight(0xffffff,0x445533,2.2))
- const sun=new T.DirectionalLight(0xffffff,1.6);sun.position.set(2,4,3);scene.add(sun)
- const holder=model.clone();holder.position.sub(centre).setY(-box.min.y);scene.add(holder)
- const camera=new T.OrthographicCamera(-half,half,height,0,.1,half*8)
- const previous={target:renderer.getRenderTarget(),colour:renderer.getClearColor(new T.Color()),alpha:renderer.getClearAlpha(),scissor:renderer.getScissorTest(),tone:renderer.toneMapping,viewport:renderer.getViewport(new T.Vector4()),box:renderer.getScissor(new T.Vector4())}
- renderer.setRenderTarget(target);renderer.setClearColor(0x000000,0);renderer.toneMapping=T.NoToneMapping;renderer.clear()
- renderer.setScissorTest(true)
- const h=target.height
- for(let i=0;i<frames;i++){
-  const a=i/frames*Math.PI*2
-  camera.position.set(Math.sin(a)*half*4,0,Math.cos(a)*half*4);camera.lookAt(0,0,0);camera.updateMatrixWorld()
-  renderer.setViewport(i*size,0,size,h);renderer.setScissor(i*size,0,size,h)
-  renderer.render(scene,camera)
- }
- // Hand the renderer back exactly as found: a leftover viewport squeezes the game into one strip.
- renderer.setRenderTarget(previous.target);renderer.setViewport(previous.viewport);renderer.setScissor(previous.box);renderer.setScissorTest(previous.scissor)
- renderer.setClearColor(previous.colour,previous.alpha);renderer.toneMapping=previous.tone
- return {texture:target.texture,target,frames,width:half*2,height}
-}
+// The picture stores colour, surface direction, roughness and metal, not light, so a far building or palm takes
+// the same sun, sky, fog and lightning as the real model beside it.
 
-export function impostorField(baked,matrices,near){
- const g=new T.PlaneGeometry(1,1);g.translate(0,.5,0)
- const uniforms={atlas:{value:baked.texture},frames:{value:baked.frames},near:{value:near},light:{value:new T.Color(1,1,1)},glow:{value:new T.Color(0,0,0)}}
- const m=new T.ShaderMaterial({uniforms,fog:false,
-  vertexShader:`uniform float frames,near;varying vec2 vUv;varying float vFade;
-   void main(){
-    vec3 pos=instanceMatrix[3].xyz;
-    float sx=length(instanceMatrix[0].xyz),sy=length(instanceMatrix[1].xyz);
-    float yaw=atan(-instanceMatrix[0].z,instanceMatrix[0].x);
-    vec3 toCam=cameraPosition-pos;
-    float angle=atan(toCam.x,toCam.z)-yaw;
-    float frame=mod(floor(angle/6.2831853*frames+.5),frames);
-    vec3 right=normalize(vec3(toCam.z,0.,-toCam.x));
-    vec3 world=pos+right*position.x*sx*${baked.width.toFixed(3)}+vec3(0.,position.y*sy*${baked.height.toFixed(3)},0.);
-    vUv=vec2((frame+uv.x)/frames,uv.y);
-    vFade=smoothstep(near-12.,near+12.,length(toCam.xz));
-    gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-   }`,
-  fragmentShader:`uniform sampler2D atlas;uniform vec3 light,glow;varying vec2 vUv;varying float vFade;
-   void main(){
-    vec4 c=texture2D(atlas,vUv);
-    // Dithered crossfade with the full model up close; no sorting needed.
-    float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-    if(c.a<.5||d>vFade)discard;
-    gl_FragColor=vec4(c.rgb*light+glow*c.g,1.);
-    #include <colorspace_fragment>
-   }`})
- const mesh=new T.InstancedMesh(g,m,matrices.length)
- matrices.forEach((x,i)=>mesh.setMatrixAt(i,x))
- mesh.frustumCulled=false
- mesh.userData.impostor=baked
- return mesh
+// Every mesh of a model with its place inside it.
+export function partsOf(model){
+ const parts=[];model.updateMatrixWorld(true);const back=model.matrixWorld.clone().invert()
+ model.traverse(o=>{if(o.isMesh)parts.push({geometry:o.geometry,material:o.material,matrix:back.clone().multiply(o.matrixWorld)})})
+ return parts
+}
+// How far a spot at distance d has turned from model into picture, 0 to 1.
+export const meltAt=(d,swap)=>{const band=Math.min(30,swap*.12);return Math.min(1,Math.max(0,(d-swap+band)/(2*band)))}
+const bakeShader=(m,mode)=>{
+ const c=m.clone()
+ // Glass is laid over what stands behind it in the colour picture, and gives its shine when it is strong enough.
+ c.depthTest=true;c.depthWrite=!m.transparent;c.forceSinglePass=true;if(!m.transparent)c.blending=T.NoBlending
+ const own=m.onBeforeCompile
+ c.customProgramCacheKey=()=>m.customProgramCacheKey()+'bake'
+ c.onBeforeCompile=(sh,r)=>{
+  own.call(m,sh,r);sh.uniforms.bakeMode=mode
+  sh.fragmentShader='uniform float bakeMode;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+   float solid=${m.transparent?'diffuseColor.a':'1.'};
+   if(bakeMode>.5&&bakeMode<1.5&&solid<.3)discard;
+   gl_FragColor=bakeMode<.5?vec4(diffuseColor.rgb,solid):bakeMode<1.5?vec4(normal.xy*.5+.5,roughnessFactor,1.-metalnessFactor):vec4(min(totalEmissiveRadiance*.25,1.),solid);`)
+ }
+ return c
+}
+// parts: [{geometry,material,matrix}] in one space. Returns the atlas and the size of the card in that space.
+export function bakeLit(renderer,parts,{frames=12,size=256}={}){
+ const box=new T.Box3(),v=new T.Vector3()
+ for(const p of parts){p.geometry.computeBoundingBox();box.union(p.geometry.boundingBox.clone().applyMatrix4(p.matrix))}
+ const mid=box.getCenter(new T.Vector3()),height=box.max.y-box.min.y
+ // The widest reach from the middle, so a corner is never cut off in any view.
+ let reach=0
+ for(const p of parts){const a=p.geometry.attributes.position,step=Math.max(1,a.count>>13);for(let i=0;i<a.count;i+=step){v.fromBufferAttribute(a,i).applyMatrix4(p.matrix);reach=Math.max(reach,Math.hypot(v.x-mid.x,v.z-mid.z))}}
+ reach*=1.04
+ const top=height*1.03,h=Math.max(32,Math.min(size*3,Math.round(size*top/(2*reach)/16)*16))
+ const cols=Math.min(frames,Math.floor(4096/size)),rows=Math.ceil(frames/cols)
+ const glows=parts.some(p=>p.material.emissive&&(p.material.emissive.r||p.material.emissive.g||p.material.emissive.b))
+ // Surface and glow need half the sharpness of the colour. Views are drawn one at a time in a small buffer and
+ // copied in, so the big pictures carry no depth buffer of their own.
+ const small=k=>k?.5:1,space=k=>k===1?T.NoColorSpace:T.SRGBColorSpace
+ const targets=[0,1,...(glows?[2]:[])].map(k=>new T.WebGLRenderTarget(size*cols*small(k),h*rows*small(k),{colorSpace:space(k),depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:2}))
+ const bake=()=>{
+  const mode={value:0},scene=new T.Scene(),made=[]
+  for(const p of parts){const m=bakeShader(p.material,mode),o=new T.Mesh(p.geometry,m);made.push(m);o.matrixAutoUpdate=false;o.matrix.copy(p.matrix);o.matrixWorldNeedsUpdate=true;o.frustumCulled=false;scene.add(o)}
+  const camera=new T.OrthographicCamera(-reach,reach,top,0,.01,reach*6)
+  const old={target:renderer.getRenderTarget(),colour:renderer.getClearColor(new T.Color()),alpha:renderer.getClearAlpha(),shadow:renderer.shadowMap.autoUpdate}
+  renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0,0)
+  targets.forEach((target,k)=>{
+   const w=size*small(k),tall=h*small(k),room=new T.WebGLRenderTarget(w,tall,{colorSpace:space(k)}),spot=new T.Vector2()
+   mode.value=k;renderer.initRenderTarget(target)
+   // Around the building the surface is neutral (facing us, rough, not metal), so its edges never go wrong.
+   k===1?renderer.setClearColor(new T.Color(.5,.5,.8),1):renderer.setClearColor(0,0)
+   for(const m of made)if(m.transparent)m.blending=k===1?T.NoBlending:T.NormalBlending
+   for(let i=0;i<frames;i++){
+    const a=i/frames*Math.PI*2
+    camera.position.set(mid.x+Math.sin(a)*reach*3,box.min.y,mid.z+Math.cos(a)*reach*3);camera.lookAt(mid.x,box.min.y,mid.z);camera.updateMatrixWorld()
+    renderer.setRenderTarget(room);renderer.clear();renderer.render(scene,camera)
+    target.texture.generateMipmaps=i===frames-1
+    renderer.copyTextureToTexture(room.texture,target.texture,null,spot.set(i%cols*w,Math.floor(i/cols)*tall))
+   }
+   room.dispose()
+  })
+  renderer.setRenderTarget(old.target);renderer.setClearColor(old.colour,old.alpha);renderer.shadowMap.autoUpdate=old.shadow
+  for(const m of made)m.dispose()
+ }
+ bake()
+ return {targets,bake,frames,cols,rows,foot:new T.Vector3(mid.x,box.min.y,mid.z),width:reach*2,height:top,bytes:targets.reduce((s,t)=>s+t.width*t.height*16/3,0)}
+}
+// One draw call for every far copy of one model. Fill it with set() and finish with done().
+export function cardField(baked,capacity){
+ const plane=new T.PlaneGeometry(1,1).translate(0,.5,0),g=new T.InstancedBufferGeometry()
+ g.index=plane.index;for(const k in plane.attributes)g.setAttribute(k,plane.attributes[k])
+ const place=new T.InstancedBufferAttribute(new Float32Array(capacity*4),4),grow=new T.InstancedBufferAttribute(new Float32Array(capacity*4),4)
+ place.setUsage(T.DynamicDrawUsage);grow.setUsage(T.DynamicDrawUsage)
+ g.setAttribute('place',place);g.setAttribute('grow',grow);g.instanceCount=0
+ // Soft outline and soft arrival through the multisampled edge, without sorting. The page behind stays covered.
+ const glows=baked.targets.length>2,m=new T.MeshStandardMaterial({side:T.DoubleSide,...SOFT})
+ const uniforms={cardColour:{value:baked.targets[0].texture},cardSurface:{value:baked.targets[1].texture},cardGlow:{value:baked.targets[2]?.texture??null},cardGrid:{value:new T.Vector3(baked.frames,baked.cols,baked.rows)}}
+ m.customProgramCacheKey=()=>'card'+glows
+ m.onBeforeCompile=sh=>{
+  Object.assign(sh.uniforms,uniforms)
+  sh.vertexShader='attribute vec4 place,grow;uniform vec3 cardGrid;varying vec2 cardUv;varying vec3 cardFront;varying vec2 cardFade;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+   vec2 look=normalize(cameraPosition.xz-place.xz);
+   float view=mod(floor((atan(look.x,look.y)-place.w)/6.2831853*cardGrid.x+.5),cardGrid.x);
+   float turned=view/cardGrid.x*6.2831853+place.w;
+   cardFront=vec3(sin(turned),0.,cos(turned));cardFade=grow.zw;
+   // The empty rim of each view is left out, so the view beside it in the atlas never shows as a thin line.
+   vec2 spot=vec2(position.x*.97,position.y*.98);
+   cardUv=(vec2(mod(view,cardGrid.y),floor(view/cardGrid.y))+vec2(spot.x+.5,spot.y))/cardGrid.yz;
+   vec3 transformed=place.xyz+vec3(look.y,0.,-look.x)*spot.x*grow.x+vec3(0.,spot.y*grow.y,0.);`)
+  sh.fragmentShader='uniform sampler2D cardColour,cardSurface,cardGlow;varying vec2 cardUv;varying vec3 cardFront;varying vec2 cardFade;\n'+sh.fragmentShader
+   .replace('#include <map_fragment>',`
+   vec4 card=texture2D(cardColour,cardUv);
+   if(card.a<.2||${DITHER}>=cardFade.x)discard;
+   vec4 skin=texture2D(cardSurface,cardUv);
+   diffuseColor=vec4(card.rgb/card.a,clamp((card.a-.5)/max(fwidth(card.a),.05)+.5,0.,1.)*cardFade.y);`)
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(skin.b,.04,1.);')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(1.-skin.a,0.,1.);')
+   .replace('#include <normal_fragment_maps>',`
+   vec3 bent=vec3(skin.xy*2.-1.,0.);bent.z=sqrt(max(.0,1.-dot(bent.xy,bent.xy)));
+   normal=normalize((viewMatrix*vec4(vec3(cardFront.z,0.,-cardFront.x)*bent.x+vec3(0.,bent.y,0.)+cardFront*bent.z,0.)).xyz);`)
+   .replace('#include <emissivemap_fragment>',glows?'totalEmissiveRadiance=texture2D(cardGlow,cardUv).rgb/max(card.a,.5)*4.;':'')
+ }
+ const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.visible=false
+ let n=0
+ return {meshes:[mesh],
+  start(){n=0},
+  // melt: how far the model has turned into this picture. here: how far the picture has arrived at the draw limit.
+  set(spot,melt,here){place.setXYZW(n,spot.x,spot.y,spot.z,spot.angle);grow.setXYZW(n++,spot.k*baked.width,spot.h*baked.height,melt,here)},
+  done(){g.instanceCount=n;mesh.visible=n>0;if(n){place.needsUpdate=grow.needsUpdate=true}}
+ }
+}
+// A second set of one model's parts, each copy with its own "fade": x for the melt, y for arriving at the draw limit.
+// The vertices are shared with the model. indices: a shorter triangle list, for the light version.
+export function meltSet(parts,capacity,{appear=false,index=null}={}){
+ const set=parts.map(q=>{
+  const g=new T.BufferGeometry(),fade=new T.InstancedBufferAttribute(new Float32Array(capacity*2),2)
+  g.index=index||q.geometry.index;for(const k in q.geometry.attributes)g.setAttribute(k,q.geometry.attributes[k])
+  g.setAttribute('fade',fade)
+  const mesh=new T.InstancedMesh(g,meltMaterial(q.material,appear),capacity)
+  mesh.frustumCulled=false;mesh.receiveShadow=!appear;mesh.visible=false
+  return {mesh,fade}
+ })
+ let n=0
+ return {meshes:set.map(s=>s.mesh),
+  start(){n=0},
+  set(spot,melt,here){for(const [i,{mesh,fade}] of set.entries()){mesh.setMatrixAt(n,spot.matrices[i]);fade.setXY(n,melt,here)}n++},
+  done(){for(const {mesh,fade} of set){mesh.count=n;mesh.visible=n>0;if(n)mesh.instanceMatrix.needsUpdate=fade.needsUpdate=true}}
+ }
+}
+// Fine noise per pixel: the model and its picture use opposite halves, so one melts into the other without
+// sorting or see-through walls.
+const SOFT={alphaToCoverage:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.ZeroFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}
+const DITHER='fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))'
+// A copy of the material that melts away as the instance attribute "fade" goes from 0 to 1, or appears with it.
+export function meltMaterial(m,appear=false){
+ const c=m.clone(),own=m.onBeforeCompile
+ if(appear)Object.assign(c,SOFT)
+ c.customProgramCacheKey=()=>m.customProgramCacheKey()+(appear?'appear':'melt')
+ c.onBeforeCompile=(sh,r)=>{
+  own.call(m,sh,r)
+  sh.vertexShader='attribute vec2 fade;varying vec2 vMelt;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vMelt=fade;')
+  sh.fragmentShader='varying vec2 vMelt;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\n if(${DITHER}${appear?'>=':'<'}vMelt.x)discard;`)
+  if(appear)sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.a=vMelt.y;')
+ }
+ return c
 }

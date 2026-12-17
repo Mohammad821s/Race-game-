@@ -6,6 +6,7 @@ import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {MeshoptDecoder} from './meshopt_decoder.module.js'
 import {clone as cloneSkinned} from './SkeletonUtils.js'
+import {mergeGeometries} from './BufferGeometryUtils.js'
 
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const load=url=>new Promise((ok,fail)=>loader.load(url,g=>ok(g.scene),undefined,fail))
@@ -149,6 +150,37 @@ function tint(material,hue){
  return m
 }
 
+// The same driver as one small mesh with a flat colour per part, for cars further away. Man or woman, at that
+// size only the helmet and suit show.
+let figure=null
+function figureParts(t){
+ const context=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true}),mean=new Map()
+ return t.root.children.filter(o=>o.isMesh).map(o=>{
+  const m=o.material
+  if(!mean.has(m)){
+   const c=m.color.clone()
+   try{context.drawImage(m.map.image,0,0,1,1);const [r,g,b]=context.getImageData(0,0,1,1).data;c.multiply(new T.Color().setRGB(r/255,g/255,b/255,T.SRGBColorSpace))}catch{}
+   mean.set(m,c)
+  }
+  const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry,out=new T.BufferGeometry()
+  out.setAttribute('position',g.attributes.position);out.setAttribute('normal',g.attributes.normal)
+  return {g:out,c:mean.get(m)}
+ })
+}
+const figureMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.7})
+export function seatFigure(templates,rig,b){
+ const t=templates[0];if(!rig.seat)return null
+ figure??=figureParts(t)
+ const hue=b.i?hues[b.i%hues.length]:0,hsl={}
+ const g=mergeGeometries(figure.map(({g,c})=>{
+  const tone=c.clone(),n=g.attributes.position.count,a=new Float32Array(n*3);tone.getHSL(hsl)
+  if(hue&&hsl.s>.35&&(hsl.h<.08||hsl.h>.92))tone.setHSL((hsl.h+hue)%1,hsl.s,hsl.l)
+  for(let i=0;i<n;i++)tone.toArray(a,i*3)
+  const part=g.clone();part.setAttribute('color',new T.BufferAttribute(a,3));return part
+ }))
+ const mesh=new T.Mesh(g,figureMaterial);mesh.visible=false
+ return mount(mesh,t,measure(t),rig.seat,rig)
+}
 export function seatDriver(templates,rig,b,female){
  const t=templates[female?1:0]
  const seat=findSeat(rig.car,b),size=measure(t)
@@ -156,7 +188,11 @@ export function seatDriver(templates,rig,b,female){
  if(![seat.x,seat.z,seat.seat,seat.roof,size.top].every(Number.isFinite)||size.top<=0)return null
  const body=t.skinned?cloneSkinned(t.root):t.root.clone()
  const hue=b.i?hues[b.i%hues.length]:0
+ rig.seat=seat
  body.traverse(o=>{if(o.isMesh){o.material=tint(o.material,hue);o.castShadow=false;o.frustumCulled=!o.isSkinnedMesh}})
+ return mount(body,t,size,seat,rig)
+}
+function mount(body,t,size,seat,rig){
  // Real seated height is about 0.92 m; shrink further only if the roof is lower.
  const room=seat.roof-seat.seat-.1
  const scale=Math.max(.2,Math.min(.92,room))/size.top

@@ -1,5 +1,5 @@
-import {distanceScale} from './quality.js'
-import {bakeImpostor,impostorField} from './impostor.js'
+import {D} from './distances.js'
+import {bakeLit,cardField,meltSet,meltAt,partsOf} from './impostor.js'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {at,barriers,panel,buildings,bottles} from './circuit.js'
@@ -90,8 +90,9 @@ export function raceDecor(S,pool,trees,renderer){
  const pickups=[],towers=[],night={value:0}
  const glass=towerGlass(night)
  // Split the promenade into small batches so hidden groves cost no triangles.
- const groves=[],foliage=[],NEAR=110
- let impostors=null
+ const groves=[],foliage=[]
+ const light=()=>{for(const m of foliage)m.emissive.set(day?0x000000:m.alphaTest?0x8aaf9c:0xffbc86)}
+ let far=null
  if(trees.length)new GLTFLoader().load('palm.glb',({scene})=>{
   scene.traverse(node=>{
    if(!node.isMesh)return
@@ -106,17 +107,24 @@ export function raceDecor(S,pool,trees,renderer){
    foliage.push(mat)
    for(let i=0;i<trees.length;i+=7){
     const group=trees.slice(i,i+7),inst=new T.InstancedMesh(node.geometry,mat,group.length)
-    group.forEach((tree,j)=>inst.setMatrixAt(j,tree.matrix))
-    inst.castShadow=inst.receiveShadow=true;S.add(inst);groves.push([inst,group[group.length>>1].position])
+    group.forEach((tree,j)=>inst.setMatrixAt(j,tree.matrix));inst.computeBoundingSphere()
+    inst.castShadow=inst.receiveShadow=true;S.add(inst);groves.push([inst,group])
    }
   })
-  // Far palms become impostors: one baked strip of 8 views, one card per tree.
+  // Far palms become pictures. While one melts into the other both are drawn.
   if(renderer&&!S.userData.disposed&&trees.length){
-   const baked=bakeImpostor(renderer,scene,8,256)
-   impostors=impostorField(baked,trees.map(t=>t.matrix),NEAR)
-   impostors.userData.sharedTrackGeometry=false
-   S.add(impostors)
-   S.userData.impostorTargets=(S.userData.impostorTargets||[]).concat(baked.target)
+   light()
+   const parts=partsOf(scene),baked=bakeLit(renderer,parts,{frames:16,size:128}),v=new T.Vector3()
+   for(const tree of trees){
+    v.copy(baked.foot).applyMatrix4(tree.matrix)
+    tree.userData.spot={x:v.x,y:v.y,z:v.z,angle:tree.rotation.y,k:tree.scale.x,h:tree.scale.y,matrices:parts.map(q=>tree.matrix.clone().multiply(q.matrix))}
+   }
+   far={card:cardField(baked,trees.length),melt:meltSet(parts,trees.length)}
+   for(const mesh of far.melt.meshes){foliage.push(mesh.material);mesh.castShadow=true}
+   S.add(...far.card.meshes,...far.melt.meshes)
+   for(const mesh of [...far.card.meshes,...far.melt.meshes])S.userData.warm?.(mesh)
+   S.userData.impostorTargets=(S.userData.impostorTargets||[]).concat(baked.targets)
+   ;(S.userData.rebake||=[]).push(baked.bake)
   }
  })
  cityReady.then(()=>{
@@ -142,19 +150,29 @@ export function raceDecor(S,pool,trees,renderer){
    S.add(group,ring);pickups.push({p,group,ring,can,aura})
   }
  })
- return (driver,t,range)=>{
-  for(const m of foliage)m.emissive.set(day?0x000000:m.alphaTest?0x8aaf9c:0xffbc86)
-  for(const [mesh,p] of groves){
-   const d=(p.x-driver.x)**2+(p.z-driver.z)**2
-   mesh.visible=d<(impostors?(NEAR+30)*distanceScale():Math.min(340*distanceScale(),range))**2;mesh.castShadow=d<135**2
+ return (driver,t)=>{
+  light()
+  for(const tree of trees)tree.userData.d=Math.hypot(tree.position.x-driver.x,tree.position.z-driver.z)
+  for(const [mesh,group] of groves){
+   let n=0,near=1e9
+   for(const tree of group){
+    near=Math.min(near,tree.userData.d)
+    if(far?!meltAt(tree.userData.d,D.palm):tree.userData.d<D.scenery)mesh.setMatrixAt(n++,tree.matrix)
+   }
+   mesh.count=n;mesh.visible=n>0;mesh.castShadow=near<135
+   if(n)mesh.instanceMatrix.needsUpdate=true
+  }
+  if(far){
+   far.card.start();far.melt.start()
+   for(const tree of trees){
+    const gone=meltAt(tree.userData.d,D.palm);if(!gone)continue
+    if(gone<1)far.melt.set(tree.userData.spot,gone,1)
+    far.card.set(tree.userData.spot,gone,1)
+   }
+   far.card.done();far.melt.done()
   }
   night.value=day?0:1
-  if(impostors){
-   impostors.material.uniforms.near.value=NEAR*distanceScale()
-   impostors.material.uniforms.light.value.setScalar(day?1:.32)
-   impostors.material.uniforms.glow.value.set(day?0x000000:0x2a3a34)
-  }
-  for(const o of towers)o.visible=(driver.x-o.position.x)**2+(driver.z-o.position.z)**2<range**2
+  for(const o of towers)o.visible=(driver.x-o.position.x)**2+(driver.z-o.position.z)**2<D.towers**2
   for(const {p,group,ring,can,aura} of pickups){
    group.visible=ring.visible=driver.picked[p.i]<=0&&Math.hypot(p.x-driver.x,p.z-driver.z)<250
    group.position.set(p.x,1.55+.19*Math.sin(t*3+p.i),p.z)

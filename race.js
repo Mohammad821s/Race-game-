@@ -15,7 +15,7 @@ import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
 import {handling,cars,tiers,acceleration} from './cars.js'
 import {mobileWeather,forecast} from './weather.js'
-import {loadCar,setCarQuality,carQuality} from './vehicles.js'
+import {loadCar,loadRacer,setCarQuality,carQuality} from './vehicles.js'
 import {graphics} from './scene.js'
 import {software} from './software.js'
 import {marina,canvas,lighting,day} from './art.js'
@@ -398,7 +398,7 @@ async function prepareRace(button){
  const slots=grid(id);slots[0].car=active;slots[0].solo=true
  let done=0
  await Promise.all(slots.slice(1).map(async b=>{
-  b.car=await loadCar(b.id);b.car.paint(rivalPaint(b.id))
+  b.car=await loadRacer(b.id);b.car.paint(rivalPaint(b.id))
   done++;busy(button,'Rivals '+done+' / '+rivals,done/total/2)
  }))
  all=slots
