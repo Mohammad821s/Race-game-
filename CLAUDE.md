@@ -6,9 +6,10 @@ When a release or a working rule changes, update this file too.
 
 ## Current state (2026-12-17)
 
-- Live: v16.22 · far sights - https://mohammad821s.github.io/Race-game-/
+- Live: v16.23 · photo mode - https://mohammad821s.github.io/Race-game-/
 - Split screen is desktop only (hidden on phones). Split view checked in headless Edge on a real GPU. Two real players, physical controllers and audio by ear remain unchecked.
 - v16.21 adds lap records, ghost car, drift score and money, SSS screen break.
+- v16.23 adds Photo Mode (`photo.js`, `darkroom.js`, `obstacles.js`) and brings back the nitro flames, smoke and tyre marks that v16.22 lost. Published by Claude on the owner's direct order.
 - Published `distance-lod` as v16.22 with approved distances, light cars, lit far pictures and shader warm-up.
 - Interface rules are in `DESIGN.md`.
 - v16.20 includes car-only loading in the garage and loading rings. History is in `CHANGELOG.md`.

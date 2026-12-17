@@ -74,6 +74,13 @@ Landscape: car on the right two thirds, text on the left, race bar at the bottom
 sideways swatch strip, then the race bar. Breakpoints: 1180 and 1000 wide, 520 high (phone held sideways), portrait, 380 wide, 1600x850.
 `body.flat` (no WebGL 2) shows the painted backdrop and the software-drawn car beside the text.
 
+## Photo Mode
+
+`photo.js`, styles at the end of `hud.css`. The picture fills the screen. Only these sit on it: Race (back) top left, one foldable Camera panel top
+right with four sections (Lens, Light, Filter, Drone), the round shutter at the bottom, and on touch a stick on the left and up and down on the
+right. The panel starts folded on phones. Notes are one line and go away by themselves. Every slider runs 0 to 100 so a controller can work it.
+Upright phones hide the settings gear during a race, because the camera button took its place (Settings is in the pause menu).
+
 ## Controller
 
 `menu-pad.js` moves the focus by position. `data-pad-up/down/left/right` override a jump. Menu opens settings, LB and RB change the car in the

@@ -5,6 +5,9 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-17 v16.23 release, branch `photo-mode`, owner request: Photo Mode with a free drone camera. Published by Claude because the owner asked for it directly. Details under "Release notes".
+  Found on the way and fixed: since v16.22 nitro flames, tyre smoke and tyre marks were not drawn, `fx.update` was called without its new distance. It is now a row in `distances.js` (`effects`).
+
 - 2026-12-17 v16.22 release: published distance-lod to reduce distant geometry and first-frame stalls at the approved distances.
 
 - 2026-12-17 branch `distance-lod`: the owner approved it and kept the distances as they were. Removed the temporary sliders (`tune.js`, its lines in `race.js`, `tuning` in `scene.js`). Handed to Codex as v16.22.
@@ -145,6 +148,21 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
   Ultra graphics, prize scaling, loading rings, random rivals and colours.
 
 ## Release notes and handoffs
+
+### v16.23 · photo mode (published 2026-12-17)
+
+- Freeze: no step, clock, sound or HUD animation runs. `scene.js` has its own clock (`stopped`, `behind`) so sea, rain, flakes and spray hang still. A frame with no time in it no longer
+  moves the nitro particles.
+- Picture: own buffers, freed on leaving. Scene with depth, one gather blur (reads softer copies of the picture between its points, otherwise a hammered pattern shows), then the race's bloom,
+  flare and grade, exposure, filter.
+- Detail: the drone sets car levels, far pictures, draw distances, shadows, flakes and seats. Ultra table x2 on PC, x1.2 on phones, times the zoom. Cars use the model the race loaded, the larger
+  Ultra car files are not fetched for a photo.
+- Time of day: only light and colour change, and go back on leaving.
+- Checked in headless Edge on the RTX 3070 Ti: day, sunset, night, rain, all eight tracks, phone size upright and sideways with touch (stick, up, look, pinch, tap to focus, share sheet
+  through a stand-in), simulated gamepad, entry from race, countdown and pause menu, resize, lost graphics context. Race state identical before and after, picture differs by at most 4 of 255
+  (grain). Ground, rocks, barriers, cars and 300 m all stop the drone. physics, assist, laps and drift passed, `circuit.js` untouched.
+- Not checked: a real phone and its share sheet, a physical controller, the shutter by ear, speed on phones.
+- Seen: sharp light points can show faint dots in the blur preview. The saved photo uses more than twice the samples.
 
 ### v16.22 · far sights (published 2026-12-17)
 
@@ -363,6 +381,12 @@ Earlier, v16.16 · marina sky:
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Sources by feature
+
+### Photo Mode (2026-12-17)
+
+- Shutter: camera shutter 2 by mywhats, CC0. https://freesound.org/s/175516/
+- Blur: own code after Dennis Gustafsson's single pass bokeh idea. https://blog.voxagon.se/2018/05/04/bokeh-depth-of-field-in-single-pass.html
+- Icons camera, up, down, share: Phosphor bold, MIT.
 
 ### Drift score and screen break (2026-12-17)
 - Grade sound: Whoosh Impact by Qvantor, CC0 (licence read on the page), https://freesound.org/s/879270/ . Cut to 0.45-1.95 s, 16 bit: `dist/audio/sfx/grade.wav`.

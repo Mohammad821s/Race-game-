@@ -79,6 +79,14 @@ export function grandstands(S, stands, theme) {
     S.add(inst);
     meshes[key] = inst;
   }
+  // Photo Mode's drone flies around them.
+  (S.userData.solids ||= []).push(
+    ...[false, true].map((covered) => ({
+      parts: (covered ? [g.tiers, g.roof] : [g.tiers, g.sides]).map((geometry) => ({ geometry })),
+      width: L,
+      spots: stands.filter((s) => !!s.covered === covered).map((s) => ({ x: s.x, y: s.y ?? 0, z: s.z, angle: s.rot, k: 1, h: 1 })),
+    })),
+  );
   const color = new T.Color();
   let lastKey = "";
   return (x, z) => {
@@ -95,7 +103,7 @@ export function grandstands(S, stands, theme) {
       if (d2 < far.seats ** 2) near.push([d2, s]);
     }
     near.sort((a, b) => a[0] - b[0]);
-    const pick = near.slice(0, 8), key = pick.map(([, s]) => stands.indexOf(s)).join();
+    const pick = near.slice(0, far.full ? 12 : 8), key = pick.map(([, s]) => stands.indexOf(s)).join();
     if (key === lastKey) { count.seat = meshes.seat.count } else {
     lastKey = key
     for (const [, s] of pick)

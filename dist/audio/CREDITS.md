@@ -4,3 +4,6 @@
 
 # Drift grades (CC0)
 - Whoosh Impact, Qvantor, synthesized. Seconds 0.45 to 1.95, 16 bit, renamed grade.wav. https://freesound.org/s/879270/
+
+# Photo Mode (CC0)
+- camera shutter 2, mywhats, MP3 preview renamed sfx/shutter.mp3. https://freesound.org/s/175516/

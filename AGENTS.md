@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.22 · far sights** (published 2026-12-17, gh-pages 54fc313). Label, distances.js and one fleet-lod model verified.
+- Live: **v16.23 · photo mode** (being published 2026-12-17).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -112,6 +112,7 @@ Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
   - `sea.js`, `fftocean.js`, `stands.js`, `garden.js`, `grove.js`, `impostor.js`, `texlib.js`
   - `distances.js` - THE distance table (car levels, pictures, draw distances) times quality tier times render distance; `impostor.js` - lit far pictures;
     `fleet-lod/` - two lighter models per car; `tour/*.far` - light mountains
+  - `photo.js` - Photo Mode: drone, controls, saving; `darkroom.js` - its picture (blur, exposure, filters); `obstacles.js` - what the drone cannot fly through
   - `raster.js`, `software.js` - fallback for devices without WebGL 2
   - `nitro.js`, `fx.js` - nitro effect, tyre marks, smoke, flames
   - `sw.js` - GENERATED service worker; never edit by hand
@@ -197,7 +198,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.21 · ghost and drift** (published 2026-12-17, gh-pages 18d1791). Build label and all three release asset URLs verified.
+Live: **v16.23 · photo mode** (being published 2026-12-17).
 Details of every release: "Release notes" in `CHANGELOG.md`.
 
 What is in the game now:
@@ -219,6 +220,11 @@ What is in the game now:
 - **Fallback** without WebGL 2: painted backdrop and software renderer.
 
 The owner played v16.19 and is very happy with the physics and the assets: keep both as they are.
+
+Added in v16.23: **Photo Mode**, solo only, WebGL 2 only. Camera button, key P (Esc pauses now), gamepad View, or the pause menu. The race and the scene clock stop, and leaving draws
+the same frame again (measured: only film grain differs). `display.photo` in `scene.js` draws from the drone: distances come from `photoDistances`, always the Ultra look on PC and High on
+phones. The drone stays within 300 m of the car. Photos: 2x screen on PC (download), screen size on phones (share sheet). New scenery that the drone must not enter goes into
+`obstacles.js` through `userData`. Also fixed: v16.22 had lost nitro flames, tyre smoke and tyre marks (`fx.update` got no distance).
 
 Added in v16.22: lighter cars and mountains, lit distant scenery and shader warm-up. Approved distances in `distances.js`. Branch `distance-lod` published.
 

@@ -203,6 +203,7 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
         [10.55, 36, 0x29212c],
       ])
         put(box, at(i), y, w, 0.58, 1, col, -at(i).a);
+      (S.userData.blocks ||= []).push({ ...at(i), w: 18, h: 0.5, bottom: 7.7, top: 10.9 });
     }
   const mat = new T.MeshStandardMaterial({
     flatShading: true,
@@ -282,6 +283,9 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
         dummy.matrix.multiply(new T.Matrix4().makeTranslation(-mid.x, -bounds.min.y, -mid.z));
         return { x: p.x, y, z: p.z, angle, k, h, matrices: parts.map((q) => dummy.matrix.clone().multiply(q.matrix)) };
       });
+      // What Photo Mode's drone may not fly through. Lamps and lanterns are too small to matter.
+      if (!/^(Lamp01|lantern)$/.test(name))
+        (S.userData.solids ||= []).push({ parts, spots, mid, base: bounds.min.y, width: Math.max(...items.map((i) => i.width)) });
       // Far away a building becomes a picture and a mountain a lighter mesh. While one melts into the other both are drawn.
       const kind = !renderer ? null : light ? "rock" : pictured(name);
       let field = null, melt = null;
@@ -374,7 +378,7 @@ float hash12(vec2 p) {
   phase=t*(1.5+f)+position.y;
   vec3 p=position+vec3(t* ${sand ? "7.0" : "1.7"}+sin(phase),-t*(1.1+f),cos(phase));
   p.xz=mod(p.xz-center.xz+30.,60.)-30.;
-  p.y=mod(p.y,19.);
+  p.y=mod(p.y-center.y,19.);
   vec4 v=viewMatrix*vec4(p+center,1.);
   gl_Position=projectionMatrix*v;
   gl_PointSize=clamp(${snow || sand ? "31." : "85."}/max(.1,-v.z),1.,14.);
@@ -390,9 +394,10 @@ float hash12(vec2 p) {
   );
   fx.frustumCulled = false;
   S.add(fx);
-  return (x, z, t, r) => {
-    update(x, z, t, r);
+  // y: the bottom of the box of flakes, above the road only for Photo Mode's drone.
+  return (x, z, t, y = 0) => {
+    update(x, z, t);
     uniforms.t.value = t;
-    uniforms.center.value.set(x, 0, z);
+    uniforms.center.value.set(x, y, z);
   };
 }

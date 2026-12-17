@@ -195,6 +195,8 @@ export function createFx(scene,day){
  return {
   nitroBatch:nitro.batch,
   attach,update,water,
+  // Photo Mode's time of day. Returns the old tone, to put back.
+  shade(tone){const c=smoke.pts.material.uniforms.shade.value,old=c.getHex();c.set(tone);return old},
   // Built ahead of the countdown so its shaders compile behind the loading ring.
   wetReady(simple){spray??=createSpray(scene);if(simple)trails??=createTrails(scene)},
   viewWater(player,h,fov){spray?.view(player,h,fov)},

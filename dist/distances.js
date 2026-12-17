@@ -30,6 +30,14 @@ export const D={}
 export function applyDistances(tier){
  const scale=tierScale[Math.max(0,tier)]*distanceScale()
  for(const k in table)D[k]=table[k].m*scale
+ D.full=false
+ return D
+}
+// Photo Mode: the longest view of the highest tier, measured from the drone. A longer lens brings far things close,
+// so every distance grows with the zoom.
+export function photoDistances(zoom,reach){
+ for(const k in table)D[k]=table[k].m*tierScale[3]*reach*zoom
+ D.full=true
  return D
 }
 applyDistances(2)
