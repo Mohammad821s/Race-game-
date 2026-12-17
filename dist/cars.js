@@ -12,7 +12,7 @@ export const cars=[
 ['ferrari-sf90-xx','Ferrari','SF90 XX',341,4,4.85,'Ferrari_SF90XXStradale_2024Paint_Material',1],
 ['ford-mustang-shelby','Ford','GT500',281,2,4.83,'carpaint',1],
 ['mclaren-570s','McLaren','570S Spider',319,3,4.53,'carpaint',1],
-['mclaren-18-senna','McLaren','Senna',348,4,4.68,'Car_paint',0],
+['mclaren-18-senna','McLaren','Senna',348,4,4.68,'sennapaintmain|sennapaint',1],
 ['bugatti-chiron','Bugatti','Chiron',410,4,4.55,'Meshpart70Mtl|Meshpart120Mtl|Color1Mtl',1.5],
 ['bmw-g82-m4','BMW','M4 Adro',270,1,4.8,'untitledBMW_M4CompetitionG82TNR3_2021PaintTNR_Material_008',1],
 ['aston-martin-db11','Aston Martin','DB11',260,1,4.94,'amdb11',1],

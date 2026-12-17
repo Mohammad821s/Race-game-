@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-17 v16.27 release, branch `new-senna`, owner request: the McLaren Senna with a real rear wing and closed rear (Black Snow, CC BY 4.0) replaces the widebody kit. Published by Claude on the owner's order.
+
 - 2026-12-17 v16.26 release, branch `cabin-sky`, owner request: both drivers seated in every car, steering wheels that turn with the hands on them, whole wheels on all cars, a new Audi R8,
   night sky and horizon fixed. Claude with two Codex helpers (measuring wheels, steering wheels and seats). Published by Claude, the owner asked for it. Details under "Release notes".
 
@@ -188,6 +190,21 @@ Added in v16.21:
 - Unchecked: not heard by ear, no real phone.
 
 ## Release notes and handoffs
+
+### Moved from AGENTS.md (2026-12-17, v16.27)
+
+- Limit for new scenery: 10% FPS loss on High. Buildings have a light mesh, no flat picture: it would add a draw and gain nothing.
+- Sky photos were cleaned with `scripts/clean-skies.mjs`. The far air follows cloud and night (`airBlend` in `look.js`, `weather` in `sea.js`).
+- Tried and removed: sun and moon at height .2 in the garage (hidden behind the top bar); old style files (`garage.css`, `studio.css`, `soundtrack.css`, `split.css`, `garage.js`) and two old icons (replaced).
+
+### v16.27 · new senna (published 2026-12-17)
+
+- The widebody Senna (open rear, no wing) is replaced by "McLaren Senna Free" by Black Snow (CC BY 4.0, Sketchfab ea3e43a6eb004853a87fe9c58422eb96). Same id, stats, paints and sound, so saves keep it.
+- `scripts/senna.mjs` builds both models from the download: duplicate driver seat and 11 stacked gear displays removed, one mesh per material, matte and metal values set by hand (the export
+  had every surface as a mirror), lamps got names of their own (`senna__tail`, `senna_headlamp`). `scripts/measure-senna.mjs write` measures wheels and steering wheel into `axles.js` and `helms.js`.
+- Standard 1.65 MB and 236k triangles (was 4.7 MB, 271k), Ultra 2.3 MB and 400k. 73 meshes.
+- Checked in headless Edge on the RTX 3070 Ti: both models, both drivers, steering left and centre, garage and race by day and night, light models. physics, assist, laps, drift passed.
+- Seen, not changed: the very light model (from 120 m) loses the wing's end plates.
 
 ### v16.26 · real drivers (published 2026-12-17)
 

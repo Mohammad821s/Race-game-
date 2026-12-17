@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.26 · real drivers** (2026-12-17).
+- Live: **v16.27 · new senna** (2026-12-17).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -200,15 +200,16 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.26 · real drivers** (2026-12-17, gh-pages 0368014). Label and 13 files verified.
+Live: **v16.27 · new senna** (2026-12-17).
+
+**Running job** (owner, 2026-12-17): Claude does everything and publishes, Codex only identifies lamps and exhaust tips. Order: 1 new Senna (done), 2 real
+head and tail lights, 3 red light trails (three variants first, owner picks), 4 exhaust flames and sounds (three cars first). Each part is its own release.
 Details of every release: "Release notes" in `CHANGELOG.md`.
 
 **New scenery**: done on all eight tracks, the garage, the cheap road reflection and the fallback. No old plants are left.
 - `planting.js`: Marina's plan and `scenery()`, which draws every track. `country.js`: a recipe per land (`LANDS`) for the other seven, desert oases (`springs`), the painted ground map.
   `flora.js` draws plants, `city.js` buildings and the haze on tall things (`hillHaze`), `ground.js` land. Change a track's look in `LANDS` first.
 - Models come from `scripts/plants`, `scripts/buildings`, `scripts/ground`. Raw downloads stay outside the repo in `D:\Projects\_green-tools`.
-- Limit for new scenery: 10% FPS loss on High. Numbers of v16.25 are in `CHANGELOG.md`.
-- Buildings have a light mesh, no flat picture: it would add a draw and gain nothing.
 
 What is in the game now:
 - **Garage** (`bay.js`): wet terrace by the sea with the track towers, palms, three mountain ranges, the cloudy sky, and the race sun or NASA
@@ -236,7 +237,6 @@ Scenery the drone must not enter goes into `obstacles.js` through `userData`.
 **Drivers, steering, wheels and sky** (v16.26). Details under "Release notes" in `CHANGELOG.md`.
 - Change a seat in `seats.js`, a steering wheel in `helms.js`, a road wheel in `axles.js`.
 - When a car model changes: measure its wheels and steering wheel again and rerun `scripts/car-lods.mjs`. Unknown geometry keeps its wheels still and warns.
-- Sky photos were cleaned with `scripts/clean-skies.mjs`. The far air follows cloud and night (`airBlend` in `look.js`, `weather` in `sea.js`).
 - Koenigsegg One:1 has no cabin and black glass in its source, so its driver cannot be seen. Front road wheels do not steer.
 
 Open:
@@ -262,8 +262,6 @@ Short list. Reasons and details are under the same title in `CHANGELOG.md`: read
 - Round three.quarks sprites and ring wakes for water: looked like cartoon bubbles. Also dropped: bead bow wave, thick sheet threads,
   sharp ridges in the phone trail, full strength rain rings.
 - Oblique near plane change for the garage mirror: wrong guess, the horizontal lens offset had to be negated in `Reflector.js`.
-- Sun and moon at height .2 in the garage: hidden behind the top bar.
-- Old style files (`garage.css`, `studio.css`, `soundtrack.css`, `split.css`, `garage.js`) and two old icons: replaced.
 - Clear-weather mirror weight alone: the sky tint stayed wrong, the mirror pass needs the older panorama.
 - Flyover camera aimed straight down: it can rotate at vertical, so it has a forward offset.
 - Split HUD during the briefing: it covered the briefing, so it is hidden then.
