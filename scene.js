@@ -37,8 +37,8 @@ function tex(c){let m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;retur
 const blob=canvas(128,128)
 glow(blob.getContext('2d'),64,64,64,'#ffffff')
 const pool=tex(blob)
-function plane(group,width,height,x,y,z,color,opacity,add=false){
- const mat=basic(color,{map:pool,transparent:true,depthWrite:false,opacity,blending:add?T.AdditiveBlending:T.NormalBlending})
+function plane(group,width,height,x,y,z,color,opacity){
+ const mat=basic(color,{map:pool,transparent:true,depthWrite:false,opacity})
  let o=new T.Mesh(new T.PlaneGeometry(width,height),mat);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);group.add(o);return o
 }
 export function graphics(el){
@@ -415,8 +415,7 @@ export function graphics(el){
    for(const light of b.car.lods||[]){fillCar(light);group.add(light)}
    const ground=[plane(group,3.8,7,0,.05,0,0x090415,.95),plane(group,3.6,6,0,.055,0,0x090415,.9)]
    const lamps=createLamps(cars[b.id][0]);group.add(lamps.mesh)
-   const boost=plane(group,1.8,6,0,.087,b.h+1.8,0x20bfff,1,true)
-   return {group,car:b.car,id:cars[b.id][0],lamps,boost,ground,level:[0,0]}
+   return {group,car:b.car,id:cars[b.id][0],lamps,ground,level:[0,0]}
   })
   // Split screen has no ghost. It stays hidden until a saved lap gives it a place.
   if(all[0].solo){ghost=createGhost(all[0].car.obj);scene.add(ghost.group)}
@@ -425,10 +424,9 @@ export function graphics(el){
   wake(0,0);wake(1,0)
   if(forecast.rain)fx.wetReady(!wakeFor(Math.max(0,profiles.indexOf(startTier))))
   rigs.forEach((r,i)=>fx.attach(r,all[i]))
-  // Every car's textures and shaders, and the nitro particles, go to the GPU now,
+  // Every car's textures and shaders, and the light trails, go to the GPU now,
   // while the grid is still loading.
   for(const r of rigs)warm(r.group)
-  warm(fx.nitroBatch)
   warm(fx.streakBatch)
   // Drivers: you in the chosen suit, rivals alternating men and women in their own colours.
   const current=rigs
@@ -594,7 +592,7 @@ export function graphics(el){
   light.sun.copy(sun.color).multiplyScalar(sun.intensity*(day?1.2:.5))
  }
  // Every car at the level of detail for a camera at x, z. slot: which view's levels these are.
- function showCars(all,x,z,dt,{player,side=null,replay=null,zoom=0,slot=side??0}){
+ function showCars(all,x,z,dt,{player,side=null,replay=null,slot=side??0}){
   const lit=[],lampTime=dt?seconds():stopped??0
   for(let b of all){
    let r=rigs[b.i],dist=Math.hypot(x-b.x,z-b.z)
@@ -609,8 +607,6 @@ export function graphics(el){
    if(level===0&&(side===null||side===b.i))steerCar(r,b.steer,dt)
    if(r.driver)r.driver.rotation.z=b.steer*.025
    lit.push({b,...r.lamps.set({brake:!!b.brake,night:!day,rain:forecast.rain,t:lampTime+b.i*.13,haze:scene.fog.density})})
-   r.boost.visible=level<2&&(b.i||replay?!!b.boost:zoom>.01)
-   r.boost.material.opacity=b.i||replay?1:zoom
   }
   shineOn(lit,x,z,!day)
   for(const l of headlights)l.aim(l.b,!day&&!!rigs[l.b.i]?.lamps.own.head)
@@ -706,7 +702,7 @@ export function graphics(el){
   const own=name===shoot.light
   if(sea)sea.mood(own?shoot.sea:!day)
   fx?.shade(own?shoot.smoke:day?0xe7e5e0:0x9c9aa4)
-  if(fx)fx.streakBatch.visible=!day
+  fx?.trailsNight(!day)
  }
  const photo={
   // Returns the camera of the last race picture.

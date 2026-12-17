@@ -30,7 +30,7 @@ export const table={
  groundCull:{m:78,label:'Grass and flowers: gone from'},
  houseLight:{m:190,label:'New buildings: light model from'},
  houseCull:{m:1500,label:'New buildings: gone from'},
- effects:{m:405,label:'Draw: nitro, smoke, tyre marks'}
+ effects:{m:405,label:'Draw: light trails, smoke, tyre marks'}
 }
 // The distances in force for the view being drawn.
 export const D={}

@@ -163,7 +163,7 @@ export function waterFilm(mat,asphalt){
    color+=glint*pow(max(dot(reflect(normalize(eye),normal),sunDir),0.),260.)*pool;
   }
   // Headlights and tail lights on the tar. Standing water throws most of the light on, so it stays darker.
-  if(beamCount>0)color+=carLight(p)*(tar*.85+.012)*(1.-.35*wetRoad-.4*pool);
+  if(beamCount>0||beamPop.z>0.)color+=carLight(p)*(tar*.85+.012)*(1.-.35*wetRoad-.4*pool);
   gl_FragColor=vec4(color*match,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

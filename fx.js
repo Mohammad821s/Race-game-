@@ -1,8 +1,5 @@
-// Tyre marks, tyre smoke and exhaust flames for the WebGL race view.
-// The exhaust flame adapts the shock-cell jet emission model from glsl-studies
-// (volumes/19_shock_cells, MIT, tour/shader-license.txt) to a pair of crossed cards.
+// Tyre marks, tyre smoke, exhaust flames (exhaust.js) and light trails for the WebGL race view.
 import * as T from 'three'
-import {transmission} from './motor.js'
 
 const MARKS=6000,SMOKE=900
 
@@ -83,74 +80,25 @@ function smokeLayer(scene){
  return {pts,emit,step,clear(){life.fill(0);g.attributes.life.needsUpdate=true}}
 }
 
-const flameShader={
- vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`uniform float uTime,uPower,uSeed;varying vec2 vUv;
- // Lattice hash and value noise after glsl-studies volumes common code.
- float lattice(vec3 c){uvec3 u=uvec3(ivec3(c)+ivec3(4096));uint h=u.x*1597334677u+u.y*3812015801u+u.z*2798796415u;h=(h^(h>>16u))*2246822519u;return float((h^(h>>13u))>>8u)/16777216.;}
- float grain(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  vec4 a=vec4(lattice(i),lattice(i+vec3(0,1,0)),lattice(i+vec3(0,0,1)),lattice(i+vec3(0,1,1)));i.x+=1.;
-  vec4 b=vec4(lattice(i),lattice(i+vec3(0,1,0)),lattice(i+vec3(0,0,1)),lattice(i+vec3(0,1,1)));
-  vec4 v=mix(a,b,f.x);return mix(mix(v.x,v.y,f.y),mix(v.z,v.w,f.y),f.z);}
- float billow(vec3 p){return .56*grain(p)+.29*grain(p*2.07+3.1)+.15*grain(p*4.19-2.8);}
- float G(float x){return exp(-x*x);}
- void main(){
-  float x=vUv.y*2.6;                 // distance down the jet
-  float r=abs(vUv.x-.5)*2.;          // radius across the card
-  float t=uTime*14.+uSeed*9.;
-  float w=billow(vec3(x*4.6-t,r*3.,uSeed*5.))-.5;
-  float mixAge=smoothstep(.05,2.4,x);
-  float R=r-w*(.1+.45*mixAge);
-  // Shock cells: a damped train of compression diamonds along the jet.
-  float cell=x*(1.+.112*x)/.5+w*.3*x;
-  float f=fract(cell),focus=abs(f-.55);
-  float decay=exp(-.9*x-.5*x*x);
-  float jet=.36+.18*x+.06*sin(6.2831*f)*decay;
-  float gas=1.-smoothstep(jet-.08,jet+.12,R);
-  gas*=1.-smoothstep(1.2+1.2*uPower,2.6,x);
-  float shock=G((R-mix(.04,.3,focus*1.8))/.09)*decay;
-  float disk=G((f-.55)/.06)*G(R/.16)*decay;
-  float heat=exp(-.75*x)*max(.15,1.+w*1.6);
-  // Blue premixed cone at the pipe, then a rich orange-yellow plume with bright shock diamonds.
-  float blue=1.-smoothstep(.0,.45,x);
-  vec3 col=heat*(vec3(.35,.55,1.8)*blue+vec3(2.4,.95,.22)*(1.-blue)*(1.-.35*mixAge)+vec3(.9,.18,.04)*mixAge);
-  col+=shock*vec3(2.8,1.6,.5)+disk*vec3(4.,2.6,.9);
-  float a=clamp(gas*(.6+.5*heat)*uPower,0.,1.)*smoothstep(0.,.07,vUv.y)*smoothstep(1.,.75,r*1.4+.1);
-  col=min(col,vec3(3.));
-  gl_FragColor=vec4(col*a,a);
- }`
-}
-
-import {createNitro} from './nitro.js'
 import {createLightTrails} from './lighttrails.js'
+import {createExhaust} from './exhaust.js'
+import {beams} from './lamps.js'
 import * as mode from './mode.js'
+import {mobileWeather} from './weather.js'
 import {createSpray} from './spray.js'
 import {tyreTracks,createTrails} from './wake.js'
 export function createFx(scene,day){
- const nitro=createNitro(scene)
- const streaks=createLightTrails(scene)
+ const streaks=createLightTrails(scene),exhaust=createExhaust()
  // Nothing here is built until the first wet race.
  const tracks=tyreTracks()
  let spray,trails,rolled=[]
  const skid=skidLayer(scene),smoke=smokeLayer(scene)
  smoke.pts.material.uniforms.shade.value.set(day?0xe7e5e0:0x9c9aa4)
- const state=new Map(),events=[]
- const flameMats=[]
+ const state=new Map()
  function attach(rig,b){
-  // Twin tailpipes for road cars; one central rain-light pipe area for formula cars.
-  const formula=(b.feel?.mass||1500)<900
-  const pipes=formula?[[0,.62]]:[[-.42,.44],[.42,.44]]
-  const mat=new T.ShaderMaterial({...flameShader,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
-   uniforms:{uTime:{value:0},uPower:{value:0},uSeed:{value:Math.random()}}})
-  flameMats.push(mat)
-  const cards=[]
-  for(const [x,y] of pipes)for(const roll of [0,Math.PI/2]){
-   const card=new T.Mesh(new T.PlaneGeometry(.5,1.9),mat)
-   card.rotation.set(Math.PI/2,0,0);card.rotateY(roll)
-   card.position.set(x,y,b.h+.95);card.visible=false;rig.group.add(card);cards.push(card)
-  }
-  state.set(b.i,{cards,mat,left:null,right:null,throttle:false,gear:1,pop:0})
-  nitro.attach(rig,b);streaks.attach(rig,b);tracks.attach(b)
+  state.set(b.i,{left:null,right:null})
+  exhaust.attach(rig,b)
+  streaks.attach(rig,b);tracks.attach(b)
  }
  function update(all,dt,time,player,reach){
   smoke.step(dt)
@@ -171,19 +119,11 @@ export function createFx(scene,day){
      if(Math.random()<dt*(b.burn>.3?52:30)*strength)smoke.emit(w.x,w.z,b.vx,b.vz,strength)
     }
    }
-   // Backfire on a lift at high revs and on each upshift; a steady flame under nitro.
-   const kmh=Math.abs(b.v)*3.6,gear=transmission(kmh).gear
-   // Real cars crackle on a sharp lift at high revs; an upshift only rarely spits a flame.
-   if(s.throttle&&!b.throttle&&kmh>120&&!b.boost&&Math.random()<(b.i?.15:.4)){s.pop=.16+Math.random()*.14;events.push({type:'backfire',i:b.i,x:b.x,z:b.z})}
-   else if(gear>s.gear&&gear>=3&&b.throttle&&Math.random()<(b.i?.06:.2)){s.pop=.1+Math.random()*.08;events.push({type:'shift',i:b.i,x:b.x,z:b.z})}
-   s.throttle=b.throttle;s.gear=gear
-   s.pop=Math.max(0,s.pop-dt)
-   // Nitro is drawn by the particle exhaust; these cards are only for backfire pops.
-   const power=s.pop>0&&!b.boost?Math.min(1,s.pop*7):0
-   s.mat.uniforms.uPower.value=power;s.mat.uniforms.uTime.value=time%120
-   for(const c of s.cards)c.visible=near&&power>.01
   }
-  nitro.update(all,dt,player,reach)
+  exhaust.update(all,dt,time,player,Math.min(reach,mobileWeather?35:60),!mode.day)
+  // The brightest burst also lights the road behind its car.
+  const pop=mode.day?null:exhaust.brightest()
+  if(pop){const b=all.find(q=>q.i===pop.i),w=toWorld(b,0,pop.back);beams.pop.value.set(w.x,w.z,pop.light*.9,0);beams.popTint.value.copy(pop.tint)}else beams.pop.value.z=0
   streaks.update(all,dt,player,reach,!mode.day)
  }
  // Wet road only. Returns this frame's tyre strips and landed drops for the wake field.
@@ -197,7 +137,7 @@ export function createFx(scene,day){
   return {rolled,drops:spray.landed()}
  }
  return {
-  nitroBatch:nitro.batch,streakBatch:streaks.batch,
+  streakBatch:streaks.batch,
   attach,update,water,
   // Photo Mode's time of day. Returns the old tone, to put back.
   shade(tone){const c=smoke.pts.material.uniforms.shade.value,old=c.getHex();c.set(tone);return old},
@@ -205,8 +145,9 @@ export function createFx(scene,day){
   wetReady(simple){spray??=createSpray(scene);if(simple)trails??=createTrails(scene)},
   viewWater(player,h,fov){spray?.view(player,h,fov)},
   setScale(h,fov){smoke.pts.material.uniforms.scale.value=h/(2*Math.tan(fov*Math.PI/360))},
-  takeEvents(){return events.splice(0)},
-  reset(){nitro.reset();streaks.reset();tracks.clear();spray?.reset();trails?.clear();state.clear();flameMats.length=0;skid.clear();smoke.clear();events.length=0},
-  dispose(){nitro.dispose();streaks.dispose();spray?.dispose();trails?.dispose();skid.mesh.geometry.dispose();skid.mesh.material.dispose();smoke.pts.geometry.dispose();smoke.pts.material.dispose();for(const m of flameMats)m.dispose()}
+  takeEvents(){return exhaust.takeEvents()},
+  trailsNight(on){streaks.night(on)},
+  reset(){streaks.reset();tracks.clear();spray?.reset();trails?.clear();exhaust.reset();state.clear();skid.clear();smoke.clear()},
+  dispose(){streaks.dispose();spray?.dispose();trails?.dispose();skid.mesh.geometry.dispose();skid.mesh.material.dispose();smoke.pts.geometry.dispose();smoke.pts.material.dispose();exhaust.dispose()}
  }
 }

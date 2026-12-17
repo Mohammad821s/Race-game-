@@ -7,3 +7,8 @@
 
 # Photo Mode (CC0)
 - camera shutter 2, mywhats, MP3 preview renamed sfx/shutter.mp3. https://freesound.org/s/175516/
+
+# Exhaust pops (CC0), cut into sfx/pops
+- backfire, ceebfrack: bang1-4. https://freesound.org/s/105351/
+- supercar rev, richwise: crack1-5. https://freesound.org/s/478756/
+- WRX exhaust sounds, ulose2piranha: burble1-4. https://freesound.org/s/273334/

@@ -864,10 +864,11 @@ function frame(ms){
   // Only a fresh, real impact makes a sound, at most every 0.6 s; rubbing a wall stays quiet.
   if(p.hit>lastHit+.08&&clock-lastImpact>.6){lastImpact=clock;motor.play('impact'+(1+Math.floor(Math.random()*4)),Math.min(.7,.12+p.hit*1.3),.9+Math.random()*.2)}
   lastHit=p.hit
+  // Exhaust pops, each heard with its own flame.
   for(const e of display.takeEvents?.()??[]){
    const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>40)continue
    const g=(e.i===0?1:.45)*(1-d/40),pan=Math.sin(Math.atan2(e.x-p.x,p.z-e.z)-p.a)
-   motor.play('pop'+(1+Math.floor(Math.random()*4)),(e.type==='backfire'?.45:.25)*g,.92+Math.random()*.16,e.i?pan:0)
+   motor.play(e.sample,e.gain*g,e.rate,e.i?pan:0,e.cut)
   }
  }else display.takeEvents?.()
  if(p.time)showFinish()

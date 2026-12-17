@@ -47,6 +47,35 @@ const voices={
  'alphatauri-at04':{family:'rec-turbos',order:1.2,tone:7600,idle:4000,redline:11500,gain:.95},
  'mercedes-w14':{family:'rec-turbos',order:1.25,tone:8400,idle:4000,redline:12000,gain:.95}
 }
+// Exhaust pops (sfx/pops, cut from three CC0 recordings). What kind of engine decides the samples, how many pops a burst
+// has and how close together; the car's own voice above moves their pitch and tone, so no two cars sound alike.
+const ENGINES={
+ // W16: deep and heavy, few big bangs.
+ w16:{sounds:{big:['bang1','bang2'],small:['burble1','burble3','bang4']},count:[1,3],gap:[.09,.17],rate:.72,cut:1600,loud:1.1,length:1.15},
+ // V12 and V10: a sharp, rapid crackle.
+ v12:{sounds:{big:['crack1','crack3','bang3'],small:['crack2','crack4','crack5']},count:[3,7],gap:[.035,.07],rate:1.12,cut:9000,loud:1.15,length:.9},
+ // V8: throaty.
+ v8:{sounds:{big:['bang2','bang4','bang1'],small:['bang3','burble2','crack3']},count:[2,4],gap:[.06,.12],rate:.9,cut:4200,loud:1,length:1},
+ // Turbo engines: a softer burble.
+ turbo:{sounds:{big:['bang4','burble2'],small:['burble1','burble2','burble3','burble4']},count:[3,6],gap:[.05,.09],rate:1,cut:2600,loud:.62,length:.85},
+ // Formula 1: short and high.
+ f1:{sounds:{big:['crack1','crack3'],small:['crack2','crack4','crack5']},count:[1,3],gap:[.03,.045],rate:1.45,cut:12000,loud:1.05,length:.6}
+}
+const ENGINE={'mclaren-p1':'v8','ferrari-laferrari':'v12','koenigsegg-jesko':'v8','porsche-gt3-rs':'v12','bmw-m4-csl':'turbo','audi-r8':'v12','aston-martin-vantage':'v8',
+ 'chevrolet-corvette-c8':'v8','ferrari-sf90-xx':'v8','ford-mustang-shelby':'v8','mclaren-570s':'v8','mclaren-18-senna':'v8','bugatti-chiron':'w16','bmw-g82-m4':'turbo',
+ 'aston-martin-db11':'v12','bugatti-bolide':'w16','bugatti-tourbillon':'w16','koenigsegg-one':'v8','pagani-utopia':'v12','lamborghini-v12-vision':'v12',
+ 'kralzfiller-gtr':'v12','ferrari-vision-gt':'v12','dodge-srt-tomahawk':'v12','ferrari-499p':'turbo','lamborghini-centenario-roadster':'v12','dodge-viper-srt':'v8',
+ 'ferrari-scuderia-f1':'f1','mclaren-mcl60-f1':'f1','aston-martin-f1-amr23':'f1','alpine-a523':'f1','red-bull-rb19':'f1','alphatauri-at04':'f1','mercedes-w14':'f1'}
+// How the pops of this car sound and come, or null for an electric car.
+export function popVoice(id){
+ const kind=ENGINE[id],v=voices[id];if(!kind||!v||v.family==='electric')return null
+ const e=ENGINES[kind],pitch=e.rate*Math.pow(v.redline/8000,.3)*Math.pow(v.order,.25),cut=e.cut*Math.min(1.25,Math.max(.75,v.tone/5000))
+ const pick=list=>list[Math.floor(Math.random()*list.length)]
+ return {kind,count:e.count,gap:e.gap,length:e.length,
+  sound:size=>'pops/'+pick(size>.55?e.sounds.big:e.sounds.small),
+  // A bigger flame is a louder, slightly deeper pop.
+  play:size=>({gain:e.loud*(.22+.78*size)*v.gain,rate:pitch*(1.08-.16*size)*(.94+Math.random()*.12),cut:cut*(.75+.5*Math.random())})}
+}
 const fallback={family:'rec-765lt',order:1,tone:5000,idle:900,redline:8000,gain:1}
 export const voiceOf=id=>voices[id]||fallback
 
@@ -138,15 +167,21 @@ export function createMotor(ctx){
  // One-shot and looping effects: recorded tyre squeal, impacts, scrapes, backfire pops,
  // nitrous and gear changes (Freesound, CC0 and CC BY; see credits).
  const shots={}
- for(const n of ['impact1','impact2','impact3','impact4','scrape','pop1','pop2','pop3','pop4','nitro','squeal','squeal2','hiss'])
+ for(const n of ['impact1','impact2','impact3','impact4','scrape','nitro','squeal','squeal2','hiss'])
   shots[n]=decode('sfx/'+n+'.wav').catch(()=>null)
  shots.shutter=decode('sfx/shutter.mp3').catch(()=>null)
- function play(name,gain=1,rate=1,pan=0){
+ // The exhaust pops are small (about 320 KB together): load them now so the first one is heard with its flame.
+ for(const n of new Set(Object.values(ENGINES).flatMap(e=>[...e.sounds.big,...e.sounds.small])))shots['pops/'+n]=decode('sfx/pops/'+n+'.wav').catch(()=>null)
+ function play(name,gain=1,rate=1,pan=0,cut=0){
+  // Exhaust pops are fetched the first time they are needed.
+  shots[name]??=decode('sfx/'+name+'.wav').catch(()=>null)
   shots[name].then(buffer=>{
    if(!buffer)return
    const src=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner?ctx.createStereoPanner():null
    src.buffer=buffer;src.playbackRate.value=rate;g.gain.value=gain
-   if(p){p.pan.value=Math.max(-1,Math.min(1,pan));src.connect(g).connect(p).connect(fxBus)}else src.connect(g).connect(fxBus)
+   let head=src
+   if(cut){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;f.Q.value=.5;src.connect(f);head=f;src.addEventListener('ended',()=>f.disconnect())}
+   if(p){p.pan.value=Math.max(-1,Math.min(1,pan));head.connect(g).connect(p).connect(fxBus)}else head.connect(g).connect(fxBus)
    src.onended=()=>{src.disconnect();g.disconnect();p?.disconnect()}
    src.start()
   })
