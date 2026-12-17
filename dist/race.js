@@ -444,7 +444,7 @@ $('back').onclick=()=>{
  $('overlay').hidden=true;state='garage';document.body.classList.remove('play');$('race').hidden=true;$('garage').hidden=false
  display.clearCars?.()
  for(let b of all.slice(1)){b.car.obj.removeFromParent();b.car.release()}
- active.restore?.();active.restore=null;all=[];active.obj.rotation.z=0;for(let m of active.lamps)if(m.emissive)m.emissive.set(0)
+ active.restore?.();active.restore=null;all=[];active.obj.rotation.z=0;
  resize();clear();music.setTheme('garage');$('start').focus()
 }
 const watch=lapWatch()

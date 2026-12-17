@@ -4,10 +4,11 @@ Read `AGENTS.md` in this folder first and follow it completely, including Rule 0
 after every step. `AGENTS.md` is the full handoff; if this file disagrees with it, `AGENTS.md` wins.
 When a release or a working rule changes, update this file too.
 
-## Current state (2026-12-17)
+## Current state (2026-12-18)
 
-- Live: v16.27 · new senna - https://mohammad821s.github.io/Race-game-/
+- Live: v16.28 · real lights - https://mohammad821s.github.io/Race-game-/
 - Running job: the owner has Claude do all work and publishing, Codex only identifies lamps and exhausts. See "Running job" in `AGENTS.md`.
+- v16.28: real head, tail and F1 rain lights (`lamps.js`, `scripts/lampmap`).
 - v16.27: new McLaren Senna (`scripts/senna.mjs`).
 - v16.26: a saved seat per car and driver, turning steering wheels, measured road wheels, new Audi R8, night sky. Files: `seats.js`, `helms.js`, `axles.js`. Published by Claude on the owner's direct order.
 - v16.24 and v16.25: new plants, houses and land on all eight tracks, old plants deleted. How it works: "New scenery" in `AGENTS.md`.

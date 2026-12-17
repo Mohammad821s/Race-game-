@@ -5,6 +5,15 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-18 v16.28 release, branch `real-lights`, owner request: real head, tail and F1 rain lights on all 34 cars, the old red and blue glow planes are gone. Published by Claude on the owner's order.
+  - How: `scripts/lampmap` renders the lamp parts of every model from behind and in front and stores their shape (`lampmap.webp`) and depth (`lampmap.js`). `lamps.js` draws them as a thin relief
+    plus a glow (spotlight_1 in races, spotlight_2 in the garage), one draw per car, hidden by anything in front. Old glowing materials are switched off so nothing is lit twice.
+  - Headlights: one real spotlight per human driver; the road and the boards add up the nearest cars in their shader (6 on PC, 2 on phones). Garage lamps are on at night and sunset.
+  - Lamp places came from Codex; its Lamborghini V12 Vision headlights were the dampers, corrected to the white Y strips. The SF23 has a dark rain lens in its model, so its dots are drawn as on the others.
+  - Looked at (headless Edge, RTX 3070 Ti): all 34 cars at night, rear, braking and front; rain, day, sunset, split screen, Photo Mode, phone size. Frame time with 10 cars equals v16.27 on every tier.
+  - Not checked: a real phone, all tracks, far models one by one.
+  - Moved from "Tried and removed" in AGENTS.md: Last-child lookup for the split map: the FPS element follows the canvas. Split HUD during the briefing: it covered the briefing, so it is hidden then. Windows tar and py7zr for the LZMA archive: failed, 7zip-bin worked. Kenney gave 403 and the OGA splatter did not fit. Flyover camera aimed straight down: it can rotate at vertical, so it has a forward offset.
+
 - 2026-12-17 v16.27 release, branch `new-senna`, owner request: the McLaren Senna with a real rear wing and closed rear (Black Snow, CC BY 4.0) replaces the widebody kit. Published by Claude on the owner's order.
 
 - 2026-12-17 v16.26 release, branch `cabin-sky`, owner request: both drivers seated in every car, steering wheels that turn with the hands on them, whole wheels on all cars, a new Audi R8,

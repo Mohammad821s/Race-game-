@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {forecast,mobileWeather} from './weather.js'
+import {beamShader,beamUniforms} from './lamps.js'
 
 // The whole road surface in one shader: the v16.10 mirror road, the wet film and puddles on
 // top of it, the wake field from wake.js and a cheap reflection for when the mirror is off.
@@ -21,7 +22,8 @@ export function waterFilm(mat,asphalt){
   skyMap:{value:null},skySecond:{value:null},skyBlend:{value:0},hasSky:{value:0},skyRot:{value:0},skyHaze:{value:0},
   skyGain:{value:1},skyTop:{value:60},skyZenith:{value:new T.Vector3(1,1,1)},skyHorizon:{value:new T.Vector3(1,1,1)},
   skyGlow:{value:new T.Vector3()},skyGlowPow:{value:40},night:{value:0},lampTone:{value:new T.Color()},
-  palmMap:{value:null},palms:{value:0},hedge:{value:new T.Vector4()},blocks:{value:Array.from({length:4},()=>new T.Vector4())}
+  palmMap:{value:null},palms:{value:0},hedge:{value:new T.Vector4()},blocks:{value:Array.from({length:4},()=>new T.Vector4())},
+  ...beamUniforms()
  })
  mat.vertexShader=`
   uniform mat4 textureMatrix;
@@ -40,6 +42,7 @@ export function waterFilm(mat,asphalt){
  uniform float skyBlend,hasSky,skyRot,skyHaze,skyGain,skyTop,skyGlowPow,night,palms;
  varying vec4 vUv; varying vec2 roadUV,worldRoad,ahead;
  ${basin}
+ ${beamShader}
  float rippleHeight(vec2 p){
   float f=mod(floor(clockWet*24.),30.);
   vec2 tile=vec2(mod(f,5.),floor(f/5.));
@@ -159,6 +162,8 @@ export function waterFilm(mat,asphalt){
    vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
    color+=glint*pow(max(dot(reflect(normalize(eye),normal),sunDir),0.),260.)*pool;
   }
+  // Headlights and tail lights on the tar. Standing water throws most of the light on, so it stays darker.
+  if(beamCount>0)color+=carLight(p)*(tar*.85+.012)*(1.-.35*wetRoad-.4*pool);
   gl_FragColor=vec4(color*match,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

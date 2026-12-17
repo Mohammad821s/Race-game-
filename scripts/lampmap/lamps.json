@@ -1,0 +1,1126 @@
+{
+  "mclaren-p1": {
+    "head": [
+      [
+        -0.695,
+        0.575,
+        0.335,
+        0.135
+      ],
+      [
+        0.695,
+        0.575,
+        0.335,
+        0.135
+      ]
+    ],
+    "tail": [
+      [
+        -0.555,
+        0.61,
+        0.61,
+        0.27
+      ],
+      [
+        0.555,
+        0.61,
+        0.61,
+        0.27
+      ]
+    ],
+    "headMaterials": [
+      "Headlights"
+    ],
+    "tailMaterials": [
+      "Taillights"
+    ],
+    "sure": true
+  },
+  "ferrari-laferrari": {
+    "head": [
+      [
+        -0.775,
+        0.605,
+        0.255,
+        0.215
+      ],
+      [
+        0.775,
+        0.605,
+        0.255,
+        0.215
+      ]
+    ],
+    "tail": [
+      [
+        -0.755,
+        0.695,
+        0.175,
+        0.175
+      ],
+      [
+        0.755,
+        0.695,
+        0.175,
+        0.175
+      ]
+    ],
+    "headMaterials": [
+      "Front_headlights.001"
+    ],
+    "tailMaterials": [
+      "tail_lights",
+      "break_lights.001"
+    ],
+    "sure": true
+  },
+  "koenigsegg-jesko": {
+    "head": [
+      [
+        -0.825,
+        0.67,
+        0.14,
+        0.195
+      ],
+      [
+        0.825,
+        0.67,
+        0.14,
+        0.195
+      ]
+    ],
+    "tail": [
+      [
+        -0.785,
+        0.77,
+        0.345,
+        0.08
+      ],
+      [
+        0.785,
+        0.77,
+        0.345,
+        0.08
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": true
+  },
+  "porsche-gt3-rs": {
+    "head": [
+      [
+        -0.695,
+        0.77,
+        0.245,
+        0.23
+      ],
+      [
+        0.695,
+        0.77,
+        0.245,
+        0.23
+      ]
+    ],
+    "tail": [
+      [
+        0.0,
+        0.825,
+        1.545,
+        0.08
+      ]
+    ],
+    "headMaterials": [
+      "TwiXeR_992_led_lights.001",
+      "TwiXeR_992_headlight_high.001"
+    ],
+    "tailMaterials": [
+      "TwiXeR_992_taillight_running.001",
+      "TwiXeR_992_brakelight_1.002"
+    ],
+    "sure": true
+  },
+  "bmw-m4-csl": {
+    "head": [
+      [
+        -0.605,
+        0.66,
+        0.435,
+        0.145
+      ],
+      [
+        0.605,
+        0.66,
+        0.435,
+        0.145
+      ]
+    ],
+    "tail": [
+      [
+        -0.51,
+        0.84,
+        0.515,
+        0.12
+      ],
+      [
+        0.51,
+        0.84,
+        0.515,
+        0.12
+      ]
+    ],
+    "headMaterials": [
+      "M4xNME_Lights"
+    ],
+    "tailMaterials": [
+      "M4xNME_taillight_top.001"
+    ],
+    "sure": true
+  },
+  "audi-r8": {
+    "head": [
+      [
+        -0.61,
+        0.59,
+        0.45,
+        0.135
+      ],
+      [
+        0.61,
+        0.59,
+        0.45,
+        0.135
+      ]
+    ],
+    "tail": [
+      [
+        -0.6,
+        0.765,
+        0.455,
+        0.09
+      ],
+      [
+        0.6,
+        0.765,
+        0.455,
+        0.09
+      ]
+    ],
+    "headMaterials": [
+      "Drl1Mtl"
+    ],
+    "tailMaterials": [
+      "brakelight"
+    ],
+    "sure": true
+  },
+  "aston-martin-vantage": {
+    "head": [
+      [
+        -0.71,
+        0.63,
+        0.35,
+        0.125
+      ],
+      [
+        0.71,
+        0.63,
+        0.35,
+        0.125
+      ]
+    ],
+    "tail": [
+      [
+        0.0,
+        0.835,
+        1.705,
+        0.145
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": false
+  },
+  "chevrolet-corvette-c8": {
+    "head": [
+      [
+        -0.675,
+        0.645,
+        0.45,
+        0.19
+      ],
+      [
+        0.675,
+        0.645,
+        0.45,
+        0.19
+      ]
+    ],
+    "tail": [
+      [
+        -0.77,
+        0.775,
+        0.26,
+        0.125
+      ],
+      [
+        0.77,
+        0.775,
+        0.26,
+        0.125
+      ],
+      [
+        -0.505,
+        0.765,
+        0.24,
+        0.115
+      ],
+      [
+        0.505,
+        0.765,
+        0.24,
+        0.115
+      ]
+    ],
+    "headMaterials": [
+      "Headlights",
+      "Lights"
+    ],
+    "tailMaterials": [],
+    "sure": true
+  },
+  "ferrari-sf90-xx": {
+    "head": [
+      [
+        -0.74,
+        0.585,
+        0.31,
+        0.075
+      ],
+      [
+        0.74,
+        0.585,
+        0.31,
+        0.075
+      ]
+    ],
+    "tail": [
+      [
+        0.0,
+        0.795,
+        1.775,
+        0.05
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": false
+  },
+  "ford-mustang-shelby": {
+    "head": [
+      [
+        -0.725,
+        0.695,
+        0.34,
+        0.13
+      ],
+      [
+        0.725,
+        0.695,
+        0.34,
+        0.13
+      ]
+    ],
+    "tail": [
+      [
+        -0.595,
+        0.83,
+        0.345,
+        0.15
+      ],
+      [
+        0.595,
+        0.83,
+        0.345,
+        0.15
+      ]
+    ],
+    "headMaterials": [
+      "light"
+    ],
+    "tailMaterials": [
+      "rearlight"
+    ],
+    "sure": true
+  },
+  "mclaren-570s": {
+    "head": [
+      [
+        -0.685,
+        0.62,
+        0.305,
+        0.14
+      ],
+      [
+        0.685,
+        0.62,
+        0.305,
+        0.14
+      ]
+    ],
+    "tail": [
+      [
+        -0.55,
+        0.735,
+        0.45,
+        0.115
+      ],
+      [
+        0.55,
+        0.735,
+        0.45,
+        0.115
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": true
+  },
+  "mclaren-18-senna": {
+    "head": [
+      [
+        -0.755,
+        0.585,
+        0.265,
+        0.1
+      ],
+      [
+        0.755,
+        0.585,
+        0.265,
+        0.1
+      ]
+    ],
+    "tail": [
+      [
+        -0.545,
+        0.595,
+        0.46,
+        0.02
+      ],
+      [
+        0.545,
+        0.595,
+        0.46,
+        0.02
+      ]
+    ],
+    "headMaterials": [
+      "senna_headlamp"
+    ],
+    "tailMaterials": [
+      "senna__tail"
+    ],
+    "sure": true
+  },
+  "bugatti-chiron": {
+    "head": [
+      [
+        -0.65,
+        0.57,
+        0.425,
+        0.1
+      ],
+      [
+        0.65,
+        0.57,
+        0.425,
+        0.1
+      ]
+    ],
+    "tail": [
+      [
+        0.0,
+        0.67,
+        1.66,
+        0.085
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": true
+  },
+  "bmw-g82-m4": {
+    "head": [
+      [
+        -0.625,
+        0.63,
+        0.45,
+        0.15
+      ],
+      [
+        0.625,
+        0.63,
+        0.45,
+        0.15
+      ]
+    ],
+    "tail": [
+      [
+        -0.54,
+        0.81,
+        0.545,
+        0.13
+      ],
+      [
+        0.54,
+        0.81,
+        0.545,
+        0.13
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": true
+  },
+  "aston-martin-db11": {
+    "head": [
+      [
+        -0.725,
+        0.725,
+        0.36,
+        0.22
+      ],
+      [
+        0.725,
+        0.725,
+        0.36,
+        0.22
+      ]
+    ],
+    "tail": [
+      [
+        -0.595,
+        0.88,
+        0.575,
+        0.105
+      ],
+      [
+        0.595,
+        0.88,
+        0.575,
+        0.105
+      ]
+    ],
+    "headMaterials": [
+      "amdb11_headlights"
+    ],
+    "tailMaterials": [
+      "amdb11_taillight"
+    ],
+    "sure": true
+  },
+  "bugatti-bolide": {
+    "head": [
+      [
+        -0.81,
+        0.635,
+        0.23,
+        0.21
+      ],
+      [
+        0.81,
+        0.635,
+        0.23,
+        0.21
+      ]
+    ],
+    "tail": [
+      [
+        -0.5,
+        0.72,
+        0.55,
+        0.15
+      ],
+      [
+        0.5,
+        0.72,
+        0.55,
+        0.15
+      ],
+      [
+        -0.455,
+        0.375,
+        0.455,
+        0.11
+      ],
+      [
+        0.455,
+        0.375,
+        0.455,
+        0.11
+      ]
+    ],
+    "headMaterials": [
+      "Bugatti_X16Gold_2024LightEmissiveA_Material.002"
+    ],
+    "tailMaterials": [
+      "Bugatti_X16Gold_2024LightEmissiveA_Material.002"
+    ],
+    "sure": true
+  },
+  "bugatti-tourbillon": {
+    "head": [
+      [
+        -0.715,
+        0.58,
+        0.415,
+        0.09
+      ],
+      [
+        0.715,
+        0.58,
+        0.415,
+        0.09
+      ]
+    ],
+    "tail": [
+      [
+        0.0,
+        0.82,
+        1.78,
+        0.13
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": true
+  },
+  "koenigsegg-one": {
+    "head": [
+      [
+        -0.68,
+        0.58,
+        0.375,
+        0.195
+      ],
+      [
+        0.68,
+        0.58,
+        0.375,
+        0.195
+      ]
+    ],
+    "tail": [
+      [
+        -0.695,
+        0.73,
+        0.315,
+        0.11
+      ],
+      [
+        0.695,
+        0.73,
+        0.315,
+        0.11
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": true
+  },
+  "pagani-utopia": {
+    "head": [
+      [
+        -0.705,
+        0.64,
+        0.27,
+        0.2
+      ],
+      [
+        0.705,
+        0.64,
+        0.27,
+        0.2
+      ]
+    ],
+    "tail": [
+      [
+        -0.805,
+        0.715,
+        0.115,
+        0.115
+      ],
+      [
+        0.805,
+        0.715,
+        0.115,
+        0.115
+      ],
+      [
+        -0.805,
+        0.57,
+        0.115,
+        0.115
+      ],
+      [
+        0.805,
+        0.57,
+        0.115,
+        0.115
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [
+      "CSR2_Light"
+    ],
+    "sure": false
+  },
+  "lamborghini-v12-vision": {
+    "head": [
+      [
+        -0.36,
+        0.51,
+        0.14,
+        0.12
+      ],
+      [
+        0.36,
+        0.51,
+        0.14,
+        0.12
+      ]
+    ],
+    "tail": [
+      [
+        -0.335,
+        0.83,
+        0.39,
+        0.17
+      ],
+      [
+        0.335,
+        0.83,
+        0.39,
+        0.17
+      ],
+      [
+        0.0,
+        0.455,
+        0.03,
+        0.255
+      ]
+    ],
+    "headMaterials": [
+      "vehiclelights128__spec_FR_001"
+    ],
+    "tailMaterials": [
+      "vehiclelights128__spec_RR_001"
+    ],
+    "sure": false
+  },
+  "ferrari-vision-gt": {
+    "head": [
+      [
+        -0.755,
+        0.46,
+        0.625,
+        0.09
+      ],
+      [
+        0.755,
+        0.46,
+        0.625,
+        0.09
+      ]
+    ],
+    "tail": [
+      [
+        0.0,
+        0.825,
+        2.22,
+        0.025
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": false
+  },
+  "dodge-srt-tomahawk": {
+    "head": [
+      [
+        -0.82,
+        0.52,
+        0.3,
+        0.07
+      ],
+      [
+        0.82,
+        0.52,
+        0.3,
+        0.07
+      ]
+    ],
+    "tail": [
+      [
+        -0.745,
+        0.62,
+        0.265,
+        0.03
+      ],
+      [
+        0.745,
+        0.62,
+        0.265,
+        0.03
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [
+      "Red_light"
+    ],
+    "sure": false
+  },
+  "ferrari-499p": {
+    "head": [
+      [
+        -0.81,
+        0.365,
+        0.21,
+        0.205
+      ],
+      [
+        0.81,
+        0.365,
+        0.21,
+        0.205
+      ]
+    ],
+    "tail": [
+      [
+        0.0,
+        0.64,
+        1.8,
+        0.055
+      ]
+    ],
+    "headMaterials": [
+      "SM_Light_Front",
+      "SM_Light_Front_pulse"
+    ],
+    "tailMaterials": [],
+    "sure": false
+  },
+  "lamborghini-centenario-roadster": {
+    "head": [
+      [
+        -0.695,
+        0.545,
+        0.38,
+        0.16
+      ],
+      [
+        0.695,
+        0.545,
+        0.38,
+        0.16
+      ]
+    ],
+    "tail": [
+      [
+        -0.585,
+        0.69,
+        0.635,
+        0.1
+      ],
+      [
+        0.585,
+        0.69,
+        0.635,
+        0.1
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": true
+  },
+  "porsche-mission": {
+    "head": [
+      [
+        -0.665,
+        0.595,
+        0.345,
+        0.13
+      ],
+      [
+        0.665,
+        0.595,
+        0.345,
+        0.13
+      ]
+    ],
+    "tail": [
+      [
+        0.0,
+        0.73,
+        1.61,
+        0.035
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [
+      "Light0021Mtl",
+      "Light0051Mtl"
+    ],
+    "sure": true
+  },
+  "dodge-viper-srt": {
+    "head": [
+      [
+        -0.675,
+        0.615,
+        0.295,
+        0.16
+      ],
+      [
+        0.675,
+        0.615,
+        0.295,
+        0.16
+      ]
+    ],
+    "tail": [
+      [
+        -0.625,
+        0.695,
+        0.44,
+        0.13
+      ],
+      [
+        0.625,
+        0.695,
+        0.44,
+        0.13
+      ]
+    ],
+    "headMaterials": [
+      "gavril_drl"
+    ],
+    "tailMaterials": [
+      "gavril_taillight_lowhighbeam_L"
+    ],
+    "sure": true
+  },
+  "ferrari-scuderia-f1": {
+    "head": [],
+    "tail": [],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": false,
+    "rain": [
+      [
+        0.0,
+        0.3,
+        0.085,
+        0.12
+      ]
+    ],
+    "endplates": []
+  },
+  "mclaren-mcl60-f1": {
+    "head": [],
+    "tail": [],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": false,
+    "rain": [
+      [
+        0.0,
+        0.415,
+        0.085,
+        0.12
+      ]
+    ],
+    "endplates": [
+      [
+        -0.605,
+        0.79,
+        0.035,
+        0.16
+      ],
+      [
+        0.605,
+        0.79,
+        0.035,
+        0.16
+      ]
+    ]
+  },
+  "aston-martin-f1-amr23": {
+    "head": [],
+    "tail": [],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": false,
+    "rain": [
+      [
+        0.0,
+        0.435,
+        0.085,
+        0.115
+      ]
+    ],
+    "endplates": [
+      [
+        -0.595,
+        0.84,
+        0.04,
+        0.155
+      ],
+      [
+        0.595,
+        0.84,
+        0.04,
+        0.155
+      ]
+    ]
+  },
+  "alpine-a523": {
+    "head": [],
+    "tail": [],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": false,
+    "rain": [
+      [
+        0.0,
+        0.425,
+        0.085,
+        0.11
+      ]
+    ],
+    "endplates": [
+      [
+        -0.585,
+        0.835,
+        0.04,
+        0.155
+      ],
+      [
+        0.585,
+        0.835,
+        0.04,
+        0.155
+      ]
+    ]
+  },
+  "red-bull-rb19": {
+    "head": [],
+    "tail": [],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": false,
+    "rain": [
+      [
+        0.0,
+        0.43,
+        0.06,
+        0.08
+      ]
+    ],
+    "endplates": [
+      [
+        -0.59,
+        0.835,
+        0.04,
+        0.155
+      ],
+      [
+        0.59,
+        0.835,
+        0.04,
+        0.155
+      ]
+    ]
+  },
+  "alphatauri-at04": {
+    "head": [],
+    "tail": [],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": false,
+    "rain": [
+      [
+        0.0,
+        0.425,
+        0.085,
+        0.115
+      ]
+    ],
+    "endplates": [
+      [
+        -0.59,
+        0.835,
+        0.04,
+        0.155
+      ],
+      [
+        0.59,
+        0.835,
+        0.04,
+        0.155
+      ]
+    ]
+  },
+  "mercedes-w14": {
+    "head": [],
+    "tail": [],
+    "headMaterials": [],
+    "tailMaterials": [],
+    "sure": true,
+    "rain": [
+      [
+        0.0,
+        0.47,
+        0.065,
+        0.115
+      ]
+    ],
+    "endplates": [
+      [
+        -0.53,
+        0.81,
+        0.08,
+        0.175
+      ],
+      [
+        0.53,
+        0.81,
+        0.08,
+        0.175
+      ]
+    ]
+  },
+  "kralzfiller-gtr": {
+    "head": [],
+    "tail": [
+      [
+        -0.56,
+        0.53,
+        0.405,
+        0.165
+      ],
+      [
+        0.56,
+        0.53,
+        0.405,
+        0.165
+      ]
+    ],
+    "headMaterials": [],
+    "tailMaterials": [
+      "aApollo_IntensaEmozioneCarbon_2019LightA_Material1.002"
+    ],
+    "sure": false
+  }
+}
