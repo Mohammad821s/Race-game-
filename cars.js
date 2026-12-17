@@ -6,7 +6,7 @@ export const cars=[
 ['koenigsegg-jesko','Koenigsegg','Jesko',390,4,4.76,'jeskoVehicle_Exterior_mm_ext1',1],
 ['porsche-gt3-rs','Porsche','911 GT3 RS',315,3,4.57,'TwiXeR_992_carPaint.003',1],
 ['bmw-m4-csl','BMW','M4 CSL',300,3,4.54,'M4xNME_Paint',1],
-['audi-r8','Audi','R8',325,3,4.43,'body',1],
+['audi-r8','Audi','R8',325,3,4.43,'body',0],
 ['aston-martin-vantage','Aston Martin','Vantage',289,2,4.51,'OEMPaint',1],
 ['chevrolet-corvette-c8','Chevrolet','Corvette C8',311,3,4.63,'Body_Color',0],
 ['ferrari-sf90-xx','Ferrari','SF90 XX',341,4,4.85,'Ferrari_SF90XXStradale_2024Paint_Material',1],

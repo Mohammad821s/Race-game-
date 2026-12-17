@@ -15,11 +15,12 @@ import {raceDecor} from './track.js'
 import {scenery as plantTrack} from './planting.js'
 import {breeze} from './flora.js'
 import {day,sunset} from './mode.js'
-import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,lensPass,gradePass,applyGrade} from './look.js'
+import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,airColour,airBlend,lensPass,gradePass,applyGrade} from './look.js'
 import {createFx} from './fx.js'
 import {createScreen} from './shatter.js'
 import {createGhost,GHOST_LAYER} from './ghostcar.js'
-import {driversReady,seatDriver,seatFigure} from './drivers.js'
+import {driversReady,seatDriver,seatFigure,steerCar,restCar} from './drivers.js'
+import {cars} from './cars.js'
 import {EffectComposer} from './post/postprocessing/EffectComposer.js'
 import {RenderPass} from './post/postprocessing/RenderPass.js'
 import {UnrealBloomPass} from './post/postprocessing/UnrealBloomPass.js'
@@ -118,6 +119,7 @@ export function graphics(el){
  let dome=null,look=LOOKS.night,camMode='normal'
  const light={ambient:new T.Color(),sun:new T.Color()},skyFill=new T.Color()
  let nightTone=1,wetFrame=null
+ const farAir=new T.Color()
  // One wake field per view, made on the first wet race with a mirror-capable tier.
  const wakes=[null,null]
  const wakeFor=tier=>mobileWeather||tier<1?0:[0,256,320,384][tier]
@@ -192,7 +194,9 @@ export function graphics(el){
   wetFinish.clear()
   activeQuality=null
   ghost?.dispose();ghost=null
-  for(const {group,car,figure} of rigs){
+  for(const rig of rigs){
+   const {group,car,figure}=rig
+   restCar(rig)
    figure?.children[0].geometry.dispose()
    if(car.obj.parent===group)group.remove(car.obj)
    car.obj.visible=true;for(const light of car.lods||[])light.removeFromParent()
@@ -373,6 +377,8 @@ export function graphics(el){
    const tint=course.theme==='marina'?0:.18
    if(tint)sun.color.lerp(new T.Color(course.color),tint*.6)
    scene.fog.color.set(look.fog).lerp(new T.Color(course.color),day?tint*(1-.6*forecast.cloud):tint*.25);scene.fog.density=look.fogDensity
+   airColour(look,scene.fog.color,scene.fog.color);farAir.copy(scene.fog.color)
+   dome.material.uniforms.thick.value=airBlend(look)
    // Marina nights moved to the photo sky with a brighter exposure. The dry road keeps its
    // v16.10 tone there; the wet look takes over as rain builds.
    const wetNight=T.MathUtils.smoothstep(forecast.rain,0,.45)
@@ -406,7 +412,7 @@ export function graphics(el){
     flare.position.set(side*.69,.66,b.h+.02);group.add(flare);flares.push(flare)
    }
    const boost=plane(group,1.8,6,0,.087,b.h+1.8,0x20bfff,1,true)
-   return {group,car:b.car,tails,flares,beams,boost,ground,level:[0,0]}
+   return {group,car:b.car,id:cars[b.id][0],tails,flares,beams,boost,ground,level:[0,0]}
   })
   // Split screen has no ghost. It stays hidden until a saved lap gives it a place.
   if(all[0].solo){ghost=createGhost(all[0].car.obj);scene.add(ghost.group)}
@@ -555,7 +561,7 @@ export function graphics(el){
   car.lods?.forEach((light,i)=>{light.visible=level===i+1})
   if(driver)driver.visible=level===0
   // Very light cars have dark solid glass, so only an open cockpit still shows its driver.
-  if(figure)figure.visible=level===1||level===2&&!!r.seat.open
+  if(figure)figure.visible=level===1||level===2&&!!r.seat?.open
   // Shadow and light pools on the road are under a pixel tall out there.
   for(const o of ground)o.visible=level<2
  }
@@ -571,7 +577,11 @@ export function graphics(el){
   sun.shadow.radius=1+forecast.cloud*3
   hemi.intensity=T.MathUtils.lerp(baseLook.hemi,look.hemi,blend)+flash*1.8
   scene.fog.density=T.MathUtils.lerp(baseLook.fogDensity,look.fogDensity,blend)/Math.sqrt(scale)
-  dome.material.uniforms.gain.value=look.sky.gain*(1+flash*2.2+.38*forecast.cloud*(1-blend))
+  const lit=1+flash*2.2+.38*forecast.cloud*(1-blend),u=dome.material.uniforms
+  u.gain.value=look.sky.gain*lit
+  sea?.weather(T.MathUtils.smoothstep(forecast.cloud,.2,.8)*blend)
+  // Lightning and the fade at the start light the far air with the sky.
+  scene.fog.color.copy(farAir).multiplyScalar(u.thick.value?lit:1);u.air.value.copy(scene.fog.color)
  }
  // What falls on water and spray: sky fill plus sun, dim at night.
  function fillLight(){
@@ -590,6 +600,8 @@ export function graphics(el){
    b.car.obj.rotation.z=b.steer*.025
    if(level===1)b.car.lods[0].rotation.z=b.steer*.025
    if(dt&&level===0&&(side===null||side===b.i))for(let wheel of b.car.wheels)wheel.rotateX(-b.v*dt/(wheel.userData.radius||.34))
+   if(level===0&&(side===null||side===b.i))steerCar(r,b.steer,dt)
+   if(r.driver)r.driver.rotation.z=b.steer*.025
    for(let m of b.car.lamps)if(m.emissive)m.emissive.set(b.brake?0xff1010:0x800109)
    for(let t of r.tails)t.material.opacity=b.brake?.94:(day?.06:.41)+forecast.rain*.24
    for(let t of r.flares)t.scale.setScalar(b.brake?1.35:(day?.26:.76)+forecast.rain*.34)

@@ -92,6 +92,15 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
     u.sunColor.value.set(night ? 0x8a6cff : 0xfff3dc)
     u.waterColor.value.set(night ? 0x050a1c : summer ? 0x0a4f66 : 0x0d3346)
     u.distortionScale.value = night ? 2.2 : 3.4
+    clear = [farMat.color, u.waterColor.value].map((c) => [c, c.clone()])
+    weather(cloud)
+  }
+  // Water has no blue of its own: under clouds it turns as grey as the sky above it.
+  let clear = [], cloud = 0
+  const grey = new T.Color()
+  function weather(amount) {
+    cloud = amount
+    for (const [now, own] of clear) now.copy(own).lerp(grey.setScalar(own.r * 0.3 + own.g * 0.59 + own.b * 0.11), amount * (night ? 0.5 : 0.8)).multiplyScalar(1 - 0.35 * amount)
   }
   mood(night)
   const mirror = water.onBeforeRender
@@ -133,7 +142,7 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
 
   let simulated = 0
   return {
-    group, ready,
+    group, ready, weather,
     // Photo Mode: another time of day, and a sharp mirror while it is open. Both are put back with what they return.
     mood(dark) { const was = night; mood(dark); return was },
     mirror(size) { const target = water.material.uniforms.mirrorSampler.value.renderTarget, was = target.width; if (was !== size) target.setSize(size, size); return was },

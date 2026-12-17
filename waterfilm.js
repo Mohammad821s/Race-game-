@@ -48,7 +48,7 @@ export function waterFilm(mat,asphalt){
  float hash1(float x){return fract(sin(x*91.17)*4375.85);}
  float soft(float x){float i=floor(x),f=fract(x);return mix(hash1(i),hash1(i+1.),f*f*(3.-2.*f));}
  vec3 skyTone(vec3 d){
-  vec2 q=vec2(atan(d.z,d.x)/6.2831853+.5+skyRot,max(asin(clamp(d.y,-1.,1.))/3.14159265+.5,.502+.084*skyHaze));
+  vec2 q=vec2(atan(d.z,d.x)/6.2831853+.5+skyRot,max(asin(clamp(d.y,-1.,1.))/3.14159265+.5,.502));
   vec3 photo=vec3(.6,.7,.85);
   if(hasSky>.5){photo=texture2D(skyMap,q).rgb;if(skyBlend>0.)photo=mix(photo,texture2D(skySecond,q).rgb,skyBlend);}
   vec3 c=min(photo,vec3(min(skyTop,6.)))*mix(skyHorizon,skyZenith,pow(clamp(d.y,0.,1.),.42))*skyGain;
