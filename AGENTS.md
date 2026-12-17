@@ -200,7 +200,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.26 · real drivers** (2026-12-17). Live check: see the top of the change log.
+Live: **v16.26 · real drivers** (2026-12-17, gh-pages 0368014). Label and 13 files verified.
 Details of every release: "Release notes" in `CHANGELOG.md`.
 
 **New scenery**: done on all eight tracks, the garage, the cheap road reflection and the fallback. No old plants are left.
