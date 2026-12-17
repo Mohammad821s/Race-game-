@@ -23,6 +23,8 @@ const blank={load(url,done){const t=new T.Texture({width:1,height:1});queueMicro
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(blank)
 // The HQ Alpine has its livery laid out differently from the standard one, so it needs light models of its own.
 const ownHq=['alpine-a523']
+// Wheels made of many small loose pieces: simplified gently on their own, or the pieces are pruned away.
+const looseWheels=['bugatti-bolide','ferrari-scuderia-f1']
 // Largest shift of the surface in metres, tried in turn until the triangle budget is met.
 const LEVELS=[
  {budget:13000,errors:[.004,.006,.009,.012,.016,.022,.03,.045]},
@@ -132,7 +134,7 @@ for(const [i,[id,,,,,,paint],hq] of jobs){
  const started=Date.now(),bytes=fs.readFileSync(new URL((hq?'fleet-hq/':'fleet/')+id+'.glb',dist))
  const car=prepare((await loader.parseAsync(Uint8Array.from(bytes).buffer,'')).scene,i),maps=await images(id)
  const names=new Set(paint.split('|').filter(Boolean)),parts=collect(car)
- const lampSet=new Set(car.lamps)
+ const lampSet=new Set(car.lamps),hubs=car.wheels.map(w=>Object.assign(car.obj.worldToLocal(w.getWorldPosition(new T.Vector3())),{r:w.userData.radius}))
  for(const p of parts){
   p.paint=names.has(p.m.name);p.lamp=lampSet.has(p.m);p.glass=!p.paint&&p.m.transparent&&p.m.depthWrite===false||!p.paint&&p.m.transparent&&p.m.opacity<.98
   p.decal=p.m.transparent&&!p.glass&&!p.paint;p.image=maps.get(p.m.name)?.colour;p.skin=maps.get(p.m.name)?.skin
@@ -172,6 +174,15 @@ for(const [i,[id,,,,,,paint],hq] of jobs){
     }
     trim.index.push(used.get(v))
    }
+   // The joined mesh is one-sided: wheel pieces of two-sided parts are turned to face out of the car.
+   if(looseWheels.includes(id)&&p.m.side!==T.FrontSide)for(let t=trim.index.length-kept.length;t<trim.index.length;t+=3){
+    const at=j=>new T.Vector3().fromArray(trim.position,trim.index[t+j]*3),A=at(0),B=at(1),C=at(2),h=hubs.find(h=>Math.abs(A.x-h.x)<.3&&Math.hypot(A.y-h.y,A.z-h.z)<h.r*1.03)
+    if(!h)continue
+    const face=B.sub(A).cross(C.sub(A)).normalize()
+    if(Math.abs(face.x)<.5)continue
+    if(face.x*h.x<0){[trim.index[t+1],trim.index[t+2]]=[trim.index[t+2],trim.index[t+1]];face.negate()}
+    for(let j=0;j<3;j++){const v=trim.index[t+j]*3;if(new T.Vector3().fromArray(trim.normal,v).dot(face)<0)for(let i=0;i<3;i++)trim.normal[v+i]*=-1}
+   }
   })
   if(trim.index.length)groups.push(trim)
   // Weld, then simplify all groups with the same allowed shift so no part looks rougher than another.
@@ -192,7 +203,11 @@ for(const [i,[id,,,,,,paint],hq] of jobs){
     const extra=g.kind==='trim'?['color',3]:['uv',2],attr=new Float32Array(count*(3+extra[1]))
     for(let v=0;v<count;v++){for(let j=0;j<3;j++)attr[v*(3+extra[1])+j]=g.data.normal[v*3+j];for(let j=0;j<extra[1];j++)attr[v*(3+extra[1])+3+j]=g.data[extra[0]][v*extra[1]+j]}
     const w=far?.012:.02,weights=[w,w,w,...Array(extra[1]).fill(g.kind==='trim'?.03:livery?.5:0)]
-    return MeshoptSimplifier.simplifyWithAttributes(g.welded,pos,3,attr,3+extra[1],weights,null,0,g.kind==='lamp'?Math.min(error,far?.03:.008):error,['ErrorAbsolute',...(g.kind==='lamp'?[]:['Prune']),'Permissive'])[0]
+    const simplify=(index,gentle)=>index.length?MeshoptSimplifier.simplifyWithAttributes(index,pos,3,attr,3+extra[1],weights,null,0,gentle?Math.min(error,far?.03:.008):error,['ErrorAbsolute',...(gentle?[]:['Prune']),'Permissive'])[0]:index
+    if(g.kind==='lamp'||!looseWheels.includes(id))return simplify(g.welded,g.kind==='lamp')
+    const wheel=[],rest=[]
+    for(let t=0;t<g.welded.length;t+=3){const tri=g.welded.slice(t,t+3);(hubs.some(h=>[...tri].every(v=>Math.abs(pos[v*3]-h.x)<.3&&Math.hypot(pos[v*3+1]-h.y,pos[v*3+2]-h.z)<h.r*1.03))?wheel:rest).push(...tri)}
+    return new Uint32Array([...simplify(new Uint32Array(wheel),true),...simplify(new Uint32Array(rest),false)])
    })
    if(result.reduce((s,r)=>s+r.length/3,0)<=budget)break
   }
