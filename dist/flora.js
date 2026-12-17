@@ -1,0 +1,144 @@
+// Plants: one draw call per species and level. Near model, light model, lit picture, each melting into the next.
+// Models are made by scripts/plants from scans (sources in credits.html): a trunk and leaf cards in one geometry.
+import * as T from 'three'
+import {GLTFLoader} from './GLTFLoader.js'
+import {MeshoptDecoder} from './meshopt_decoder.module.js'
+import {D} from './distances.js'
+import {bakeLit,cardField,SOFT,DITHER,THROUGH} from './impostor.js'
+import {forecast} from './weather.js'
+import {GHOST_LAYER} from './ghostcar.js'
+
+// What every plant shares: the scene's clock, the wind and how wet the leaves are.
+export const air={time:{value:0},wind:{value:new T.Vector3(.2,0,.3)},wet:{value:0}}
+export function breeze(t){
+ air.time.value=t%3600
+ const w=.12+.5*forecast.wind,a=forecast.direction??0
+ air.wind.value.set(Math.sin(a)*w,0,Math.cos(a)*w);air.wet.value=forecast.rain
+}
+// mix: how far a corner flutters, its own rhythm, and 1 on bark. fade: the part of the noise this copy is drawn in.
+const VERTEX=`attribute vec3 mixin;
+#ifdef USE_INSTANCING
+attribute vec2 fade;
+#endif
+uniform float plantTime,plantHeight;uniform vec3 plantWind;varying vec2 vFade;varying float vBark;varying vec2 vLeafUv;\n`
+const MOVE=`#include <begin_vertex>
+ vBark=mixin.z;vLeafUv=uv;vFade=vec2(0.,1.);
+ #ifdef USE_INSTANCING
+  vFade=fade;
+  vec3 root=instanceMatrix[3].xyz;float size=length(instanceMatrix[1].xyz);
+  float gust=.6+.4*sin(plantTime*.7+root.x*.021+root.z*.017);
+  float up=clamp(position.y/plantHeight,0.,1.);
+  vec3 push=plantWind*gust*(up*up*plantHeight*.035*(1.+.35*sin(plantTime*1.3+root.x)));
+  float beat=plantTime*(2.2+mixin.y*1.6)+mixin.y*40.+root.z;
+  push+=vec3(sin(beat),.6*sin(beat*1.37+2.),cos(beat*.91))*mixin.x*length(plantWind)*.075*min(1.,plantHeight*.35);
+  // The push is in the world's directions, the corner still in the plant's own.
+  transformed+=(push*mat3(instanceMatrix))/(size*size);
+ #endif`
+const CUT=`
+ vec4 leaf=texture2D(map,vLeafUv);
+ // Small pictures of a leaf lose their edge: give it back, level by level.
+ vec2 texel=vLeafUv*plantAtlas;float level=max(0.,.5*log2(max(dot(dFdx(texel),dFdx(texel)),dot(dFdy(texel),dFdy(texel)))));
+ leaf.a=vBark>.5?1.:leaf.a*(1.+min(level,5.)*.16);
+ float noise=${DITHER};if(noise<vFade.x||noise>=vFade.y)discard;`
+export function plantMaterial(map,bark,height){
+ const m=new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,roughness:.74,metalness:0,alphaTest:.45,...SOFT})
+ const uniforms={plantTime:air.time,plantWind:air.wind,plantWet:air.wet,plantHeight:{value:height},plantBark:{value:bark},plantAtlas:{value:map.image.width}}
+ m.customProgramCacheKey=()=>'plant'+!!bark
+ m.onBeforeCompile=sh=>{
+  Object.assign(sh.uniforms,uniforms)
+  sh.vertexShader=VERTEX+sh.vertexShader.replace('#include <begin_vertex>',MOVE)
+  sh.fragmentShader=`uniform sampler2D plantBark;uniform float plantAtlas,plantWet;varying vec2 vFade;varying float vBark;varying vec2 vLeafUv;\n`+sh.fragmentShader
+   .replace('#include <map_fragment>',CUT+(bark?'\n if(vBark>.5)leaf.rgb=texture2D(plantBark,vLeafUv).rgb;':'')+'\n diffuseColor*=leaf;diffuseColor.rgb*=1.-.22*plantWet;')
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(vBark>.5?.94:roughness,.42,plantWet*.75);')
+   // Leaves are lit by the shape of the whole crown, the same from both sides.
+   .replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;')
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>${THROUGH('vBark<.5')}`)
+ }
+ return m
+}
+function shade(map){
+ const m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map,alphaTest:.4,side:T.DoubleSide})
+ m.onBeforeCompile=sh=>{
+  sh.vertexShader='attribute vec3 mixin;varying float vBark;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBark=mixin.z;')
+  sh.fragmentShader='varying float vBark;\n'+sh.fragmentShader.replace('#include <map_fragment>','if(vBark<.5)diffuseColor*=texture2D(map,vMapUv);')
+ }
+ return m
+}
+// Loaded plants stay for the next race: the files are small and the tracks share them.
+const files=new Map()
+export function plant(name){
+ if(!files.has(name))files.set(name,new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('flora/'+name+'.glb').then(({scene})=>{
+  scene.updateMatrixWorld(true);const out={name,levels:{}}
+  scene.traverse(o=>{
+   if(!o.isMesh)return
+   const g=new T.BufferGeometry(),src=o.geometry
+   // Packed numbers become plain ones, at the size the plant really has.
+   const plain=(key,size)=>{const a=src.attributes[key],f=new Float32Array(a.count*size);for(let i=0;i<a.count;i++)for(let k=0;k<size;k++)f[i*size+k]=a.getComponent(i,k);return new T.BufferAttribute(f,size)}
+   g.setAttribute('position',plain('position',3).applyMatrix4(o.matrixWorld));g.setAttribute('normal',src.attributes.normal);g.setAttribute('uv',plain('uv',2));g.setAttribute('color',src.attributes.color);g.setAttribute('mixin',src.attributes._mixin);g.setIndex(src.index)
+   g.computeBoundingBox();out.levels[o.name]=g
+   const m=o.material;out.map=m.map;out.bark=m.emissiveMap
+  })
+  out.height=out.levels.near.boundingBox.max.y
+  out.map.anisotropy=4;out.map.needsUpdate=true
+  if(out.bark){out.bark.wrapS=out.bark.wrapT=T.RepeatWrapping;out.bark.anisotropy=4}
+  return out
+ }))
+ return files.get(name)
+}
+const CELL=40
+// spots: {x,z,y,k (size),a (turn),tint:[r,g,b]}. kind: tree, bush or ground, a row group of distances.js.
+export async function field(S,renderer,name,kind,spots,detail){
+ const p=await plant(name)
+ if(S.userData.disposed||!spots.length)return ()=>{}
+ const {near,mid}=p.levels,material=plantMaterial(p.map,p.bark,p.height),depth=kind==='ground'?null:shade(p.map)
+ const dummy=new T.Object3D(),colour=new T.Color(),cells=new Map()
+ for(const s of spots){
+  dummy.position.set(s.x,s.y??0,s.z);dummy.rotation.set(s.lean??0,s.a,0);dummy.scale.set(s.k,s.k*(s.tall??1),s.k);dummy.updateMatrix()
+  s.m=dummy.matrix.elements.slice()
+  const key=Math.floor(s.x/CELL)+','+Math.floor(s.z/CELL);if(!cells.has(key))cells.set(key,{x:(Math.floor(s.x/CELL)+.5)*CELL,z:(Math.floor(s.z/CELL)+.5)*CELL,list:[]});cells.get(key).list.push(s)
+ }
+ const grid=[...cells.values()],layers=[]
+ const level=(geometry,shadow)=>{
+  const g=new T.BufferGeometry();g.setIndex(geometry.index);for(const k in geometry.attributes)g.setAttribute(k,geometry.attributes[k])
+  const fade=new T.InstancedBufferAttribute(new Float32Array(spots.length*2),2).setUsage(T.DynamicDrawUsage);g.setAttribute('fade',fade)
+  const mesh=new T.InstancedMesh(g,material,spots.length);mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.setColorAt(0,colour.setRGB(1,1,1));mesh.instanceColor.setUsage(T.DynamicDrawUsage)
+  mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=shadow;mesh.name='flora '+name;if(depth)mesh.customDepthMaterial=depth
+  mesh.count=0;mesh.visible=false
+  // Low plants are left out of the road's and the sea's mirror, like the ghost car.
+  if(kind!=='tree')mesh.layers.set(GHOST_LAYER)
+  S.add(mesh);S.userData.warm?.(mesh);const q={mesh,fade,n:0};layers.push(q);return q
+ }
+ const a=level(near,kind!=='ground'),b=mid&&kind!=='ground'?level(mid,false):null
+ let card=null
+ if(kind!=='ground'&&renderer){
+  const baked=bakeLit(renderer,[{geometry:near,material,matrix:new T.Matrix4()}],{frames:detail.frames,size:kind==='tree'?detail.tree:detail.bush})
+  card=cardField(baked,spots.length,{leafy:true})
+  if(kind!=='tree')for(const m of card.meshes)m.layers.set(GHOST_LAYER)
+  for(const m of card.meshes){m.name='flora '+name;S.add(m);S.userData.warm?.(m)}
+  S.userData.impostorTargets=(S.userData.impostorTargets||[]).concat(baked.targets);(S.userData.rebake||=[]).push(baked.bake)
+  for(const s of spots)s.card={x:s.x+baked.foot.x*s.k,y:(s.y??0)+baked.foot.y*s.k,z:s.z+baked.foot.z*s.k,angle:s.a,k:s.k,h:s.k*(s.tall??1),tint:s.tint}
+ }
+ const put=(l,s,from,to)=>{const n=l.n++;l.mesh.instanceMatrix.array.set(s.m,n*16);l.mesh.instanceColor.array.set(s.tint,n*3);l.fade.array[n*2]=from;l.fade.array[n*2+1]=to}
+ const ramp=(d,at,band)=>Math.min(1,Math.max(0,(d-at+band)/(2*band)))
+ let lx=1e9,lz=1e9,ls=''
+ return (x,z)=>{
+  const far=D[kind+'Cull'],one=D[kind+'Mid'],two=D[kind+'Far'],state=far+','+one+','+two
+  if(Math.hypot(x-lx,z-lz)<(kind==='ground'?2:3)&&state===ls)return
+  lx=x;lz=z;ls=state;for(const l of layers)l.n=0;card?.start()
+  for(const c of grid){
+   if(Math.hypot(c.x-x,c.z-z)>far+CELL*.71)continue
+   for(const s of c.list){
+    const d=Math.hypot(s.x-x,s.z-z);if(d>=far)continue
+    const here=1-ramp(d,far*.9,far*.1)
+    if(!b){const g=card?ramp(d,two,Math.min(14,two*.14)):0;if(here>0&&g<1)put(a,s,g,card?1:here);if(g>0)card.set(s.card,g,here);continue}
+    const g1=ramp(d,one,Math.min(8,one*.16)),g2=card?ramp(d,two,Math.min(14,two*.14)):0
+    if(g1<1)put(a,s,g1,1)
+    if(g1>0&&g2<1)put(b,s,g2,g1)
+    if(g2>0)card.set(s.card,g2,here)
+   }
+  }
+  for(const {mesh,fade,n} of layers){mesh.count=n;mesh.visible=n>0;if(!n)continue
+   for(const t of [mesh.instanceMatrix,mesh.instanceColor,fade]){t.clearUpdateRanges();t.addUpdateRange(0,n*t.itemSize);t.needsUpdate=true}}
+  card?.done()
+ }
+}

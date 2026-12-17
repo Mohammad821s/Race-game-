@@ -23,6 +23,18 @@ export const table={
  seats:{m:170,label:'Draw: grandstand seats'},
  towers:{m:405,label:'Draw: Marina towers'},
  city:{m:1300,label:'Draw: city towers (Azure)'},
+ // New scenery: plants (flora.js) and buildings (city.js). Mid: light model from, Far: picture from, Cull: gone from.
+ treeMid:{m:46,label:'New trees: light model from'},
+ treeFar:{m:125,label:'New trees: picture from'},
+ treeCull:{m:950,label:'New trees: gone from'},
+ bushMid:{m:30,label:'Bushes: light model from'},
+ bushFar:{m:62,label:'Bushes: picture from'},
+ bushCull:{m:260,label:'Bushes: gone from'},
+ groundMid:{m:0,label:'Ground plants have one model'},
+ groundFar:{m:0,label:'Ground plants have no picture'},
+ groundCull:{m:78,label:'Grass and flowers: gone from'},
+ houseLight:{m:190,label:'New buildings: light model from'},
+ houseCull:{m:1500,label:'New buildings: gone from'},
  effects:{m:405,label:'Draw: nitro, smoke, tyre marks'}
 }
 // The distances in force for the view being drawn.

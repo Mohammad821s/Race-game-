@@ -73,47 +73,51 @@ export function bakeLit(renderer,parts,{frames=12,size=256}={}){
  return {targets,bake,frames,cols,rows,foot:new T.Vector3(mid.x,box.min.y,mid.z),width:reach*2,height:top,bytes:targets.reduce((s,t)=>s+t.width*t.height*16/3,0)}
 }
 // One draw call for every far copy of one model. Fill it with set() and finish with done().
-export function cardField(baked,capacity){
+// leafy: a plant. Each copy has its own tint, and the sun comes through it.
+export function cardField(baked,capacity,{leafy=false}={}){
  const plane=new T.PlaneGeometry(1,1).translate(0,.5,0),g=new T.InstancedBufferGeometry()
  g.index=plane.index;for(const k in plane.attributes)g.setAttribute(k,plane.attributes[k])
  const place=new T.InstancedBufferAttribute(new Float32Array(capacity*4),4),grow=new T.InstancedBufferAttribute(new Float32Array(capacity*4),4)
  place.setUsage(T.DynamicDrawUsage);grow.setUsage(T.DynamicDrawUsage)
  g.setAttribute('place',place);g.setAttribute('grow',grow);g.instanceCount=0
+ const tint=leafy?new T.InstancedBufferAttribute(new Float32Array(capacity*3),3):null
+ if(tint){tint.setUsage(T.DynamicDrawUsage);g.setAttribute('tint',tint)}
  // Soft outline and soft arrival through the multisampled edge, without sorting. The page behind stays covered.
  const glows=baked.targets.length>2,m=new T.MeshStandardMaterial({side:T.DoubleSide,...SOFT})
  const uniforms={cardColour:{value:baked.targets[0].texture},cardSurface:{value:baked.targets[1].texture},cardGlow:{value:baked.targets[2]?.texture??null},cardGrid:{value:new T.Vector3(baked.frames,baked.cols,baked.rows)}}
- m.customProgramCacheKey=()=>'card'+glows
+ m.customProgramCacheKey=()=>'card'+glows+leafy
  m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,uniforms)
-  sh.vertexShader='attribute vec4 place,grow;uniform vec3 cardGrid;varying vec2 cardUv;varying vec3 cardFront;varying vec2 cardFade;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+  sh.vertexShader='attribute vec4 place,grow;uniform vec3 cardGrid;varying vec2 cardUv;varying vec3 cardFront;varying vec2 cardFade;'+(leafy?'attribute vec3 tint;varying vec3 cardTint;':'')+'\n'+sh.vertexShader.replace('#include <begin_vertex>',`
    vec2 look=normalize(cameraPosition.xz-place.xz);
    float view=mod(floor((atan(look.x,look.y)-place.w)/6.2831853*cardGrid.x+.5),cardGrid.x);
    float turned=view/cardGrid.x*6.2831853+place.w;
-   cardFront=vec3(sin(turned),0.,cos(turned));cardFade=grow.zw;
+   ${leafy?'cardTint=tint;':''}cardFront=vec3(sin(turned),0.,cos(turned));cardFade=grow.zw;
    // The empty rim of each view is left out, so the view beside it in the atlas never shows as a thin line.
    vec2 spot=vec2(position.x*.97,position.y*.98);
    cardUv=(vec2(mod(view,cardGrid.y),floor(view/cardGrid.y))+vec2(spot.x+.5,spot.y))/cardGrid.yz;
    vec3 transformed=place.xyz+vec3(look.y,0.,-look.x)*spot.x*grow.x+vec3(0.,spot.y*grow.y,0.);`)
-  sh.fragmentShader='uniform sampler2D cardColour,cardSurface,cardGlow;varying vec2 cardUv;varying vec3 cardFront;varying vec2 cardFade;\n'+sh.fragmentShader
+  sh.fragmentShader='uniform sampler2D cardColour,cardSurface,cardGlow;varying vec2 cardUv;varying vec3 cardFront;varying vec2 cardFade;'+(leafy?'varying vec3 cardTint;':'')+'\n'+sh.fragmentShader
    .replace('#include <map_fragment>',`
    vec4 card=texture2D(cardColour,cardUv);
    if(card.a<.2||${DITHER}>=cardFade.x)discard;
    vec4 skin=texture2D(cardSurface,cardUv);
-   diffuseColor=vec4(card.rgb/card.a,clamp((card.a-.5)/max(fwidth(card.a),.05)+.5,0.,1.)*cardFade.y);`)
+   diffuseColor=vec4(card.rgb/card.a,clamp((card.a-.5)/max(fwidth(card.a),.05)+.5,0.,1.)*cardFade.y);${leafy?'diffuseColor.rgb*=cardTint;':''}`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(skin.b,.04,1.);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(1.-skin.a,0.,1.);')
    .replace('#include <normal_fragment_maps>',`
    vec3 bent=vec3(skin.xy*2.-1.,0.);bent.z=sqrt(max(.0,1.-dot(bent.xy,bent.xy)));
    normal=normalize((viewMatrix*vec4(vec3(cardFront.z,0.,-cardFront.x)*bent.x+vec3(0.,bent.y,0.)+cardFront*bent.z,0.)).xyz);`)
    .replace('#include <emissivemap_fragment>',glows?'totalEmissiveRadiance=texture2D(cardGlow,cardUv).rgb/max(card.a,.5)*4.;':'')
+ if(leafy)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>'+THROUGH('true'))
  }
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.visible=false
  let n=0
  return {meshes:[mesh],
   start(){n=0},
   // melt: how far the model has turned into this picture. here: how far the picture has arrived at the draw limit.
-  set(spot,melt,here){place.setXYZW(n,spot.x,spot.y,spot.z,spot.angle);grow.setXYZW(n++,spot.k*baked.width,spot.h*baked.height,melt,here)},
-  done(){g.instanceCount=n;mesh.visible=n>0;if(n){place.needsUpdate=grow.needsUpdate=true}}
+  set(spot,melt,here){place.setXYZW(n,spot.x,spot.y,spot.z,spot.angle);if(tint)tint.setXYZ(n,...spot.tint);grow.setXYZW(n++,spot.k*baked.width,spot.h*baked.height,melt,here)},
+  done(){g.instanceCount=n;mesh.visible=n>0;if(n){place.needsUpdate=grow.needsUpdate=true;if(tint)tint.needsUpdate=true}}
  }
 }
 // A second set of one model's parts, each copy with its own "fade": x for the melt, y for arriving at the draw limit.
@@ -136,8 +140,8 @@ export function meltSet(parts,capacity,{appear=false,index=null}={}){
 }
 // Fine noise per pixel: the model and its picture use opposite halves, so one melts into the other without
 // sorting or see-through walls.
-const SOFT={alphaToCoverage:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.ZeroFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}
-const DITHER='fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))'
+export const SOFT={alphaToCoverage:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.ZeroFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}
+export const DITHER='fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))'
 // A copy of the material that melts away as the instance attribute "fade" goes from 0 to 1, or appears with it.
 export function meltMaterial(m,appear=false){
  const c=m.clone(),own=m.onBeforeCompile
@@ -151,3 +155,9 @@ export function meltMaterial(m,appear=false){
  }
  return c
 }
+// Sun that comes through the leaves from behind.
+export const THROUGH=when=>`
+ #if NUM_DIR_LIGHTS>0
+ if(${when}){float behind=max(0.,-dot(normal,directionalLights[0].direction))*.3+.03;
+  reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.04,1.04,.75)*directionalLights[0].color*RECIPROCAL_PI*behind;}
+ #endif`
