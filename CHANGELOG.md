@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-17 branch `distance-lod`: the owner approved it and kept the distances as they were. Removed the temporary sliders (`tune.js`, its lines in `race.js`, `tuning` in `scene.js`). Handed to Codex as v16.22.
+
 - 2026-12-17 branch `distance-lod`, owner request, not published: light car models, lit far pictures, one distance table, temporary sliders with `?tune`.
   Before and after, High, day, 1080p, 10 cars, 16 places per lap, RTX 3070 Ti (limited by the processor):
   Marina 48 to 66 FPS, 20.7 to 14.9 ms, 5.35 to 3.36 M triangles, 2177 to 1429 draws, 1384 to 1353 MB.

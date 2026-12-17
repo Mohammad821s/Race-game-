@@ -557,17 +557,10 @@ export function graphics(el){
   // Shadow and light pools on the road are under a pixel tall out there.
   for(const o of ground)o.visible=level<2
  }
- let counting=false
- // Numbers for the distance tuning panel: everything one frame draws, mirrors and shadows included.
- const tuning={
-  on(v){counting=v;R.info.autoReset=!v},
-  read(){return {triangles:R.info.render.triangles,calls:R.info.render.calls,textures:R.info.memory.textures,levels:rigs.reduce((n,r)=>{n[r.level[0]]++;return n},[0,0,0,0])}}
- }
  function drive(all,dt,w,h,replay,profile,view=0,side=null){
   applyQuality(profile,side===null?profile:profiles[Math.max(...all.map(b=>profiles.indexOf(b.profile)))])
   const scale=distanceScale()
   applyDistances(profiles.indexOf(profile))
-  if(counting&&side!==1)R.info.reset()
   C.far=1400*scale
   const player=all[side??0]
   if(side!==null)yaw=player.localYaw??player.a
@@ -680,5 +673,5 @@ export function graphics(el){
   car.obj.removeFromParent()
  }
  const effects={hit:o=>screen?.hit(o),smash:()=>screen?.smash(),broken:()=>!!screen?.broken(),clear:()=>screen?.clear()}
- return {effects,openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info,tuning}
+ return {effects,openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
 }

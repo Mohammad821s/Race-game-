@@ -827,6 +827,4 @@ function frame(ms){
  }else display.takeEvents?.()
  if(p.time)showFinish()
 }
-// TEMPORARY: distance sliders for the owner, see tune.js.
-if(new URLSearchParams(location.search).has('tune'))import('./tune.js').then(m=>m.tunePanel(display))
 choose(id);requestAnimationFrame(frame)
