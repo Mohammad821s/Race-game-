@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.24 · green marina** (2026-12-17).
+- Live: **v16.25 · living tracks** (2026-12-17).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -87,8 +87,7 @@ Audio:
   third-party source.
 
 Fonts: Barlow and Barlow Condensed (SIL OFL).
-New plants, buildings and land (v16.24): PlantCatalog and 8 other Sketchfab authors (CC BY 4.0), Poly Haven and ambientCG (CC0). Every link is in `dist/credits.html`.
-Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
+Plants, houses and land (v16.24, v16.25): PlantCatalog and about 30 other Sketchfab authors (CC BY 4.0), Poly Haven and ambientCG (CC0). Every link is in `dist/credits.html`.
 
 ## Repo layout
 
@@ -110,8 +109,8 @@ Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
   - `motor.js` - engine audio; `soundtrack.js` - music
   - `track.js`, `circuit.js`, `tour.js` - tracks and World Tour
   - `quality.js`, `look.js`, `lighting.js`, `seasons.js` - quality tiers and Day/Sunset/Night looks
-  - `sea.js`, `fftocean.js`, `stands.js`, `garden.js`, `grove.js`, `impostor.js`, `texlib.js`
-  - `planting.js`, `flora.js`, `city.js`, `ground.js` - new scenery: plan, plants, buildings, land
+  - `sea.js`, `fftocean.js`, `stands.js`, `texlib.js`, `petals.js` (blossoms)
+  - `planting.js`, `country.js`, `flora.js`, `city.js`, `ground.js` - scenery: plan, plants, buildings, land
   - `distances.js` - THE distance table (car levels, pictures, draw distances) times quality tier times render distance; `impostor.js` - lit far pictures;
     `fleet-lod/` - two lighter models per car; `tour/*.far` - light mountains
   - `photo.js` - Photo Mode: drone, controls, saving; `darkroom.js` - its picture (blur, exposure, filters); `obstacles.js` - what the drone cannot fly through
@@ -200,19 +199,15 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.24 · green marina** (2026-12-17, gh-pages e171c9d). Label and nine files verified.
+Live: **v16.25 · living tracks** (2026-12-17).
 Details of every release: "Release notes" in `CHANGELOG.md`.
 
-**New scenery (owner's task, in progress).** Replace every plant and add buildings, track by track. No old and new plants on one track.
-- Done: Dusk Marina (track 0).
-- **Waiting for the owner's OK before any other track.** Then finish the rest and publish without asking.
-- Next: Azure, Sakura, Maple, Red Canyon, Glacier, Brianza, Abbey, with houses by theme. Then the garage, `waterfilm.js` and `software.js`, then delete
-  `palm.*`, `garden.js`, `grove.js`, `tour/foliage.webp`.
-- How: `planting.js` holds the plan (what stands where) and the painted ground map; `flora.js` draws plants, `city.js` buildings, `ground.js` land. Models come from
-  `scripts/plants`, `scripts/buildings`, `scripts/ground`; raw downloads stay outside the repo in `D:\Projects\_green-tools`.
-- Fetching: branch `fetch-models` runs the Sketchfab workflow when `.github/fetch.txt` is pushed. Results land on `inbox`. Delete the branch when the task ends.
-- Limit: 10% FPS loss on High. v16.23 numbers of every track (FPS): Marina 64, Canyon 90, Sakura 84, Azure 56, Maple 89, Glacier 89, Brianza 250, Abbey 269.
-- Files the owner must download: none so far.
+**New scenery**: done on all eight tracks, the garage, the cheap road reflection and the fallback. No old plants are left.
+- `planting.js`: Marina's plan and `scenery()`, which draws every track. `country.js`: a recipe per land (`LANDS`) for the other seven, desert oases (`springs`), the painted ground map.
+  `flora.js` draws plants, `city.js` buildings and the haze on tall things (`hillHaze`), `ground.js` land. Change a track's look in `LANDS` first.
+- Models come from `scripts/plants`, `scripts/buildings`, `scripts/ground`. Raw downloads stay outside the repo in `D:\Projects\_green-tools`.
+- Limit for new scenery: 10% FPS loss on High. Numbers of v16.25 are in `CHANGELOG.md`.
+- Buildings have a light mesh, no flat picture: it would add a draw and gain nothing.
 
 What is in the game now:
 - **Garage** (`bay.js`): wet terrace by the sea with the track towers, palms, three mountain ranges, the cloudy sky, and the race sun or NASA
@@ -251,6 +246,7 @@ Open:
 - Never checked by an AI: real GPU speed, real phone, physical controllers, audio by ear. The music and app update rings were not seen running.
 - `verify.mjs` fails on the Ferrari SF90 XX geometry (known, older than these releases).
 - After a lost graphics context the race keeps running, but cars and palms stay dark and far pictures are missing until the next race. Same in v16.21.
+- Without WebGL 2 a race does not start (`display.prepare` is missing in `software.js`, then the car sprites). Older than v16.23, seen in v16.25.
 - Driver seat placement per car is not fully verified.
 - Owner's decision: `dist/credits.html` ends with a leftover Cloudflare challenge script. Not touched.
 

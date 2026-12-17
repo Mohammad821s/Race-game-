@@ -119,7 +119,7 @@ export function createBay(pm){
   g.setIndex(near.index);for(const k in near.attributes)g.setAttribute(k,near.attributes[k])
   g.setAttribute('fade',new T.InstancedBufferAttribute(new Float32Array(spots.flatMap(()=>[0,1])),2));foliage.push(m)
   const many=new T.InstancedMesh(g,m,spots.length),o=new T.Object3D()
-  spots.forEach(([x,z,h],i)=>{o.position.set(x,.3,z);o.rotation.y=i*2.1+kind;o.scale.setScalar(h/p.height);o.updateMatrix();many.setMatrixAt(i,o.matrix)})
+  spots.forEach(([x,z,h],i)=>{o.position.set(x,.3,z);o.rotation.y=i*2.1+kind;o.scale.setScalar(h*.62/p.height*(kind?1.25:1));o.updateMatrix();many.setMatrixAt(i,o.matrix)})
   many.frustumCulled=false;scene.add(many)
  })))
  const granite=[]

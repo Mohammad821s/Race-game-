@@ -5,6 +5,18 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-17 v16.25 release, branch `green-city`, owner request: new plants, houses and land on the other seven tracks, and no old plants anywhere. Published by Claude, the owner asked for it.
+  39 to 155 houses per track and 6 to 15 thousand plants, from 49 plant models and 35 building models. Red Canyon has seven oases with palms and mud houses, Sakura Pass Japanese houses, Azure Coast villas,
+  olives, lemons and some towers, Maple Run oaks, poplars and wooden houses, Glacier Peak snowy spruces and chalets, Brianza villas and poplars, Abbey half-timbered villages and hedges.
+  Before (v16.23) and after, High, day, 1080p, 10 cars, 16 places, RTX 3070 Ti, FPS / million triangles / draws / MB:
+  Canyon 90/3.63/968/1133 to 87/3.40/1012/1430. Sakura 84/3.89/1027/1195 to 86/3.71/1036/1394. Azure 56/3.93/1615/1824 to 66/3.98/1372/1705. Maple 89/3.15/1001/1119 to 90/3.49/1012/1404.
+  Glacier 89/3.79/996/1116 to 91/3.44/991/1372. Brianza 250/3.37/432/1499 to 243/3.48/439/1755. Abbey 269/3.55/429/1498 to 252/3.31/431/1747. Marina stays at 64. Worst loss 6%, memory up by about 250 MB.
+  Mountains keep their colour in the haze instead of turning into pale cut-outs, and the night haze lost most of its track colour. The garage palms are the new date palms, `date-palm.webp` replaces `palm.png`.
+  Removed: `palm.*`, `garden.js`, `grove.js`, `tour/foliage.webp`, 16 unused models in `tour/`, five unused rows in `distances.js`.
+  Left out: one Japanese house (its textures came from a Minecraft pack, licence in doubt) and one that broke when simplified.
+  Checked in headless Edge on all seven: day, sunset, night, rain, drone, phone settings, split view, four loads in a row, every house stops the drone, no crown reaches the road. physics, assist, laps, drift passed.
+  Not checked: a real phone, Intel graphics, a full race played by hand. Found: without WebGL 2 a race does not start, older than this work.
+
 - 2026-12-17 v16.24 release, branch `green-city`, owner request: Dusk Marina rebuilt as the first track with the new scenery. Published by Claude, the owner asked for it.
   81 new buildings from 12 models, 16 plant species in layers (flowers and grass, bushes, trees), lawns, paving, beach, raised beds, shore stones. The sea side stays low with a few spaced palms.
   Old palms and planters are gone from Marina only. Files: `planting.js` (plan), `flora.js`, `city.js`, `ground.js`, `scripts/plants`, `scripts/buildings`, `scripts/ground`.
