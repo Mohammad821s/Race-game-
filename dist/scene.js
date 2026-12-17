@@ -706,6 +706,7 @@ export function graphics(el){
   const own=name===shoot.light
   if(sea)sea.mood(own?shoot.sea:!day)
   fx?.shade(own?shoot.smoke:day?0xe7e5e0:0x9c9aa4)
+  if(fx)fx.streakBatch.visible=!day
  }
  const photo={
   // Returns the camera of the last race picture.

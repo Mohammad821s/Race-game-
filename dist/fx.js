@@ -128,8 +128,7 @@ import {createSpray} from './spray.js'
 import {tyreTracks,createTrails} from './wake.js'
 export function createFx(scene,day){
  const nitro=createNitro(scene)
- // Three looks to choose from: ?trails=fine, fire or layers.
- const pick=new URLSearchParams(location.search).get('trails'),streaks=pick?createLightTrails(scene,pick):null
+ const streaks=createLightTrails(scene)
  // Nothing here is built until the first wet race.
  const tracks=tyreTracks()
  let spray,trails,rolled=[]
@@ -151,7 +150,7 @@ export function createFx(scene,day){
    card.position.set(x,y,b.h+.95);card.visible=false;rig.group.add(card);cards.push(card)
   }
   state.set(b.i,{cards,mat,left:null,right:null,throttle:false,gear:1,pop:0})
-  nitro.attach(rig,b);streaks?.attach(rig,b);tracks.attach(b)
+  nitro.attach(rig,b);streaks.attach(rig,b);tracks.attach(b)
  }
  function update(all,dt,time,player,reach){
   smoke.step(dt)
@@ -185,7 +184,7 @@ export function createFx(scene,day){
    for(const c of s.cards)c.visible=near&&power>.01
   }
   nitro.update(all,dt,player,reach)
-  streaks?.update(all,dt,player,reach,!mode.day)
+  streaks.update(all,dt,player,reach,!mode.day)
  }
  // Wet road only. Returns this frame's tyre strips and landed drops for the wake field.
  function water(all,dt,player,tier,tone,simple){
@@ -198,7 +197,7 @@ export function createFx(scene,day){
   return {rolled,drops:spray.landed()}
  }
  return {
-  nitroBatch:nitro.batch,streakBatch:streaks?.batch,
+  nitroBatch:nitro.batch,streakBatch:streaks.batch,
   attach,update,water,
   // Photo Mode's time of day. Returns the old tone, to put back.
   shade(tone){const c=smoke.pts.material.uniforms.shade.value,old=c.getHex();c.set(tone);return old},
@@ -207,7 +206,7 @@ export function createFx(scene,day){
   viewWater(player,h,fov){spray?.view(player,h,fov)},
   setScale(h,fov){smoke.pts.material.uniforms.scale.value=h/(2*Math.tan(fov*Math.PI/360))},
   takeEvents(){return events.splice(0)},
-  reset(){nitro.reset();streaks?.reset();tracks.clear();spray?.reset();trails?.clear();state.clear();flameMats.length=0;skid.clear();smoke.clear();events.length=0},
-  dispose(){nitro.dispose();streaks?.dispose();spray?.dispose();trails?.dispose();skid.mesh.geometry.dispose();skid.mesh.material.dispose();smoke.pts.geometry.dispose();smoke.pts.material.dispose();for(const m of flameMats)m.dispose()}
+  reset(){nitro.reset();streaks.reset();tracks.clear();spray?.reset();trails?.clear();state.clear();flameMats.length=0;skid.clear();smoke.clear();events.length=0},
+  dispose(){nitro.dispose();streaks.dispose();spray?.dispose();trails?.dispose();skid.mesh.geometry.dispose();skid.mesh.material.dispose();smoke.pts.geometry.dispose();smoke.pts.material.dispose();for(const m of flameMats)m.dispose()}
  }
 }

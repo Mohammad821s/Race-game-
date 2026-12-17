@@ -5,6 +5,11 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-18 v16.30 release, branch `light-trails`, owner request: red long-exposure trails behind the tail lights at night, on every car. He picked "fine" out of three looks. Published by Claude on his order.
+  - `lighttrails.js`: 9 strands a side (half on phones) as three.quarks ribbons with Kenney's trace_01 and trace_06, cropped and laid along the ribbon because the library ignores a texture matrix. F1 cars trail from the rain lights.
+  - Cost: a point every 0.4 to 2 m instead of every frame, every second strand beyond 60 m, no garbage per point. Script time fell from 1.3 to 0.2 ms at phone size and 4.8 to 1.2 ms on High 1080p (10 cars, RTX 3070 Ti PC); triangles to a third.
+  - Looked at: all eight tracks at night, drift, nearly stopped, braking, nitro, split screen, Photo Mode (hidden when its light is set to day), day and sunset (none), Ultra, High, phone size. Not checked: a real phone.
+
 - 2026-12-18 v16.29 release, branch `f1-strips`, owner asked to check the SF23 rear wing: its lamps are modelled at 0.58 to 0.735 m, but v16.28 lit 0.65 to 0.87 m.
   The strips of all seven F1 cars now cover only the lamps in their models (heights in `scripts/lampmap/lamptable.mjs`). No other lamp changed. Looked at: all seven at night in a race, close up and at an angle; SF23 and RB19 in rain by day.
   For the exhaust job: the Kralzfiller "tips" from Codex are clear lamp lenses, not exhausts; the Ferrari Vision GT shows no certain exhaust.
