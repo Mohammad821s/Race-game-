@@ -1,6 +1,6 @@
 import {D,table} from './distances.js'
 import {bakeLit,cardField,meltSet,meltAt} from './impostor.js'
-import { grove, blossoms } from "./grove.js";
+import { blossoms } from "./petals.js";
 import { grandstands } from "./stands.js";
 import { surface } from "./texlib.js";
 import * as T from "three";
@@ -9,19 +9,11 @@ import { MeshoptDecoder } from "./meshopt_decoder.module.js";
 import { course } from "./tour.js";
 import { length, at, nearest } from "./circuit.js";
 import { seed } from "./art.js";
+import { springs } from "./country.js";
 export const isCoastal = theme => theme === "summer" || theme === "marina";
-export const groundColor = theme => ({
-  winter: 0xe7f4ff,
-  desert: 0xe29758,
-  autumn: 0xa87c40,
-  spring: 0x91ac65,
-  summer: 0x93b49b
-}[theme] ?? 0x619452);
-
 // Which row of the distance table turns a model into its far picture. Measured: villas, grandstands and pit
 // buildings gain nothing from one, so they stay models.
 const pictured = name =>
-  /^sk_(singapore|atlanta)/.test(name) ? "skyline" :
   /temple|castle|palace|fortress/.test(name) ? "temple" :
   /cabin|inn|house/.test(name) ? "house" : null;
 
@@ -33,9 +25,8 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
   const sea = theme === "summer";
   const pink = theme === "spring";
   const fall = theme === "autumn";
-  if (theme === "marina") return () => {};
-  const trees = [],
-    updates = [];
+  if (theme === "marina") return Object.assign(() => {}, { taken: [] });
+  const updates = [], taken = [];
   const rand = seed(1776),
     sets = new Map(),
     assets = new Map(),
@@ -74,45 +65,38 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
   function asset(name, p, width, angle, tall = 1) {
     if (!assets.has(name)) assets.set(name, []);
     assets.get(name).push({ p, width, angle, tall });
+    // The plants and the new houses keep clear of it.
+    if (!/^(Lamp01|lantern|BellStructure)$/.test(name)) taken.push({ x: p.x, z: p.z, r: width * (/boulder/.test(name) ? 0.46 : 0.6) });
   }
-  const stands = [];
+  const stands = [], water = sand ? springs() : [];
+  const oasis = (p, r) => water.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < r + 52);
   function stand(i, side, covered) {
     const c = at(i), p = at(i, side * 21);
     if (nearest(p.x, p.z).dist < 19) return;
+    taken.push({ x: p.x, z: p.z, r: 15 });
     stands.push({ x: p.x, z: p.z, rot: Math.atan2(p.x - c.x, p.z - c.z), covered });
   }
   for (let side of [-1, 1]) {
     // Mountains: whole photoscanned boulders (Poly Haven, CC0) enlarged, never cliff faces.
     // The full footprint must clear the track, they sit sunk into the ground, and on the
-    // coast they stay on the land side.
-    for (let i = 0; i < length; i += sea ? 70 : 40) {
-      const width = 60 + rand() * 60, r = width * 0.64;
-      const p = at(i, side * (r + 30 + rand() * 50));
-      if (nearest(p.x, p.z).dist < r + 22 || (sea && p.x - r < 20)) continue;
+    // coast they stay on the land side. Red Canyon runs between them; elsewhere they rise behind the woods.
+    const [every, near, spread, least, more] = sand ? [40, 30, 50, 60, 60] : course.formula ? [260, 210, 130, 120, 90] : sea ? [130, 120, 120, 90, 80] : [62, 78, 110, 80, 80];
+    for (let i = 0; i < length; i += every) {
+      const width = least + rand() * more, r = width * 0.64;
+      const p = at(i, side * (r + near + rand() * spread));
+      if (nearest(p.x, p.z).dist < r + (sand ? 22 : near * 0.8) || (sea && p.x - r < 20) || oasis(p, r * 0.7)) continue;
       asset(rand() > 0.5 ? "namaqualand_boulder_03" : "namaqualand_boulder_04", { x: p.x, z: p.z, y: Math.min(p.y ?? 0, 0) - width * 0.08 }, width, rand() * 6.28, 0.85 + rand() * 0.45);
     }
-    for (let i = 0; i < length; i += (pink ? 8 : 11) + rand() * 7) {
-      const q = at(i, side * (pink ? 17.5 + rand() * 5 : 19 + rand() * 10)),
-        h = 6 + rand() * 7;
-      if (nearest(q.x, q.z).dist < 17) continue;
-      if (sand) {
-        const rw = 5 + rand() * 9;
-        if (nearest(q.x, q.z).dist < 15 + rw * 0.7) continue;
-        asset(
-          rand() > 0.5 ? "namaqualand_boulder_02" : "namaqualand_boulder_04",
-          { x: q.x, z: q.z, y: Math.min(q.y ?? 0, 0) - rw * 0.12 },
-          rw,
-          rand() * 6,
-          0.8 + rand() * 0.5,
-        );
-        continue;
-      }
-      if (sea) {
-        if (q.x > 30 && rand() < 0.23) trees.push({ q, h });
-        continue;
-      }
-      if (course.formula && (i < 305 || i > length - 110)) continue;
-      trees.push({ q, h });
+    if (sand) for (let i = 0; i < length; i += 11 + rand() * 7) {
+      const q = at(i, side * (19 + rand() * 10)), rw = 5 + rand() * 9;
+      if (nearest(q.x, q.z).dist < 15 + rw * 0.7 || rand() < 0.3 || oasis(q, rw - 8)) continue;
+      asset(
+        rand() > 0.5 ? "namaqualand_boulder_02" : "namaqualand_boulder_04",
+        { x: q.x, z: q.z, y: Math.min(q.y ?? 0, 0) - rw * 0.12 },
+        rw,
+        rand() * 6,
+        0.8 + rand() * 0.5,
+      );
     }
     if (course.formula) {
       for (let i = -75; i < 245; i += 20) {
@@ -140,49 +124,20 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
       if (fall || snow)
         for (let k = 20; k < length; k += 54)
           asset("lantern", at(k, side * 15.5), 0.61, -at(k).a);
-      const homes = pink
-        ? [
-            "japanese-ryokan-inn",
-            "japanese-wooden-house",
-            "japanese-tea-house",
-            "japanese-buddhist-temple",
-            "japanese-castle",
-          ]
-        : sea
-          ? ["sk_villa", "sk_villa_home"]
-          : sand
-            ? ["moroccan-kasbah-fortress", "arabian-palace"]
-            : ["a-frame-cabin", "cabin-in-the-woods"];
+      // Landmarks. The houses of each land are in country.js.
+      const marks = pink
+        ? ["japanese-buddhist-temple", "japanese-ryokan-inn", "japanese-castle", "japanese-tea-house"]
+        : sand ? ["moroccan-kasbah-fortress", "arabian-palace"] : [];
       let j = side > 0 ? 0 : 2;
-      for (
-        let i = 38;
-        i < length;
-        i += (sand ? 345 : pink ? 86 : 132) + rand() * 50
-      ) {
-        const name = homes[j++ % homes.length],
-          big = sand || /temple|castle|sk_villa/.test(name);
+      for (let i = 38; marks.length && i < length; i += (sand ? 345 : 190) + rand() * 50) {
+        const name = marks[j++ % marks.length], big = sand || /temple|castle/.test(name);
         const p = at(i, side * ((big ? 56 : 35) + rand() * 14));
-        if (nearest(p.x, p.z).dist > (big ? 46 : 29) && (!sea || p.x > 0))
-          asset(
-            name,
-            p,
-            (big ? 38 : 19) + rand() * 6,
-            -p.a - (side * Math.PI) / 2,
-          );
+        if (nearest(p.x, p.z).dist > (big ? 46 : 29) && !oasis(p, 22))
+          asset(name, p, (big ? 38 : 19) + rand() * 6, -p.a - (side * Math.PI) / 2);
       }
     }
   }
-  if (sea)
-    // A real skyline inland (Sketchfab, CC BY): office towers and a downtown block.
-    for (let i = 150, k = 0; i < length; i += 330, k++) {
-      const name = ["sk_singapore", "sk_atlanta", "sk_downtown"][k % 3],
-        w = name === "sk_downtown" ? 240 : 58;
-      const p = at(i, (k % 2 ? 1 : -1) * (w / 2 + 120 + rand() * 80));
-      if (p.x > w / 2 + 40 && nearest(p.x, p.z).dist > w / 2 + 60)
-        asset(name, p, w, rand() * 6.28);
-    }
   if (stands.length) updates.push(grandstands(S, stands, theme));
-  if (trees.length) updates.push(grove(S, theme, trees));
   if (pink) updates.push(blossoms(S));
   if (pink)
     for (let i = 80; i < length; i += 530) {
@@ -227,7 +182,7 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
       const bounds = new T.Box3().setFromObject(scene),
         mid = bounds.getCenter(new T.Vector3()),
         size = bounds.getSize(new T.Vector3());
-      const parts = [], city = /sk_(singapore|atlanta|downtown)/.test(name);
+      const parts = [];
       scene.traverse((o) => {
         if (!o.isMesh) return;
         if (S.userData.disposed) {
@@ -311,7 +266,7 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
       if (kind) (S.userData.spots ||= []).push(...spots.map((s, i) => ({ name, x: s.x, z: s.z, size: items[i].width })));
       const reach = Math.max(...items.map((i) => i.width * Math.max(1, i.tall || 1)));
       updates.push((x, z) => {
-        const far = city ? D.city : D.scenery, swap = field ? D[kind] : Infinity;
+        const far = D.scenery, swap = field ? D[kind] : Infinity;
         let solid = 0, nearest = Infinity;
         field?.start();
         melt?.start();
@@ -343,6 +298,7 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
   const update = (...args) => {
     for (const fn of updates) fn(...args);
   };
+  update.taken = taken;
   if (!(fall || snow || sand)) return update;
   const geo = new T.BufferGeometry(),
     vertices = [];
@@ -395,9 +351,9 @@ float hash12(vec2 p) {
   fx.frustumCulled = false;
   S.add(fx);
   // y: the bottom of the box of flakes, above the road only for Photo Mode's drone.
-  return (x, z, t, y = 0) => {
+  return Object.assign((x, z, t, y = 0) => {
     update(x, z, t);
     uniforms.t.value = t;
     uniforms.center.value.set(x, y, z);
-  };
+  }, { taken });
 }

@@ -1,70 +1,8 @@
-import { D } from "./distances.js";
+// Sakura Pass: the carpet of petals along the kerb and the ones that still fall.
 import * as T from "three";
-import { gardenTree } from "./garden.js";
 import { at, length, nearest } from "./circuit.js";
 import { seed } from "./art.js";
 
-// Reuse the same buffers as groves enter the camera range.
-export function grove(S, type, trees) {
-  const atlas = new T.TextureLoader().load("tour/foliage.webp");
-  atlas.colorSpace = T.SRGBColorSpace;
-  atlas.flipY = false;
-  atlas.anisotropy = 4;
-  const bark = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
-  const foliage = new T.MeshStandardMaterial({
-    vertexColors: true,
-    side: T.DoubleSide,
-    map: atlas,
-    alphaTest: 0.36,
-    roughness: 0.88,
-  });
-  const groups = [];
-  for (let variant = 0; variant < 3; variant++)
-    for (let low of [false, true]) {
-      const parts = gardenTree(type, 598 + variant * 172, low).map((g, i) => {
-        const mesh = new T.InstancedMesh(g, i ? foliage : bark, trees.length);
-        mesh.castShadow = !low;
-        mesh.receiveShadow = true;
-        mesh.frustumCulled = false;
-        mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-        S.add(mesh);
-        return mesh;
-      });
-      groups.push(parts);
-    }
-  const obj = new T.Object3D();
-  trees.forEach(({ q, h }, i) => {
-    obj.position.set(q.x, -0.04, q.z);
-    obj.rotation.y = i * 2.47;
-    obj.scale.setScalar(h / (type === "winter" ? 7 : 6.4));
-    obj.updateMatrix();
-    trees[i].matrix = obj.matrix.clone();
-  });
-  let lastX = Infinity,
-    lastZ = Infinity;
-  let lastFar = 0, lastLow = 0;
-  return (x, z) => {
-    if (Math.hypot(lastX - x, lastZ - z) < 5 && lastFar === D.trees && lastLow === D.treesLow) return;
-    lastFar = D.trees;
-    lastLow = D.treesLow;
-    lastX = x;
-    lastZ = z;
-    const count = [0, 0, 0, 0, 0, 0];
-    trees.forEach(({ q, matrix }, i) => {
-      const d = (q.x - x) ** 2 + (q.z - z) ** 2;
-      if (d > D.trees ** 2) return;
-      const k = (i % 3) * 2 + Number(d > D.treesLow ** 2);
-      for (const m of groups[k]) m.setMatrixAt(count[k], matrix);
-      count[k]++;
-    });
-    groups.forEach((pair, i) =>
-      pair.forEach((m) => {
-        m.count = count[i];
-        m.instanceMatrix.needsUpdate = true;
-      }),
-    );
-  };
-}
 export function blossoms(S) {
   const random = seed(31217),
     pos = [],
