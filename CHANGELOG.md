@@ -5,6 +5,16 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-17 v16.24 release, branch `green-city`, owner request: Dusk Marina rebuilt as the first track with the new scenery. Published by Claude, the owner asked for it.
+  81 new buildings from 12 models, 16 plant species in layers (flowers and grass, bushes, trees), lawns, paving, beach, raised beds, shore stones. The sea side stays low with a few spaced palms.
+  Old palms and planters are gone from Marina only. Files: `planting.js` (plan), `flora.js`, `city.js`, `ground.js`, `scripts/plants`, `scripts/buildings`, `scripts/ground`.
+  Before and after, day, 1080p, 10 cars, 16 places, RTX 3070 Ti: High 64-66 to 64-65 FPS, 3.36 to 4.63 M triangles, 1430 to 1458 draws, 1358 to 1628 MB.
+  Performance 175 to 171 FPS, Balanced 63 to 59, Ultra 65 to 61 (lowest place 61 to 51).
+  Buildings have no flat picture: the whole city is one draw call and costs 0.3 ms, a picture would add a draw. They change to a light mesh at 190 m.
+  Also fixed: bare concrete covered the far sea (seen from the drone), the hard line between near and far water, white cut-out towers in rain.
+  `sea.js` is shared, so the seam fix also reaches Azure. Checked: day, sunset, night, rain, drone, phone settings, split view, four loads in a row, physics, assist, laps, drift.
+  Not checked: a real phone, Intel graphics, a full race played by hand.
+
 - 2026-12-17 v16.23 release, branch `photo-mode`, owner request: Photo Mode with a free drone camera. Published by Claude because the owner asked for it directly. Details under "Release notes".
   Found on the way and fixed: since v16.22 nitro flames, tyre smoke and tyre marks were not drawn, `fx.update` was called without its new distance. It is now a row in `distances.js` (`effects`).
 
@@ -344,6 +354,12 @@ Earlier, v16.16 · marina sky:
 - Day / Sunset / Night looks, Poly Haven sky, NASA moon, FFT ocean, Ultra graphics with KTX2 car textures.
 - Lamborghini V12 Vision GT canopy glass is clear (opacity .14 in `finishes.js`).
 - Drivers exist in cars (code from v16.7). Seat placement per car is NOT fully verified.
+
+### Drift score display (v16.21, moved from AGENTS.md)
+
+  Letters are centred 3D art (`drift/grade_*.webp`, 19% of the screen height), the plain font stands in until they load; money right under it (CountUp.js in `countup/`, it only draws the balance from `lobby.js`), glass above the HUD.
+  The letter, shake and ring land on the boom, followed on the audio clock. SSS breaks the screen for 4.4 s. Picture and sound only: physics, lap
+  time and ghost never change. Settings, Driving: "Shake and screen break" and "Drift test buttons".
 
 ## Tried and removed
 

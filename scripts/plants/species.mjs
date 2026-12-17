@@ -6,7 +6,6 @@ export const species={
  date_fruit:{file:'sf/date13.glb',...palm,skip:'fruit_stalk',fruit:'palm_fruit',wood:'trunk|crown',stalk:'dac_stk',sink:.2},
  date_lean:{file:'sf/date21.glb',...palm,stalk:'dac_stk|dac_dead_stk_2',wood:'trunk|crown',skip:'dead_stk_1|lf_cut_0[14]|stalk',fruit:'palm_fruit',pictures:6,sink:.25},
  canary:{file:'sf/canary31.glb',...palm,wood:'crownshaft|trunk|lf_cut|dead_stk',stalk:'leaf_stk',trunk:500,heart:.1},
- fan_tall:{file:'sf/mexfan10.glb',wood:'trunk|crownshaft|cut_stalk',skip:'spines|fur',trunk:700,trunkFar:200,balls:95,ballsFar:34,grid:3,reach:1.5,sink:.4,core:.4},
  // Flame trees (PlantCatalog, CC BY 4.0)
  flame:{file:'sf/poinciana16.glb',bloom:'flower',wood:'trunk',trunk:2200,trunkFar:350,balls:420},
  flame_green:{file:'sf/poinciana29.glb',wood:'trunk',trunk:2400,trunkFar:400,balls:460},

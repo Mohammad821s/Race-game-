@@ -116,7 +116,9 @@ export async function field(S,renderer,name,kind,spots,detail){
   if(kind!=='tree')for(const m of card.meshes)m.layers.set(GHOST_LAYER)
   for(const m of card.meshes){m.name='flora '+name;S.add(m);S.userData.warm?.(m)}
   S.userData.impostorTargets=(S.userData.impostorTargets||[]).concat(baked.targets);(S.userData.rebake||=[]).push(baked.bake)
-  for(const s of spots)s.card={x:s.x+baked.foot.x*s.k,y:(s.y??0)+baked.foot.y*s.k,z:s.z+baked.foot.z*s.k,angle:s.a,k:s.k,h:s.k*(s.tall??1),tint:s.tint}
+  // Measured side by side: the pictures of these come out a little lighter than the plant.
+  const even=/^(date|carob)/.test(name)?.9:1
+  for(const s of spots)s.card={x:s.x+baked.foot.x*s.k,y:(s.y??0)+baked.foot.y*s.k,z:s.z+baked.foot.z*s.k,angle:s.a,k:s.k,h:s.k*(s.tall??1),tint:s.tint.map(v=>v*even)}
  }
  const put=(l,s,from,to)=>{const n=l.n++;l.mesh.instanceMatrix.array.set(s.m,n*16);l.mesh.instanceColor.array.set(s.tint,n*3);l.fade.array[n*2]=from;l.fade.array[n*2+1]=to}
  const ramp=(d,at,band)=>Math.min(1,Math.max(0,(d-at+band)/(2*band)))

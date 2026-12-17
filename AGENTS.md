@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.23 · photo mode** (published 2026-12-17, gh-pages 3c9ec32). Label and six files verified, one photo taken on the live site.
+- Live: **v16.24 · green marina** (2026-12-17).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -87,6 +87,7 @@ Audio:
   third-party source.
 
 Fonts: Barlow and Barlow Condensed (SIL OFL).
+New plants, buildings and land (v16.24): PlantCatalog and 8 other Sketchfab authors (CC BY 4.0), Poly Haven and ambientCG (CC0). Every link is in `dist/credits.html`.
 Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
 
 ## Repo layout
@@ -110,6 +111,7 @@ Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
   - `track.js`, `circuit.js`, `tour.js` - tracks and World Tour
   - `quality.js`, `look.js`, `lighting.js`, `seasons.js` - quality tiers and Day/Sunset/Night looks
   - `sea.js`, `fftocean.js`, `stands.js`, `garden.js`, `grove.js`, `impostor.js`, `texlib.js`
+  - `planting.js`, `flora.js`, `city.js`, `ground.js` - new scenery: plan, plants, buildings, land
   - `distances.js` - THE distance table (car levels, pictures, draw distances) times quality tier times render distance; `impostor.js` - lit far pictures;
     `fleet-lod/` - two lighter models per car; `tour/*.far` - light mountains
   - `photo.js` - Photo Mode: drone, controls, saving; `darkroom.js` - its picture (blur, exposure, filters); `obstacles.js` - what the drone cannot fly through
@@ -198,8 +200,19 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.23 · photo mode** (published 2026-12-17, gh-pages 3c9ec32). Label and six files verified, one photo taken on the live site.
+Live: **v16.24 · green marina** (2026-12-17).
 Details of every release: "Release notes" in `CHANGELOG.md`.
+
+**New scenery (owner's task, in progress).** Replace every plant and add buildings, track by track. No old and new plants on one track.
+- Done: Dusk Marina (track 0).
+- **Waiting for the owner's OK before any other track.** Then finish the rest and publish without asking.
+- Next: Azure, Sakura, Maple, Red Canyon, Glacier, Brianza, Abbey, with houses by theme. Then the garage, `waterfilm.js` and `software.js`, then delete
+  `palm.*`, `garden.js`, `grove.js`, `tour/foliage.webp`.
+- How: `planting.js` holds the plan (what stands where) and the painted ground map; `flora.js` draws plants, `city.js` buildings, `ground.js` land. Models come from
+  `scripts/plants`, `scripts/buildings`, `scripts/ground`; raw downloads stay outside the repo in `D:\Projects\_green-tools`.
+- Fetching: branch `fetch-models` runs the Sketchfab workflow when `.github/fetch.txt` is pushed. Results land on `inbox`. Delete the branch when the task ends.
+- Limit: 10% FPS loss on High. v16.23 numbers of every track (FPS): Marina 64, Canyon 90, Sakura 84, Azure 56, Maple 89, Glacier 89, Brianza 250, Abbey 269.
+- Files the owner must download: none so far.
 
 What is in the game now:
 - **Garage** (`bay.js`): wet terrace by the sea with the track towers, palms, three mountain ranges, the cloudy sky, and the race sun or NASA
@@ -226,16 +239,12 @@ the same frame again (measured: only film grain differs). `display.photo` in `sc
 phones. The drone stays within 300 m of the car. Photos: 2x screen on PC (download), screen size on phones (share sheet). New scenery that the drone must not enter goes into
 `obstacles.js` through `userData`. Also fixed: v16.22 had lost nitro flames, tyre smoke and tyre marks (`fx.update` got no distance).
 
-Added in v16.22: lighter cars and mountains, lit distant scenery and shader warm-up. Approved distances in `distances.js`. Branch `distance-lod` published.
-
 Added in v16.21:
 - **Lap records and ghost**, solo only. Best lap per track, car and surface, shown under the track name in the garage. The ghost appears only when
   this car has a saved lap here, also from lap 2 of the race that set it. Lap 1 counts from the green light, the others from the line. No ghost car
   without WebGL 2 (the time gap still shows).
 - **Drift score**, solo only. Live points from angle, speed and time, grades D to SSS, money at the end times the car's tier (Street 0.5 to GOD 6, all different), a wall cancels it.
-  Letters are centred 3D art (`drift/grade_*.webp`, 19% of the screen height), the plain font stands in until they load; money right under it (CountUp.js in `countup/`, it only draws the balance from `lobby.js`), glass above the HUD.
-  The letter, shake and ring land on the boom, followed on the audio clock. SSS breaks the screen for 4.4 s. Picture and sound only: physics, lap
-  time and ghost never change. Settings, Driving: "Shake and screen break" and "Drift test buttons".
+  How it is shown: "Drift score display" in `CHANGELOG.md`.
 - Unchecked: not heard by ear, no real phone.
 
 Open:

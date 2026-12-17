@@ -213,7 +213,7 @@ export async function bake(R,scene,cfg){
    const box=own.map(o=>{const b=new T.Box3();for(const t of o)b.expandByPoint(centre(soup,t));return b}),best=own.map((o,i)=>[o.length,i]).sort((a,b)=>b[0]-a[0])[own.length>>2][1],size=box[best].getSize(V()),r=Math.max(size.x,size.z)/2+.03,h=size.y/2+.03,c=box[best].getCenter(V())
    atlas.draw(cut(soup,own[best],p=>p.sub(c)),[T0*cw+2,2,cw-4,A/4-4],[-r,r,-h,h,-r,r],{low:.6,relief:.5})
    for(const b of box){const m=b.getCenter(V()),s=b.getSize(V()),w=Math.max(s.x,s.z)/2+.03,y=s.y/2+.03;for(const [out,n] of [[near,3],[mid,2]])for(let k=0;k<n;k++){const a=k/n*Math.PI+rand(),X=V(Math.cos(a),0,Math.sin(a)),N=m.clone().sub(heart).setY(.3).normalize()
-    const q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,v])=>out.vert(m.clone().addScaledVector(X,x*w).add(V(0,v*y,0)),N,(T0*cw+3+(x*.5+.5)*(cw-6))/A,(3+(.5-v*.5)*(A/4-6))/A,.95,.1,.5,0));out.idx.push(q[0],q[1],q[2],q[0],q[2],q[3])}}}
+    const q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,v])=>out.vert(m.clone().addScaledVector(X,x*w).add(V(0,v*y,0)),N,(T0*cw+3+(x*.5+.5)*(cw-6))/A,(3+(.5-v*.5)*(A/4-6))/A,v<0?.42:.66,.1,.5,0));out.idx.push(q[0],q[1],q[2],q[0],q[2],q[3])}}}
   for(const f of fs){const ph=rand();strip(near,f,cfg.bend||6,[-1,0,1],ph)}
   fs.forEach((f,i)=>{strip(mid,f,2,fs.length>90?[-1,1]:[-1,0,1],rand())})
  }else if(cfg.mode==='slab'){

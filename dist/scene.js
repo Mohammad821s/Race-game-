@@ -12,6 +12,8 @@ import {RoomEnvironment} from './RoomEnvironment.js'
 import {points,N,step,length,road,at,buildings,clamp,wrap,nearest} from './circuit.js'
 import {canvas,sky,wall,glow,seed,lighting} from './art.js'
 import {raceDecor} from './track.js'
+import {marina} from './planting.js'
+import {breeze} from './flora.js'
 import {day,sunset} from './mode.js'
 import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,lensPass,gradePass,applyGrade} from './look.js'
 import {createFx} from './fx.js'
@@ -213,7 +215,7 @@ export function graphics(el){
   const geometries=new Set(),materials=new Set(),textures=new Set()
   scene.traverse(object=>{
    if(object.isReflector)object.dispose()
-   if(object.isInstancedMesh)object.dispose()
+   if(object.isInstancedMesh||object.isBatchedMesh)object.dispose()
    if(object.isLight)object.shadow?.dispose()
    if(object.userData.sharedTrackAsset)return
    if(object.geometry&&!object.userData.sharedTrackGeometry)geometries.add(object.geometry)
@@ -230,7 +232,7 @@ export function graphics(el){
   scene=weather=decor=skybox=dome=sun=rim=hemi=postLight=asphaltMat=wetMat=wet=drawReflection=null
  }
  function setup(tier){
-  const coast=isCoastal(course.theme)
+  const coast=isCoastal(course.theme),planted=course.theme==='marina'
   const ground=groundColor(course.theme)
   activeQuality=null
   let S=scene=new T.Scene()
@@ -247,7 +249,7 @@ export function graphics(el){
   skybox=new T.Mesh(new T.CylinderGeometry(780,780,1300,96,1,true),basic(0xffffff,{side:T.BackSide,map:skyTex,fog:false,toneMapped:false}))
   S.add(skybox)
   dome=new T.Mesh(new T.SphereGeometry(650,64,32),skyMaterial());dome.renderOrder=-1;dome.frustumCulled=false;dome.visible=false;S.add(dome)
-  const asphalt=new T.TextureLoader().load('asphalt_02_diff_1k.jpg',()=>{if(!S.userData.disposed)asphaltMat.map.needsUpdate=true})
+  const asphalt=new T.TextureLoader().load('asphalt_02_diff_1k.jpg',()=>{if(!S.userData.disposed&&asphaltMat.map)asphaltMat.map.needsUpdate=true})
   asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping;asphalt.anisotropy=8
   const grass=new T.Mesh(new T.PlaneGeometry(4000,4000,80,80),new T.MeshStandardMaterial({color:0x493f50,map:asphalt.clone(),roughness:.8}))
   asphaltMat=grass.material;grass.material.map.repeat.set(390,390);grass.rotation.x=-Math.PI/2;grass.position.y=-.18;grass.receiveShadow=true;S.add(grass)
@@ -293,8 +295,14 @@ export function graphics(el){
    strip(side*4,side*4+.12,.017,basic(0xffeeda,{side:T.DoubleSide}),1,2)
    for(let j=0;j<2;j++)strip(side*11.87,side*12.69,.02,basic(j?0xee3851:0xfff8ee,{side:T.DoubleSide}),1,0,i=>i%2===j)
   }
-  const walk=new T.MeshStandardMaterial({color:0x827e81,roughness:.76,side:T.DoubleSide,map:asphalt})
-  const verge=new T.MeshStandardMaterial({color:coast?0x244139:ground,roughness:.96,side:T.DoubleSide})
+  const metal=basic(0x211e34),lit=basic(0xffedce,{toneMapped:false}),neon=basic(0x8eeaff,{toneMapped:false})
+  postLight=lit
+  // Tracks with the new scenery: their own land, plants and buildings.
+  const detail=mobileWeather?{phone:true,frames:12,tree:128,bush:64}:{frames:[16,16,24,24][tier],tree:[128,192,256,256][tier],bush:[64,96,96,128][tier]}
+  const scenery=planted?marina(S,R,tier,detail,lit):null
+  if(scenery){(S.userData.impostorTargets||=[]).push(asphalt);grass.material.map.dispose();grass.material.dispose();grass.material=asphaltMat=scenery.ground}
+  const walk=scenery?.ground??new T.MeshStandardMaterial({color:0x827e81,roughness:.76,side:T.DoubleSide,map:asphalt})
+  const verge=scenery?.ground??new T.MeshStandardMaterial({color:coast?0x244139:ground,roughness:.96,side:T.DoubleSide})
   for(const side of [-1,1]){
    strip(side*12.7,side*19.3,.013,walk).receiveShadow=true
    strip(side*19.3,side*23.5,.008,verge).receiveShadow=true
@@ -311,8 +319,6 @@ export function graphics(el){
    if(!templates.has(k))templates.set(k,{geo,m,ms:[]})
    const t=new T.Object3D();t.position.set(x,y,z);t.rotation.set(rx,-a,0,'YXZ');t.scale.set(w,h,l);t.updateMatrix();templates.get(k).ms.push(t.matrix)
   }
-  const metal=basic(0x211e34),lit=basic(0xffedce,{toneMapped:false}),neon=basic(0x8eeaff,{toneMapped:false})
-  postLight=lit
   const rand=seed(2701)
   const trees=[]
   for(let s of [-1,1]){
@@ -322,7 +328,7 @@ export function graphics(el){
     add('post',cube,metal,x,4.3,z,a,.16,8.6,.16)
     const light=at(d,s*12.65)
     add('light',cube,lit,light.x,8.55,light.z,a,3.3,.14,.38)
-    if(!coast)continue
+    if(!coast||planted)continue
     const pos=at(d+8,s*(16+rand()*2)),h=10+rand()*6
     const tree=new T.Object3D()
     tree.position.set(pos.x,0,pos.z);tree.rotation.y=rand()*6.28;tree.scale.setScalar(h/12);tree.updateMatrix();trees.push(tree)
@@ -337,7 +343,7 @@ export function graphics(el){
   if(coast){
    seaPending={S,night:!day,summer:course.theme==="summer"}
   }
-  weather=landscape(S,R,mobileWeather?{sharp:.8,frames:16,most:192}:{sharp:[.7,.8,.9,1.1][tier],frames:24,most:512})
+  weather=scenery?.update??landscape(S,R,mobileWeather?{sharp:.8,frames:16,most:192}:{sharp:[.7,.8,.9,1.1][tier],frames:24,most:512})
   rain=precipitation(S)
  }
  // Sky, sun, fill, fog and road for the time of day in mode.js.
@@ -355,7 +361,7 @@ export function graphics(el){
   postLight.color.set(day?0x424756:course.theme==='marina'?0x9ef3ff:0xe2ceae)
   rim.intensity=day?0:98
   wetMat.uniforms.daylight.value=Number(day)
-  asphaltMat.color.set(day?0xb4ae9e:0x493f50)
+  asphaltMat.color.set(course.theme==='marina'?0xffffff:day?0xb4ae9e:0x493f50)
   if(course.theme!=='marina'){
    asphaltMat.color.set(groundColor(course.theme)).multiplyScalar(day?1.65:.72)
    scene.fog.color.set(course.color).lerp(new T.Color(day?0xe1e8ef:0x15132e),day?.65:.84)
@@ -647,7 +653,7 @@ export function graphics(el){
   fx?.setScale(h,C.fov)
   if(side!==1)fx?.update(all,dt,now,player,D.effects)
   rain(C,waveTime.value,profiles.indexOf(profile),scale)
-  weather(x,z,now)
+  breeze(now);weather(x,z,now)
   if(!wetMat.uniforms.reflected.value){
    const near=buildings.filter(b=>Math.hypot(b.x-x,b.z-z)<420&&(b.x-x)*s-(b.z-z)*c>-20).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))
    wetMat.uniforms.blocks.value.forEach((v,i)=>{const b=near[i];b?v.set(b.x,b.z,b.w,b.height):v.set(0,0,0,0)})
@@ -733,7 +739,7 @@ export function graphics(el){
    sea?.update(t,0,C,true)
    fx?.setScale(h,C.fov);fx?.viewWater(player,h,C.fov)
    rain(C,waveTime.value,tier,scale,true)
-   weather(x,z,t,Math.max(0,y-9))
+   breeze(t);weather(x,z,t,Math.max(0,y-9))
    fillLight()
    light.rain=forecast.rain;light.night=day?0:1;light.dir=sunDir
    film.update(waveTime.value,tier,dome.material.uniforms.gain.value,forecast.rain?wakes[0]:null,light)

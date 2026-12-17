@@ -6,8 +6,21 @@ import {GLTFLoader} from './GLTFLoader.js'
 import {MeshoptDecoder} from './meshopt_decoder.module.js'
 import {D} from './distances.js'
 import {day,sunset} from './mode.js'
+import {forecast} from './weather.js'
 
 const night={value:0},LAYERS=4
+// Under heavy cloud the sky is pale only near the horizon. A far tower fades into the sky behind it, not into
+// the pale haze at its foot, or it would stand there as a white cut-out.
+const cloud={value:0}
+export function tallHaze(sh){
+ sh.uniforms.heavyCloud=cloud
+ sh.fragmentShader='uniform float heavyCloud;\n'+sh.fragmentShader.replace('#include <fog_fragment>',`
+  #ifdef USE_FOG
+   float climb=heavyCloud*smoothstep(0.,.24,dot(-normalize(vViewPosition),(viewMatrix*vec4(0.,1.,0.,0.)).xyz));
+   float veil=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*(1.-.76*climb),veil*(1.-.2*climb));
+  #endif`)
+}
 let walls=null
 // The picture walls: one layer each, the first is plain white.
 function pictures(){
@@ -25,7 +38,7 @@ export function cityMaterial(){
  const map=pictures()
  m.customProgramCacheKey=()=>'city'
  m.onBeforeCompile=sh=>{
-  sh.uniforms.wallMap={value:map};sh.uniforms.cityNight=night
+  tallHaze(sh);sh.uniforms.wallMap={value:map};sh.uniforms.cityNight=night
   sh.vertexShader='attribute vec4 surface;varying vec4 vSurface;varying vec2 vWall;varying vec3 vPlace,vSide;varying float vSeed;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
    vSurface=surface;vWall=uv;vPlace=position;vSide=objectNormal;vSeed=0.;
    #ifdef USE_BATCHING
@@ -90,7 +103,7 @@ export async function city(S,spots){
   ;(S.userData.solids||=[]).push({parts:[{geometry:g,matrix:new T.Matrix4()}],spots:list.map(s=>({x:s.x,y:s.y??-.15,z:s.z,angle:s.a,k:s.k,h:s.k*(s.tall??1)})),mid:{x:0,z:0},base:0,width:60})}
  S.add(mesh);S.userData.warm?.(mesh)
  return (x,z)=>{
-  night.value=day?(sunset?.5:0):1
+  night.value=day?(sunset?.5:0):1;cloud.value=forecast.cloud**2
   for(const q of all){
    const d=Math.hypot(x-q.s.x,z-q.s.z)-q.reach,want=d<D.houseLight*(q.now==='near'?1.06:1)?'near':'light',show=d<D.houseCull
    if(want!==q.now){q.now=want;mesh.setGeometryIdAt(q.id,q.g[want])}

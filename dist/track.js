@@ -4,6 +4,7 @@ import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {at,barriers,panel,buildings,bottles} from './circuit.js'
 import {surface} from './texlib.js'
+import {tallHaze} from './city.js'
 import {day,decals,slices,meshes,cityReady,stripe} from './art.js'
 export const bottleReady=new GLTFLoader().loadAsync('nitro.glb').then(({scene})=>{
  const bounds=new T.Box3().setFromObject(scene)
@@ -29,7 +30,7 @@ export const bottleReady=new GLTFLoader().loadAsync('nitro.glb').then(({scene})=
 export function towerGlass(night){
  const glass=new T.MeshStandardMaterial({vertexColors:true,roughness:.31,metalness:.32,side:T.DoubleSide,flatShading:true})
  glass.onBeforeCompile=s=>{
-  s.uniforms.evening=night
+  tallHaze(s);s.uniforms.evening=night
   const varying='varying float towerSeed;varying vec3 blockLocal; varying vec3 blockWorld; varying float surfaceId;\n'
   s.vertexShader='attribute float surfaceKind;'+varying+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntowerSeed=modelMatrix[3].x;blockLocal=position;blockWorld=(modelMatrix*vec4(position,1.)).xyz;surfaceId=surfaceKind;')
   s.fragmentShader=varying+'uniform float evening;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
