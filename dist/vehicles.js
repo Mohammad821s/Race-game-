@@ -229,9 +229,18 @@ function mountPivots(obj,id,paints){
  let helm
  const steering=helms[id]?.[key]
  if(steering){
-  const [x,y,z,rake,radius,grips,parts,yaw=0]=steering
+  const [x,y,z,rake,radius,grips,parts,yaw=0,pull=0,sleeve]=steering
   helm=steeringPivot(x,y,z,rake,radius,grips,yaw)
   mount(helm,parts)
+  if(sleeve){
+   // Lengthen only the static column along its own axis, keeping its dash end fixed.
+   const [back,front,sections]=sleeve,column=new T.Group()
+   column.position.copy(helm.position);column.quaternion.copy(helm.quaternion)
+   mount(column,sections)
+   column.scale.z=1+pull/(front-back)
+   column.translateZ(back*(1-column.scale.z))
+  }
+  if(pull)helm.translateZ(pull)
  }
  for(const [mesh,used] of split){
   const g=mesh.geometry,index=g.index?.array,keep=[]
