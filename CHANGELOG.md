@@ -5,6 +5,9 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-17 v16.26 release, branch `cabin-sky`, owner request: both drivers seated in every car, steering wheels that turn with the hands on them, whole wheels on all cars, a new Audi R8,
+  night sky and horizon fixed. Claude with two Codex helpers (measuring wheels, steering wheels and seats). Published by Claude, the owner asked for it. Details under "Release notes".
+
 - 2026-12-17 v16.25 release, branch `green-city`, owner request: new plants, houses and land on the other seven tracks, and no old plants anywhere. Published by Claude, the owner asked for it.
   39 to 155 houses per track and 6 to 15 thousand plants, from 49 plant models and 35 building models. Red Canyon has seven oases with palms and mud houses, Sakura Pass Japanese houses, Azure Coast villas,
   olives, lemons and some towers, Maple Run oaks, poplars and wooden houses, Glacier Peak snowy spruces and chalets, Brianza villas and poplars, Abbey half-timbered villages and hedges.
@@ -185,6 +188,25 @@ Added in v16.21:
 - Unchecked: not heard by ear, no real phone.
 
 ## Release notes and handoffs
+
+### v16.26 · real drivers (published 2026-12-17)
+
+- Drivers: `seats.js` holds hips, feet, lean, size and arm shape for all 34 cars, male and female. Back on the backrest, feet in the footwell. Arms and legs are solved per frame, no arm longer than 98%.
+  The man is 85 to 96% size in most cars because the roofs are low. The Kralzfiller in Ultra stands 62 mm higher, so its seat rises with its steering wheel (`rise`).
+- Steering: 32 cars turn their own wheel, cut out by geometry (`helms.js`). P1, Jesko, 570S and Ferrari Vision GT have theirs pulled 45 to 90 mm closer. The Scuderia F1 had none and got the one of the
+  MCL60 (Redgrund, CC BY 4.0, `fleet/helm-f1.glb`). The One:1 is an empty shell with black glass and needs none. BMW G82 and Bolide: see-through cabin material hid the rim, now solid with cut-outs.
+- Road wheels: the old code guessed wheels by shape. Cause of still tyres and turning body parts. `axles.js` now lists centre, axis, radius and parts for every wheel, calipers and body stay.
+- Audi R8: the cabin was empty in the Sketchfab original too. Replaced by "Audi R8" from DisneyCars/supercarmodels (CC BY 4.0), lighter than the old one in both sets.
+- Light models: Bolide, Scuderia F1, LaFerrari and Mustang lost wheel parts in the distance. `looseWheels` in `scripts/car-lods.mjs` simplifies wheels apart from the body, up to 4000 and 800 triangles more.
+- Glass: the Senna's white glass layers made a milky screen, now dark and clear. A cover over the Ferrari Vision GT front rims turned white in the sun and is hidden.
+- Sky: the night horizon was a hard coloured strip from the photo's own ground and haze. Photos cleaned (`scripts/clean-skies.mjs`), far air blended at night and under cloud, the sea turns grey under rain clouds.
+- Credits: 14 road cars were missing from `credits.html`, added from the source written in each file.
+- Checked in headless Edge on the RTX 3070 Ti: 34 cars, both drivers, standard and Ultra models, side, front, above, full left, centre and full right; a short real drive with the keyboard in every car
+  (wheels turn, no body part moves); eight tracks at day, sunset and night, clear, overcast and rain; physics, assist, laps, drift.
+- Seen, not changed (from the source models): some tyres stand 11 to 23 mm above the road (R8, Senna, Bolide, Utopia, Tomahawk, 499P, Centenario, Alpine), front wheels of One:1 and Centenario are
+  modelled slightly turned. The woman's suit shows a little below the thin seat base in P1, Jesko, Vantage, C8, Mustang and 570S, only with the car cut open.
+- Speed, Marina, High, 1080p, 10 cars close together, four places: 19.9 / 20.5 / 21.1 / 15.2 ms, v16.25 20.2 / 20.5 / 20.9 / 15.2. No loss.
+- Not checked: a split screen race (needs a controller), a real phone, a full race played by hand.
 
 ### v16.23 · photo mode (published 2026-12-17)
 

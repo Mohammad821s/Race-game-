@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.25 · living tracks** (2026-12-17).
+- Live: **v16.26 · real drivers** (2026-12-17).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -103,7 +103,8 @@ Plants, houses and land (v16.24, v16.25): PlantCatalog and about 30 other Sketch
   - `ghost.js` - lap records and the ghost's line (IndexedDB), lap timing and time gap; `ghostcar.js` - the transparent car
   - `drift.js` - drift score and THE table (grades, payouts, shake, volume); `driftshow.js` - letter, score, money; `shatter.js` - ring, shake and
     glass break over the finished picture; `drift/` - their files
-  - `drivers.js` - driver models seated in cars (male/female), steering wheel
+  - `drivers.js` - poses the two drivers, hands follow the steering wheel (IK); `seats.js` - a saved seat per car and driver
+  - `axles.js` - measured wheels (centre, axis, radius, parts) and `helms.js` - steering wheels of every car, both keyed by geometry
   - `paints.js` - car colours: palette, signatures, paint shader, swatches
   - `finishes.js` - glass and trim materials per car, factory livery flag
   - `motor.js` - engine audio; `soundtrack.js` - music
@@ -199,7 +200,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.25 · living tracks** (2026-12-17, gh-pages e9557fc). Label and twelve files verified.
+Live: **v16.26 · real drivers** (2026-12-17). Live check: see the top of the change log.
 Details of every release: "Release notes" in `CHANGELOG.md`.
 
 **New scenery**: done on all eight tracks, the garage, the cheap road reflection and the fallback. No old plants are left.
@@ -232,18 +233,18 @@ The owner played v16.19 and is very happy with the physics and the assets: keep 
 Photo Mode (v16.23), lap records, ghost car and drift score (v16.21): solo only. How they work: "Notes moved from AGENTS.md" in `CHANGELOG.md`.
 Scenery the drone must not enter goes into `obstacles.js` through `userData`.
 
-**In progress, branch `cabin-sky`** (Claude with Codex as helper, owner request 2026-12-17):
-- Done and seen in pictures: night sky and horizon on Marina (`look.js`, `scripts/clean-skies.mjs`), measured wheels on all 34 cars (`axles.js`, used by
-  `mountWheels` in `vehicles.js`), a new Audi R8 with a real cabin (the old one was empty in its Sketchfab original too).
-- Open: a saved seat per car and driver (`seats.js`), the car's own steering wheel turning with the hands on it (`car.helm`, `drivers.js`), the sky on the other tracks.
-- When a car model changes: rerun `scripts/car-lods.mjs` and measure its wheels again. `axles.js` is keyed by geometry, unknown geometry keeps its wheels still and warns.
+**Drivers, steering, wheels and sky** (v16.26). Details under "Release notes" in `CHANGELOG.md`.
+- Change a seat in `seats.js`, a steering wheel in `helms.js`, a road wheel in `axles.js`.
+- When a car model changes: measure its wheels and steering wheel again and rerun `scripts/car-lods.mjs`. Unknown geometry keeps its wheels still and warns.
+- Sky photos were cleaned with `scripts/clean-skies.mjs`. The far air follows cloud and night (`airBlend` in `look.js`, `weather` in `sea.js`).
+- Koenigsegg One:1 has no cabin and black glass in its source, so its driver cannot be seen. Front road wheels do not steer.
 
 Open:
 - Never checked by an AI: real GPU speed, real phone, physical controllers, audio by ear. The music and app update rings were not seen running.
 - `verify.mjs` fails on the Ferrari SF90 XX geometry (known, older than these releases).
 - After a lost graphics context the race keeps running, but cars and palms stay dark and far pictures are missing until the next race. Same in v16.21.
 - Without WebGL 2 a race does not start (`display.prepare` is missing in `software.js`, then the car sprites). Older than v16.23, seen in v16.25.
-- Driver seat placement per car is not fully verified.
+- Owner's decision: the LaFerrari in `fleet-hq` is CC BY-NC-SA 4.0, the one in `fleet` CC BY 4.0. Using the second in Ultra too would settle it.
 - Owner's decision: `dist/credits.html` ends with a leftover Cloudflare challenge script. Not touched.
 
 Open ideas (none started): hood and bumper camera, GTAO for Ultra, dawn look,
