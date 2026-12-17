@@ -5,7 +5,7 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
-- 2026-12-18 branch `exhaust-fire`, not released yet (planned v16.31), owner request (task 4 plus his update of the same day). Waiting for his approval of the clips.
+- 2026-12-18 v16.31 release, branch `exhaust-fire`, owner request (task 4 plus his update of the same day). He saw the clips and ordered publishing. Published by Claude.
   - Exhaust flames: THREE.Fire by mattatz (MIT) ported to r180 in `exhaust.js`, one instanced box per pipe, ray-marched only during a burst and only near the camera (7 steps on phones, 12 otherwise). Tips per car in `exhausts.js`; none for Kralzfiller, Vision GT, Mission R (electric) and Viper.
   - Bursts on lift-off and upshifts; holding throttle and brake together above about 14 km/h fires single pops at 4 to 10 a second (up to 14 near the redline), uneven gaps, random size; letting go of either pedal stops them and the last flame dies in 0.1 to 0.2 s. Colours: 60% orange, 30% orange with a blue core, 10% blue-white. Faint orange light on the tail and road at night.
   - Pops: 13 cuts from three CC0 Freesound recordings (105351 backfire, 478756 supercar rev, 273334 WRX) in `audio/sfx/pops`, voiced per engine in `motor.js` (`popVoice`), all loaded at start (320 KB).

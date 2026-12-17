@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.30 · light trails** (2026-12-18).
+- Live: **v16.31 · exhaust fire** (2026-12-18).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -203,10 +203,10 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.30 · light trails** (2026-12-18).
+Live: **v16.31 · exhaust fire** (2026-12-18).
 
 **Running job** (owner, 2026-12-17): Claude does everything and publishes, Codex only identifies lamps and exhaust tips. Order: 1 new Senna (done), 2 real
-head and tail lights (done), 3 red light trails (done, owner picked the fine look), 4 exhaust flames and sounds: on branch `exhaust-fire`, update of 2026-12-18 built (trails only on nitro, old nitro particles deleted, throttle+brake flames), clips sent, awaiting approval, then v16.31. Each part is its own release.
+head and tail lights (done), 3 red light trails (done, owner picked the fine look), 4 exhaust flames and sounds (done, v16.31: trails only on nitro, old nitro particles deleted, throttle+brake flames). All four parts are done. Each part is its own release.
 Details of every release: "Release notes" in `CHANGELOG.md`.
 
 **New scenery**: done on all eight tracks, the garage, the cheap road reflection and the fallback. No old plants are left.
