@@ -1,11 +1,14 @@
-// What grows and stands along Dusk Marina, and where. The sea side stays low and open; height and density go inland.
+// What grows and stands along the tracks, and where. This file: Dusk Marina, whose sea side stays low and open while
+// height and density go inland, and the part that puts every track's plan in the scene. The other tracks: country.js.
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {MeshoptDecoder} from './meshopt_decoder.module.js'
 import {seed} from './art.js'
+import {course} from './tour.js'
 import {wrap,at,nearest,length,step,buildings} from './circuit.js'
 import {field} from './flora.js'
-import {city} from './city.js'
+import {city,houseBook} from './city.js'
+import {countryPlan,countryMap,land,kind} from './country.js'
 import {groundMaterial} from './ground.js'
 
 // Half width along the front, half depth, in metres.
@@ -16,9 +19,9 @@ const PLANTER={from:15.5,to:18.2,top:.42,soil:.36}
 const SHARE={tree:[.6,.85,1,1],bush:[.45,.7,1,1],ground:[.2,.5,1,1.3]}
 
 // Is this side of the road, here, the sea side?
-const seaside=(d,side)=>{if(side>0)return false;const p=at(d,-20);return p.x<105&&p.z>-455&&p.z<405}
-const bend=d=>wrap(at(d+30).a-at(d-30).a)
-function overlap(a,b,gap){
+export const seaside=(d,side)=>{if(side>0)return false;const p=at(d,-20);return course.theme==='marina'?p.x<105&&p.z>-455&&p.z<405:p.x<22&&at(d,-60).x<-18}
+export const bend=d=>wrap(at(d+30).a-at(d-30).a)
+export function overlap(a,b,gap){
  const ax=[[Math.cos(a.a),-Math.sin(a.a)],[Math.sin(a.a),Math.cos(a.a)]],bx=[[Math.cos(b.a),-Math.sin(b.a)],[Math.sin(b.a),Math.cos(b.a)]]
  for(const [x,z] of [...ax,...bx]){
   const r=(q,e)=>q.w*Math.abs(e[0][0]*x+e[0][1]*z)+q.d*Math.abs(e[1][0]*x+e[1][1]*z)
@@ -26,11 +29,11 @@ function overlap(a,b,gap){
  }
  return true
 }
+export const corners=q=>{const c=Math.cos(q.a),s=Math.sin(q.a),o=[];for(const u of [-1,0,1])for(const v of [-1,0,1])if(u||v)o.push([q.x+c*u*q.w+s*v*q.d,q.z-s*u*q.w+c*v*q.d]);return o}
 // The whole plan, without drawing anything: same places every race.
 export function marinaPlan(){
  const rand=seed(4711),pick=a=>a[Math.floor(rand()*a.length)],between=(a,b)=>a+rand()*(b-a)
  const rects=buildings.map(b=>({x:b.x,z:b.z,a:-b.a,w:b.w,d:b.h,old:true})),houses=[],plants={},rocks=[]
- const corners=q=>{const c=Math.cos(q.a),s=Math.sin(q.a),o=[];for(const u of [-1,0,1])for(const v of [-1,0,1])if(u||v)o.push([q.x+c*u*q.w+s*v*q.d,q.z-s*u*q.w+c*v*q.d]);return o}
  function house(name,x,z,a,k,road,tall=1){
   const [w,d]=HOUSES[name],q={x,z,a,w:w*k,d:d*k}
   if(rects.some(r=>overlap(q,r,9)))return false
@@ -192,16 +195,22 @@ async function stones(S,spots){
  spots.forEach((s,i)=>{const k=s.w/Math.max(size.x,size.z);put.position.set(s.x,-.28,s.z);put.rotation.set(0,s.a,0);put.scale.set(k,k*1.15,k);put.updateMatrix();mesh.setMatrixAt(i,put.matrix.multiply(fit))})
  mesh.name='stones';mesh.receiveShadow=true;mesh.computeBoundingSphere();S.add(mesh);S.userData.warm?.(mesh)
 }
-// Puts it all in the scene. Returns what must run every frame; ground is the material for the land and the verge.
-export function marina(S,renderer,tier,detail,glow){
- const plan=marinaPlan(),ground=groundMaterial('ground/city.webp',marinaMap(plan)),updates=[],loads=S.userData.loads||=[]
- ;(S.userData.impostorTargets||=[]).push(ground.userData.plan)
- raisedBeds(S,plan.planters,new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide}),glow)
- loads.push(ground.userData.ready,city(S,plan.houses).then(f=>updates.push(f)),stones(S,plan.rocks))
- const kind=n=>/^(date|flame|jaca|carob)/.test(n)?'tree':/^(grass|gaza|sorrel|meadow)/.test(n)?'ground':'bush'
- for(const n in plan.plants){
-  const k=kind(n),share=SHARE[k][tier]*(detail.phone?.75:1);let spots=plan.plants[n].filter(s=>s.r<share)
-  loads.push(field(S,renderer,n,k,spots,detail).then(f=>updates.push(f)))
+// Puts a track's plan in the scene. taken: what already stands there. ground is the material for the land and the verge.
+export function scenery(S,renderer,tier,detail,glow,taken){
+ const theme=course.theme,marina=theme==='marina',style=marina?{mown:1,dry:.45,dive:true}:{...land(theme).style,dive:!!land(theme).coast}
+ const updates=[],loads=S.userData.loads||=[]
+ // The other lands need the sizes of the houses first, so their map is painted a moment later.
+ const blank=document.createElement('canvas');blank.width=blank.height=4
+ const start=plan=>{
+  loads.push(city(S,plan.houses,{snow:!marina&&land(theme).snow,size:detail.phone?512:1024}).then(f=>updates.push(f)))
+  for(const n in plan.plants){
+   const k=kind(n),share=SHARE[k][tier]*(detail.phone?.75:1),spots=plan.plants[n].filter(s=>s.r<share)
+   loads.push(field(S,renderer,n,k,spots,detail,!marina&&land(theme).snow).then(f=>updates.push(f)))
+  }
  }
+ const plan=marina?marinaPlan():null,ground=groundMaterial('ground/'+(marina?'city':land(theme).ground)+'.webp',plan?marinaMap(plan):{canvas:blank,x:0,z:0,w:1,h:1},style)
+ ;(S.userData.impostorTargets||=[]).push(ground.userData.plan);loads.push(ground.userData.ready)
+ if(marina){raisedBeds(S,plan.planters,new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide}),glow);loads.push(stones(S,plan.rocks));start(plan)}
+ else loads.push(houseBook().then(book=>{if(S.userData.disposed)return;const plan=countryPlan(theme,taken,book);ground.userData.paint(countryMap(plan));start(plan)}))
  return {ground,update:(x,z)=>{for(const f of updates)f(x,z)}}
 }

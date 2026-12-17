@@ -14,19 +14,20 @@ function stack(file){
  }).catch(e=>console.warn('ground',e))
  stacks.set(file,t);return t
 }
+// style: lawn, its tint; mown, how strong the mower's bands are; dry, how many dry patches; dive, land that meets the open sea.
 // plan: {canvas,x,z,w,h}, the painted map and the metres it covers. Red is lawn, green soil, blue paving, red with blue sand.
-export function groundMaterial(file,plan){
+export function groundMaterial(file,plan,{lawn=[1,1,1],mown=1,dry=.45,dive=false}={}){
  const pictures=stack(file),map=new T.CanvasTexture(plan.canvas)
  map.flipY=false;map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.anisotropy=4
  const m=new T.MeshStandardMaterial({roughness:1,metalness:0,side:T.DoubleSide})
- const uniforms={landMap:{value:map},landAt:{value:new T.Vector4(plan.x,plan.z,plan.w,plan.h)},landPics:{value:pictures},landWet:air.wet}
- m.customProgramCacheKey=()=>'ground'
+ const uniforms={landMap:{value:map},landAt:{value:new T.Vector4(plan.x,plan.z,plan.w,plan.h)},landPics:{value:pictures},landWet:air.wet,landLawn:{value:new T.Vector3(...lawn)},landWear:{value:new T.Vector2(mown,dry)}}
+ m.customProgramCacheKey=()=>'ground'+dive
  m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,uniforms)
   sh.vertexShader='varying vec2 vLand;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vLand=(modelMatrix*vec4(transformed,1.)).xz;')
    // The land dives under the open sea, or its flat sheet would show between the waves.
-   .replace('#include <begin_vertex>','#include <begin_vertex>\n if((modelMatrix*vec4(position,1.)).x<-60.)transformed.z-=4.;')
-  sh.fragmentShader=`precision highp sampler2DArray;uniform sampler2D landMap;uniform vec4 landAt;uniform sampler2DArray landPics;uniform float landWet;varying vec2 vLand;float landRough;
+   .replace('#include <begin_vertex>','#include <begin_vertex>'+(dive?'\n if((modelMatrix*vec4(position,1.)).x<-60.)transformed.z-=4.;':''))
+  sh.fragmentShader=`precision highp sampler2DArray;uniform sampler2D landMap;uniform vec4 landAt;uniform sampler2DArray landPics;uniform float landWet;uniform vec3 landLawn;uniform vec2 landWear;varying vec2 vLand;float landRough;
    float wave(vec2 p){return .5+.25*sin(p.x*1.3+1.7*sin(p.y*.9))+.25*sin(p.y*1.1+1.9*sin(p.x*.7+2.));}
    vec3 land(float layer,vec2 p){return texture(landPics,vec3(p,layer)).rgb;}\n`+sh.fragmentShader
    .replace('#include <map_fragment>',`
@@ -41,7 +42,7 @@ export function groundMaterial(file,plan){
     vec3 green=mix(land(0.,vLand*.31),land(0.,mat2(.8,.6,-.6,.8)*vLand*.083),.4);
     // Mown in bands, with drier patches.
     float band=smoothstep(-.12,.12,sin((vLand.x+vLand.y*.35)*.62));
-    green*=(.86+.22*broad)*(.95+.1*band);green=mix(green,green*vec3(1.35,1.12,.75),.45*smoothstep(.55,.95,patchy));
+    green*=landLawn*(.86+.22*broad)*(1.+.1*landWear.x*(band-.5));green=mix(green,green*vec3(1.35,1.12,.75),landWear.y*smoothstep(.55,.95,patchy));
     tone=mix(tone,green,lawn);
     tone=mix(tone,mix(grain,land(3.,vLand*.057),.4)*vec3(1.,.96,.88),sand);
     tone=mix(tone,land(1.,vLand*.45),soil);
@@ -50,5 +51,7 @@ export function groundMaterial(file,plan){
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=landRough;')
  }
  m.userData.ready=pictures.ready;m.userData.plan=map
+ // A map that is painted later: a new picture of another size.
+ m.userData.paint=p=>{map.dispose();map.image=p.canvas;map.needsUpdate=true;uniforms.landAt.value.set(p.x,p.z,p.w,p.h)}
  return m
 }

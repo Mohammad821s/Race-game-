@@ -13,16 +13,11 @@ export const table={
  house:{m:130,label:'Picture: houses, cabins'},
  temple:{m:170,label:'Picture: temples, castles, palaces'},
  rock:{m:200,label:'Mountains, rocks: light model from'},
- skyline:{m:420,label:'Picture: city towers (Azure)'},
- palm:{m:110,label:'Picture: palms'},
  boat:{m:130,label:'Picture: boats'},
  // How far things are drawn at all.
  scenery:{m:560,label:'Draw: houses, stands, rocks'},
- trees:{m:330,label:'Draw: trees'},
- treesLow:{m:82,label:'Tree: light model from'},
  seats:{m:170,label:'Draw: grandstand seats'},
  towers:{m:405,label:'Draw: Marina towers'},
- city:{m:1300,label:'Draw: city towers (Azure)'},
  // New scenery: plants (flora.js) and buildings (city.js). Mid: light model from, Far: picture from, Cull: gone from.
  treeMid:{m:46,label:'New trees: light model from'},
  treeFar:{m:125,label:'New trees: picture from'},

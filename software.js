@@ -83,7 +83,7 @@ export function software(el){
    objects.push({d,draw(){
     if(!['marina','summer'].includes(course.theme)){
      g.fillStyle=course.color;g.beginPath();g.arc(x,y-k*6,3*k,0,7);g.fill()
-    }else g.drawImage(palm,x-k*4,y-k*13,k*9.75,k*13)
+    }else g.drawImage(palm,x-k*4.9,y-k*13,k*9.75,k*13)
     g.fillStyle='#131124';g.fillRect(x,y-k*8,Math.max(.7,k*.14),k*8)
     g.fillStyle=day?'#292a35':'#e1d2af';g.fillRect(x-k,y-k*8,k*2,k*.16)
     if(!day)glow(g,x,y-k*8,k*1.9,'#ffb46663')

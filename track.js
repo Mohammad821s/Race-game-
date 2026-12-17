@@ -1,5 +1,4 @@
 import {D} from './distances.js'
-import {bakeLit,cardField,meltSet,meltAt,partsOf} from './impostor.js'
 import * as T from 'three'
 import {GLTFLoader} from './GLTFLoader.js'
 import {at,barriers,panel,buildings,bottles} from './circuit.js'
@@ -69,7 +68,7 @@ export function towerGlass(night){
  surface(glass,'concrete_wall_006',.28,.55,'step(1.6,surfaceId)')
  return glass
 }
-export function raceDecor(S,pool,trees,renderer){
+export function raceDecor(S,pool){
  const trackBuildings=buildings.slice(),trackBottles=bottles.slice()
  const verts=[],texcoords=[],indices=[]
  for(let side of [-1,1])for(const b of barriers){
@@ -90,44 +89,6 @@ export function raceDecor(S,pool,trees,renderer){
  S.add(new T.Mesh(geo,ad))
  const pickups=[],towers=[],night={value:0}
  const glass=towerGlass(night)
- // Split the promenade into small batches so hidden groves cost no triangles.
- const groves=[],foliage=[]
- const light=()=>{for(const m of foliage)m.emissive.set(day?0x000000:m.alphaTest?0x8aaf9c:0xffbc86)}
- let far=null
- if(trees.length)new GLTFLoader().load('palm.glb',({scene})=>{
-  scene.traverse(node=>{
-   if(!node.isMesh)return
-   if(S.userData.disposed){
-    node.geometry.dispose()
-    node.material.map?.dispose()
-    node.material.dispose()
-    return
-   }
-   const mat=node.material
-   mat.emissiveMap=mat.map;mat.map.anisotropy=4
-   foliage.push(mat)
-   for(let i=0;i<trees.length;i+=7){
-    const group=trees.slice(i,i+7),inst=new T.InstancedMesh(node.geometry,mat,group.length)
-    group.forEach((tree,j)=>inst.setMatrixAt(j,tree.matrix));inst.computeBoundingSphere()
-    inst.castShadow=inst.receiveShadow=true;S.add(inst);groves.push([inst,group])
-   }
-  })
-  // Far palms become pictures. While one melts into the other both are drawn.
-  if(renderer&&!S.userData.disposed&&trees.length){
-   light()
-   const parts=partsOf(scene),baked=bakeLit(renderer,parts,{frames:16,size:128}),v=new T.Vector3()
-   for(const tree of trees){
-    v.copy(baked.foot).applyMatrix4(tree.matrix)
-    tree.userData.spot={x:v.x,y:v.y,z:v.z,angle:tree.rotation.y,k:tree.scale.x,h:tree.scale.y,matrices:parts.map(q=>tree.matrix.clone().multiply(q.matrix))}
-   }
-   far={card:cardField(baked,trees.length),melt:meltSet(parts,trees.length)}
-   for(const mesh of far.melt.meshes){foliage.push(mesh.material);mesh.castShadow=true}
-   S.add(...far.card.meshes,...far.melt.meshes)
-   for(const mesh of [...far.card.meshes,...far.melt.meshes])S.userData.warm?.(mesh)
-   S.userData.impostorTargets=(S.userData.impostorTargets||[]).concat(baked.targets)
-   ;(S.userData.rebake||=[]).push(baked.bake)
-  }
- })
  cityReady.then(()=>{
   if(S.userData.disposed)return
   for(let b of trackBuildings){
@@ -152,26 +113,6 @@ export function raceDecor(S,pool,trees,renderer){
   }
  })
  return (driver,t)=>{
-  light()
-  for(const tree of trees)tree.userData.d=Math.hypot(tree.position.x-driver.x,tree.position.z-driver.z)
-  for(const [mesh,group] of groves){
-   let n=0,near=1e9
-   for(const tree of group){
-    near=Math.min(near,tree.userData.d)
-    if(far?!meltAt(tree.userData.d,D.palm):tree.userData.d<D.scenery)mesh.setMatrixAt(n++,tree.matrix)
-   }
-   mesh.count=n;mesh.visible=n>0;mesh.castShadow=near<135
-   if(n)mesh.instanceMatrix.needsUpdate=true
-  }
-  if(far){
-   far.card.start();far.melt.start()
-   for(const tree of trees){
-    const gone=meltAt(tree.userData.d,D.palm);if(!gone)continue
-    if(gone<1)far.melt.set(tree.userData.spot,gone,1)
-    far.card.set(tree.userData.spot,gone,1)
-   }
-   far.card.done();far.melt.done()
-  }
   night.value=day?0:1
   for(const o of towers)o.visible=(driver.x-o.position.x)**2+(driver.z-o.position.z)**2<D.towers**2
   for(const {p,group,ring,can,aura} of pickups){

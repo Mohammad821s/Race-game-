@@ -20,9 +20,9 @@ const VERTEX=`attribute vec3 mixin;
 #ifdef USE_INSTANCING
 attribute vec2 fade;
 #endif
-uniform float plantTime,plantHeight;uniform vec3 plantWind;varying vec2 vFade;varying float vBark;varying vec2 vLeafUv;\n`
+uniform float plantTime,plantHeight;uniform vec3 plantWind;varying vec2 vFade;varying float vBark;varying vec2 vLeafUv;varying float vUp;\n`
 const MOVE=`#include <begin_vertex>
- vBark=mixin.z;vLeafUv=uv;vFade=vec2(0.,1.);
+ vBark=mixin.z;vLeafUv=uv;vUp=normal.y;vFade=vec2(0.,1.);
  #ifdef USE_INSTANCING
   vFade=fade;
   vec3 root=instanceMatrix[3].xyz;float size=length(instanceMatrix[1].xyz);
@@ -40,15 +40,18 @@ const CUT=`
  vec2 texel=vLeafUv*plantAtlas;float level=max(0.,.5*log2(max(dot(dFdx(texel),dFdx(texel)),dot(dFdy(texel),dFdy(texel)))));
  leaf.a=vBark>.5?1.:leaf.a*(1.+min(level,5.)*.16);
  float noise=${DITHER};if(noise<vFade.x||noise>=vFade.y)discard;`
-export function plantMaterial(map,bark,height){
+// Snow lies on what looks up, in clumps that follow the picture of the leaves.
+const SNOW=`\n float lies=smoothstep(.72,1.3,vUp+1.5*(dot(leaf.rgb,vec3(.6))-.1)+.3*sin(vLeafUv.x*61.)*sin(vLeafUv.y*57.));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.91),lies*(vBark>.5?.4:.86));`
+export function plantMaterial(map,bark,height,snow=false){
  const m=new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,roughness:.74,metalness:0,alphaTest:.45,...SOFT})
  const uniforms={plantTime:air.time,plantWind:air.wind,plantWet:air.wet,plantHeight:{value:height},plantBark:{value:bark},plantAtlas:{value:map.image.width}}
- m.customProgramCacheKey=()=>'plant'+!!bark
+ m.customProgramCacheKey=()=>'plant'+!!bark+!!snow
  m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,uniforms)
   sh.vertexShader=VERTEX+sh.vertexShader.replace('#include <begin_vertex>',MOVE)
-  sh.fragmentShader=`uniform sampler2D plantBark;uniform float plantAtlas,plantWet;varying vec2 vFade;varying float vBark;varying vec2 vLeafUv;\n`+sh.fragmentShader
-   .replace('#include <map_fragment>',CUT+(bark?'\n if(vBark>.5)leaf.rgb=texture2D(plantBark,vLeafUv).rgb;':'')+'\n diffuseColor*=leaf;diffuseColor.rgb*=1.-.22*plantWet;')
+  sh.fragmentShader=`uniform sampler2D plantBark;uniform float plantAtlas,plantWet;varying vec2 vFade;varying float vBark;varying vec2 vLeafUv;varying float vUp;\n`+sh.fragmentShader
+   .replace('#include <map_fragment>',CUT+(bark?'\n if(vBark>.5)leaf.rgb=texture2D(plantBark,vLeafUv).rgb;':'')+'\n diffuseColor*=leaf;diffuseColor.rgb*=1.-.22*plantWet;'+(snow?SNOW:''))
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(vBark>.5?.94:roughness,.42,plantWet*.75);')
    // Leaves are lit by the shape of the whole crown, the same from both sides.
    .replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;')
@@ -87,10 +90,10 @@ export function plant(name){
 }
 const CELL=40
 // spots: {x,z,y,k (size),a (turn),tint:[r,g,b]}. kind: tree, bush or ground, a row group of distances.js.
-export async function field(S,renderer,name,kind,spots,detail){
+export async function field(S,renderer,name,kind,spots,detail,snow=false){
  const p=await plant(name)
  if(S.userData.disposed||!spots.length)return ()=>{}
- const {near,mid}=p.levels,material=plantMaterial(p.map,p.bark,p.height),depth=kind==='ground'?null:shade(p.map)
+ const {near,mid}=p.levels,material=plantMaterial(p.map,p.bark,p.height,snow),depth=kind==='ground'?null:shade(p.map)
  const dummy=new T.Object3D(),colour=new T.Color(),cells=new Map()
  for(const s of spots){
   dummy.position.set(s.x,s.y??0,s.z);dummy.rotation.set(s.lean??0,s.a,0);dummy.scale.set(s.k,s.k*(s.tall??1),s.k);dummy.updateMatrix()
