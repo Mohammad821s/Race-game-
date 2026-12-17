@@ -4,6 +4,7 @@ import {axles,fingerprint} from './axles.js'
 import {finishes,refineTrim,softenOriginalPaint} from './finishes.js'
 import {coat,applyPaint} from './paints.js'
 import * as T from 'three'
+import {unlight} from './lamps.js'
 import {cars,heavyCarId} from './cars.js'
 import {GLTFLoader} from './GLTFLoader.js'
 import {DRACOLoader} from './DRACOLoader.js'
@@ -263,7 +264,7 @@ export function prepare(root,i){
  const box=new T.Box3().setFromObject(inner,true),c=box.getCenter(new T.Vector3()),k=length/(box.max.z-box.min.z)
  inner.position.set(-c.x*k,-box.min.y*k,-c.z*k);inner.scale.setScalar(k)
  obj.add(inner);obj.updateMatrixWorld(true)
- const paints=[],lamps=[],inserts=[]
+ const paints=[],inserts=[]
  const fragmented=fragmentedCars.has(cars[i][0])
  root.traverse(o=>{
   if(!o.isMesh)return
@@ -296,12 +297,12 @@ export function prepare(root,i){
    }
    paints.push({o,m,p:replacement})
   }
-  if(/__tail|taillight_running|brakelight|red_lights|Rear_headlights|lights_red|M4xNME_taillight|esta80_brake/i.test(m.name+' '+o.name))lamps.push(m)
+  unlight(m)
   o.castShadow=o.receiveShadow=true
  })
  const {wheels,helm}=mountPivots(obj,id,paints)
  obj.updateMatrixWorld(true)
- const car={finish,obj,paints,lamps,wheels,helm,keepMeshes:cars[i][0]===heavyCarId,paint(choice){
+ const car={id,finish,obj,paints,wheels,helm,keepMeshes:cars[i][0]===heavyCarId,paint(choice){
   // A paint from paints.js, or nothing for the factory finish.
   const paint=typeof choice==='string'?{kind:'satin',color:choice}:choice,hex=paint?.color
   delete this.render

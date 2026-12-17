@@ -4,6 +4,7 @@ import {GLTFLoader} from './GLTFLoader.js'
 import {at,barriers,panel,buildings,bottles} from './circuit.js'
 import {surface} from './texlib.js'
 import {tallHaze} from './city.js'
+import {catchBeams} from './lamps.js'
 import {day,decals,slices,meshes,cityReady,stripe} from './art.js'
 export const bottleReady=new GLTFLoader().loadAsync('nitro.glb').then(({scene})=>{
  const bounds=new T.Box3().setFromObject(scene)
@@ -86,6 +87,7 @@ export function raceDecor(S,pool){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(texcoords,2));geo.setIndex(indices)
  const map=new T.Texture(decals);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;decals.decode().then(()=>map.needsUpdate=true)
  const ad=new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false,color:0xd6d8dd})
+ catchBeams(ad)
  S.add(new T.Mesh(geo,ad))
  const pickups=[],towers=[],night={value:0}
  const glass=towerGlass(night)

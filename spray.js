@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {forecast,puddleDepth,mobileWeather} from './weather.js'
+import {cars} from './cars.js'
+import {lampsOf} from './lamps.js'
 
 // Water thrown by the tyres, in three layers that share one light model:
 //  1 droplets: streaks stretched along their speed across the screen, under gravity;
@@ -8,7 +10,7 @@ import {forecast,puddleDepth,mobileWeather} from './weather.js'
 // Landed droplets are handed to the wake field, which marks the road (idea after Pavel
 // Zagrebelny's article on Spintires: MudRunner, no code from it).
 const light=`
- uniform vec3 ambient,sunTone,sunDir;uniform vec4 lamps[4];uniform float night,braking[4];
+ uniform vec3 ambient,sunTone,sunDir;uniform vec4 lamps[4];uniform float night,braking[4],heads[4];
  vec3 lit(vec3 p){
   vec3 eye=normalize(p-cameraPosition);
   // Water is brightest against the light.
@@ -17,7 +19,7 @@ const light=`
    if(lamps[i].z==0.&&lamps[i].w==0.)continue;
    vec2 d=p.xz-lamps[i].xy;
    float ahead=dot(d,vec2(lamps[i].z,-lamps[i].w)),side=abs(dot(d,vec2(lamps[i].w,lamps[i].z)));
-   if(ahead>1.4)c+=vec3(1.,.94,.82)*(.12+night)*1.5*exp(-ahead*.13)*smoothstep(1.,.2,side/(ahead*.55+1.1))*smoothstep(3.,.6,p.y);
+   if(ahead>1.4)c+=heads[i]*vec3(1.,.94,.82)*(.12+night)*1.5*exp(-ahead*.13)*smoothstep(1.,.2,side/(ahead*.55+1.1))*smoothstep(3.,.6,p.y);
    float back=-ahead-2.2;
    if(back>-.5)c+=vec3(1.,.07,.05)*(.12+night)*braking[i]*exp(-back*.75-side*side*.28)*.55;
   }
@@ -32,7 +34,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a)
 export function createSpray(scene){
  const DROPS=mobileWeather?320:2600,MISTS=mobileWeather?18:90
  const shared={ambient:{value:new T.Color()},sunTone:{value:new T.Color()},sunDir:{value:new T.Vector3(0,1,0)},
-  lamps:{value:Array.from({length:4},()=>new T.Vector4())},braking:{value:[1,1,1,1]},night:{value:0},now:{value:0},
+  lamps:{value:Array.from({length:4},()=>new T.Vector4())},braking:{value:[1,1,1,1]},heads:{value:[1,1,1,1]},night:{value:0},now:{value:0},
   ride:{value:new T.Vector3()},pixel:{value:.0012}}
  const group=new T.Group();scene.add(group)
  const instanced=(count,fields,base,index)=>{
@@ -161,8 +163,8 @@ export function createSpray(scene){
    if(!wet)return
    clock+=dt;shared.now.value=clock
    shared.ambient.value.copy(tone.ambient);shared.sunTone.value.copy(tone.sun);shared.sunDir.value.copy(tone.dir);shared.night.value=tone.night
-   const cars=all.filter(b=>!b.time).sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z))
-   for(let i=0;i<4;i++){const b=cars[i],v=shared.lamps.value[i];b?v.set(b.x,b.z,Math.sin(b.a),Math.cos(b.a)):v.set(0,0,0,0);shared.braking.value[i]=b?.brake?2.4:1}
+   const near=all.filter(b=>!b.time).sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z))
+   for(let i=0;i<4;i++){const b=near[i],v=shared.lamps.value[i];b?v.set(b.x,b.z,Math.sin(b.a),Math.cos(b.a)):v.set(0,0,0,0);shared.braking.value[i]=b?.brake?2.4:tone.night;shared.heads.value[i]=Number(!!b&&!!lampsOf(cars[b.id][0]).head)}
    const scale=mobileWeather?.16:[.3,.55,.85,1][tier]??.55
    for(const t of tracks){
     const pace=Math.min(1.25,t.speed/45),v=Math.sign(t.b.v||0)*t.speed

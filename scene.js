@@ -31,6 +31,7 @@ import {profiles,distanceScale} from './quality.js'
 import {D,applyDistances,photoDistances} from './distances.js'
 import {createDarkroom} from './darkroom.js'
 import {obstacles} from './obstacles.js'
+import {createLamps,shineOn,headlight} from './lamps.js'
 const basic=(color,opt)=>new T.MeshBasicMaterial({color,...opt})
 function tex(c){let m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return m}
 const blob=canvas(128,128)
@@ -129,6 +130,8 @@ export function graphics(el){
  }
  const imm={ready:false}
  const sunDir=new T.Vector3(0,1,0),skyLight=new Map()
+ // Lamps of the car in the garage, and the real headlights of the drivers in front of this screen.
+ let parked=null,headlights=[]
  // Real night-city light (Shanghai Bund, Poly Haven, CC0) for reflections in the city at night.
  let nightCity=null
  new HDRLoader().load('tour/night_city.hdr',t=>{nightCity=pm.fromEquirectangular(t).texture;t.dispose()})
@@ -139,6 +142,8 @@ export function graphics(el){
   // No car yet: the same terrace, empty.
   platform.visible=!!car
   if(car&&car.obj.parent!==platform){platform.children.filter(o=>o.userData.car).forEach(o=>platform.remove(o));car.obj.userData.car=true;platform.add(car.obj)}
+  if(car&&parked?.car!==car){parked?.dispose();parked={car,...createLamps(car.id,'garage')};platform.add(parked.mesh)}
+  parked?.set({night:!day||sunset})
   bay.set(day?(sunset?'sunset':'day'):'night')
   const look=bay.look
   R.toneMappingExposure=look.exposure
@@ -194,6 +199,8 @@ export function graphics(el){
   wetFinish.clear()
   activeQuality=null
   ghost?.dispose();ghost=null
+  for(const {light} of headlights){light.target.removeFromParent();light.removeFromParent();light.dispose()}
+  headlights=[]
   for(const rig of rigs){
    const {group,car,figure}=rig
    restCar(rig)
@@ -353,6 +360,7 @@ export function graphics(el){
   sun.color.set(day?0xffefd2:0xf8ad93);sun.intensity=day?3.15:1.26
   postLight.color.set(day?0x424756:course.theme==='marina'?0x9ef3ff:0xe2ceae)
   rim.intensity=day?0:98
+  for(const {light} of headlights)light.visible=!day
   wetMat.uniforms.daylight.value=Number(day)
   if(course.theme!=='marina'){
    scene.fog.color.set(course.color).lerp(new T.Color(day?0xe1e8ef:0x15132e),day?.65:.84)
@@ -392,8 +400,11 @@ export function graphics(el){
   bay?.rest()
   if(!scene)setup(Math.max(0,profiles.indexOf(startTier)))
   fade=0
-  setMood()
   clearCars()
+  // Made before the mood, which puts them out by day: a light that is off costs nothing.
+  headlights=all.slice(0,all[0].solo?1:2).map(b=>Object.assign(headlight(),{b}))
+  for(const l of headlights)l.add(scene)
+  setMood()
   yaw=all[0].a
   rigs=all.map(b=>{
    let group=new T.Group();scene.add(group)
@@ -403,16 +414,9 @@ export function graphics(el){
    group.add(b.car.obj)
    for(const light of b.car.lods||[]){fillCar(light);group.add(light)}
    const ground=[plane(group,3.8,7,0,.05,0,0x090415,.95),plane(group,3.6,6,0,.055,0,0x090415,.9)]
-   let tails=[],flares=[],beams=[]
-   for(let side of [-1,1]){
-    tails.push(plane(group,1.7,5.8,side*.69,.065,b.h+1.1,0xff1233,.6,true))
-    beams.push(plane(group,4.4,15,side*.7,.044,-6,0x6dcaff,day?0:.23,true))
-    ground.push(beams.at(-1),tails.at(-1))
-    let flare=new T.Sprite(new T.SpriteMaterial({map:pool,color:0xff1628,transparent:true,opacity:.68,blending:T.AdditiveBlending,depthWrite:false}))
-    flare.position.set(side*.69,.66,b.h+.02);group.add(flare);flares.push(flare)
-   }
+   const lamps=createLamps(cars[b.id][0]);group.add(lamps.mesh)
    const boost=plane(group,1.8,6,0,.087,b.h+1.8,0x20bfff,1,true)
-   return {group,car:b.car,id:cars[b.id][0],tails,flares,beams,boost,ground,level:[0,0]}
+   return {group,car:b.car,id:cars[b.id][0],lamps,boost,ground,level:[0,0]}
   })
   // Split screen has no ghost. It stays hidden until a saved lap gives it a place.
   if(all[0].solo){ghost=createGhost(all[0].car.obj);scene.add(ghost.group)}
@@ -590,6 +594,7 @@ export function graphics(el){
  }
  // Every car at the level of detail for a camera at x, z. slot: which view's levels these are.
  function showCars(all,x,z,dt,{player,side=null,replay=null,zoom=0,slot=side??0}){
+  const lit=[],lampTime=dt?seconds():stopped??0
   for(let b of all){
    let r=rigs[b.i],dist=Math.hypot(x-b.x,z-b.z)
    const level=r.level[slot]=carLevel(r,dist,r.level[slot])
@@ -602,12 +607,12 @@ export function graphics(el){
    if(dt&&level===0&&(side===null||side===b.i))for(let wheel of b.car.wheels)wheel.rotateX(-b.v*dt/(wheel.userData.radius||.34))
    if(level===0&&(side===null||side===b.i))steerCar(r,b.steer,dt)
    if(r.driver)r.driver.rotation.z=b.steer*.025
-   for(let m of b.car.lamps)if(m.emissive)m.emissive.set(b.brake?0xff1010:0x800109)
-   for(let t of r.tails)t.material.opacity=b.brake?.94:(day?.06:.41)+forecast.rain*.24
-   for(let t of r.flares)t.scale.setScalar(b.brake?1.35:(day?.26:.76)+forecast.rain*.34)
+   lit.push({b,...r.lamps.set({brake:!!b.brake,night:!day,rain:forecast.rain,t:lampTime+b.i*.13,haze:scene.fog.density})})
    r.boost.visible=level<2&&(b.i||replay?!!b.boost:zoom>.01)
    r.boost.material.opacity=b.i||replay?1:zoom
   }
+  shineOn(lit,x,z,!day)
+  for(const l of headlights)l.aim(l.b,!day&&!!rigs[l.b.i]?.lamps.own.head)
  }
  function drive(all,dt,w,h,replay,profile,view=0,side=null){
   if(stopped!==null){behind=performance.now()/1000-stopped;stopped=null}
@@ -700,7 +705,6 @@ export function graphics(el){
   const own=name===shoot.light
   if(sea)sea.mood(own?shoot.sea:!day)
   fx?.shade(own?shoot.smoke:day?0xe7e5e0:0x9c9aa4)
-  for(const r of rigs)for(const o of r.beams)o.material.opacity=day?0:.23
  }
  const photo={
   // Returns the camera of the last race picture.
