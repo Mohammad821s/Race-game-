@@ -232,7 +232,7 @@ function tone(m){
 const figureMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.7})
 const helmOf=(rig,seat)=>rig.car.helm||Object.assign(new T.Object3D(),{position:v(...seat.helm.slice(0,3)),quaternion:new T.Quaternion().setFromAxisAngle(v(1,0,0),-seat.helm[3]*rad),userData:{grips:[[-.16,.02],[.16,.02]]}})
 export function seatFigure(templates,rig,b){
- const seat=seatOf(rig.id,'m');if(!seat)return null
+ const seat=seatOf(rig.id,'m',rig.car.helm);if(!seat)return null
  const d=pose(templates[0],seat);hold(d,helmOf(rig,seat),seat)
  const holder=new T.Group();holder.add(d.root);holder.updateMatrixWorld(true)
  const hue=b.i?hues[b.i%hues.length]:0,hsl={},parts=[],p=v(0,0,0)
@@ -249,7 +249,7 @@ export function seatFigure(templates,rig,b){
  return figure
 }
 export function seatDriver(templates,rig,b,female){
- const seat=seatOf(rig.id,female?'f':'m');if(!seat)return null
+ const seat=seatOf(rig.id,female?'f':'m',rig.car.helm);if(!seat)return null
  const body=pose(templates[female?1:0],seat),hue=b.i?hues[b.i%hues.length]:0
  body.root.traverse(o=>{if(o.isMesh)o.material=tint(o.material,hue)})
  rig.seat=seat;rig.body=body;rig.turned=undefined

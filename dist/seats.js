@@ -77,10 +77,13 @@ export const seats={
   m:{hip:[0,0.215,-0.259],feet:[0,0.34,-0.853,0.085,56],scale:0.929,curl:16,head:0,reach:0.1},f:{hip:[0,0.261,-0.25],feet:[0,0.34,-0.929,0.085,56],scale:1,curl:19,head:-4,reach:0.115}},
  'mercedes-w14':{helm:[0,0.599,-0.485,1,0.125],lean:43,open:true,knees:0.15,elbows:0.18,wrap:0.08,
   m:{hip:[0,0.21,-0.233],feet:[0,0.35,-0.825,0.085,56],scale:0.931,curl:20,head:-8,reach:0.09},f:{hip:[0,0.256,-0.231],feet:[0,0.35,-0.907,0.085,56],scale:1,curl:19,head:-4,reach:0.115}},
- 'kralzfiller-gtr':{helm:[0.009,0.5,-0.428,11,0.094],head:-12,elbows:0.38,reach:0.07,
+ 'kralzfiller-gtr':{rise:true,helm:[0.009,0.5,-0.428,11,0.094],head:-12,elbows:0.38,reach:0.07,
   m:{lean:58,hip:[0.009,0.145,-0.29],feet:[0.009,0.196,-0.804,0.085,56],scale:0.85,curl:56,knees:0.32,wrap:0.88},f:{lean:33,hip:[0.009,0.151,-0.248],feet:[0.009,0.196,-0.828,0.085,56],scale:0.875,curl:15,knees:0.46,wrap:0.39}},
 }
-export function seatOf(id,who){
- const s=seats[id]
- return s?{...usual,...s,...s[who]}:null
+// rise: the Ultra model stands higher than the standard one, so the seat goes up with its steering wheel.
+export function seatOf(id,who,wheel){
+ const s=seats[id];if(!s)return null
+ const seat={...usual,...s,...s[who]},up=s.rise&&wheel?wheel.position.y-s.helm[1]:0
+ if(up)for(const k of ['hip','feet'])seat[k]=seat[k].map((n,i)=>i===1?n+up:n)
+ return seat
 }
