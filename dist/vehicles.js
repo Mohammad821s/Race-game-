@@ -1,3 +1,4 @@
+import {helms} from './helms.js'
 import {axles,fingerprint} from './axles.js'
 import {finishes,refineTrim,softenOriginalPaint} from './finishes.js'
 import {coat,applyPaint} from './paints.js'
@@ -147,17 +148,15 @@ function section(source,indices){
  return g
 }
 
-function mountWheels(obj,id,paints){
+function mountPivots(obj,id,paints){
  const meshes=[]
  obj.traverse(o=>{if(o.isMesh)meshes.push(o)})
  const key=fingerprint(meshes),rows=axles[id]?.[key]
- if(!rows){console.warn('Unknown wheel geometry, leaving wheels static',id,key);return []}
+ if(!rows){console.warn('Unknown wheel geometry, leaving wheels static',id,key);return {wheels:[]}}
  const split=new Map(),X=new T.Vector3(1,0,0)
- const wheels=rows.map(([x,y,z,dx,dy,dz,radius,width,halfExtent,parts])=>{
-  const pivot=new T.Group()
-  pivot.position.set(x,y,z)
-  pivot.quaternion.setFromUnitVectors(X,new T.Vector3(dx,dy,dz).normalize())
-  pivot.userData={radius,width,halfExtent}
+ // A baked primitive can contain tyres, steering wheel and body together.
+ // Partition against the original indices once before replacing the static part.
+ function mount(pivot,parts){
   obj.add(pivot);pivot.updateMatrixWorld(true)
   const inverse=pivot.matrixWorld.clone().invert()
   for(const part of parts){
@@ -184,14 +183,31 @@ function mountWheels(obj,id,paints){
    pivot.add(piece)
   }
   return pivot
+ }
+ const wheels=rows.map(([x,y,z,dx,dy,dz,radius,width,halfExtent,parts])=>{
+  const pivot=new T.Group()
+  pivot.position.set(x,y,z)
+  pivot.quaternion.setFromUnitVectors(X,new T.Vector3(dx,dy,dz).normalize())
+  pivot.userData={radius,width,halfExtent}
+  return mount(pivot,parts)
  })
+ let helm
+ const steering=helms[id]?.[key]
+ if(steering){
+  const [x,y,z,rake,radius,grips,parts,yaw=0]=steering
+  helm=new T.Group()
+  helm.position.set(x,y,z)
+  helm.rotation.set(-T.MathUtils.degToRad(rake),T.MathUtils.degToRad(yaw),0)
+  helm.userData={rest:helm.quaternion.clone(),radius,grips}
+  mount(helm,parts)
+ }
  for(const [mesh,used] of split){
   const g=mesh.geometry,index=g.index?.array,keep=[]
   for(let i=0;i<used.length;i++)if(!used[i])keep.push(index?index[i]:i)
   if(keep.length)mesh.geometry=section(g,keep)
   else mesh.removeFromParent()
  }
- return wheels
+ return {wheels,helm}
 }
 
 export function prepare(root,i){
@@ -239,9 +255,9 @@ export function prepare(root,i){
   if(/__tail|taillight_running|brakelight|red_lights|Rear_headlights|lights_red|M4xNME_taillight|esta80_brake/i.test(m.name+' '+o.name))lamps.push(m)
   o.castShadow=o.receiveShadow=true
  })
- const wheels=mountWheels(obj,id,paints)
+ const {wheels,helm}=mountPivots(obj,id,paints)
  obj.updateMatrixWorld(true)
- const car={finish,obj,paints,lamps,wheels,keepMeshes:cars[i][0]===heavyCarId,paint(choice){
+ const car={finish,obj,paints,lamps,wheels,helm,keepMeshes:cars[i][0]===heavyCarId,paint(choice){
   // A paint from paints.js, or nothing for the factory finish.
   const paint=typeof choice==='string'?{kind:'satin',color:choice}:choice,hex=paint?.color
   delete this.render
@@ -278,7 +294,7 @@ export function batchCar(car,{permanent=false,filter=()=>true}={}){
  obj.traverse(o=>{
   if(!o.isMesh||o.isSkinnedMesh||!o.geometry.attributes.normal||o.material.transparent||!filter(o))return
   if(permanent&&o.children.length)return
-  for(let ancestor=o;ancestor;ancestor=ancestor.parent)if(wheels.includes(ancestor))return
+  for(let ancestor=o;ancestor;ancestor=ancestor.parent)if(ancestor===car.helm||wheels.includes(ancestor))return
   const layout=Object.entries(o.geometry.attributes).map(([name,attr])=>name+':'+attr.itemSize).sort().join(',')
   const key=o.material.uuid+':'+layout
   if(!groups.has(key))groups.set(key,[])
