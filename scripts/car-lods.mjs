@@ -24,7 +24,7 @@ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(bl
 // The HQ Alpine has its livery laid out differently from the standard one, so it needs light models of its own.
 const ownHq=['alpine-a523']
 // Wheels made of many small loose pieces: simplified gently on their own, or the pieces are pruned away.
-const looseWheels=['bugatti-bolide','ferrari-scuderia-f1']
+const looseWheels=['bugatti-bolide','ferrari-scuderia-f1','ferrari-laferrari','ford-mustang-shelby']
 // Largest shift of the surface in metres, tried in turn until the triangle budget is met.
 const LEVELS=[
  {budget:13000,errors:[.004,.006,.009,.012,.016,.022,.03,.045]},
@@ -203,13 +203,13 @@ for(const [i,[id,,,,,,paint],hq] of jobs){
     const extra=g.kind==='trim'?['color',3]:['uv',2],attr=new Float32Array(count*(3+extra[1]))
     for(let v=0;v<count;v++){for(let j=0;j<3;j++)attr[v*(3+extra[1])+j]=g.data.normal[v*3+j];for(let j=0;j<extra[1];j++)attr[v*(3+extra[1])+3+j]=g.data[extra[0]][v*extra[1]+j]}
     const w=far?.012:.02,weights=[w,w,w,...Array(extra[1]).fill(g.kind==='trim'?.03:livery?.5:0)]
-    const simplify=(index,gentle)=>index.length?MeshoptSimplifier.simplifyWithAttributes(index,pos,3,attr,3+extra[1],weights,null,0,gentle?Math.min(error,far?.03:.008):error,['ErrorAbsolute',...(gentle?[]:['Prune']),'Permissive'])[0]:index
+    const simplify=(index,gentle)=>index.length?MeshoptSimplifier.simplifyWithAttributes(index,pos,3,attr,3+extra[1],weights,null,0,gentle?Math.min(error,far?.03:g.kind==='lamp'?.008:.014):error,['ErrorAbsolute',...(gentle?[]:['Prune']),'Permissive'])[0]:index
     if(g.kind==='lamp'||!looseWheels.includes(id))return simplify(g.welded,g.kind==='lamp')
     const wheel=[],rest=[]
     for(let t=0;t<g.welded.length;t+=3){const tri=g.welded.slice(t,t+3);(hubs.some(h=>[...tri].every(v=>Math.abs(pos[v*3]-h.x)<.3&&Math.hypot(pos[v*3+1]-h.y,pos[v*3+2]-h.z)<h.r*1.03))?wheel:rest).push(...tri)}
     return new Uint32Array([...simplify(new Uint32Array(wheel),true),...simplify(new Uint32Array(rest),false)])
    })
-   if(result.reduce((s,r)=>s+r.length/3,0)<=budget)break
+   if(result.reduce((s,r)=>s+r.length/3,0)<=budget+(looseWheels.includes(id)?far?800:4000:0))break
   }
   const mesh=doc.createMesh('lod'+(n+1)),count=result.reduce((s,r)=>s+r.length/3,0)
   groups.forEach((g,k)=>{
