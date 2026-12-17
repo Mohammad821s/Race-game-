@@ -1,3 +1,4 @@
+import {seats} from './seats.js'
 import {helms} from './helms.js'
 import {axles,fingerprint} from './axles.js'
 import {finishes,refineTrim,softenOriginalPaint} from './finishes.js'
@@ -38,12 +39,27 @@ export const hqBase=new URL('./fleet-hq/',import.meta.url).href
 // onProgress gets the downloaded share (0..1) when the size is known.
 export async function loadCar(i,onProgress,highQuality=hq){
  const id=cars[i][0]
+ // Only this car lacks a wheel in an open cockpit. Load the small MCL60
+ // extraction alongside the car, with its own material and disposal lifetime.
+ const donor=id==='ferrari-scuderia-f1'&&loader.loadAsync(new URL('./fleet/helm-f1.glb',import.meta.url).href)
+  .catch(e=>{console.warn('Scuderia steering wheel',e);return null})
  const tick=onProgress&&(e=>{if(e.lengthComputable&&e.total)onProgress(Math.min(1,e.loaded/e.total))})
  let gltf
  if(id===heavyCarId)gltf=await loadMercedes()
  else if(highQuality)gltf=await loader.loadAsync(hqBase+id+'.glb',tick).catch(e=>{highQuality=false;console.warn('ultra model missing',id,e);return loader.loadAsync('fleet/'+id+'.glb',tick)})
  else gltf=await loader.loadAsync('fleet/'+id+'.glb',tick)
  const car=prepare(gltf.scene,i);car.hq=!!highQuality
+ if(donor){
+  const wheel=await donor
+  if(wheel){
+   const [x,y,z,rake,grip]=seats[id].helm
+   const helm=steeringPivot(x,y,z,rake,.104*grip/.09,[[-grip,0,0],[grip,0,0]])
+   wheel.scene.scale.setScalar(grip/.094)
+   wheel.scene.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true})
+   helm.add(wheel.scene);car.obj.add(helm);car.helm=helm
+   helm.updateMatrixWorld(true)
+  }
+ }
  return car
 }
 // A car for a race: the full model plus two lighter ones for the distance (fleet-lod, built by scripts/car-lods.mjs).
@@ -82,6 +98,7 @@ function attachLods(car,scene){
    const same=worn.filter(w=>w.name===o.material.name)
    const wear=same.find(w=>w.tangents===tangents&&w.colours===colours)||same.find(w=>w.colours===colours)
    const mesh=new T.Mesh(g,o.material.userData.kind==='trim'?trim:wear?(wear.q?wear.q.o.material:wear.m):o.material)
+   if(!wear)solidCabin(mesh.material)
    if(wear&&g.attributes.uv){
     // The file holds plain texture coordinates. Packed models store theirs scaled, so match this car's.
     // Some cars read their surface maps through a second and third copy of the same coordinates.
@@ -127,6 +144,16 @@ function wheelFinish(o,m){
  }}
 }
 const fragmentedCars=new Set(['bugatti-tourbillon','ferrari-sf90-xx'])
+// Both atlases have cutouts. Sorting the cabin as a single blended object
+// puts the dash in front of the steering wheel even with correct geometry.
+const cabinCutouts=new Set([
+ 'untitledBMW_M4CompetitionG82TNR3_2021InteriorA_Material1',
+ 'Bugatti_X16Gold_2024InteriorA_Material.002'
+])
+function solidCabin(m){
+ if(!cabinCutouts.has(m.name))return
+ m.transparent=false;m.depthWrite=true;m.alphaTest=m.map ? .5 : 0
+}
 function simplifyGlass(material){
  if(!(material.transmission>0))return
  // Avoid a full scene capture for glass during both the main and mirror passes.
@@ -146,6 +173,14 @@ function section(source,indices){
  for(const i of indices)box.expandByPoint(v.fromBufferAttribute(p,i))
  g.boundingBox=box;g.boundingSphere=box.getBoundingSphere(new T.Sphere())
  return g
+}
+
+function steeringPivot(x,y,z,rake,radius,grips,yaw=0){
+ const helm=new T.Group()
+ helm.position.set(x,y,z)
+ helm.rotation.set(-T.MathUtils.degToRad(rake),T.MathUtils.degToRad(yaw),0)
+ helm.userData={rest:helm.quaternion.clone(),radius,grips}
+ return helm
 }
 
 function mountPivots(obj,id,paints){
@@ -195,10 +230,7 @@ function mountPivots(obj,id,paints){
  const steering=helms[id]?.[key]
  if(steering){
   const [x,y,z,rake,radius,grips,parts,yaw=0]=steering
-  helm=new T.Group()
-  helm.position.set(x,y,z)
-  helm.rotation.set(-T.MathUtils.degToRad(rake),T.MathUtils.degToRad(yaw),0)
-  helm.userData={rest:helm.quaternion.clone(),radius,grips}
+  helm=steeringPivot(x,y,z,rake,radius,grips,yaw)
   mount(helm,parts)
  }
  for(const [mesh,used] of split){
@@ -230,6 +262,7 @@ export function prepare(root,i){
   if(finish)refineTrim(m,cars[i][0])
   // Transmissive glass makes three.js render the whole scene again every frame. Every car uses blended glass instead.
   simplifyGlass(m)
+  solidCabin(m)
   if(cars[i][0]==='bugatti-bolide'&&m.name.includes('_Wheel1A_')){
    // Three wheels use BLEND in the GLB. The tyre and the outer cover share
    // one mesh, so both surfaces need depth writes before reflections render.
