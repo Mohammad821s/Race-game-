@@ -579,6 +579,7 @@ export function graphics(el){
   scene.fog.density=T.MathUtils.lerp(baseLook.fogDensity,look.fogDensity,blend)/Math.sqrt(scale)
   const lit=1+flash*2.2+.38*forecast.cloud*(1-blend),u=dome.material.uniforms
   u.gain.value=look.sky.gain*lit
+  sea?.weather(T.MathUtils.smoothstep(forecast.cloud,.2,.8)*blend)
   // Lightning and the fade at the start light the far air with the sky.
   scene.fog.color.copy(farAir).multiplyScalar(u.thick.value?lit:1);u.air.value.copy(scene.fog.color)
  }
