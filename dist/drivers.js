@@ -163,9 +163,9 @@ function hold(d,helm,seat){
   dir(-x/r*seat.wrap,-y/r*seat.wrap,-1,reach).normalize()
   wrist.copy(grip).addScaledVector(reach,-a.len[2])
   pole.set(-s*seat.elbows,-1,-.15)
-  // A far hand takes its shoulder along, up to 7 cm, before the elbow goes straight.
+  // A far hand takes its shoulder along, up to seat.reach metres, before the elbow goes straight.
   const from=a.reached.copy(a.shoulder),full=(a.len[0]+a.len[1])*.93,short=along.copy(wrist).sub(from).length()-full
-  if(short>0){along.normalize().multiplyScalar(Math.min(short,.07/d.scale));from.add(along)}
+  if(short>0){along.normalize().multiplyScalar(Math.min(short,(seat.reach??.07)/d.scale));from.add(along)}
   a.upper.position.copy(a.home);if(short>0)a.upper.position.add(along.applyQuaternion(a.parent).divideScalar(a.shrink))
   d.stretch[i?'armR':'armL']=bend(from,wrist,a.len[0],a.len[1],pole,elbow,out)
   back.copy(out).negate()
