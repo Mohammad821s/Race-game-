@@ -39,7 +39,7 @@ for(const id of Object.keys(L).filter(i=>!only||only.includes(i))){
  for(const b of l.tail||[])jobs.push(['tail',grow(b,.035),m.tail,m.t,1])
  for(const b of l.head||[])jobs.push(['head',grow(b,.035),m.head,m.h,-1])
  for(const b of l.rain||[])jobs.push(['rain',grow(b,-.004),m.rain,m.t,1])
- for(const b of l.endplates||[])jobs.push(['rain',[b[0]-.07,b[0]+.07,b[1]-.11,b[1]+.11],/./,'edge',1])
+ for(const b of l.endplates||[])jobs.push(['rain',grow(b,0),/./,'edge',1])
  cars[id]={}
  const got=[];for(const hq of id==='mercedes-w14'?[false]:[false,true]){await s.load(id,{hq});for(const [i,j] of jobs.entries())(got[i]??=[]).push(await look(id,hq,j[1],j[2],j[3],j[4]))}
  for(const [i,[kind,box,,mode,sign]] of jobs.entries()){
@@ -63,7 +63,7 @@ for(const id of Object.keys(L).filter(i=>!only||only.includes(i))){
   // Relief: the outermost lamp surface around each corner of a coarse grid, over both models.
   const gw=Math.max(1,Math.round(pw*OUT/CELL)),gh=Math.max(1,Math.round(ph*OUT/CELL)),zs=new Float32Array((gw+1)*(gh+1)).fill(-99),rr=CELL*.75
   for(let j=0;j<=gh;j++)for(let i2=0;i2<=gw;i2++){const cx=a+i2/gw*pw*OUT,cy=c+j/gh*ph*OUT
-   for(let y=Math.max(0,Math.floor(cy-rr));y<=Math.min(H-1,cy+rr);y++)for(let x=Math.max(0,Math.floor(cx-rr));x<=Math.min(W-1,cx+rr);x++)if(mask[y*W+x]>.05)for(const v of views)if(v.z[y*W+x]&&Math.abs(v.z[y*W+x]-sharpest.z[y*W+x])<.05)zs[j*(gw+1)+i2]=Math.max(zs[j*(gw+1)+i2],v.z[y*W+x])}
+   for(let y=Math.max(0,Math.floor(cy-rr));y<=Math.min(H-1,cy+rr);y++)for(let x=Math.max(0,Math.floor(cx-rr));x<=Math.min(W-1,cx+rr);x++)if(mask[y*W+x]>.05)for(const v of views)if(v.z[y*W+x]&&(mode!=='edge'||v.z[y*W+x]>2.6)&&Math.abs(v.z[y*W+x]-sharpest.z[y*W+x])<.05)zs[j*(gw+1)+i2]=Math.max(zs[j*(gw+1)+i2],v.z[y*W+x])}
   const real=zs.slice();for(let n=0;n<40;n++){const old=zs.slice();let open_=0;for(let j=0;j<=gh;j++)for(let i2=0;i2<=gw;i2++){const k=j*(gw+1)+i2;if(old[k]>-50)continue;open_++;let t=-99;for(const [p,q] of [[-1,0],[1,0],[0,-1],[0,1]])if(i2+p>=0&&i2+p<=gw&&j+q>=0&&j+q<=gh)t=Math.max(t,old[(j+q)*(gw+1)+i2+p]);zs[k]=t}if(!open_)break}
   const z0=Math.min(...zs),z1=Math.max(...zs)
   // Glow points: one per 20 cm of lamp, in the middle of what shines there.
