@@ -36,10 +36,7 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
     size: { value: ocean.size },
     height: { value: summer ? 1.15 : 0.7 },
   }
-  const farMat = new T.MeshStandardMaterial({
-    color: night ? 0x0b1430 : summer ? 0x0b5b78 : 0x123a52,
-    roughness: 0.12, metalness: night ? 0.75 : 0.35, envMapIntensity: night ? 0.35 : 0.9,
-  })
+  const farMat = new T.MeshStandardMaterial({ roughness: 0.12 })
   farMat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { fftDisp: fftU.disp, fftNor: fftU.nor, fftSize: fftU.size, fftHeight: fftU.height })
     sh.vertexShader = 'uniform sampler2D fftDisp;uniform float fftSize,fftHeight;varying vec2 fftUv;varying float fftFade;\n' + sh.vertexShader.replace(
@@ -78,20 +75,27 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
   const water = new Water(new T.PlaneGeometry(nearW, 1510), {
     textureWidth: Math.max(MIRROR[tier], 128), textureHeight: Math.max(MIRROR[tier], 128),
     waterNormals: normals,
-    sunDirection: new T.Vector3(-0.4, night ? 0.35 : 0.8, -0.6).normalize(),
-    sunColor: night ? 0x8a6cff : 0xfff3dc,
-    waterColor: night ? 0x050a1c : summer ? 0x0a4f66 : 0x0d3346,
-    distortionScale: night ? 2.2 : 3.4,
     fog: !!S.fog,
   })
   water.rotation.x = -Math.PI / 2
   water.position.set((SHORE + SPLIT) / 2, -0.06, -64)
   water.material.uniforms.size.value = 2.5
+  function mood(dark) {
+    night = dark
+    farMat.color.set(night ? 0x0b1430 : summer ? 0x0b5b78 : 0x123a52)
+    farMat.metalness = night ? 0.75 : 0.35; farMat.envMapIntensity = night ? 0.35 : 0.9
+    const u = water.material.uniforms
+    u.sunDirection.value.set(-0.4, night ? 0.35 : 0.8, -0.6).normalize()
+    u.sunColor.value.set(night ? 0x8a6cff : 0xfff3dc)
+    u.waterColor.value.set(night ? 0x050a1c : summer ? 0x0a4f66 : 0x0d3346)
+    u.distortionScale.value = night ? 2.2 : 3.4
+  }
+  mood(night)
   const mirror = water.onBeforeRender
-  let frame = 0
+  let frame = 0, still = false
   water.onBeforeRender = (r, s, c, ...rest) => {
     // Performance tier: refresh the reflection every fourth frame only.
-    if (MIRROR[tier] === 0 && frame % 4) return
+    if (MIRROR[tier] === 0 && frame % 4 && !still) return
     S.userData.mirroring = true
     try { mirror.call(water, r, s, c, ...rest) } finally { S.userData.mirroring = false }
   }
@@ -127,8 +131,13 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
   let simulated = 0
   return {
     group, ready,
-    update(t, dt, camera) {
-      frame++
+    // Photo Mode: another time of day, and a sharp mirror while it is open. Both are put back with what they return.
+    mood(dark) { const was = night; mood(dark); return was },
+    mirror(size) { const target = water.material.uniforms.mirrorSampler.value.renderTarget, was = target.width; if (was !== size) target.setSize(size, size); return was },
+    // frozen: the waves stand still and only the boats' detail follows the camera.
+    update(t, dt, camera, frozen = false) {
+      still = frozen
+      if (!still) frame++
       water.material.uniforms.time.value = t * 0.6
       const cx = camera.position.x, cz = camera.position.z
       for (const b of boats) {
@@ -155,6 +164,7 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
         }
         f.card.done(); f.melt.done()
       }
+      if (still) return
       // Low tier: run the wave simulation at half rate.
       if (tier === 0 && frame % 2) return
       ocean.deltaTime = Math.min(0.1, dt * (tier === 0 ? 2 : 1))

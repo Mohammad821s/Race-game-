@@ -99,7 +99,8 @@ export function createNitro(scene) {
             s.emissionOverTime = new ConstantValue(on ? (kind === 'core' ? 220 : kind === 'outer' ? 170 : 70) : 0)
         }
       }
-      batch.update(Math.min(dt, 0.05))
+      // A frame with no time in it (the picture on leaving Photo Mode) leaves the flames as they were.
+      if (dt) batch.update(Math.min(dt, 0.05))
       // Batches keep a stale bounding sphere; never let the camera cull them.
       for (const o of batch.children) o.frustumCulled = false
     },

@@ -8,10 +8,10 @@ export function precipitation(scene){
  const geometry=new T.BufferGeometry()
  const maximum=mobileWeather?960:5600
  geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(maximum*8*3),3))
- const uniforms={height:{value:0},radius:{value:1},seconds:{value:0},wind:{value:new T.Vector2()},center:{value:new T.Vector2()}}
+ const uniforms={height:{value:0},radius:{value:1},seconds:{value:0},wind:{value:new T.Vector2()},center:{value:new T.Vector2()},still:{value:0}}
  const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
   vertexShader:`
-   uniform float seconds,radius,height; uniform vec2 wind;
+   uniform float seconds,radius,height,still; uniform vec2 wind;
    uniform vec2 center;
    varying float opacity;
    float random1(float x){return fract(sin(x)*43758.5453);}
@@ -29,6 +29,13 @@ export function precipitation(scene){
      float h=max(0.,(.83-t)*15.);
      float y=max(0.,h-tail*(.35+.48*seed));
      p=vec3(impact.x-wind.x*y,y+height,impact.y-wind.y*y);
+     if(still>.5){
+      // Photo Mode: every drop hangs at its own place in the world, whatever height the drone flies at.
+      y=mod(h-height,12.45)+height;y=max(0.,y-tail*(.35+.48*seed));
+      impact=(mod(anchor-(wind*y+center)/radius+27.,54.)-27.)*radius;
+      distanceFade=1.-smoothstep(19.,27.,length(impact)/radius);
+      p=vec3(impact.x,y,impact.y);
+     }
      opacity=step(t,.83)*(.18+.4*seed)*(1.-tail*.78);
     }else{
      float age=clamp((t-.83)/.17,0.,1.);
@@ -50,7 +57,8 @@ export function precipitation(scene){
  lines.visible=false
  lines.renderOrder=5
  scene.add(lines)
- return (camera,time,tier,scale)=>{
+ return (camera,time,tier,scale,still=false)=>{
+  uniforms.still.value=Number(still)
   uniforms.radius.value=Math.sqrt(scale)
   const amount=forecast.rain
   lines.visible=amount>0

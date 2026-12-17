@@ -5,6 +5,7 @@ import {menuPad} from './menu-pad.js'
 import {lobby,award,roster,usd} from './lobby.js'
 import {GRADES,driftScore} from './drift.js'
 import {driftShow} from './driftshow.js'
+import {photoMode} from './photo.js'
 import {drivers,course,difficulty,prize} from './tour.js'
 import {finishes} from './finishes.js'
 import {choices,kinds,swatch,paintOf,readPaint,defaultPaint,isLivery} from './paints.js'
@@ -120,7 +121,9 @@ function settingsPanels(){
  appControls($('settingsApp'))
 }
 let cameraPick
+let drawnView=0
 function drawRace(dt,film,drivers=all){
+ drawnView=film?0:view
  const p=currentProfile(),[w,h]=resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu)
  display.drive(drivers,dt,w,h,film,p,film?0:view)
 }
@@ -162,7 +165,7 @@ function resize(){
  if(state==='garage'&&!gpu){c.width=innerWidth*r;c.height=innerHeight*r;marina(c)}
  dirty=true
 }
-window.addEventListener('resize',resize)
+window.addEventListener('resize',()=>{resize();photo?.resize()})
 // Three times of day: day, sunset (a day race with a low sun) and night.
 function setLight(mode,save=true){
  const v=mode!=='night'
@@ -363,7 +366,7 @@ function pause(){
  if(!['run','count'].includes(state))return
  state='pause';motor?.weather(false);motor?.(false,0,false,false);clear();dialog('pause','Paused');$('subtitle').textContent=course.name
  $('info').innerHTML='<dl class="facts"><div><dt>Time</dt><dd>'+time(clock)+'</dd></div><div><dt>Position</dt><dd>'+(order(all).indexOf(all[0])+1)+' of '+drivers+'</dd></div><div><dt>Driven</dt><dd>'+Math.max(0,all[0].s/1000).toFixed(2)+' km</dd></div></dl><div class="row"></div>'
- for (const [label,id,mark] of [['Music','music','music'],['Settings','help','gear']]) {
+ for (const [label,id,mark] of [...(canPhoto()?[['Photo','photo','camera']]:[]),['Music','music','music'],['Settings','help','gear']]) {
   const button=document.createElement('button')
   button.innerHTML=icon(mark)+label
   button.onclick=()=>$(id).click()
@@ -371,6 +374,35 @@ function pause(){
  }
 }
 $('pause').onclick=pause
+// Photo Mode. The race is not touched: no step, no clock, no sound. Leaving goes back to the state it came from.
+const canPhoto=()=>!!photo&&!!all[0]?.solo&&!starting
+let photoFrom=null,asleep=[]
+const photo=display.photo?photoMode({display,track:()=>course.name,car:()=>all[0],exit:closePhoto,
+ size:()=>resolution(innerWidth,innerHeight,devicePixelRatio,profiles[mobileWeather?2:3],gpu),
+ shutter:()=>{audio();motor?.play('shutter',.9)}}):null
+$('photo').hidden=!photo
+function openPhoto(){
+ if(!canPhoto()||!['run','count','pause'].includes(state)||activeModal()||display.lost?.()||gpuLost||!$('gpuPopup').hidden)return
+ photoFrom={state,view:drawnView}
+ if(state!=='pause'){motor?.weather(false);motor?.(false,0,false,false)}
+ clear();view=photoFrom.view
+ state='photo';$('overlay').hidden=true
+ // Letters and money that are moving on the HUD hold still too.
+ asleep=document.getAnimations().filter(a=>a.playState==='running');for(const a of asleep)a.pause()
+ document.body.classList.add('photo')
+ photo.enter(all)
+}
+function closePhoto(){
+ if(state!=='photo')return
+ photo.leave();document.body.classList.remove('photo')
+ view=photoFrom.view;state=photoFrom.state
+ if(!display.lost?.())drawRace(0)
+ for(const a of asleep)try{a.play()}catch{}
+ asleep=[];keys={};pad={}
+ if(state==='pause'){view=0;$('overlay').hidden=false;$('resume').focus()}
+ auto.reset();resetFps();last=performance.now()
+}
+$('photo').onclick=openPhoto
 function resume(){
  if(starting)return
  if(state==='finish')return rerun($('resume'),'Race again')
@@ -525,7 +557,7 @@ rearButton.onpointerup=rearButton.onpointercancel=rearButton.onlostpointercaptur
 let pad = {}, was = []
 const external = value => document.body.classList.toggle('external', value)
 const activeModal = () => document.querySelector('dialog[open]')
-const navigate = menuPad(() => activeModal() || ($('overlay').hidden ? document : $('overlay')))
+const navigate = menuPad(() => activeModal() || (state === 'photo' && photo.scope) || ($('overlay').hidden ? document : $('overlay')))
 window.addEventListener('pointerdown', event => {
  document.body.classList.remove('pad-nav')
  if (event.pointerType === 'touch') external(false)
@@ -546,7 +578,7 @@ function poll() {
   const pads = Array.from(navigator.getGamepads?.() || []).filter(p => p && p.connected !== false)
   controller = pads.find(p => p.mapping === 'standard') || pads.find(p => p.buttons.length >= 4)
  } catch {}
- if (!controller) { pad = {}; was = []; return }
+ if (!controller) { pad = {}; was = []; photo?.noPad(); return }
  const pressed = controller.buttons.map(button => button.pressed || button.value > .14)
  if (controller.mapping !== 'standard') {
   // Generic HID pads often send triggers as axes (resting at -1 or 0) and the D-pad as a hat.
@@ -559,6 +591,7 @@ function poll() {
  const steering = controller.axes[0] || 0
  const modal = activeModal()
  const driving = !modal && (state === 'run' || state === 'count')
+ if (state !== 'photo') photo?.noPad()
  pad = driving ? {
   turn: Math.abs(steering) > .13 ? Math.sign(steering) * (Math.abs(steering)-.13)/.87 : Number(pressed[15])-Number(pressed[14]),
   // Triggers, or the left stick pushed forward / back, for pads without analog triggers.
@@ -573,11 +606,13 @@ function poll() {
   audio()
   music.unlock()
  }
- if (modal===$('tour') && tap(3)) $('apply').click()
+ if (state === 'photo') photo.pad(controller, pressed, tap, navigate)
+ else if (modal===$('tour') && tap(3)) $('apply').click()
  else if (modal===$('settingsPanel') && (tap(4) || tap(5))) settingsTab(tap(5) ? 1 : -1)
  else if (modal && tap(1)) modal.close()
  else if (driving) {
   if (tap(9)) pause()
+  else if (tap(8)) openPhoto()
   if (tap(3)) reset()
  } else if (state === 'film') {
   if (tap(0) || tap(1)) end()
@@ -585,6 +620,7 @@ function poll() {
   if (state === 'finish') $('back').click()
   else resume()
  } else if (!modal && state === 'pause' && tap(9)) resume()
+ else if (!modal && state === 'pause' && tap(8)) openPhoto()
  else {
   if (!modal && state === 'garage' && $('overlay').hidden) {
    if (tap(4)) choose(step(-1))
@@ -600,6 +636,7 @@ function poll() {
 
 window.onkeydown = event => {
  const code = event.code
+ if(state==='photo')return photo.key(event)
  if(state==='intro'){
   event.preventDefault()
   if(!event.repeat&&['Enter','Escape','Space'].includes(code))countdown()
@@ -612,7 +649,7 @@ window.onkeydown = event => {
  }
  if (!$('overlay').hidden) {
   if (code === 'Escape') state === 'finish' ? $('back').click() : resume()
-  if (state === 'pause' && code === 'KeyP') resume()
+  if (state === 'pause' && code === 'KeyP') photo ? openPhoto() : resume()
   return
  }
  if (state === 'garage') {
@@ -626,12 +663,13 @@ window.onkeydown = event => {
  if (['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(code)) event.preventDefault()
  keys[code] = true
  if (event.repeat) return
- if (code === 'KeyP' || code === 'Escape') pause()
+ if (code === 'KeyP' && photo) openPhoto()
+ else if (code === 'KeyP' || code === 'Escape') pause()
  if (code === 'KeyR') reset()
  if (code === 'KeyV') setCamera(cameraMode==='immersive'?'normal':'immersive')
 }
-window.onkeyup = event => keys[event.code] = false
-window.onblur = pause
+window.onkeyup = event => { if (state === 'photo') photo.key(event); keys[event.code] = false }
+window.onblur = () => { photo?.release(); pause() }
 document.onvisibilitychange = () => { if (document.hidden) pause() }
 function input(){
  const k={assist,turn:grip?wheel:Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)),gas:down.gas||keys.KeyW||keys.ArrowUp,brake:down.brake||keys.KeyS||keys.ArrowDown,nitro:down.boost||keys.Space}
@@ -773,6 +811,13 @@ function frame(ms){
    const tall=innerWidth<innerHeight,flat=innerHeight<520,tier=Math.max(profiles.indexOf(p),mobileWeather?0:2)
    display.showroom(active,angle-(1-ease)*.55,w,h,!gpu?!!drag:tall?{x:.5,y:.43,free:1.02,tier}:{x:.665,y:flat?.5:.53,free:flat?.56:.62,tier})
   }
+  return
+ }
+ if(state==='photo'){
+  // A lost graphics context ends Photo Mode. The race then asks for a lighter setting as usual.
+  if(display.lost?.())gpuLost=true
+  else if(gpuLost)closePhoto()
+  else photo.frame(dt)
   return
  }
  if(state==='film')return playFinish(dt)

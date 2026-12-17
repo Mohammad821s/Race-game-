@@ -140,6 +140,7 @@ export function createMotor(ctx){
  const shots={}
  for(const n of ['impact1','impact2','impact3','impact4','scrape','pop1','pop2','pop3','pop4','nitro','squeal','squeal2','hiss'])
   shots[n]=decode('sfx/'+n+'.wav').catch(()=>null)
+ shots.shutter=decode('sfx/shutter.mp3').catch(()=>null)
  function play(name,gain=1,rate=1,pan=0){
   shots[name].then(buffer=>{
    if(!buffer)return

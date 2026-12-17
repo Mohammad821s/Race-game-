@@ -22,13 +22,22 @@ export const table={
  treesLow:{m:82,label:'Tree: light model from'},
  seats:{m:170,label:'Draw: grandstand seats'},
  towers:{m:405,label:'Draw: Marina towers'},
- city:{m:1300,label:'Draw: city towers (Azure)'}
+ city:{m:1300,label:'Draw: city towers (Azure)'},
+ effects:{m:405,label:'Draw: nitro, smoke, tyre marks'}
 }
 // The distances in force for the view being drawn.
 export const D={}
 export function applyDistances(tier){
  const scale=tierScale[Math.max(0,tier)]*distanceScale()
  for(const k in table)D[k]=table[k].m*scale
+ D.full=false
+ return D
+}
+// Photo Mode: the longest view of the highest tier, measured from the drone. A longer lens brings far things close,
+// so every distance grows with the zoom.
+export function photoDistances(zoom,reach){
+ for(const k in table)D[k]=table[k].m*tierScale[3]*reach*zoom
+ D.full=true
  return D
 }
 applyDistances(2)

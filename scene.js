@@ -10,7 +10,7 @@ import {batchCar,useRenderer} from './vehicles.js'
 import {Reflector} from './Reflector.js'
 import {RoomEnvironment} from './RoomEnvironment.js'
 import {points,N,step,length,road,at,buildings,clamp,wrap,nearest} from './circuit.js'
-import {canvas,sky,wall,glow,seed} from './art.js'
+import {canvas,sky,wall,glow,seed,lighting} from './art.js'
 import {raceDecor} from './track.js'
 import {day,sunset} from './mode.js'
 import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,lensPass,gradePass,applyGrade} from './look.js'
@@ -25,7 +25,9 @@ import {OutputPass} from './post/postprocessing/OutputPass.js'
 import {HDRLoader} from './HDRLoader.js'
 import {createSea} from './sea.js'
 import {profiles,distanceScale} from './quality.js'
-import {D,applyDistances} from './distances.js'
+import {D,applyDistances,photoDistances} from './distances.js'
+import {createDarkroom} from './darkroom.js'
+import {obstacles} from './obstacles.js'
 const basic=(color,opt)=>new T.MeshBasicMaterial({color,...opt})
 function tex(c){let m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return m}
 const blob=canvas(128,128)
@@ -82,6 +84,15 @@ export function graphics(el){
  // Night races go through a half-resolution bloom so neon, tail lights and flames glow.
  // On High and Ultra every race goes through the full look: bloom, sun flare and a colour grade.
  let composer,renderPass,bloom,lens,grade
+ // Flare and grade for the camera as it stands now.
+ function tune(look,lens,grade,w,h){
+  applyGrade(grade,look,w,h)
+  sunScreen.copy(C.position).addScaledVector(sunDir,500).project(C)
+  C.getWorldDirection(view)
+  const u=lens.uniforms
+  u.sun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);u.front.value=Number(view.dot(sunDir)>.05)
+  u.power.value=look.lens;u.aspect.value=w/h;u.tint.value.set(...new T.Color(look.sunColor).toArray())
+ }
  const sunScreen=new T.Vector3(),view=new T.Vector3()
  function glowDraw(S,w,h,look=null){
   if(el.width!==w||el.height!==h)R.setSize(w,h,false)
@@ -97,14 +108,7 @@ export function graphics(el){
   const [strength,radius,threshold]=look?look.bloom:[.55,.4,1.7]
   bloom.strength=strength;bloom.radius=radius;bloom.threshold=threshold
   lens.enabled=grade.enabled=!!look
-  if(look){
-   applyGrade(grade,look,w,h)
-   sunScreen.copy(C.position).addScaledVector(sunDir,500).project(C)
-   C.getWorldDirection(view)
-   const u=lens.uniforms
-   u.sun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);u.front.value=Number(view.dot(sunDir)>.05)
-   u.power.value=look.lens;u.aspect.value=w/h;u.tint.value.set(...new T.Color(look.sunColor).toArray())
-  }
+  if(look)tune(look,lens,grade,w,h)
   composer.render()
  }
  // The sky photo and the light that matches it.
@@ -336,9 +340,8 @@ export function graphics(el){
   weather=landscape(S,R,mobileWeather?{sharp:.8,frames:16,most:192}:{sharp:[.7,.8,.9,1.1][tier],frames:24,most:512})
   rain=precipitation(S)
  }
- function lineup(all,startTier=profiles[1]){
-  bay?.rest()
-  if(!scene)setup(Math.max(0,profiles.indexOf(startTier)))
+ // Sky, sun, fill, fog and road for the time of day in mode.js.
+ function setMood(){
   R.toneMappingExposure=day?1.02:.79
   skybox.material.map.needsUpdate=true
   scene.fog.color.set(day?0xb6cfe1:0x362e58)
@@ -361,14 +364,13 @@ export function graphics(el){
   // The photographed sky graded for the time of day; the old painted sky stays as the fallback.
   baseLook=LOOKS[day?(sunset?'sunset':'day'):'night']
   look=weatherLook(baseLook)
-  fade=0
   sunDir.copy(sunDirection(look))
   if(skyReady()){
    gradeSky(dome.material,look,sunDir);dome.visible=true;skybox.visible=false
    const key=skyReady().uuid+':'+(day?(sunset?'sunset':'day'):'night')
    if(!skyLight.has(key)){
-    for(const target of skyLight.values())target.dispose()
-    skyLight.clear()
+    // One for each time of day Photo Mode has shown, all of this race's sky.
+    for(const [old,target] of skyLight)if(!old.startsWith(skyReady().uuid)){target.dispose();skyLight.delete(old)}
     skyLight.set(key,skyEnvironment(pm,look,sunDir))
    }
    scene.environment=skyLight.get(key).texture;scene.environmentIntensity=look.env
@@ -386,6 +388,12 @@ export function graphics(el){
    if(!day&&course.theme!=='marina'){asphaltMat.color.set(groundColor(course.theme)).multiplyScalar(1.15);rim.intensity=150}
   }else{dome.visible=false;skybox.visible=true}
   film.sky(dome.material,{palms:isCoastal(course.theme),hedge:{spring:[0xf0b4cf,11],autumn:[0xc8682c,11],winter:[0xa9b9c6,10],desert:[0xb87745,9],italy:[0x77706a,10],uk:[0x6c7a52,9]}[course.theme],night:!day,lamp:postLight.color.clone().multiplyScalar(day?0:.5)})
+ }
+ function lineup(all,startTier=profiles[1]){
+  bay?.rest()
+  if(!scene)setup(Math.max(0,profiles.indexOf(startTier)))
+  fade=0
+  setMood()
   clearCars()
   yaw=all[0].a
   rigs=all.map(b=>{
@@ -396,15 +404,16 @@ export function graphics(el){
    group.add(b.car.obj)
    for(const light of b.car.lods||[]){fillCar(light);group.add(light)}
    const ground=[plane(group,3.8,7,0,.05,0,0x090415,.95),plane(group,3.6,6,0,.055,0,0x090415,.9)]
-   let tails=[],flares=[]
+   let tails=[],flares=[],beams=[]
    for(let side of [-1,1]){
     tails.push(plane(group,1.7,5.8,side*.69,.065,b.h+1.1,0xff1233,.6,true))
-    ground.push(plane(group,4.4,15,side*.7,.044,-6,0x6dcaff,day?0:.23,true),tails.at(-1))
+    beams.push(plane(group,4.4,15,side*.7,.044,-6,0x6dcaff,day?0:.23,true))
+    ground.push(beams.at(-1),tails.at(-1))
     let flare=new T.Sprite(new T.SpriteMaterial({map:pool,color:0xff1628,transparent:true,opacity:.68,blending:T.AdditiveBlending,depthWrite:false}))
     flare.position.set(side*.69,.66,b.h+.02);group.add(flare);flares.push(flare)
    }
    const boost=plane(group,1.8,6,0,.087,b.h+1.8,0x20bfff,1,true)
-   return {group,car:b.car,tails,flares,boost,ground,level:[0,0]}
+   return {group,car:b.car,tails,flares,beams,boost,ground,level:[0,0]}
   })
   // Split screen has no ghost. It stays hidden until a saved lap gives it a place.
   if(all[0].solo){ghost=createGhost(all[0].car.obj);scene.add(ghost.group)}
@@ -468,12 +477,12 @@ export function graphics(el){
   }
   step(3,1)
  }
- function applyQuality(profile,shared=profile){
+ function applyQuality(profile,shared=profile,photo=false){
   if(!profile||profile===activeQuality)return
   activeQuality=profile
   // Phones drop the second scene pass only in rain, when drops and spray need the time.
   // Without the mirror the shader draws a cheap reflection of sky, towers, palms and lamps.
-  const mirror=profile.reflection>0&&!(mobileWeather&&forecast.rain)
+  const mirror=profile.reflection>0&&(photo||!(mobileWeather&&forecast.rain))
   wetMat.uniforms.reflected.value=Number(mirror)
   wet.onBeforeRender=mirror?drawReflection:()=>{}
   if(mirror&&shared.reflection)wet.getRenderTarget().setSize(shared.reflection,shared.reflection/2)
@@ -557,7 +566,47 @@ export function graphics(el){
   // Shadow and light pools on the road are under a pixel tall out there.
   for(const o of ground)o.visible=level<2
  }
+ // The scene's own clock. Photo Mode stops it, and the next race frame goes on from the same moment.
+ let behind=0,stopped=null,drawn=0
+ const seconds=()=>performance.now()/1000-behind
+ // Light, fog and sky for this moment of the weather.
+ function air(flash,scale){
+  if(!dome.visible)return
+  const blend=fade*fade*(3-2*fade)
+  sun.intensity=T.MathUtils.lerp(baseLook.sunPower,look.sunPower,blend)
+  sun.intensity+=flash*3
+  sun.shadow.radius=1+forecast.cloud*3
+  hemi.intensity=T.MathUtils.lerp(baseLook.hemi,look.hemi,blend)+flash*1.8
+  scene.fog.density=T.MathUtils.lerp(baseLook.fogDensity,look.fogDensity,blend)/Math.sqrt(scale)
+  dome.material.uniforms.gain.value=look.sky.gain*(1+flash*2.2+.38*forecast.cloud*(1-blend))
+ }
+ // What falls on water and spray: sky fill plus sun, dim at night.
+ function fillLight(){
+  light.ambient.copy(sun.color).multiplyScalar(sun.intensity*sunDir.y).add(skyFill.copy(hemi.color).multiplyScalar(hemi.intensity)).multiplyScalar(day?.255:.075)
+  light.sun.copy(sun.color).multiplyScalar(sun.intensity*(day?1.2:.5))
+ }
+ // Every car at the level of detail for a camera at x, z. slot: which view's levels these are.
+ function showCars(all,x,z,dt,{player,side=null,replay=null,zoom=0,slot=side??0}){
+  for(let b of all){
+   let r=rigs[b.i],dist=Math.hypot(x-b.x,z-b.z)
+   const level=r.level[slot]=carLevel(r,dist,r.level[slot])
+   r.group.visible=level<3&&(!b.time||(side===null?!b.i:b===player))
+   if(!r.group.visible)continue
+   showLevel(r,level)
+   r.group.position.set(b.x,.04,b.z);r.group.rotation.y=-b.a
+   b.car.obj.rotation.z=b.steer*.025
+   if(level===1)b.car.lods[0].rotation.z=b.steer*.025
+   if(dt&&level===0&&(side===null||side===b.i))for(let wheel of b.car.wheels)wheel.rotateX(-b.v*dt/(wheel.userData.radius||.34))
+   for(let m of b.car.lamps)if(m.emissive)m.emissive.set(b.brake?0xff1010:0x800109)
+   for(let t of r.tails)t.material.opacity=b.brake?.94:(day?.06:.41)+forecast.rain*.24
+   for(let t of r.flares)t.scale.setScalar(b.brake?1.35:(day?.26:.76)+forecast.rain*.34)
+   r.boost.visible=level<2&&(b.i||replay?!!b.boost:zoom>.01)
+   r.boost.material.opacity=b.i||replay?1:zoom
+  }
+ }
  function drive(all,dt,w,h,replay,profile,view=0,side=null){
+  if(stopped!==null){behind=performance.now()/1000-stopped;stopped=null}
+  const now=drawn=seconds()
   applyQuality(profile,side===null?profile:profiles[Math.max(...all.map(b=>profiles.indexOf(b.profile)))])
   const scale=distanceScale()
   applyDistances(profiles.indexOf(profile))
@@ -587,32 +636,23 @@ export function graphics(el){
   if(introTime!==null)flyover(all,introTime)
   if(dome.visible){
    if(side!==1)fade=Math.min(1,fade+dt/1.25)
-   const blend=fade*fade*(3-2*fade)
-   sun.intensity=T.MathUtils.lerp(baseLook.sunPower,look.sunPower,blend)
-   const flash=replay?0:all[0].lightning??0
-   sun.intensity+=flash*3
-   sun.shadow.radius=1+forecast.cloud*3
-   hemi.intensity=T.MathUtils.lerp(baseLook.hemi,look.hemi,blend)+flash*1.8
-   scene.fog.density=T.MathUtils.lerp(baseLook.fogDensity,look.fogDensity,blend)/Math.sqrt(scale)
-   dome.material.uniforms.gain.value=look.sky.gain*(1+flash*2.2+.38*forecast.cloud*(1-blend))
+   air(replay?0:all[0].lightning??0,scale)
   }
-  waveTime.value=performance.now()/1000%600
+  waveTime.value=now%600
   if(seaPending&&seaPending.S===scene){
    // The sea is built on the first frame, sized to the device's quality tier.
    sea=createSea(scene,R,{tier:Math.max(0,profiles.indexOf(profile)),night:seaPending.night,summer:seaPending.summer});seaPending=null
   }
-  sea?.update(performance.now()/1000,dt,C)
+  sea?.update(now,dt,C)
   fx?.setScale(h,C.fov)
-  if(side!==1)fx?.update(all,dt,performance.now()/1000,player)
+  if(side!==1)fx?.update(all,dt,now,player,D.effects)
   rain(C,waveTime.value,profiles.indexOf(profile),scale)
-  weather(x,z,performance.now()/1000)
+  weather(x,z,now)
   if(!wetMat.uniforms.reflected.value){
    const near=buildings.filter(b=>Math.hypot(b.x-x,b.z-z)<420&&(b.x-x)*s-(b.z-z)*c>-20).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))
    wetMat.uniforms.blocks.value.forEach((v,i)=>{const b=near[i];b?v.set(b.x,b.z,b.w,b.height):v.set(0,0,0,0)})
   }
-  // What falls on water and spray: sky fill plus sun, dim at night.
-  light.ambient.copy(sun.color).multiplyScalar(sun.intensity*sunDir.y).add(skyFill.copy(hemi.color).multiplyScalar(hemi.intensity)).multiplyScalar(day?.255:.075)
-  light.sun.copy(sun.color).multiplyScalar(sun.intensity*(day?1.2:.5))
+  fillLight()
   if(fx){
    // Split runs the simulation once, with both cars, and gives each view its own wake window.
    const tier=Math.max(0,profiles.indexOf(profile)),texels=wakeFor(tier)
@@ -627,29 +667,123 @@ export function graphics(el){
   skybox.position.set(x,628,z)
   dome.position.set(x,0,z)
   sun.position.set(x+sunDir.x*112,sunDir.y*112,z+sunDir.z*112);sun.target.position.set(x,0,z);rim.position.set(x+6,7,z-3)
-  decor(player,performance.now()/1000)
-  for(let b of all){
-   let r=rigs[b.i],dist=Math.hypot(x-b.x,z-b.z)
-   const level=r.level[side??0]=carLevel(r,dist,r.level[side??0])
-   r.group.visible=level<3&&(!b.time||(side===null?!b.i:b===player))
-   if(!r.group.visible)continue
-   showLevel(r,level)
-   r.group.position.set(b.x,.04,b.z);r.group.rotation.y=-b.a
-   b.car.obj.rotation.z=b.steer*.025
-   if(level===1)b.car.lods[0].rotation.z=b.steer*.025
-   if(level===0&&(side===null||side===b.i))for(let wheel of b.car.wheels)wheel.rotateX(-b.v*dt/(wheel.userData.radius||.34))
-   for(let m of b.car.lamps)if(m.emissive)m.emissive.set(b.brake?0xff1010:0x800109)
-   for(let t of r.tails)t.material.opacity=b.brake?.94:(day?.06:.41)+forecast.rain*.24
-   for(let t of r.flares)t.scale.setScalar(b.brake?1.35:(day?.26:.76)+forecast.rain*.34)
-   r.boost.visible=level<2&&(b.i||replay?!!b.boost:zoom>.01)
-   r.boost.material.opacity=b.i||replay?1:zoom
-  }
+  decor(player,now)
+  showCars(all,x,z,dt,{player,side,replay,zoom})
   ghost?.place(replay?null:player.ghost,player)
   const tier=profiles.indexOf(profile)
   if(side!==null){C.aspect=w/h;C.updateProjectionMatrix();R.render(scene,C);return}
   if(tier>=2&&dome.visible)glowDraw(scene,w,h,look)
   else if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
   screen?.render(dt,w,h)
+ }
+ // ---- Photo Mode -------------------------------------------------------------
+ // The race stands still and a drone looks at it. Everything that follows the player's car in a race (levels of detail,
+ // far pictures, draw distances, shadows, flakes, sky) follows the drone here. Nothing below moves a car, a particle or the clock.
+ const PHOTO=mobileWeather?{...profiles[2]}:{...profiles[3]},PHOTO_TIER=mobileWeather?2:3
+ const euler=new T.Euler(0,0,0,'YXZ'),forward=new T.Vector3(),SHADOW={across:42,down:32,far:202,away:112}
+ let dark=null,shoot=null
+ function shadowBox({across,down,far}){
+  const c=sun.shadow.camera
+  if(c.right===across&&c.top===down&&c.far===far)return
+  Object.assign(c,{left:-across,right:across,top:down,bottom:-down,far});c.updateProjectionMatrix()
+ }
+ // The look of another time of day, or of the race again. Only light and colour change.
+ function photoMood(name){
+  if(!shoot||shoot.now===name)return
+  shoot.now=name
+  lighting(name!=='night',name==='sunset');setMood()
+  const own=name===shoot.light
+  if(sea)sea.mood(own?shoot.sea:!day)
+  fx?.shade(own?shoot.smoke:day?0xe7e5e0:0x9c9aa4)
+  for(const r of rigs)for(const o of r.beams)o.material.opacity=day?0:.23
+ }
+ const photo={
+  // Returns the camera of the last race picture.
+  open(all){
+   stopped=drawn
+   shoot={all,light:day?(sunset?'sunset':'day'):'night'}
+   shoot.now=shoot.light
+   shoot.sea=sea?.mood(!day);if(sea&&shoot.sea!==!day)sea.mood(shoot.sea)
+   shoot.smoke=fx?.shade(0);fx?.shade(shoot.smoke)
+   shoot.mirror=sea?.mirror(mobileWeather?512:1024)
+   shoot.space=obstacles(scene.userData,all)
+   dark??=createDarkroom(R)
+   C.getWorldDirection(forward)
+   return {x:C.position.x,y:C.position.y,z:C.position.z,yaw:Math.atan2(forward.x,-forward.z),pitch:Math.asin(clamp(forward.y,-1,1)),fov:C.fov}
+  },
+  // Builds the shaders of the sharper tier before the first picture, so the screen does not freeze on it.
+  async ready(){
+   applyQuality(PHOTO,PHOTO,true)
+   try{await Promise.race([into(buffer,()=>R.compileAsync(scene,C)),new Promise(r=>setTimeout(r,5000))])}catch(e){console.warn('photo',e)}
+  },
+  light:()=>shoot?.now,mood:photoMood,
+  blocked:(x,y,z)=>shoot.space.blocked(x,y,z),floor:(x,z)=>shoot.space.floor(x,z),
+  // shot: x, y, z, yaw, pitch, roll, fov, focus, power, exposure, filter, subject (metres to what the photo is about).
+  render(shot,w,h,more={}){
+   const {all}=shoot,player=all[0],t=stopped,{x,y,z}=shot,tier=PHOTO_TIER,scale=distanceScale()
+   applyQuality(PHOTO,PHOTO,true)
+   const zoom=Math.max(1,Math.tan(27*Math.PI/180)/Math.tan(shot.fov*Math.PI/360))
+   photoDistances(Math.min(zoom,mobileWeather?2:4),mobileWeather?1.2:2)
+   // The palms' far pictures were taken in the race's light, so another time of day shows the real ones.
+   if(shoot.now!==shoot.light&&!mobileWeather)D.palm=Infinity
+   C.position.set(x,y,z);C.quaternion.setFromEuler(euler.set(shot.pitch,-shot.yaw,-shot.roll,'YXZ'))
+   C.fov=shot.fov;C.far=2800;C.aspect=w/h;C.updateProjectionMatrix();C.updateMatrixWorld()
+   air(player.lightning??0,scale)
+   waveTime.value=t%600
+   sea?.update(t,0,C,true)
+   fx?.setScale(h,C.fov);fx?.viewWater(player,h,C.fov)
+   rain(C,waveTime.value,tier,scale,true)
+   weather(x,z,t,Math.max(0,y-9))
+   fillLight()
+   light.rain=forecast.rain;light.night=day?0:1;light.dir=sunDir
+   film.update(waveTime.value,tier,dome.material.uniforms.gain.value,forecast.rain?wakes[0]:null,light)
+   wetMat.uniforms.match.value=Math.min(1,nightTone*1.2)
+   skybox.position.set(x,628,z);dome.position.set(x,Math.max(0,y-3),z)
+   // Shadows cover the ground in front of the drone, or around the subject when the lens is long.
+   const across=clamp(46+y*.7,46,mobileWeather?70:105),tele=clamp((zoom-1)/1.2,0,1)
+   const ahead=T.MathUtils.lerp(across*.72,clamp(shot.subject,0,320),tele),sx=x+Math.sin(shot.yaw)*ahead,sz=z-Math.cos(shot.yaw)*ahead,away=170
+   shadowBox({across,down:across,far:away+across+40})
+   sun.position.set(sx+sunDir.x*away,sunDir.y*away,sz+sunDir.z*away);sun.target.position.set(sx,0,sz);rim.position.set(player.x+6,7,player.z-3)
+   decor({x,z,picked:player.picked},t)
+   showCars(all,x,z,0,{player,zoom:player.zoom??0,slot:2})
+   dark.render(scene,C,{near:C.near,far:C.far,focus:shot.focus,power:shot.power,exposure:shot.exposure,filter:shot.filter},{w,h,steps:mobileWeather?28:56,...more,look:dome.visible?look:null,
+    tune:(lens,grade)=>{if(!dome.visible)return false;tune(look,lens,grade,...(more.view??[w,h]));return true}})
+  },
+  draw(shot,w,h){
+   if(lost)return
+   if(el.width!==w||el.height!==h)R.setSize(w,h,false)
+   this.render(shot,w,h)
+  },
+  // Metres to what is drawn at a share of the screen (0, 0 is the top left corner).
+  depthAt:(u,v)=>dark.depthAt(u,1-v,C.near,C.far),
+  // The photo itself, as a canvas. Falls back to a smaller one when the graphics card has no room.
+  async capture(shot,w,h,view){
+   const gl=R.getContext(),most=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_TEXTURE_SIZE))
+   const sharp=mobileWeather?null:{...PHOTO,reflection:2048}
+   for(let k=Math.min(1,most/w,most/h);k>.2&&!lost;k*=.7){
+    const W=Math.round(w*k),H=Math.round(h*k),out=new T.WebGLRenderTarget(W,H,{depthBuffer:false})
+    while(gl.getError());
+    try{
+     if(sharp)wet.getRenderTarget().setSize(2048,1024)
+     this.render(shot,W,H,{out,view,samples:W*H>12e6?2:4,steps:mobileWeather?72:180})
+     const status=gl.getError()
+     if(status||lost){console.warn('photo size',W,H,status);continue}
+     const pixels=new Uint8Array(W*H*4)
+     await R.readRenderTargetPixelsAsync(out,0,0,W,H,pixels)
+     const c=canvas(W,H);c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer),W,H),0,0)
+     return c
+    }catch(e){console.warn('photo',e)}
+    finally{out.dispose();if(sharp&&wet)wet.getRenderTarget().setSize(PHOTO.reflection,PHOTO.reflection/2)}
+   }
+   return null
+  },
+  // Puts back what the race does not set every frame. The next race frame sets the rest.
+  close(){
+   if(!shoot)return
+   photoMood(shoot.light)
+   if(sea&&shoot.mirror)sea.mirror(shoot.mirror)
+   shadowBox(SHADOW);dark?.dispose();dark=null;shoot=null
+  }
  }
  function split(all,dt,w,h){
   if(el.width!==w||el.height!==h)R.setSize(w,h,false)
@@ -673,5 +807,5 @@ export function graphics(el){
   car.obj.removeFromParent()
  }
  const effects={hit:o=>screen?.hit(o),smash:()=>screen?.smash(),broken:()=>!!screen?.broken(),clear:()=>screen?.clear()}
- return {effects,openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
+ return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
 }
