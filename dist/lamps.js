@@ -107,9 +107,9 @@ export function createLamps(id,style='race'){
 // The road has its own shader and the boards beside it take no light, so they work it out themselves from this list
 // of the nearest cars. Everything else gets a real spotlight from the player's car.
 const MOST=mobileWeather?2:6
-export const beams={count:{value:0},cars:{value:Array.from({length:MOST},()=>new T.Vector4())},strength:{value:Array.from({length:MOST},()=>new T.Vector2())}}
+export const beams={pop:{value:new T.Vector4()},popTint:{value:new T.Color()},count:{value:0},cars:{value:Array.from({length:MOST},()=>new T.Vector4())},strength:{value:Array.from({length:MOST},()=>new T.Vector2())}}
 export const beamShader=`
- uniform int beamCount;uniform vec4 beamCars[${MOST}];uniform vec2 beamStrength[${MOST}];
+ uniform int beamCount;uniform vec4 beamCars[${MOST}];uniform vec2 beamStrength[${MOST}];uniform vec4 beamPop;uniform vec3 beamPopTint;
  // Light of the nearest cars on a spot of the world, seen from above.
  vec3 carLight(vec2 p){
   vec3 sum=vec3(0.);
@@ -126,9 +126,11 @@ export const beamShader=`
     sum+=vec3(1.,.045,.02)*beamStrength[i].y*smoothstep(-.6,.7,b)*exp(-max(0.,b)*.62-s*s*.42);
    }
   }
+  // An exhaust burst: a short warm patch behind the car.
+  vec2 dp=p-beamPop.xy;sum+=beamPopTint*beamPop.z*exp(-dot(dp,dp)*1.1);
   return sum/(1.+.32*sum.g);
  }`
-export const beamUniforms=()=>({beamCount:beams.count,beamCars:beams.cars,beamStrength:beams.strength})
+export const beamUniforms=()=>({beamPop:beams.pop,beamPopTint:beams.popTint,beamCount:beams.count,beamCars:beams.cars,beamStrength:beams.strength})
 // Boards and kerbs: unlit materials that still answer to headlights.
 export function catchBeams(m,amount=.5){
  m.onBeforeCompile=sh=>{

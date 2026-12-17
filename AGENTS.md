@@ -74,8 +74,9 @@ Textures and sky:
 Shaders and libraries:
 - three.js (MIT): https://github.com/mrdoob/three.js (core, loaders, Water, VignetteShader)
 - fft-ocean (MIT): https://github.com/jbouny/fft-ocean (far ocean)
-- glsl-studies (MIT): https://github.com/gokayfem/glsl-studies (exhaust flame shader)
-- three.quarks (MIT): https://github.com/Alchemist0823/three.quarks (nitro particles)
+- glsl-studies (MIT): https://github.com/gokayfem/glsl-studies (falling snow hash)
+- three.quarks (MIT): https://github.com/Alchemist0823/three.quarks (light trails)
+- THREE.Fire (MIT): https://github.com/mattatz/THREE.Fire (exhaust flames, with Fire.png)
 - Light glows (CC0): https://github.com/RPicster/Godot-particle-and-vfx-textures; light trails (CC0, Kenney): https://github.com/Calinou/kenney-particle-pack
 - Basis Universal (Apache 2.0) and ktx2-encoder (MIT): Ultra-quality car texture compression
 
@@ -118,7 +119,7 @@ Plants, houses and land (v16.24, v16.25): PlantCatalog and about 30 other Sketch
   - `photo.js` - Photo Mode: drone, controls, saving; `darkroom.js` - its picture (blur, exposure, filters); `obstacles.js` - what the drone cannot fly through
   - `raster.js`, `software.js` - fallback for devices without WebGL 2
   - `lamps.js` - head, tail and rain lights; `lampmap.js`, `lampmap.webp` - GENERATED lamp shapes (`scripts/lampmap`)
-  - `nitro.js`, `fx.js` - nitro effect, tyre marks, smoke, flames
+  - `fx.js` - tyre marks, smoke; `exhaust.js`, `exhausts.js` - exhaust flames and pops (tips per car)
   - `sw.js` - GENERATED service worker; never edit by hand
   - `credits.html` - attribution page
 - `scripts/build-worker.mjs` - generates `dist/sw.js` (run through `npm run build`)
@@ -205,13 +206,11 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 Live: **v16.30 · light trails** (2026-12-18).
 
 **Running job** (owner, 2026-12-17): Claude does everything and publishes, Codex only identifies lamps and exhaust tips. Order: 1 new Senna (done), 2 real
-head and tail lights (done), 3 red light trails (done, owner picked the fine look), 4 exhaust flames and sounds (three cars first). Each part is its own release.
+head and tail lights (done), 3 red light trails (done, owner picked the fine look), 4 exhaust flames and sounds: on branch `exhaust-fire`, update of 2026-12-18 built (trails only on nitro, old nitro particles deleted, throttle+brake flames), clips sent, awaiting approval, then v16.31. Each part is its own release.
 Details of every release: "Release notes" in `CHANGELOG.md`.
 
 **New scenery**: done on all eight tracks, the garage, the cheap road reflection and the fallback. No old plants are left.
-- `planting.js`: Marina's plan and `scenery()`, which draws every track. `country.js`: a recipe per land (`LANDS`) for the other seven, desert oases (`springs`), the painted ground map.
-  `flora.js` draws plants, `city.js` buildings and the haze on tall things (`hillHaze`), `ground.js` land. Change a track's look in `LANDS` first.
-- Models come from `scripts/plants`, `scripts/buildings`, `scripts/ground`. Raw downloads stay outside the repo in `D:\Projects\_green-tools`.
+- Which file draws what, and the model scripts: "New scenery files" in `CHANGELOG.md`.
 
 What is in the game now:
 - **Garage** (`bay.js`): wet terrace by the sea with the track towers, palms, three mountain ranges, the cloudy sky, and the race sun or NASA
@@ -239,7 +238,7 @@ Scenery the drone must not enter goes into `obstacles.js` through `userData`.
 **Lights** (v16.28, `lamps.js`): the car's own lamp parts glow, plus one soft glow texture. Headlights at night only; tail lights at night, brighter when braking, by day only
 when braking (sunset counts as day). F1: rain light only. Kralzfiller has no headlights in its model. When a car model changes, rerun `scripts/lampmap`
 (F1 wing strip heights are in `lamptable.mjs`).
-Red light trails at night: `lighttrails.js` (three.quarks ribbons, nearest 6 cars, 2 on phones).
+Red light trails at night, only while nitro burns: `lighttrails.js` (three.quarks, nearest 6 cars, 2 on phones). Nitro has no other effect.
 
 **Drivers, steering, wheels and sky** (v16.26). Details under "Release notes" in `CHANGELOG.md`.
 - Change a seat in `seats.js`, a steering wheel in `helms.js`, a road wheel in `axles.js`.

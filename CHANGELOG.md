@@ -5,6 +5,15 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-18 branch `exhaust-fire`, not released yet (planned v16.31), owner request (task 4 plus his update of the same day). Waiting for his approval of the clips.
+  - Exhaust flames: THREE.Fire by mattatz (MIT) ported to r180 in `exhaust.js`, one instanced box per pipe, ray-marched only during a burst and only near the camera (7 steps on phones, 12 otherwise). Tips per car in `exhausts.js`; none for Kralzfiller, Vision GT, Mission R (electric) and Viper.
+  - Bursts on lift-off and upshifts; holding throttle and brake together above about 14 km/h fires single pops at 4 to 10 a second (up to 14 near the redline), uneven gaps, random size; letting go of either pedal stops them and the last flame dies in 0.1 to 0.2 s. Colours: 60% orange, 30% orange with a blue core, 10% blue-white. Faint orange light on the tail and road at night.
+  - Pops: 13 cuts from three CC0 Freesound recordings (105351 backfire, 478756 supercar rev, 273334 WRX) in `audio/sfx/pops`, voiced per engine in `motor.js` (`popVoice`), all loaded at start (320 KB).
+  - Nitro: no flame or glow any more. Deleted `nitro.js`, `tour/tex/nitro_glow.png`, `nitro_dot.png`, the blue boost plane in `scene.js`, the old pops `pop1-4.wav` and their credits. Boost never starts, grows or ends a flame burst (its end is not a lift-off).
+  - Light trails (`lighttrails.js`): only while a car's nitro burns, at night: in over 0.15 s, brighter and longer with speed, out over 1 s; nothing updates or draws when no car is on nitro. F1 cars trail only from the centre rain light.
+  - Checked (headless Edge, RTX 3070 Ti): Chiron, Centenario and SF23 (rain) at night with sound, throttle+brake measured at 7 to 9.5 pops a second; trails on and off with boost on Chiron and SF23 in rain. Phone size Performance with 10 cars: cruise 6.2 ms (6.4 before), all on nitro 6.5 ms (7.2), throttle+brake 6.2 ms (6.3).
+  - Not checked: by ear, a real phone, day, split screen, Photo Mode, replays, the other 27 cars one by one. The SF23 flame is small and pale next to its white pipe end.
+
 - 2026-12-18 v16.30 release, branch `light-trails`, owner request: red long-exposure trails behind the tail lights at night, on every car. He picked "fine" out of three looks. Published by Claude on his order.
   - `lighttrails.js`: 9 strands a side (half on phones) as three.quarks ribbons with Kenney's trace_01 and trace_06, cropped and laid along the ribbon because the library ignores a texture matrix. F1 cars trail from the rain lights.
   - Cost: a point every 0.4 to 2 m instead of every frame, every second strand beyond 60 m, no garbage per point. Script time fell from 1.3 to 0.2 ms at phone size and 4.8 to 1.2 ms on High 1080p (10 cars, RTX 3070 Ti PC); triangles to a third.
@@ -193,6 +202,11 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
   Ultra graphics, prize scaling, loading rings, random rivals and colours.
 
 ## Notes moved from AGENTS.md (2026-12-17)
+
+New scenery files (moved 2026-12-18):
+- `planting.js`: Marina's plan and `scenery()`, which draws every track. `country.js`: a recipe per land (`LANDS`) for the other seven, desert oases (`springs`), the painted ground map.
+  `flora.js` draws plants, `city.js` buildings and the haze on tall things (`hillHaze`), `ground.js` land. Change a track's look in `LANDS` first.
+- Models come from `scripts/plants`, `scripts/buildings`, `scripts/ground`. Raw downloads stay outside the repo in `D:\Projects\_green-tools`.
 
 Added in v16.23: **Photo Mode**, solo only, WebGL 2 only. Camera button, key P (Esc pauses now), gamepad View, or the pause menu. The race and the scene clock stop, and leaving draws
 the same frame again (measured: only film grain differs). `display.photo` in `scene.js` draws from the drone: distances come from `photoDistances`, always the Ultra look on PC and High on
