@@ -118,7 +118,7 @@ export function countryPlan(theme,taken,book){
  }
  if(L.towers)for(let d=120,i=0;d<length;d+=between(70,120)){
   const side=rand()<.6?1:-1;if(sea(d,side))continue
-  const q=L.towers[i++%L.towers.length],p=at(d,side*between(150,260));if(p.x>80)house(q,p.x,p.z,facing(p,side),110,14)
+  const q=L.towers[i++%L.towers.length],p=at(d,side*between(150,260));if(p.x>80&&!taken.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<o.r+45))house(q,p.x,p.z,facing(p,side),110,14)
  }
  // The verge: low plants in stretches with bare ground between them.
  for(const side of [-1,1]){

@@ -372,7 +372,7 @@ export function graphics(el){
    sun.color.set(look.sunColor);sun.intensity=look.sunPower
    const tint=course.theme==='marina'?0:.18
    if(tint)sun.color.lerp(new T.Color(course.color),tint*.6)
-   scene.fog.color.set(look.fog).lerp(new T.Color(course.color),tint);scene.fog.density=look.fogDensity
+   scene.fog.color.set(look.fog).lerp(new T.Color(course.color),day?tint*(1-.6*forecast.cloud):tint*.25);scene.fog.density=look.fogDensity
    // Marina nights moved to the photo sky with a brighter exposure. The dry road keeps its
    // v16.10 tone there; the wet look takes over as rain builds.
    const wetNight=T.MathUtils.smoothstep(forecast.rain,0,.45)
@@ -717,8 +717,6 @@ export function graphics(el){
    applyQuality(PHOTO,PHOTO,true)
    const zoom=Math.max(1,Math.tan(27*Math.PI/180)/Math.tan(shot.fov*Math.PI/360))
    photoDistances(Math.min(zoom,mobileWeather?2:4),mobileWeather?1.2:2)
-   // The palms' far pictures were taken in the race's light, so another time of day shows the real ones.
-   if(shoot.now!==shoot.light&&!mobileWeather)D.palm=Infinity
    C.position.set(x,y,z);C.quaternion.setFromEuler(euler.set(shot.pitch,-shot.yaw,-shot.roll,'YXZ'))
    C.fov=shot.fov;C.far=2800;C.aspect=w/h;C.updateProjectionMatrix();C.updateMatrixWorld()
    air(player.lightning??0,scale)

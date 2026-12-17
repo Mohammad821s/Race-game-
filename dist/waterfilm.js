@@ -177,7 +177,7 @@ export function waterFilm(mat,asphalt){
    u.skyZenith.value.copy(s.zenith.value);u.skyHorizon.value.copy(s.horizon.value)
    u.skyGlow.value.copy(s.glow.value);u.sunDir.value.copy(s.sunDir.value)
    u.palms.value=Number(palms);u.night.value=Number(night);u.lampTone.value.copy(lamp)
-   if(palms){palm??=new T.TextureLoader().load('palm.png',t=>{t.colorSpace=T.SRGBColorSpace});palm.colorSpace=T.SRGBColorSpace;u.palmMap.value=palm}
+   if(palms){palm??=new T.TextureLoader().load('date-palm.webp',t=>{t.colorSpace=T.SRGBColorSpace});palm.colorSpace=T.SRGBColorSpace;u.palmMap.value=palm}
   },
   update(time,tier,gain,field,light){
    u.rainfall.value=forecast.rain

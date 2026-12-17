@@ -12,7 +12,7 @@ import {course} from './tour.js'
 const night={value:0}
 // Under heavy cloud the sky is pale only near the horizon. A far tower fades into the sky behind it, not into
 // the pale haze at its foot, or it would stand there as a white cut-out.
-const cloud={value:0}
+const cloud={value:0},hill={value:new T.Vector3()}
 export function tallHaze(sh){
  sh.uniforms.heavyCloud=cloud
  sh.fragmentShader='uniform float heavyCloud;\n'+sh.fragmentShader.replace('#include <fog_fragment>',`
@@ -24,10 +24,10 @@ export function tallHaze(sh){
 }
 // A mountain keeps its body in the haze: bluer and darker than the mist at its foot, never paler than the sky.
 export function hillHaze(sh){
- tallHaze(sh)
- sh.fragmentShader=sh.fragmentShader.replace('gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*(1.-.76*climb),veil*(1.-.2*climb));',`
+ tallHaze(sh);sh.uniforms.hillTone=hill
+ sh.fragmentShader='uniform vec3 hillTone;\n'+sh.fragmentShader.replace('gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*(1.-.76*climb),veil*(1.-.2*climb));',`
    float top=smoothstep(.0,.16,dot(-normalize(vViewPosition),(viewMatrix*vec4(0.,1.,0.,0.)).xyz));
-   gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*mix(vec3(1.),vec3(.5,.63,.8),top)*(1.-.5*climb),veil*(1.-.22*top));`)
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,(fogColor*.5+dot(fogColor,vec3(.3,.59,.11))*.5)*hillTone,top)*(1.-.5*climb),veil*(1.-.22*top));`)
 }
 let walls=null
 // The picture walls of this track: one layer each, the first is plain white. Half see-through spots are windows.
@@ -122,6 +122,7 @@ export async function city(S,spots,{snow=false,size=1024}={}){
  S.add(mesh);S.userData.warm?.(mesh)
  return (x,z)=>{
   night.value=day?(sunset?.5:0):1;cloud.value=forecast.cloud**2
+  day?sunset?hill.value.set(.78,.74,.82):hill.value.set(.5,.62,.78):hill.value.set(.3,.36,.62)
   for(const q of all){
    const d=Math.hypot(x-q.s.x,z-q.s.z)-q.reach,want=d<D.houseLight*(q.now==='near'?1.06:1)?'near':'light',show=d<D.houseCull
    if(want!==q.now){q.now=want;mesh.setGeometryIdAt(q.id,q.g[want])}

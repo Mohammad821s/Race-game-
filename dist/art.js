@@ -53,7 +53,7 @@ skyArt();photo.onload=()=>{skyArt();window.dispatchEvent(new Event('resize'))}
   palm.getContext('2d').drawImage(tree,0,0,440,720)
   window.dispatchEvent(new Event('resize'))
  }
- tree.src='palm.png'
+ tree.src='date-palm.webp'
  const a=wall.getContext('2d')
  a.fillStyle='#191831';a.fillRect(0,0,512,768)
  for(let y=0;y<768;y+=64){
@@ -77,7 +77,7 @@ export function marina(c){
  }
  for(let j=0;j<4;j++){
   let x=w*(.84+j*.05),H=h*(.22+j*.053)
-  g.save();g.filter=day?'none':'brightness(.58) saturate(.8)';g.drawImage(palm,x-H*.31,y-H,H*.75,H);g.restore()
+  g.save();g.filter=day?'none':'brightness(.58) saturate(.8)';g.drawImage(palm,x-H*.375,y-H,H*.75,H);g.restore()
  }
  for(let j=0;j<3;j++){
   let x=w*(.4+j*.087),H=h*(.024+j*.008)

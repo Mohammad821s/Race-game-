@@ -8,6 +8,7 @@ import {towerGlass} from './track.js'
 import {LOOKS,loadMoon,skyMaterial,gradeSky} from './look.js'
 import {studioEnvironment} from './finishes.js'
 import {mobileWeather} from './weather.js'
+import {plant,plantMaterial} from './flora.js'
 
 // The garage: an open terrace on the marina. Everything in view is the game's own 3D scenery:
 // track towers, palms, the race mountains in three ranges, the race's cloudy sky and its sun or
@@ -112,15 +113,15 @@ export function createBay(pm){
   }
   changed()
  })
- late.push(new GLTFLoader().loadAsync('palm.glb').then(({scene:tree})=>{
-  tree.traverse(node=>{
-   if(!node.isMesh)return
-   const m=node.material;m.emissiveMap=m.map;foliage.push(m)
-   const many=new T.InstancedMesh(node.geometry,m,PALMS.length),o=new T.Object3D()
-   PALMS.forEach(([x,z,h],i)=>{o.position.set(x,.3,z);o.rotation.y=i*2.1;o.scale.setScalar(h/12);o.updateMatrix();many.setMatrixAt(i,o.matrix)})
-   many.frustumCulled=false;scene.add(many)
-  })
- }))
+ // The date palms of the tracks. They stand still here: the garage only draws when something changes.
+ late.push(Promise.all(['date_tall','date_fruit'].map(plant)).then(trees=>trees.forEach((p,kind)=>{
+  const spots=PALMS.filter((_,i)=>i%2===kind),g=new T.BufferGeometry(),near=p.levels.near,m=plantMaterial(p.map,p.bark,p.height)
+  g.setIndex(near.index);for(const k in near.attributes)g.setAttribute(k,near.attributes[k])
+  g.setAttribute('fade',new T.InstancedBufferAttribute(new Float32Array(spots.flatMap(()=>[0,1])),2));foliage.push(m)
+  const many=new T.InstancedMesh(g,m,spots.length),o=new T.Object3D()
+  spots.forEach(([x,z,h],i)=>{o.position.set(x,.3,z);o.rotation.y=i*2.1+kind;o.scale.setScalar(h/p.height);o.updateMatrix();many.setMatrixAt(i,o.matrix)})
+  many.frustumCulled=false;scene.add(many)
+ })))
  const granite=[]
  for(const kind of [0,1])late.push(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('tour/namaqualand_boulder_0'+(3+kind)+'.glb').then(({scene:rock})=>{
   rock.updateMatrixWorld(true)
@@ -169,7 +170,7 @@ export function createBay(pm){
    evening.value=next==='day'?0:next==='sunset'?.62:1
    glass.envMapIntensity=next==='day'?1:.5
    for(const r of granite){r.color.set(m.rock);r.envMapIntensity=.6}
-   for(const f of foliage){f.color.setScalar(m.palm);f.emissive.setScalar(next==='day'?.1:.03)}
+   for(const f of foliage)f.color.setScalar(m.palm)
   },
   // While a race runs the sky photo leaves the GPU. Three.js uploads it again on the next garage frame.
   rest(){photo?.dispose();closeup?.dispose()}
