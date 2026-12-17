@@ -205,7 +205,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 Live: **v16.28 · real lights** (2026-12-18).
 
 **Running job** (owner, 2026-12-17): Claude does everything and publishes, Codex only identifies lamps and exhaust tips. Order: 1 new Senna (done), 2 real
-head and tail lights (done), 3 red light trails (three variants first, owner picks), 4 exhaust flames and sounds (three cars first). Each part is its own release.
+head and tail lights (done), 3 red light trails (branch `light-trails`, `lighttrails.js`, only with `?trails=fine|fire|layers`; waiting for the owner's pick, then cut its frame cost), 4 exhaust flames and sounds (three cars first). Each part is its own release.
 Details of every release: "Release notes" in `CHANGELOG.md`.
 
 **New scenery**: done on all eight tracks, the garage, the cheap road reflection and the fallback. No old plants are left.
