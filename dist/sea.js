@@ -3,11 +3,11 @@ import { Ocean } from './fftocean.js'
 import { Water } from './Water.js'
 import { GLTFLoader } from './GLTFLoader.js'
 import { MeshoptDecoder } from './meshopt_decoder.module.js'
-import { bakeImpostor, impostorField } from './impostor.js'
+import { D } from './distances.js'
+import { bakeLit, cardField, meltSet, meltAt, partsOf } from './impostor.js'
 
 // Boats (Sketchfab, CC BY): name, length in metres, how many.
 const BOATS = [['sk_riva', 8.5, 5], ['sk_yacht', 32, 3], ['sk_yacht2', 17, 4], ['sk_motorboat', 7, 3], ['sk_fishing', 9, 3]]
-const NEAR = 130
 
 // Two seas stitched together along the shore:
 //  - near the promenade, three.js Water (mirror reflections + rolling normal maps, MIT);
@@ -97,47 +97,63 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
   }
   group.add(water)
 
-  // ---- boats: full models up close, baked impostor cards further out -------------
+  // ---- boats: full models up close, lit pictures further out -------------
   let seed = 911
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
   const boats = [], fields = [], loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  for (const [name, len, count] of BOATS)
-    loader.load('tour/' + name + '.glb', ({ scene }) => {
+  const ready = Promise.allSettled(BOATS.map(([name, len, count]) =>
+    loader.loadAsync('tour/' + name + '.glb').then(({ scene }) => {
       if (!group.parent) return
       scene.updateMatrixWorld(true)
       const box = new T.Box3().setFromObject(scene), size = box.getSize(new T.Vector3()), mid = box.getCenter(new T.Vector3())
       const k = len / Math.max(size.x, size.z), draft = size.y * k * 0.12
       const base = new T.Group(); scene.position.set(-mid.x, -box.min.y, -mid.z); base.add(scene)
       scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = true } })
-      const matrices = []
       for (let i = 0; i < count; i++) {
         const x = -48 - rand() * (len > 20 ? 330 : 220), z = -760 + rand() * 1400, yaw = rand() * 6.28
         const b = base.clone(); b.scale.setScalar(k); b.position.set(x, -draft, z); b.rotation.y = yaw
         b.userData = { x, z, yaw, phase: rand() * 6.28, draft }
         b.visible = false; group.add(b); boats.push(b)
-        matrices.push(new T.Matrix4().compose(new T.Vector3(x, -draft, z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw), new T.Vector3(k, k, k)))
       }
-      // Rockstar-style impostors: 8 baked views, one card per far boat.
-      const baked = bakeImpostor(R, base, 8, 256)
-      const field = impostorField(baked, matrices, NEAR)
-      field.material.uniforms.light.value.setScalar(night ? 0.35 : 1)
-      group.add(field); fields.push([field, baked])
-    })
+      // One card per far boat, and a second set of the model's parts for the moment it melts into its card.
+      const parts = partsOf(base), baked = bakeLit(R, parts, { frames: 16, size: tier ? 256 : 128 })
+      const field = { card: cardField(baked, count), melt: meltSet(parts, count), parts, baked, boats: boats.slice(-count) }
+      for (const b of field.boats) b.userData.spot = { x: b.position.x, z: b.position.z, angle: b.userData.yaw, k, h: k, matrices: parts.map(() => new T.Matrix4()) }
+      group.add(...field.card.meshes, ...field.melt.meshes); fields.push(field)
+      ;(S.userData.rebake ||= []).push(baked.bake)
+      for (const o of [field.boats[0], ...field.card.meshes, ...field.melt.meshes]) S.userData.warm?.(o)
+    })))
 
   let simulated = 0
   return {
-    group,
+    group, ready,
     update(t, dt, camera) {
       frame++
       water.material.uniforms.time.value = t * 0.6
       const cx = camera.position.x, cz = camera.position.z
       for (const b of boats) {
-        const u = b.userData, d = Math.hypot(cx - u.x, cz - u.z)
-        b.visible = d < NEAR + 12
-        if (!b.visible) continue
-        // A gentle bob and roll on the swell.
+        const u = b.userData
+        u.gone = meltAt(Math.hypot(cx - u.x, cz - u.z), D.boat)
+        b.visible = !u.gone
+        // A gentle bob and roll on the swell. The picture only bobs.
         b.position.y = -u.draft + Math.sin(t * 1.1 + u.phase) * 0.12
-        b.rotation.set(Math.sin(t * 0.8 + u.phase) * 0.03, u.yaw, Math.cos(t * 0.9 + u.phase) * 0.025)
+        const roll = 1 - u.gone
+        b.rotation.set(Math.sin(t * 0.8 + u.phase) * 0.03 * roll, u.yaw, Math.cos(t * 0.9 + u.phase) * 0.025 * roll)
+      }
+      for (const f of fields) {
+        f.card.start(); f.melt.start()
+        for (const b of f.boats) {
+          const { gone, spot } = b.userData
+          if (!gone) continue
+          spot.y = b.position.y
+          if (gone < 1) {
+            b.updateMatrix()
+            f.parts.forEach((p, i) => spot.matrices[i].multiplyMatrices(b.matrix, p.matrix))
+            f.melt.set(spot, gone, 1)
+          }
+          f.card.set(spot, gone, 1)
+        }
+        f.card.done(); f.melt.done()
       }
       // Low tier: run the wave simulation at half rate.
       if (tier === 0 && frame % 2) return
@@ -149,7 +165,11 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
     dispose() {
       for (const k of Object.keys(ocean)) if (ocean[k]?.isWebGLRenderTarget) ocean[k].dispose()
       ocean.pingPhaseTexture?.dispose()
-      for (const [f, baked] of fields) { f.geometry.dispose(); f.material.dispose(); baked.target.dispose() }
+      for (const f of fields) {
+        for (const m of [...f.card.meshes, ...f.melt.meshes]) { m.geometry.dispose(); m.material.dispose() }
+        for (const target of f.baked.targets) target.dispose()
+        if (S.userData.rebake) S.userData.rebake = S.userData.rebake.filter((b) => b !== f.baked.bake)
+      }
       farGeo.dispose(); farMat.dispose(); water.geometry.dispose(); water.material.dispose(); normals.dispose()
       S.remove(group)
     },

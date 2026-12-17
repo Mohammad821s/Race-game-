@@ -1,4 +1,5 @@
-import {distanceScale} from './quality.js'
+import {D,table} from './distances.js'
+import {bakeLit,cardField,meltSet,meltAt} from './impostor.js'
 import { grove, blossoms } from "./grove.js";
 import { grandstands } from "./stands.js";
 import { surface } from "./texlib.js";
@@ -17,7 +18,15 @@ export const groundColor = theme => ({
   summer: 0x93b49b
 }[theme] ?? 0x619452);
 
-export function landscape(S) {
+// Which row of the distance table turns a model into its far picture. Measured: villas, grandstands and pit
+// buildings gain nothing from one, so they stay models.
+const pictured = name =>
+  /^sk_(singapore|atlanta)/.test(name) ? "skyline" :
+  /temple|castle|palace|fortress/.test(name) ? "temple" :
+  /cabin|inn|house/.test(name) ? "house" : null;
+
+// detail: how sharp and from how many sides the far pictures are. Phones take the small set.
+export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 512 }) {
   const theme = course.theme;
   const snow = theme === "winter";
   const sand = theme === "desert";
@@ -211,11 +220,13 @@ export function landscape(S) {
   }
   for (const [name, items] of assets)
     // Each piece of scenery reports when it is in place, so a race can wait for it.
-    (S.userData.loads ||= []).push(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("tour/" + name + ".glb").then(({ scene }) => {
+    (S.userData.loads ||= []).push(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("tour/" + name + ".glb").then(async ({ scene }) => {
+      const light = /boulder/.test(name) && await fetch("tour/" + name + ".far").then((r) => r.ok ? r.arrayBuffer() : null).catch(() => null);
       scene.updateMatrixWorld(true);
       const bounds = new T.Box3().setFromObject(scene),
         mid = bounds.getCenter(new T.Vector3()),
         size = bounds.getSize(new T.Vector3());
+      const parts = [], city = /sk_(singapore|atlanta|downtown)/.test(name);
       scene.traverse((o) => {
         if (!o.isMesh) return;
         if (S.userData.disposed) {
@@ -253,33 +264,76 @@ export function landscape(S) {
           };
           o.castShadow = false;
         }
-        const placements = [];
-        items.forEach(({ p, width, angle }, i) => {
-          const k = width / Math.max(size.x, size.z);
-          dummy.position.set(p.x, p.y ?? -0.05, p.z);
-          dummy.rotation.set(0, angle, 0);
-          dummy.scale.set(k, k * (items[i].tall || 1), k);
-          dummy.updateMatrix();
-          dummy.matrix
-            .multiply(
-              new T.Matrix4().makeTranslation(-mid.x, -bounds.min.y, -mid.z),
-            )
-            .multiply(o.matrixWorld);
-          placements.push([p, dummy.matrix.clone()]);
-        });
         inst.castShadow = inst.receiveShadow = true;
         inst.frustumCulled = false;
         inst.count = 0;
+        inst.name = name;
         S.add(inst);
         S.userData.warm?.(inst);
-        updates.push((x, z, t, range) => {
-          let count = 0;
-          for (const [p, matrix] of placements)
-            if ((x - p.x) ** 2 + (z - p.z) ** 2 < (/sk_(singapore|atlanta|downtown)/.test(name) ? 1300*distanceScale() : Math.min(340*distanceScale(), range)) ** 2)
-              inst.setMatrixAt(count++, matrix);
-          inst.count = count;
-          inst.instanceMatrix.needsUpdate = true;
-        });
+        parts.push({ inst, geometry: o.geometry, material: o.material, matrix: o.matrixWorld.clone() });
+      });
+      if (S.userData.disposed || !parts.length) return;
+      const spots = items.map(({ p, width, angle, tall }) => {
+        const k = width / Math.max(size.x, size.z), y = p.y ?? -0.05, h = k * (tall || 1);
+        dummy.position.set(p.x, y, p.z);
+        dummy.rotation.set(0, angle, 0);
+        dummy.scale.set(k, h, k);
+        dummy.updateMatrix();
+        dummy.matrix.multiply(new T.Matrix4().makeTranslation(-mid.x, -bounds.min.y, -mid.z));
+        return { x: p.x, y, z: p.z, angle, k, h, matrices: parts.map((q) => dummy.matrix.clone().multiply(q.matrix)) };
+      });
+      // Far away a building becomes a picture and a mountain a lighter mesh. While one melts into the other both are drawn.
+      const kind = !renderer ? null : light ? "rock" : pictured(name);
+      let field = null, melt = null;
+      if (kind === "rock") field = meltSet(parts, spots.length, { appear: true, index: new T.BufferAttribute(new Uint16Array(light), 1) });
+      else if (kind) {
+        // As many pixels as the model covers on a 1080p screen where it turns into its picture.
+        const seen = 970 * 1.3 * Math.max(...items.map((i) => i.width)) / table[kind].m;
+        const px = Math.max(96, Math.min(detail.most, Math.ceil(seen * detail.sharp / 32) * 32));
+        const baked = bakeLit(renderer, parts, { size: px, frames: detail.frames });
+        field = cardField(baked, spots.length);
+        S.userData.impostorTargets = (S.userData.impostorTargets || []).concat(baked.targets);
+        (S.userData.rebake ||= []).push(baked.bake);
+      }
+      if (field) {
+        melt = meltSet(parts, spots.length);
+        for (const mesh of [...field.meshes, ...melt.meshes]) {
+          mesh.name = name;
+          S.add(mesh);
+          S.userData.warm?.(mesh);
+        }
+      }
+      const ramp = (d, from, to) => Math.min(1, Math.max(0, (d - from) / (to - from)));
+      if (kind) (S.userData.spots ||= []).push(...spots.map((s, i) => ({ name, x: s.x, z: s.z, size: items[i].width })));
+      const reach = Math.max(...items.map((i) => i.width * Math.max(1, i.tall || 1)));
+      updates.push((x, z) => {
+        const far = city ? D.city : D.scenery, swap = field ? D[kind] : Infinity;
+        let solid = 0, nearest = Infinity;
+        field?.start();
+        melt?.start();
+        for (const s of spots) {
+          const d = Math.hypot(x - s.x, z - s.z);
+          if (d >= far) continue;
+          const shown = field ? meltAt(d, swap) : 0;
+          if (shown === 0) {
+            nearest = Math.min(nearest, d);
+            for (let i = 0; i < parts.length; i++) parts[i].inst.setMatrixAt(solid, s.matrices[i]);
+            solid++;
+            continue;
+          }
+          if (shown < 1) melt.set(s, shown, 1);
+          // It also fades in at the edge of the draw distance instead of popping up.
+          field.set(s, shown, 1 - ramp(d, far * 0.8, far));
+        }
+        field?.done();
+        melt?.done();
+        for (const { inst } of parts) {
+          inst.count = solid;
+          inst.visible = solid > 0;
+          // The shadow map reaches 112 m towards the sun: nothing further away can throw a shadow on it.
+          inst.castShadow = nearest < 170 + reach;
+          if (solid) inst.instanceMatrix.needsUpdate = true;
+        }
       });
     }).catch((e) => console.warn("scenery", name, e)));
   const update = (...args) => {

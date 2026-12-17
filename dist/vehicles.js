@@ -39,9 +39,66 @@ export async function loadCar(i,onProgress,highQuality=hq){
  const tick=onProgress&&(e=>{if(e.lengthComputable&&e.total)onProgress(Math.min(1,e.loaded/e.total))})
  let gltf
  if(id===heavyCarId)gltf=await loadMercedes()
- else if(highQuality)gltf=await loader.loadAsync(hqBase+id+'.glb',tick).catch(e=>{console.warn('ultra model missing',id,e);return loader.loadAsync('fleet/'+id+'.glb',tick)})
+ else if(highQuality)gltf=await loader.loadAsync(hqBase+id+'.glb',tick).catch(e=>{highQuality=false;console.warn('ultra model missing',id,e);return loader.loadAsync('fleet/'+id+'.glb',tick)})
  else gltf=await loader.loadAsync('fleet/'+id+'.glb',tick)
- return prepare(gltf.scene,i)
+ const car=prepare(gltf.scene,i);car.hq=!!highQuality
+ return car
+}
+// A car for a race: the full model plus two lighter ones for the distance (fleet-lod, built by scripts/car-lods.mjs).
+// The Mercedes W14 may not be modified (CC BY-NC-ND), so it has none.
+export async function loadRacer(i,onProgress,highQuality){
+ const id=cars[i][0]
+ const car=await loadCar(i,onProgress,highQuality)
+ // The HQ Alpine has its livery laid out differently, so it has light models of its own.
+ const light=id===heavyCarId?null:await loader.loadAsync('fleet-lod/'+id+(car.hq&&id==='alpine-a523'?'-hq':'')+'.glb').catch(e=>{console.warn('light model',id,e);return null})
+ if(light)try{attachLods(car,light.scene)}catch(e){console.warn('light model',id,e);car.lods=null}
+ return car
+}
+// The light models wear the car's own materials, found by name, so paint, livery and brake lights always match.
+function attachLods(car,scene){
+ const worn=[],painted=new Map(car.paints.map(q=>[q.o,q]))
+ car.obj.traverse(o=>{
+  if(!o.isMesh||!o.material)return
+  const q=painted.get(o),m=q?q.m:o.material
+  worn.push({name:m.name,m,q,tangents:!!o.geometry.attributes.tangent,colours:!!m.vertexColors})
+ })
+ // All small parts in one mesh: colour per vertex, and metal and roughness where texture coordinates would be.
+ const trim=new T.MeshStandardMaterial({name:'lod-trim',vertexColors:true})
+ trim.customProgramCacheKey=()=>'lod-trim'
+ trim.onBeforeCompile=sh=>{
+  sh.vertexShader='varying vec2 vSkin;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vSkin=uv;')
+  sh.fragmentShader='varying vec2 vSkin;\n'+sh.fragmentShader
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(vSkin.y,.22,1.);')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(vSkin.x,0.,1.);')
+ }
+ scene.updateMatrixWorld(true)
+ car.lods=['lod1','lod2'].map((name,level)=>{
+  const group=new T.Group(),found=[]
+  scene.getObjectByName(name).traverse(o=>{if(o.isMesh)found.push(o)})
+  for(const o of found){
+   const g=o.geometry,tangents=!!g.attributes.tangent,colours=!!g.attributes.color
+   const same=worn.filter(w=>w.name===o.material.name)
+   const wear=same.find(w=>w.tangents===tangents&&w.colours===colours)||same.find(w=>w.colours===colours)
+   const mesh=new T.Mesh(g,o.material.userData.kind==='trim'?trim:wear?(wear.q?wear.q.o.material:wear.m):o.material)
+   if(wear&&g.attributes.uv){
+    // The file holds plain texture coordinates. Packed models store theirs scaled, so match this car's.
+    // Some cars read their surface maps through a second and third copy of the same coordinates.
+    const m=wear.m,a=g.attributes.uv,done=new Set()
+    for(const map of [m.map,m.normalMap,m.metalnessMap,m.roughnessMap,m.emissiveMap,m.aoMap])if(map&&!done.has(map.channel)){
+     done.add(map.channel);map.updateMatrix()
+     const back=map.matrix.clone().invert(),uv=new T.Vector2(),out=new Float32Array(a.count*2)
+     for(let i=0;i<a.count;i++)uv.fromBufferAttribute(a,i).applyMatrix3(back).toArray(out,i*2)
+     g.setAttribute(map.channel?'uv'+map.channel:'uv',new T.BufferAttribute(out,2))
+    }
+   }
+   if(wear?.q)car.paints.push({o:mesh,m:wear.q.m,p:wear.q.p})
+   mesh.matrixAutoUpdate=false;mesh.matrix.copy(o.matrixWorld)
+   mesh.castShadow=mesh.receiveShadow=level===0
+   group.add(mesh)
+  }
+  group.visible=false
+  return group
+ })
 }
 // Bolide wheels have green inserts baked into the texture. Preserve tyre lettering,
 // rubber and the source map so switching to Original is lossless.
@@ -238,7 +295,7 @@ export function prepare(root,i){
   }
   for(let {o,m,p} of paints){if(hex)applyPaint(p,paint);o.material=hex?p:m}},release(){
   const mats=new Set(),textures=new Set()
-  obj.traverse(o=>{if(o.isMesh){o.geometry.dispose();mats.add(o.material)}})
+  for(const part of [obj,...(this.lods||[])])part.traverse(o=>{if(o.isMesh){o.geometry.dispose();mats.add(o.material)}})
   paints.concat(inserts).forEach(({m,p})=>{mats.add(m);mats.add(p)})
   for(let m of mats){for(let t of Object.values(m))if(t?.isTexture)textures.add(t);m.dispose()}
   for(let t of textures){t.dispose();t.image?.close?.()}

@@ -10,6 +10,7 @@ When a release or a working rule changes, update this file too.
 - Split screen is desktop only (hidden on phones). Not yet tried with physical controllers, a real GPU
   or audio.
 - v16.21 adds lap records, ghost car, drift score and money, SSS screen break.
+- Branch `distance-lod` (light cars, far pictures, `?tune` sliders) waits for the owner's approval and distances. Do not publish or hand over before that.
 - Interface rules are in `DESIGN.md`.
 - v16.20 includes car-only loading in the garage and loading rings. History is in `CHANGELOG.md`.
 - Known: `verify.mjs` fails on the Ferrari SF90 XX geometry.

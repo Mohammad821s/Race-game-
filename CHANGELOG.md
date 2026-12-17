@@ -5,6 +5,21 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-17 branch `distance-lod`, owner request, not published: light car models, lit far pictures, one distance table, temporary sliders with `?tune`.
+  Before and after, High, day, 1080p, 10 cars, 16 places per lap, RTX 3070 Ti (limited by the processor):
+  Marina 48 to 66 FPS, 20.7 to 14.9 ms, 5.35 to 3.36 M triangles, 2177 to 1429 draws, 1384 to 1353 MB.
+  Azure 43 to 58 FPS, 23.1 to 17.3 ms, 6.37 to 3.93 M, 2344 to 1615 draws, 1825 to 1812 MB.
+  Sakura 64 to 87 FPS, 15.6 to 11.1 ms, 5.93 to 3.89 M, 1519 to 1027 draws, 1163 to 1197 MB.
+  Intel UHD 730, Balanced, 6 places: Marina 22 to 28 FPS, Azure 19 to 24, Sakura 20 to 24.
+  Gain per kind on the Intel card: houses 2.9 to 3.6 ms, mountains 1.1 ms (Sakura), 3.3 ms (desert), none on Azure, temples and castles 1.8 ms, palaces 0.9 ms, Azure towers 2.2 ms.
+  Skipped: villas 0.2 to 0.5 ms and 40 more draws, grandstands 0.3 ms, downtown block no gain for 43 MB, Marina towers (hiding them all past 250 m saves only 0.1 M triangles).
+  Flat mountains were tried first: the outline moved, so they use a light mesh over the same vertices.
+  Lessons: the old palm and boat pictures had fixed light and no haze (dark cut-outs at sunset), now lit. Formula cars read their surface maps through copies of the texture
+  coordinates (uv1, uv2). The HQ Alpine has another livery layout, so it has its own light file. Pictures are drawn through one small buffer, because a depth buffer each cost 81 MB on Sakura.
+  Pictures take 2 to 45 MB on a PC, about 13 MB with phone settings. `R.compile` must run with the race's own render target bound, otherwise the shaders are built twice.
+  Checked in headless Edge: all cars at every level, day, sunset, night, rain, split view, lost graphics context, five races in a row. physics, assist, laps, drift passed. verify fails on the SF90 XX as before.
+  Seen, not changed: two villa models and `sk_blue` draw only one copy of their repeated parts; the petal carpet is one 204k triangle mesh; scenery behind the camera is still drawn.
+
 - 2026-12-17 v16.21 release: published ghost-drift so solo players can race their best lap and earn drift rewards. Live build label and three asset URLs verified.
 
 - 2026-12-17 branch `ghost-drift`, owner request, part 2: drift score, grade letters, money, sound and the SSS screen break (`drift.js`, `driftshow.js`, `shatter.js`, `drift/`,

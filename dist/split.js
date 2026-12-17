@@ -4,7 +4,7 @@ import {cars} from './cars.js'
 import {fleet} from './lobby.js'
 import {course,events,localCourse} from './tour.js'
 import {rebuildCircuit,grid,simulate,recover,order,laps} from './circuit.js'
-import {loadCar} from './vehicles.js'
+import {loadRacer} from './vehicles.js'
 import {choices,paintOf} from './paints.js'
 import {chase,wind,draftMeter} from './chase.js'
 import {profiles,resolution} from './quality.js'
@@ -51,7 +51,7 @@ export function localRace({garagePaint,fpsCounter,resetFps,display,enter,leave,a
   s.image=null
   try{
    s.share=null
-   const car=await loadCar(s.id,p=>{
+   const car=await loadRacer(s.id,p=>{
     if(token!==s.token||phase!=='select')return
     s.share=p;const view=root.querySelectorAll('.slot')[seats.indexOf(s)]?.querySelector('.carView')
     if(view&&!s.image)ring(view,p,true)

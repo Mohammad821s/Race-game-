@@ -110,11 +110,14 @@ Garden/foliage: adapted from "Warith Garden V5.3", provided by the owner.
   - `track.js`, `circuit.js`, `tour.js` - tracks and World Tour
   - `quality.js`, `look.js`, `lighting.js`, `seasons.js` - quality tiers and Day/Sunset/Night looks
   - `sea.js`, `fftocean.js`, `stands.js`, `garden.js`, `grove.js`, `impostor.js`, `texlib.js`
+  - `distances.js` - THE distance table (car levels, pictures, draw distances) times quality tier times render distance; `impostor.js` - lit far pictures;
+    `fleet-lod/` - two lighter models per car; `tour/*.far` - light mountains; `tune.js` - TEMPORARY sliders (`?tune`)
   - `raster.js`, `software.js` - fallback for devices without WebGL 2
   - `nitro.js`, `fx.js` - nitro effect, tyre marks, smoke, flames
   - `sw.js` - GENERATED service worker; never edit by hand
   - `credits.html` - attribution page
 - `scripts/build-worker.mjs` - generates `dist/sw.js` (run through `npm run build`)
+- `scripts/car-lods.mjs`, `scripts/rock-lods.mjs` - generate the light cars and mountains. Rerun the first when a car model changes
 - `verify.mjs`, `physics.mjs`, `assist.mjs`, `laps.mjs`, `drift.mjs` - model and behaviour checks (`node verify.mjs` etc.)
 - `DESIGN.md` - design system, keep it true when the interface changes
 - `CHANGELOG.md` - history: change log, release notes, handoffs, sources by feature
@@ -217,6 +220,14 @@ What is in the game now:
 
 The owner played v16.19 and is very happy with the physics and the assets: keep both as they are.
 
+Branch `distance-lod` (2026-12-17, NOT published, **do not publish before the owner approves and picks the distances**):
+- Cars: full, light from 38 m, very light from 120 m to 600 m, wearing the loaded car's own paint, lamps and livery. Not the W14 (licence): gone at 245 m.
+- Lit pictures with a melt for houses, temples, castles, palaces, Azure towers, palms, boats. Mountains get a light mesh.
+- Skipped, no real gain: villas, grandstands and pit buildings, Azure downtown block, Marina towers.
+- Shaders are warmed for the buffer the race draws into (`aim` in `scene.js`): no more 2.7 s stall on the first race frame.
+- After approval: put his values in `distances.js`, delete `tune.js`, its lines in `race.js` and `tuning` in `scene.js`. Numbers are in `CHANGELOG.md`.
+- Unchecked: real phone, two real players in split screen.
+
 Added in v16.21:
 - **Lap records and ghost**, solo only. Best lap per track, car and surface, shown under the track name in the garage. The ghost appears only when
   this car has a saved lap here, also from lap 2 of the race that set it. Lap 1 counts from the green light, the others from the line. No ghost car
@@ -240,6 +251,7 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
 
 Short list. Reasons and details are under the same title in `CHANGELOG.md`: read them before trying any of these again.
 
+- Flat pictures for mountains, villas, grandstands, downtown Azure and Marina towers: wrong outline or no gain (`distance-lod`).
 - First-person (cockpit) camera, v17.0 to v17.2: removed by the owner, full of problems. Do not bring it back unless he asks. The lessons for
   driver and seat work are in `CHANGELOG.md`.
 - Drift-entry kick fix in `circuit.js`: dropped by the owner as not useful. Do not redo it unless asked.
