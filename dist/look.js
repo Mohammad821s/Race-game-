@@ -41,6 +41,29 @@ const PHOTO_SUN_U=.6
 const v3=(x,y,z)=>new T.Vector3(x,y,z)
 const c3=(r,g,b)=>new T.Vector3(r,g,b)
 
+// The mean colour of a sky photo just above the horizon.
+const lows=new WeakMap()
+function low(t){
+ if(lows.has(t))return lows.get(t)
+ const {data,width:w,height:h}=t.image,sum=c3(0,0,0),half=t.type===T.HalfFloatType
+ let n=0
+ // The first row of the data is the top of the photo.
+ for(const e of [4,7,10]){const y=Math.round((.5-e/180)*h)
+  for(let x=0;x<w;x+=8){const i=(y*w+x)*4,v=k=>half?T.DataUtils.fromHalfFloat(data[i+k]):data[i+k];sum.add(c3(v(0),v(1),v(2)));n++}}
+ sum.divideScalar(n);lows.set(t,sum);return sum
+}
+// The colour far things fade into. In clear weather the look's own, under clouds what the sky shows at the horizon.
+export function airColour(look,clear,out){
+ const under=T.MathUtils.smoothstep(look.cloud??0,0,.35)
+ out.copy(clear)
+ if(!under||!hdr?.image?.data)return out
+ const s=look.sky,c=low(hdr).clone();if(other?.image?.data)c.lerp(low(other),blend)
+ c.multiply(s.horizon.clone().lerp(s.zenith,.35)).multiplyScalar(s.gain)
+ // A lit city keeps a faint glow in the air at night.
+ const glow=s.night?.22:.04
+ return out.lerp(new T.Color(c.x+clear.r*glow,c.y+clear.g*glow,c.z+clear.b*glow),under)
+}
+
 // Each look: sky grade, sun, fill light, fog, exposure and the post chain.
 export const LOOKS={
  day:{
@@ -76,7 +99,7 @@ const skyVertex=`varying vec3 vDir;
 void main(){vDir=(modelMatrix*vec4(position,0.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
 const skyFragment=`varying vec3 vDir;
 uniform sampler2D map,moonMap,secondMap;uniform float skyBlend;uniform float hasMoon,haze;uniform float rot,gain,clampTop,glowPow,disc,discGain,night,photoSun,hasMap;
-uniform vec3 zenith,horizon,glow,sunDir,sunTint;
+uniform vec3 zenith,horizon,glow,sunDir,sunTint,air;uniform float thick;
 #ifdef CLOSE
 uniform sampler2D closeMap;uniform float hasClose;
 #endif
@@ -85,8 +108,8 @@ void main(){
  vec3 d=normalize(vDir);
  float u=atan(d.z,d.x)/6.2831853+.5+rot;
  float v=asin(clamp(d.y,-1.,1.))/3.14159265+.5;
- vec3 photo=hasMap>.5?texture2D(map,vec2(u,max(v,.502+.084*haze))).rgb:vec3(.6,.7,.85);
- if(skyBlend>0.)photo=mix(photo,texture2D(secondMap,vec2(u,max(v,.502+.084*haze))).rgb,skyBlend);
+ vec3 photo=hasMap>.5?texture2D(map,vec2(u,max(v,.502))).rgb:vec3(.6,.7,.85);
+ if(skyBlend>0.)photo=mix(photo,texture2D(secondMap,vec2(u,max(v,.502))).rgb,skyBlend);
  #ifdef CLOSE
  // Straight ahead, the same photo from its 8K original: the garage lens is too long for the 1K one.
  vec2 near=vec2(atan(d.x,-d.z)/1.66+.5,asin(clamp(d.y,-1.,1.))/.424);
@@ -123,6 +146,8 @@ void main(){
   c+=vec3(.9,.95,1.)*star*1.6*(1.-haze);
  }
  if(d.y<0.)c=mix(c,horizon*gain*.55,clamp(-d.y*7.,0.,1.));
+ // Under clouds the sky sinks into the same air that hides the far land and sea, so no line is left between them.
+ c=mix(c,air,thick*exp(-max(d.y,0.)*17.));
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -130,7 +155,7 @@ void main(){
 
 export function skyMaterial(close=false){
  return new T.ShaderMaterial({defines:close?{CLOSE:1}:{},
-  uniforms:{closeMap:{value:null},hasClose:{value:0},secondMap:{value:null},skyBlend:{value:0},haze:{value:0},map:{value:null},moonMap:{value:null},hasMoon:{value:0},hasMap:{value:0},rot:{value:0},gain:{value:1},clampTop:{value:60},glowPow:{value:48},disc:{value:.9995},discGain:{value:60},night:{value:0},photoSun:{value:1},
+  uniforms:{air:{value:new T.Color(0)},thick:{value:0},closeMap:{value:null},hasClose:{value:0},secondMap:{value:null},skyBlend:{value:0},haze:{value:0},map:{value:null},moonMap:{value:null},hasMoon:{value:0},hasMap:{value:0},rot:{value:0},gain:{value:1},clampTop:{value:60},glowPow:{value:48},disc:{value:.9995},discGain:{value:60},night:{value:0},photoSun:{value:1},
    zenith:{value:c3(1,1,1)},horizon:{value:c3(1,1,1)},glow:{value:c3(0,0,0)},sunDir:{value:v3(0,1,0)},sunTint:{value:c3(1,1,1)}},
   vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,fog:false
  })

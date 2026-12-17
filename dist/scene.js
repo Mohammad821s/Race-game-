@@ -15,7 +15,7 @@ import {raceDecor} from './track.js'
 import {scenery as plantTrack} from './planting.js'
 import {breeze} from './flora.js'
 import {day,sunset} from './mode.js'
-import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,lensPass,gradePass,applyGrade} from './look.js'
+import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,airColour,lensPass,gradePass,applyGrade} from './look.js'
 import {createFx} from './fx.js'
 import {createScreen} from './shatter.js'
 import {createGhost,GHOST_LAYER} from './ghostcar.js'
@@ -118,6 +118,7 @@ export function graphics(el){
  let dome=null,look=LOOKS.night,camMode='normal'
  const light={ambient:new T.Color(),sun:new T.Color()},skyFill=new T.Color()
  let nightTone=1,wetFrame=null
+ const farAir=new T.Color()
  // One wake field per view, made on the first wet race with a mirror-capable tier.
  const wakes=[null,null]
  const wakeFor=tier=>mobileWeather||tier<1?0:[0,256,320,384][tier]
@@ -373,6 +374,8 @@ export function graphics(el){
    const tint=course.theme==='marina'?0:.18
    if(tint)sun.color.lerp(new T.Color(course.color),tint*.6)
    scene.fog.color.set(look.fog).lerp(new T.Color(course.color),day?tint*(1-.6*forecast.cloud):tint*.25);scene.fog.density=look.fogDensity
+   airColour(look,scene.fog.color,scene.fog.color);farAir.copy(scene.fog.color)
+   dome.material.uniforms.thick.value=T.MathUtils.smoothstep(forecast.cloud,0,.35)
    // Marina nights moved to the photo sky with a brighter exposure. The dry road keeps its
    // v16.10 tone there; the wet look takes over as rain builds.
    const wetNight=T.MathUtils.smoothstep(forecast.rain,0,.45)
@@ -571,7 +574,10 @@ export function graphics(el){
   sun.shadow.radius=1+forecast.cloud*3
   hemi.intensity=T.MathUtils.lerp(baseLook.hemi,look.hemi,blend)+flash*1.8
   scene.fog.density=T.MathUtils.lerp(baseLook.fogDensity,look.fogDensity,blend)/Math.sqrt(scale)
-  dome.material.uniforms.gain.value=look.sky.gain*(1+flash*2.2+.38*forecast.cloud*(1-blend))
+  const lit=1+flash*2.2+.38*forecast.cloud*(1-blend),u=dome.material.uniforms
+  u.gain.value=look.sky.gain*lit
+  // Lightning and the fade at the start light the far air with the sky.
+  scene.fog.color.copy(farAir).multiplyScalar(u.thick.value?lit:1);u.air.value.copy(scene.fog.color)
  }
  // What falls on water and spray: sky fill plus sun, dim at night.
  function fillLight(){
