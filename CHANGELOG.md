@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-18 checkpoint (no release): owner's order before the burnout work. Tags `checkpoint-before-burnout` (main 6f729b2, v16.31) and `checkpoint-before-burnout-pages` (gh-pages a105da1), branch `backup/before-burnout`, all pushed. How to go back: "Checkpoint before burnout work" in `AGENTS.md`.
+
 - 2026-12-18 v16.31 release, branch `exhaust-fire`, owner request (task 4 plus his update of the same day). He saw the clips and ordered publishing. Published by Claude.
   - Exhaust flames: THREE.Fire by mattatz (MIT) ported to r180 in `exhaust.js`, one instanced box per pipe, ray-marched only during a burst and only near the camera (7 steps on phones, 12 otherwise). Tips per car in `exhausts.js`; none for Kralzfiller, Vision GT, Mission R (electric) and Viper.
   - Bursts on lift-off and upshifts; holding throttle and brake together above about 14 km/h fires single pops at 4 to 10 a second (up to 14 near the redline), uneven gaps, random size; letting go of either pedal stops them and the last flame dies in 0.1 to 0.2 s. Colours: 60% orange, 30% orange with a blue core, 10% blue-white. Faint orange light on the tail and road at night.
@@ -202,6 +204,10 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
   Ultra graphics, prize scaling, loading rings, random rivals and colours.
 
 ## Notes moved from AGENTS.md (2026-12-17)
+
+Running job of 2026-12-17, finished (moved 2026-12-18, to make room for the checkpoint section):
+**Running job** (owner, 2026-12-17): Claude does everything and publishes, Codex only identifies lamps and exhaust tips. Order: 1 new Senna (done), 2 real
+head and tail lights (done), 3 red light trails (done, owner picked the fine look), 4 exhaust flames and sounds (done, v16.31: trails only on nitro, old nitro particles deleted, throttle+brake flames). All four parts are done. Each part is its own release.
 
 New scenery files (moved 2026-12-18):
 - `planting.js`: Marina's plan and `scenery()`, which draws every track. `country.js`: a recipe per land (`LANDS`) for the other seven, desert oases (`springs`), the painted ground map.

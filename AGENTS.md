@@ -205,9 +205,31 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 Live: **v16.31 · exhaust fire** (2026-12-18).
 
-**Running job** (owner, 2026-12-17): Claude does everything and publishes, Codex only identifies lamps and exhaust tips. Order: 1 new Senna (done), 2 real
-head and tail lights (done), 3 red light trails (done, owner picked the fine look), 4 exhaust flames and sounds (done, v16.31: trails only on nitro, old nitro particles deleted, throttle+brake flames). All four parts are done. Each part is its own release.
-Details of every release: "Release notes" in `CHANGELOG.md`.
+**Running job** (owner, 2026-12-18, unattended night): burnouts, donuts and drifts measured from real footage, tyre smoke, skid marks,
+limiter and squeal sounds, on branch `burnout`. Claude does everything and publishes. The last job (Senna, lights, trails, exhaust) is
+finished: "Notes moved from AGENTS.md" in `CHANGELOG.md`. Details of every release: "Release notes" in `CHANGELOG.md`.
+
+### Checkpoint before burnout work
+
+Saved 2026-12-18 02:57 (+03) on the owner's order, before any burnout work. Release **v16.31 · exhaust fire**.
+- main `6f729b24d777c17d646b490001e049233368c462` = tag `checkpoint-before-burnout` = branch `backup/before-burnout`.
+- gh-pages (the live site) `a105da1b3daf68938d0c5a856ba79e6c795920aa` = tag `checkpoint-before-burnout-pages`. Its files equal `main:dist` above.
+- All three are on GitHub. The new work stays on branch `burnout` whatever is done below.
+
+Go back (Git Bash in the repo). No force push: each branch gets a new commit whose files equal the checkpoint, so history stays:
+```
+g='git -c user.name=Claude -c user.email=noreply@anthropic.com'   # this PC has no git identity
+git fetch origin --tags
+git push origin origin/main:refs/heads/backup/after-burnout   # keeps the newer main as well
+m=$($g commit-tree 'checkpoint-before-burnout^{tree}' -p origin/main -m "Back to checkpoint-before-burnout (v16.31)")
+git push origin $m:refs/heads/main
+p=$($g commit-tree 'checkpoint-before-burnout-pages^{tree}' -p origin/gh-pages -m "Back to v16.31 (checkpoint-before-burnout)")
+git push origin $p:refs/heads/gh-pages
+git checkout main && git merge --ff-only origin/main            # the local copy follows
+```
+(Dry run on 2026-12-18: both new commits had exactly the checkpoint files and fast-forward from today's branches.)
+After 1 to 2 minutes the live label must read `v16.31 · exhaust fire`. This also returns `AGENTS.md` to its checkpoint text; the newer notes
+stay on `burnout` and `backup/after-burnout`. To come forward again, publish `burnout` the usual way.
 
 **New scenery**: done on all eight tracks, the garage, the cheap road reflection and the fallback. No old plants are left.
 - Which file draws what, and the model scripts: "New scenery files" in `CHANGELOG.md`.

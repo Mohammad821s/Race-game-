@@ -7,7 +7,8 @@ When a release or a working rule changes, update this file too.
 ## Current state (2026-12-18)
 
 - Live: v16.31 · exhaust fire - https://mohammad821s.github.io/Race-game-/
-- Running job: the owner has Claude do all work and publishing, Codex only identifies lamps and exhausts. See "Running job" in `AGENTS.md`.
+- Checkpoint before the burnout work: tag `checkpoint-before-burnout` (main) and `checkpoint-before-burnout-pages` (gh-pages), branch `backup/before-burnout`. How to go back: "Checkpoint before burnout work" in `AGENTS.md`.
+- Running job (2026-12-18): burnouts, donuts, drifts, tyre smoke, skid marks and sounds on branch `burnout`. Claude does all work and publishing. See "Running job" in `AGENTS.md`.
 - v16.31: exhaust flames (THREE.Fire) and pops, also on throttle plus brake; light trails only on nitro; old nitro particles deleted (`exhaust.js`, `exhausts.js`).
 - v16.30: red tail light trails at night (`lighttrails.js`).
 - v16.29: the F1 rear wing light strips sit on the lamps modelled in each car.
