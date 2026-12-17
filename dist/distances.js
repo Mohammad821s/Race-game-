@@ -22,7 +22,8 @@ export const table={
  treesLow:{m:82,label:'Tree: light model from'},
  seats:{m:170,label:'Draw: grandstand seats'},
  towers:{m:405,label:'Draw: Marina towers'},
- city:{m:1300,label:'Draw: city towers (Azure)'}
+ city:{m:1300,label:'Draw: city towers (Azure)'},
+ effects:{m:405,label:'Draw: nitro, smoke, tyre marks'}
 }
 // The distances in force for the view being drawn.
 export const D={}

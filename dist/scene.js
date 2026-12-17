@@ -603,7 +603,7 @@ export function graphics(el){
   }
   sea?.update(performance.now()/1000,dt,C)
   fx?.setScale(h,C.fov)
-  if(side!==1)fx?.update(all,dt,performance.now()/1000,player)
+  if(side!==1)fx?.update(all,dt,performance.now()/1000,player,D.effects)
   rain(C,waveTime.value,profiles.indexOf(profile),scale)
   weather(x,z,performance.now()/1000)
   if(!wetMat.uniforms.reflected.value){
