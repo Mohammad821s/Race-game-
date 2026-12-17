@@ -271,6 +271,10 @@ export function prepare(root,i){
   if(finish)refineTrim(m,cars[i][0])
   // Transmissive glass makes three.js render the whole scene again every frame. Every car uses blended glass instead.
   simplifyGlass(m)
+  // The Senna has several layers of white glass that add up to a milky screen in daylight.
+  if(cars[i][0]==='mclaren-18-senna'&&/glass/i.test(m.name))m.color.set('#10161a')
+  // A clear cover over the front rims turns into a white plate in the sun.
+  if(cars[i][0]==='ferrari-vision-gt'&&m.name==='Glass_rim')m.visible=false
   solidCabin(m)
   if(cars[i][0]==='bugatti-bolide'&&m.name.includes('_Wheel1A_')){
    // Three wheels use BLEND in the GLB. The tyre and the outer cover share
