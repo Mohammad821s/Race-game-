@@ -200,7 +200,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.24 · green marina** (2026-12-17).
+Live: **v16.24 · green marina** (2026-12-17, gh-pages e171c9d). Label and nine files verified.
 Details of every release: "Release notes" in `CHANGELOG.md`.
 
 **New scenery (owner's task, in progress).** Replace every plant and add buildings, track by track. No old and new plants on one track.
