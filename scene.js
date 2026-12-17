@@ -429,6 +429,7 @@ export function graphics(el){
   // while the grid is still loading.
   for(const r of rigs)warm(r.group)
   warm(fx.nitroBatch)
+  warm(fx.streakBatch)
   // Drivers: you in the chosen suit, rivals alternating men and women in their own colours.
   const current=rigs
   let you='m';try{you=localStorage.rushDriver==='f'?'f':'m'}catch{}
@@ -705,6 +706,7 @@ export function graphics(el){
   const own=name===shoot.light
   if(sea)sea.mood(own?shoot.sea:!day)
   fx?.shade(own?shoot.smoke:day?0xe7e5e0:0x9c9aa4)
+  if(fx)fx.streakBatch.visible=!day
  }
  const photo={
   // Returns the camera of the last race picture.
