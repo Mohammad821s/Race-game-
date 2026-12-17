@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: https://mohammad821s.github.io/Race-game-/ (served from the `gh-pages` branch)
+- Live: **v16.22 · far sights** (published 2026-12-17, gh-pages 54fc313). Label, distances.js and one fleet-lod model verified.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -220,13 +220,7 @@ What is in the game now:
 
 The owner played v16.19 and is very happy with the physics and the assets: keep both as they are.
 
-Branch `distance-lod` (2026-12-17, approved by the owner with the distances as they are, handed to Codex to publish as v16.22):
-- Cars: full, light from 38 m, very light from 120 m to 600 m, wearing the loaded car's own paint, lamps and livery. Not the W14 (licence): gone at 245 m.
-- Lit pictures with a melt for houses, temples, castles, palaces, Azure towers, palms, boats. Mountains get a light mesh.
-- Skipped, no real gain: villas, grandstands and pit buildings, Azure downtown block, Marina towers.
-- Shaders are warmed for the buffer the race draws into (`aim` in `scene.js`): no more 2.7 s stall on the first race frame.
-- The temporary sliders are gone. Distances live in `distances.js`, numbers in `CHANGELOG.md`.
-- Unchecked: real phone, two real players in split screen.
+Added in v16.22: lighter cars and mountains, lit distant scenery and shader warm-up. Approved distances in `distances.js`. Branch `distance-lod` published.
 
 Added in v16.21:
 - **Lap records and ghost**, solo only. Best lap per track, car and surface, shown under the track name in the garage. The ghost appears only when

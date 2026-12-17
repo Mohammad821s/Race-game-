@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-17 v16.22 release: published distance-lod to reduce distant geometry and first-frame stalls at the approved distances.
+
 - 2026-12-17 branch `distance-lod`: the owner approved it and kept the distances as they were. Removed the temporary sliders (`tune.js`, its lines in `race.js`, `tuning` in `scene.js`). Handed to Codex as v16.22.
 
 - 2026-12-17 branch `distance-lod`, owner request, not published: light car models, lit far pictures, one distance table, temporary sliders with `?tune`.
@@ -143,6 +145,18 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
   Ultra graphics, prize scaling, loading rings, random rivals and colours.
 
 ## Release notes and handoffs
+
+### v16.22 · far sights (published 2026-12-17)
+
+Branch `distance-lod` (2026-12-17, approved by the owner with the distances as they are, handed to Codex to publish as v16.22):
+- Cars: full, light from 38 m, very light from 120 m to 600 m, wearing the loaded car's own paint, lamps and livery. Not the W14 (licence): gone at 245 m.
+- Lit pictures with a melt for houses, temples, castles, palaces, Azure towers, palms, boats. Mountains get a light mesh.
+- Skipped, no real gain: villas, grandstands and pit buildings, Azure downtown block, Marina towers.
+- Shaders are warmed for the buffer the race draws into (`aim` in `scene.js`): no more 2.7 s stall on the first race frame.
+- The temporary sliders are gone. Distances live in `distances.js`, numbers in `CHANGELOG.md`.
+- Unchecked: real phone, two real players in split screen.
+
+Fast-forwarded 683948b, built with npm.cmd, release 9848f8c, gh-pages 54fc313. Live label, distances.js and fleet-lod/alphatauri-at04.glb verified. Claude reported physics, assist, laps and drift passing and headless Edge checks on a real GPU. Known SF90 XX verification failure remains. Audio by ear unchecked.
 
 ### v16.21 · ghost and drift (published 2026-12-17)
 
