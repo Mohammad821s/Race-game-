@@ -12,6 +12,10 @@
 //   curve gives the force. Grip is shared between driving and cornering (friction ellipse). A fully
 //   sliding tyre pushes against its sliding direction, so spinning rear tyres lose their side grip.
 // - Load: static axle split, transfer under acceleration and cornering, load-sensitive friction.
+// - Sliding grip is set so the steady drift and donut pull the sideways acceleration measured in the footage
+//   (0.73-0.78 g). A tyre spinning on the spot grips less: it sits on its own molten rubber. Once its patch
+//   moves over fresh road (0.5 to 3 m/s) it has the full sliding grip. This keeps a standing burnout in place,
+//   also for mid-engined cars, whose front axle carries less weight to hold the car with.
 // - Every wheel spins on its own. The driven pair is coupled by a limited-slip differential.
 //   Engine force by drive layout, with a rev limiter that cuts the fuel (the bounce is heard in
 //   motor.js). Brakes and the handbrake lock wheels.
@@ -34,6 +38,16 @@ export function layout(index){
 }
 // Tyre: peak slip along and across, relaxation length (m), load sensitivity.
 const KAPPA=.12,ALPHA=.13,SIGMA=.32,LOAD=.14,LOCK=.8,DONUT=1.55
+// Sliding share on fresh road above the car's own share, sliding share on molten rubber (dry, wet), and the patch
+// speeds over which the road under a tyre turns from molten to fresh.
+const FRESH=.13,SPOT=.62,SPOT_WET=.55,MELT=[.5,3]
+// Assisted drift throttle: wheel slip added per radian of missing angle, and taken away per share of extra speed
+// (times the car's drift feel); DTAU looks ahead at the angle's growth (s), so a fast swing gets no more slip.
+// Found by search over ten cars, four entry speeds, both directions, dry and wet.
+const DKP=3,DKV=2.5,DTAU=.4
+// Gear tops in km/h at the tread (motor.js transmission()).
+const LIMITS=[0,68,113,163,209,264,320]
+const shareAt=(shares,vx,vy)=>shares[0]+(shares[1]-shares[0])*clamp((Math.hypot(vx,vy)-MELT[0])/(MELT[1]-MELT[0]),0,1)
 // Normalised force against normalised slip: rises to 1 at the peak, then falls toward the sliding share.
 export function curve(u,slideShare){
  return u<1?u*(2-u):slideShare+(1-slideShare)*Math.exp(-(u-1)/1.4)
@@ -66,17 +80,17 @@ function geometry(b){
 // which the car holds that circle by itself. A driver has to hold it there, because the circle is not stable alone.
 const DONUTS=[[55,3.5],[50,4.2],[45,5]]
 const targets=new Map()
-function donutTarget(g,mu,share){
+function donutTarget(g,mu,shares){
  // Grip changes with puddles and the rubbered line: solve for steps of 0.02.
- const q=Math.round(mu*50)/50,key=g.id+'|'+q+'|'+share
+ const q=Math.round(mu*50)/50,key=g.id+'|'+q+'|'+shares
  if(!targets.has(key)){
   if(targets.size>256)targets.clear()
-  targets.set(key,DONUTS.map(([deg,R])=>solveDonut(g,q,share,deg/57.3,R)).find(Boolean)||null)
+  targets.set(key,DONUTS.map(([deg,R])=>solveDonut(g,q,shares,deg/57.3,R)).find(Boolean)||null)
  }
  return targets.get(key)
 }
 // Net acceleration and turning of the car on a steady circle (u, v, r): all zero when the circle holds.
-function steady(g,mu,share,u,v,r,W,d){
+function steady(g,mu,shares,u,v,r,W,d){
  const nF=g.m*G*g.b/g.L/2,nR=g.m*G*g.a/g.L/2,dLong=g.m*-r*v*g.h/g.L/2,dLat=g.m*r*u*g.h/(2*g.half)/2
  let Fx=0,Fy=0,M=0
  for(let i=0;i<4;i++){
@@ -84,16 +98,35 @@ function steady(g,mu,share,u,v,r,W,d){
   const N=Math.max(50,n0+(isF?-dLong:dLong)+(py<0?dLat:-dLat)),m=mu*(1-LOAD*(N/n0-1))
   const cs=Math.cos(isF?d:0),sn=Math.sin(isF?d:0),vcx=u-r*py,vcy=v+r*px
   const vx=vcx*cs+vcy*sn,vy=-vcx*sn+vcy*cs,Wi=isF?vx:W,roll=Math.max(Math.abs(vx),Math.abs(Wi),.3)
-  const F=tyre(m,N,(vx-Wi)/roll,vy/roll,share,0),Fcx=F[0]*cs-F[1]*sn,Fcy=F[0]*sn+F[1]*cs
+  const F=tyre(m,N,(vx-Wi)/roll,vy/roll,shareAt(shares,vcx,vcy),0),Fcx=F[0]*cs-F[1]*sn,Fcy=F[0]*sn+F[1]*cs
   Fx+=Fcx;Fy+=Fcy;M+=px*Fcy-py*Fcx
  }
  const sp=Math.hypot(u,v),drag=sp>.05?g.m*(.15+.0009*sp*sp)/sp:0
  return [(Fx-drag*u)/g.m+r*v,(Fy-drag*v)/g.m-r*u,M/(g.m*g.a*g.b)]
 }
 // Newton's method on speed V, rear wheel speed W and front wheel angle d (a left donut: velocity right of the nose).
-function solveDonut(g,mu,share,beta,R){
- let x=[4,16,.45]
- const res=x=>steady(g,mu,share,x[0]*Math.cos(beta),x[0]*Math.sin(beta),-x[0]/R,x[1],x[2])
+function solveDonut(g,mu,shares,beta,R){
+ const res=x=>steady(g,mu,shares,x[0]*Math.cos(beta),x[0]*Math.sin(beta),-x[0]/R,x[1],x[2])
+ const x=newton(res,[4,16,.45])
+ if(!x)return null
+ const [V,W,d]=x
+ if(V<1.5||W<4||W>20.5||d<0||d>LOCK*.95)return null
+ return {V,W,d,r:V/R,beta}
+}
+// Steady drift at slip angle beta and speed V (a left drift): the curvature k of the path, the rear wheel speed W
+// and the front wheel angle d. Cached per car, grip, angle and speed.
+const drifts=new Map()
+function driftTarget(g,mu,shares,beta,V){
+ const q=Math.round(mu*50)/50,qb=Math.round(beta*50)/50,qv=Math.round(V*2)/2,key=g.id+'|'+q+'|'+shares+'|'+qb+'|'+qv
+ if(!drifts.has(key)){
+  if(drifts.size>256)drifts.clear()
+  const res=x=>steady(g,q,shares,qv*Math.cos(qb),qv*Math.sin(qb),-qv*x[0],x[1],x[2])
+  const x=newton(res,[7.5/(qv*qv),qv*Math.cos(qb)*(1+Math.tan(qb)),.4])
+  drifts.set(key,x&&x[0]>0&&x[1]>qv*Math.cos(qb)&&Math.abs(x[2])<LOCK*.95?{k:x[0],W:x[1],d:x[2]}:null)
+ }
+ return drifts.get(key)
+}
+function newton(res,x){
  for(let it=0;it<40;it++){
   const f=res(x),n=Math.hypot(...f)
   if(n<1e-8)break
@@ -103,9 +136,7 @@ function solveDonut(g,mu,share,beta,R){
   let s=1
   for(let k=0;k<12;k++,s/=2){const y=x.map((v,i)=>v+s*step[i]);if(Math.hypot(...res(y))<n){x=y;break}}
  }
- const [V,W,d]=x
- if(Math.hypot(...res(x))>1e-5||V<1.5||W<4||W>20.5||d<0||d>LOCK*.95)return null
- return {V,W,d,r:V/R,beta}
+ return Math.hypot(...res(x))>1e-5?null:x
 }
 function solve3(A,b){
  const M=A.map((r,i)=>[...r,b[i]])
@@ -132,29 +163,29 @@ export function enterSlide(b){
 function driveForce(g,W,boost){
  return g.m*(g.acc*Math.max(.12,1-.55*Math.max(0,W)/g.top)+(boost?12:0))
 }
-// Highest driven wheel speed in the gear the car's own speed calls for (engine at the redline).
+// Highest driven wheel speed in the gear in use (engine at the redline).
 // An electric motor has no gears and no fuel cut: its ceiling simply rises with speed.
-function limiter(g,speed,slow){
+function limiter(g,speed,slow,gear){
  // Burnouts and donuts: the wheels may reach 76 km/h at the tread (the measured donut needs this much spin).
  if(slow)return 21
  if(g.lay.electric)return Math.max(22,speed*1.35+8)
- const limits=[0,68,113,163,209,264,320],gear=transmission(speed*3.6).gear
- return limits[gear]/3.6
+ return LIMITS[gear]/3.6
 }
 // One physics step (1/120 s) in eight substeps. input: {gas, brake, assist}; b.steer is the smoothed
 // wheel input. env: {grip, off, wet}.
-// Engine speed for the sound, 0 to 1.04 like transmission(): the driven wheels turn the engine, in the gear
-// the car's own speed calls for. Burnouts and donuts use the burnout ceiling as the redline.
-function engineRev(Wd,speed,lim,slow){
+// Engine speed for the sound, 0 to 1.04 like transmission(): the driven wheels turn the engine in the gear
+// in use. Burnouts and donuts use the burnout ceiling as the redline.
+function engineRev(Wd,gear,lim,slow){
  if(slow)return clamp(Wd/lim,0,1.04)
- const limits=[0,68,113,163,209,264,320],gear=transmission(speed*3.6).gear,w=Wd*3.6
- return clamp(gear===1?w/68:.57+.43*(w-limits[gear-1])/(limits[gear]-limits[gear-1]),0,1.04)
+ const w=Wd*3.6
+ return clamp(gear===1?w/68:.57+.43*(w-LIMITS[gear-1])/(LIMITS[gear]-LIMITS[gear-1]),0,1.04)
 }
 export function slideStep(b,input,dt,env){
  const g=geometry(b),feel=b.feel||handling(b.id),h=dt/SUB
  const lay=g.lay,front=lay.front
- const mu=1.02*feel.grip*env.grip*(env.off?.55:1)
- const slideShare=env.wet?.7:.8-.08*feel.drift
+ const mu=1.12*feel.grip*env.grip*(env.off?.55:1)
+ // Sliding share on the spot and on fresh road. Natural drifters let go a little more.
+ const shares=[env.wet?SPOT_WET:SPOT,(env.wet?.7:.8-.08*feel.drift)+FRESH]
  const sliding=input.gas&&input.brake
  if(b.yaw){b.r+=b.yaw;b.yaw=0}
  b.since+=dt
@@ -183,16 +214,17 @@ export function slideStep(b,input,dt,env){
  if(!sliding)b.kick=0
  // Front wheel angle.
 
- let wheel,want=null,fixed=null
+ let wheel,want=null,fixed=null,Wt=0
  b.gasCut=1
- // An all-wheel-drive car sends most of its drive to the rear while it slides (drift mode), nearly all of it in a donut.
- if(sliding&&front>0&&front<1)split=front*(donut?.1:.3)
+ // An all-wheel-drive car sends most of its drive to the rear while it slides, and nearly all of it in a donut
+ // or with the assist on (drift mode, as on real all-wheel-drive performance cars).
+ if(sliding&&front>0&&front<1)split=front*(donut||assist?.1:.3)
  b.donutTime=donut?(b.donutTime||0)+dt:0
  if(assist&&donut){
   // The expert driver: first swing the tail round at full throttle, then hold the measured circle. Steering
   // holds the slip angle and the turn rate, throttle (rear wheel speed) holds the speed. Every number below
   // was found by search in the lab: all 34 cars settle in 2 to 3 s from a standstill, a burnout or rolling.
-  const T=donutTarget(g,mu,slideShare)
+  const T=donutTarget(g,mu,shares)
   if(b.donutTime<=dt)b.held=false
   if(T&&!b.held&&((-side*beta>T.beta-.62&&speed>1.5)||b.donutTime>=1.94))b.held=true
   if(!T||!b.held)want=side*(T?2.1:DONUT)
@@ -209,9 +241,18 @@ export function slideStep(b,input,dt,env){
   const aim=-b.steer*(.42+.22*feel.drift),V=Math.max(1,speed)
   const course=(-b.ax*Math.sin(beta)+b.ay*Math.cos(beta))/V
   want=course+2.2*(beta-aim)
-  // Far past the target angle: ease the throttle so the rear tyres find grip.
-  b.gasCut=clamp(1-(Math.abs(beta)-Math.abs(aim)-.1)*3,.4,1)
+  // Throttle: the rear wheels turn as much faster than the road as a steady drift at this angle needs (solved
+  // with this model's tyres at the speed the drift started with). Missing angle adds slip at once. Extra speed
+  // takes slip away: firmly in a car that drifts easily, so the drift keeps its speed like the reference drift,
+  // gently in a grippy car, which would otherwise grip up and straighten.
+  if(b.hold==null){b.hold=speed;b.lastBeta=beta}
+  const grow=(Math.abs(beta)-Math.abs(b.lastBeta))/dt;b.lastBeta=beta
+  const T=driftTarget(g,mu,shares,Math.abs(aim),b.hold),e=Math.abs(aim)-Math.abs(beta)-DTAU*grow
+  const k0=T?T.W/(b.hold*Math.cos(Math.abs(aim)))-1:Math.tan(Math.abs(aim))
+  Wt=Math.max(1,u0)*(1+clamp(k0+DKP*e-DKV*feel.drift*(speed-b.hold)/Math.max(4,b.hold),0,2.5))
+  b.gasCut=clamp(.5+(Wt-Math.max(b.W[2],b.W[3]))/2,0,1)
  }
+ if(!Wt)b.hold=null
  if(want!==null){
   // The expert driver: steer the fronts so their side force gives the yaw the car needs, against
   // what the rear tyres are doing right now.
@@ -227,7 +268,12 @@ export function slideStep(b,input,dt,env){
  // Tyre positions: forward, right.
  const P=[[g.a,-g.half],[g.a,g.half],[-g.b,-g.half],[-g.b,g.half]]
  const nF=g.m*G*g.b/g.L/2,nR=g.m*G*g.a/g.L/2
- const lim=limiter(g,speed,slow||donut),W=b.W,slip=[0,0,0,0]
+ // Gear: by road speed, as in normal driving. In an assisted drift the expert holds the gear that lets the
+ // rear wheels spin as fast as the slip needs: up near the redline, down well below the lower gear's top.
+ let gear=transmission(speed*3.6).gear
+ if(Wt){const low=gear;gear=Math.max(gear,b.gear||1);while(gear<6&&Wt*3.6>LIMITS[gear]*.97)gear++;while(gear>low&&Wt*3.6<LIMITS[gear-1]*.75)gear--}
+ b.gear=gear
+ const lim=limiter(g,speed,slow||donut,gear),W=b.W,slip=[0,0,0,0]
  let cuts=0,Wd=0
  for(let k=0;k<SUB;k++){
   const s=Math.sin(b.a),c=Math.cos(b.a)
@@ -251,7 +297,7 @@ export function slideStep(b,input,dt,env){
    const un=Math.hypot(dx/SIGMA/KAPPA,dy/SIGMA/ALPHA)
    if(un>12){dx*=12/un;dy*=12/un}
    // A patch that is not moving holds with static friction, a little above the sliding peak.
-   const F=tyre(m,N,dx/SIGMA,dy/SIGMA,slideShare,clamp(1-roll/1.5,0,1))
+   const F=tyre(m,N,dx/SIGMA,dy/SIGMA,shareAt(shares,vcx,vcy),clamp(1-roll/1.5,0,1))
    let Fw=F[0],Fl=F[1]
    // Low-speed damping keeps a held or barely moving tyre from ringing.
    if(roll<3){
@@ -296,7 +342,7 @@ export function slideStep(b,input,dt,env){
  b.wf=(W[0]+W[1])/2;b.wr=(W[2]+W[3])/2
  b.tyreSlip=slip
  // For the engine sound: revs, and how much of the time the fuel cut is bouncing off the limiter.
- b.rev=engineRev(Math.max(0,Wd),speed,lim,slow||donut)
+ b.rev=engineRev(Math.max(0,Wd),gear,lim,slow||donut)
  b.limit=(b.limit||0)+(cuts/SUB-(b.limit||0))*(1-Math.exp(-dt*12))
  // Wheelspin of the driven wheels, 0 to 1 (1 at 6 m/s of slip at the tread).
  const ds=front>=1?(slip[0]+slip[1])/2:front>0?Math.max((slip[0]+slip[1])/2,(slip[2]+slip[3])/2):(slip[2]+slip[3])/2

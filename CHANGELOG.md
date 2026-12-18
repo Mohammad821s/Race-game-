@@ -5,6 +5,21 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-18 v16.32 release, branch `burnout`, owner's unattended-night order: Claude does everything and publishes. Published by Claude.
+  - Burnouts, donuts and drifts measured from real footage (`docs/reference-motion.md`) and rebuilt to match in a new physics module of our
+    own, `slide.js`. It runs only while gas and brake are held together (plus 1.5 s after a burnout). Normal driving stays on the arcade model.
+  - RWD donut: a 3.4 m circle at 4.7 m/s, slip angle 55 deg, turning about a point 2.8 m ahead of the centre (footage: 3.48 m, 5.0 m/s, 55 deg,
+    2.8 m). Before: the car spun on the spot.
+  - Drift with the assist: 35 deg at 34 deg/s (footage 35 deg, 34 deg/s), 13.6 m/s on a 23 m circle (footage 12.4 m/s, 20 m). Before: 51 deg on 11 m.
+  - Burnout: every car stays within 0.02-0.09 m while its wheels spin (seven cars used to creep 3 m).
+  - The speedometer shows the real ground speed (HUD and split screen).
+  - Smoke: Kenney smoke 03, 05, 09 (CC0), white-grey, only from spinning driven tyres, a thin trail per tyre that thickens with spin and fades in
+    1-2.6 s, thinned near the camera. Wet road: 0.15 of the smoke plus spray from the spinning tyres.
+  - Skid marks per tyre while it spins or slides; dark for 10 s, gone after 30 s; wet road 0.3 as dark.
+  - Sound: rev-limiter bounce made in code; tyre squeal loop from Freesound 71741 (CC0), loudness and pitch follow wheelspin and slip angle.
+  - Checks passed: physics, assist, laps, drift. Lab: 272 drifts dry and 272 wet, 0 bad; 204 donut starts each in dry, rain and storm, 0 bad.
+  - Astra (Codex) calls: 0. Notes, decisions and what does not match yet: "v16.32 · burnouts and drifts" under "Release notes and handoffs".
+
 - 2026-12-18 checkpoint (no release): owner's order before the burnout work. Tags `checkpoint-before-burnout` (main 6f729b2, v16.31) and `checkpoint-before-burnout-pages` (gh-pages a105da1), branch `backup/before-burnout`, all pushed. How to go back: "Checkpoint before burnout work" in `AGENTS.md`.
 
 - 2026-12-18 v16.31 release, branch `exhaust-fire`, owner request (task 4 plus his update of the same day). He saw the clips and ordered publishing. Published by Claude.
@@ -205,6 +220,36 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Notes moved from AGENTS.md (2026-12-17)
 
+Running job of 2026-12-18, finished with v16.32 (moved 2026-12-18):
+**Running job** (owner, 2026-12-18, unattended night): burnouts, donuts and drifts measured from real footage, tyre smoke, skid marks,
+limiter and squeal sounds, on branch `burnout`. Claude does everything and publishes. The last job (Senna, lights, trails, exhaust) is
+finished: "Notes moved from AGENTS.md" in `CHANGELOG.md`. Details of every release: "Release notes" in `CHANGELOG.md`.
+
+Lights, full text (moved 2026-12-18, still true at v16.32):
+**Lights** (v16.28, `lamps.js`): the car's own lamp parts glow, plus one soft glow texture. Headlights at night only; tail lights at night, brighter when braking, by day only
+when braking (sunset counts as day). F1: rain light only. Kralzfiller has no headlights in its model. When a car model changes, rerun `scripts/lampmap`
+(F1 wing strip heights are in `lamptable.mjs`).
+Red light trails at night, only while nitro burns: `lighttrails.js` (three.quarks, nearest 6 cars, 2 on phones). Nitro has no other effect.
+
+What is in the game now, full text (moved 2026-12-18 to keep AGENTS.md under 20 KB; still true at v16.32):
+What is in the game now:
+- **Garage** (`bay.js`): wet terrace by the sea with the track towers, palms, three mountain ranges, the cloudy sky, and the race sun or NASA
+  moon. It loads once at start and stays on screen. Only the car reloads, behind a ring in its place. Drawn only when something changes.
+- **Loading** shows as rings on the thing that loads (car, race button, split previews, music play, app update). No full-screen panel, no
+  dimming (owner's decision).
+- **Windows**: one design system for all, always centred. Rules in `DESIGN.md`.
+- **Colours** (`paints.js`): 30 paints in six finishes plus a signature per car. Never repainted: the 7 Formula cars, Ferrari 499P, Porsche
+  Mission R. Lamborghini V12 Vision GT starts in its livery and rivals keep it, the player may colour it.
+- **Road** (`waterfilm.js`): v16.10 reflection in all dry weather, rain only adds shine. Performance, and phones in rain, use a cheap
+  reflection without a second scene pass.
+- **Puddles** (`wake.js`, `spray.js`): wave field on Balanced and up, simple trails on phones and Performance. Grip physics is separate.
+- **Weather** (`weather.js`): random and continuous, new for every race and restart, shared by split players. Wet grip, rain sound, thunder. Test URL:
+  `?cloud=1&rain=1&wind=.8&direction=1&fog=.004&lightning=1`. Rain needs cloud of .55 or more. Thresholds are in `CHANGELOG.md`.
+- **Race**: briefing, skippable 10 s flyover (solo), countdown. Cameras Normal and Immersive (V). Charged slipstream for human drivers,
+  nitro refill bottles that count once per lap. Render range .7x to 2x.
+- **Split screen**: desktop with WebGL 2 only, keyboard and pad or two pads. Does not pay prize money.
+- **Fallback** without WebGL 2: painted backdrop and software renderer.
+
 Running job of 2026-12-17, finished (moved 2026-12-18, to make room for the checkpoint section):
 **Running job** (owner, 2026-12-17): Claude does everything and publishes, Codex only identifies lamps and exhaust tips. Order: 1 new Senna (done), 2 real
 head and tail lights (done), 3 red light trails (done, owner picked the fine look), 4 exhaust flames and sounds (done, v16.31: trails only on nitro, old nitro particles deleted, throttle+brake flames). All four parts are done. Each part is its own release.
@@ -228,6 +273,84 @@ Added in v16.21:
 - Unchecked: not heard by ear, no real phone.
 
 ## Release notes and handoffs
+
+### v16.32 · burnouts and drifts (published 2026-12-18)
+
+Owner's order of 2026-12-18, given before he went to sleep: measure real burnouts, donuts and drifts, rebuild them to match, add smoke, skid
+marks and sounds, test, publish without waiting. Claude did all of it, publishing included. Checkpoint to go back: "Checkpoint before burnout
+work" in `AGENTS.md`.
+
+What changed:
+- `slide.js` (new, own code, no outside code): a flat rigid body on four tyres, 8 substeps per 1/120 s step. Tyre: slip curve with a peak
+  (0.12 along, 0.13 rad across), combined slip (friction ellipse), contact-patch relaxation 0.32 m, load sensitivity 0.14, static axle split
+  plus load transfer, every wheel spinning on its own with a limited-slip differential, brakes and a fuel-cut rev limiter. Sliding grip 0.62
+  of peak on the tyre's own molten rubber (0.55 wet), rising to the car's sliding share +0.13 once the patch moves 0.5-3 m/s over fresh road.
+  Peak grip 1.12 x the car's grip x weather.
+- Assist on: an expert driver. Donut: holds 55 deg slip on a 3.5 m circle (steady state solved per car and grip; fallbacks 50 deg / 4.2 m and
+  45 deg / 5 m). Drift: steering law unchanged, throttle servoes the rear wheel speed to the steady drift solved for the asked angle and the
+  entry speed, damped by the angle's growth (0.4 s), and picks the gear. Gains found by search over all cars, four entry speeds, both ways, dry and wet.
+- `circuit.js`: hands the player's car to `slide.js` while gas and brake are held, and for 1.5 s after a burnout so it pulls away with
+  wheelspin; walls still apply. Sets `drift`, `burn`, `loose`, `slip` for the score, smoke and sound.
+- `race.js`, `split.js`: speedometer from the ground speed; engine and squeal fed from the slide model.
+- `motor.js`: limiter bounce (rounded square wave 12-16 Hz, a new rate per bout, each cut dips loudness 30% and pitch 28 cents; electric:
+  none) and the squeal loop (loudness from wheelspin or slip angle, pitch higher when sliding sideways and lower when spinning on the spot,
+  attack 0.04 s, release 0.12 s; wet: 40% instead of 80% loudness, low-pass 2.6 kHz instead of 9 kHz). The old squeal is silent in the slide model.
+- `fx.js`: new smoke (`smoke.webp`, 21.9 KB, colours 0xd6d8dc day and 0x8c8f97 night) and per-tyre skid marks with fading.
+- `scene.js`: each wheel turns at its own speed in the slide model. `wake.js`, `spray.js`: spray from spinning tyres on a wet road.
+- `replay.js`: replays draw the plain effects (the slide model's tyre state is not recorded).
+- `physics.mjs`: a donut check (angle 48-62 deg, radius 3-4.5 m, steady speed and rate).
+- `audio/sfx/skid.wav` (102 KB). Credits in `credits.html` and `audio/CREDITS.md`. `docs/reference-motion.md`, `docs/img/*.png`.
+
+What was measured (details, methods and error ranges in `docs/reference-motion.md`):
+- Burnout (Tarlton, Camaro): held 8.6 s with 0.2 m creep; heavy smoke after about 6 s, white to light grey, never beige, only from the driven
+  tyre; after release 0.6 m at 0.4 s and 1.3 m at 0.9 s (about 3 m/s^2).
+- Donut (Ragnotti, Renault 5 Turbo): yaw 1.44 rad/s, centre-of-mass circle 3.48 m at 5.0 m/s, slip angle 55 deg, rotation centre 2.8 m ahead and
+  1.75-2.5 m inside, front axle on a 2.4 m circle, rear on 4.3 m.
+- Drift hold (aerial, Nissan 180SX on a measured parking grid): 12.4 m/s, 35 deg (26-49), yaw 34 deg/s, course 35 deg/s, radius 20 m.
+- Both slides pull 0.73-0.78 g sideways. Drift entry and exit: no usable footage, not measured.
+
+Decisions made without asking (owner asleep, safest option taken):
+1. His reference videos never reached the session: free Wikimedia Commons footage was measured instead (only measured, nothing shipped).
+2. Astra (Codex) was not called (0 calls): own tracking (OpenCV, a YOLOX detector, ground-plane fits) gave every number, checked on overlays.
+3. Drive layout table in `slide.js`: ten AWD cars (front share 0.35-0.45), the Porsche Mission R electric, six front-engined cars; the rest
+   RWD. No car in the game is front-wheel drive, so no FWD behaviour was built.
+4. AWD while sliding: the front axle gets a tenth of its share in a donut or with the assist (drift mode), three tenths without the assist.
+5. Electric car: wheel speed capped at 1.35 x road speed + 8 m/s (at least 22 m/s), no limiter bounce.
+6. Donut target 55 deg on 3.5 m (the footage) with the two fallbacks for cars that cannot reach it.
+7. Drift: the angle follows the steering (0.42 + 0.22 x the car's drift feel, in radians, at full lock) and the speed stays near the entry speed.
+8. Sliding grip raised to the footage's 0.73-0.78 g; the molten-rubber share added. It also fixed an old bug: seven cars (Senna, Bolide,
+   V12 Vision, Vision GT, Tomahawk, 499P, Kralzfiller) crept about 3 m in a standing burnout.
+9. Speedometer shows ground speed everywhere (HUD and split screen), so a sideways car no longer shows its wheel speed.
+10. Replays use the plain effects. Launch window after a burnout: 1.5 s.
+11. Wet road: smoke x0.15, marks x0.3, spray from wheelspin, softer and duller squeal. Marks stay 10 s, then fade over 20 s.
+12. Limiter bounce 12-16 Hz, depth 30% loudness and 28 cents. Squeal: Freesound 71741 (cleanest squeal, CC0); 76806 checked and not used.
+13. Smoke sprites: Kenney 03, 05 and 09 (the owner's favourites), 128 px each in one sheet.
+14. Drift exit is left to the arcade model as before: the slip angle falls to zero in 0.2-0.3 s, as in v16.31.
+
+Ideas from reading versus own decisions:
+- Read only, no code copied or ported (LibreCorsa, s&box, VitaVehicle, VDrift): combined slip and the friction ellipse, tyre relaxation length,
+  load-sensitive friction, physics substeps, damping slip at very low speed so a held car does not jitter, a limited-slip differential.
+- Own: the molten-rubber grip blend, the donut and drift steady-state solvers (Newton on the car's own equations), the expert driver and its
+  gains (found by search), the gear choice, the limiter bounce and the squeal loop (cut at matching waveforms), per-tyre smoke and marks.
+
+Checks (2026-12-18):
+- `physics.mjs`, `assist.mjs`, `laps.mjs`, `drift.mjs`: pass. `verify.mjs`: still fails on the Ferrari SF90 XX geometry (older, known).
+- Lab, all 34 cars: drifts at 10, 12.5, 16, 20 m/s both ways: 0 bad of 272 dry and 272 wet, settled in 1.5 s on average. Donut starts:
+  0 bad of 204 in dry, rain and storm, settled in 2.6 s on average (worst 5.3 s, Bugatti Bolide rolling in).
+- Burnout launch: front-engined RWD 3.4-3.9 m/s^2 (footage about 3), mid-engined RWD 4.8-6.9, AWD 7.4-10.9.
+- Cost: `slideStep` median 8-14 us per 1/120 s step on this PC (one player car). A drift entry solves 20-24 targets in its first 0.4 s,
+  0.2-1.5 ms each; a donut solves once per car and grip.
+- Headless Edge, RTX 3070 Ti, frames in the same run time (old code in brackets): burnout about 905 (573-853), donut 1353 (1023), drift 468-475
+  (464-467) with the drift grade effect off. With it on, a grade landing costs an 80 ms frame (older than v16.32, in "Open").
+- Clips with the game's sound and overlays outside the repo: `D:\Projects\_burnout\out\clips` and `out\overlays`.
+
+Not matching yet:
+- Donut 4-6% slower than the footage; the rear axle circle 0.4 m wider.
+- Drift 10% faster on a 15% wider circle when entered at 45 km/h. Grippy cars (formula cars, Bugattis, 499P) drift at 23-27 deg and gain speed.
+- Burnout pull-away slower in the first 0.4 s, then on the footage by 0.9 s. Mid-engined and AWD cars launch harder than the Camaro of the footage.
+- Drift entry and exit were not measured.
+
+Unchecked: a real phone, audio by ear, physical controllers.
 
 ### Moved from AGENTS.md (2026-12-17, v16.27)
 
@@ -501,6 +624,58 @@ Earlier, v16.16 · marina sky:
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
 
 ## Sources by feature
+
+### Burnouts, donuts and drifts (2026-12-18)
+- Tyre smoke: Kenney Particle Pack, CC0, smoke_03, smoke_05 and smoke_09 scaled to 128 px and packed into `dist/smoke.webp`.
+  https://github.com/Calinou/kenney-particle-pack (https://kenney.nl/assets/particle-pack)
+- Tyre squeal: "Nissan Maxima handbrake turn (04-25-2009).wav" by audible-edge, CC0 (licence read on the page 2026-12-18), seconds
+  6.12-6.95 high-passed and looped into `dist/audio/sfx/skid.wav`. https://freesound.org/s/71741/ . Checked, not used: https://freesound.org/s/76806/
+- Measured footage (Wikimedia Commons, not shipped): the list in `docs/reference-motion.md`.
+- Read for ideas only, nothing copied: LibreCorsa, s&box, VitaVehicle, VDrift.
+
+### Sources list moved from AGENTS.md (2026-12-18)
+
+Sources of the newer features (weather, water, garage, icons), item by item with links: "Sources by feature" in
+`CHANGELOG.md`. Add new ones there, and here when it is a new place to search.
+
+Models:
+- Car Nitro Bottle by ion.fbx (CC BY 4.0): https://sketchfab.com/3d-models/car-nitro-bottle-653db48eeaf543f3abec580e5f59fdbc. Downloaded through inbox and used as dist/nitro.glb with in-game scaling, reflections and glow.
+- Sketchfab (https://sketchfab.com): most cars (authors such as redgrund for formula cars, vecarz, kevin,
+  iSteven, DFLEX, BlackSnow, SDC Performance), Kralzfiller GTR, boats, villas, skyscrapers, grandstands,
+  warehouses. Downloaded with an API token that lives ONLY as the GitHub repo secret `SKETCHFAB_TOKEN`.
+  Never put the token in chat, code, or files.
+- Carros collection: https://github.com/pedrosoandre/carros (Ferrari, McLaren, Aston Martin cars)
+- Codriver 3D assets (CC BY 4.0): https://github.com/codriver-io/codriver-3d-assets (towers, bridges)
+- Mint free 3D models (CC0): https://github.com/mintdotgg/free-3d-models (temples, houses, palaces)
+- Kenney (CC0): https://github.com/ETdoFresh/kenney.nl (garages, offices, houses, rocks, lantern)
+- ToxSam open-source 3D assets: https://github.com/ToxSam/open-source-3D-assets (Lamp01, BellStructure)
+
+Textures and sky:
+- Poly Haven (CC0): https://polyhaven.com (asphalt, mud, brick, plaster, concrete, sand, rocks, metal,
+  HDR skies Kloppenheim and Sunflowers). Some came through Horizon County:
+  https://github.com/Uttkarshchambiyal/horizon-county
+- NASA Scientific Visualization Studio: https://svs.gsfc.nasa.gov (Moon image, `tour/moon.jpg`)
+
+Shaders and libraries:
+- three.js (MIT): https://github.com/mrdoob/three.js (core, loaders, Water, VignetteShader)
+- fft-ocean (MIT): https://github.com/jbouny/fft-ocean (far ocean)
+- glsl-studies (MIT): https://github.com/gokayfem/glsl-studies (falling snow hash)
+- three.quarks (MIT): https://github.com/Alchemist0823/three.quarks (light trails)
+- THREE.Fire (MIT): https://github.com/mattatz/THREE.Fire (exhaust flames, with Fire.png)
+- Light glows (CC0): https://github.com/RPicster/Godot-particle-and-vfx-textures; light trails (CC0, Kenney): https://github.com/Calinou/kenney-particle-pack
+- Basis Universal (Apache 2.0) and ktx2-encoder (MIT): Ultra-quality car texture compression
+
+Audio:
+- Engine packs: https://github.com/justinagaudelli-eng/supercar-engine-sound
+- Wikimedia Commons recordings of Lamborghini / McLaren / Porsche engines (CC BY 3.0)
+- Freesound (CC0 / CC BY): tyre squeal, nitro, impacts - see `dist/credits.html`
+- Stunt Rally 3 (CC BY 4.0): electric motor loop for the Porsche Mission R
+- Music (`dist/music/`): original AI-generated soundtrack made by Mohammad with Gemini. Not from any
+  third-party source.
+
+Fonts: Barlow and Barlow Condensed (SIL OFL).
+Plants, houses and land (v16.24, v16.25): PlantCatalog and about 30 other Sketchfab authors (CC BY 4.0), Poly Haven and ambientCG (CC0). Every link is in `dist/credits.html`.
+
 
 ### Photo Mode (2026-12-17)
 

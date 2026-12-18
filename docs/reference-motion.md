@@ -64,7 +64,7 @@ centre of mass about 1.46 m behind the front axle. Scale 87.9 px/m from the broa
 | Yaw rate | 82.4 deg/s = 1.44 rad/s (one turn in 4.3 s), steady | fit through 10 cardinals |
 | Centre-of-mass path radius | 3.48 m (fit rms 0.36 m) | lateral sinusoid, 0-7 s |
 | Centre-of-mass speed | 5.0 m/s (18 km/h) | radius x yaw rate |
-| Slip angle at the centre of mass | -55 deg (+-10) | rotation-centre geometry |
+| Slip angle at the centre of mass | 55 deg (+-10): the velocity points 55 deg outward of the nose | rotation-centre geometry |
 | Rotation centre | 2.8 m ahead of the centre of mass (about 1.3 m ahead of the front axle) and 1.75-2.5 m to the inside | x(W)-x(E), x(N)-x(S) |
 | Front axle path | radius about 2.4 m, 3.5 m/s | geometry |
 | Rear axle path | radius about 4.3 m, 6.1 m/s | geometry |
@@ -112,6 +112,52 @@ steady: the angle goes from about 10 to about 100 deg in one lap.
 Not measured. The aerial clip starts with the car already sideways, and the other clips have no clear
 entry or exit in view. The game keeps its familiar entry (gas + brake = handbrake kick). Exit: the angle
 falls back as grip returns. In the game this takes about 0.5-1 s, a design value, not measured.
+
+## Sideways grip while sliding (derived, 2026-12-18)
+
+Both steady references give the sideways acceleration a sliding car pulls: drift 12.4 m/s on 20 m = 7.7 m/s^2
+(0.78 g), donut 1.44 rad/s on 3.48 m = 7.2 m/s^2 (0.73 g). The first slide model reached only 0.65 g and 0.53 g,
+so its sliding grip was raised to match (peak grip x1.1, sliding share +0.13 on fresh road). A tyre that spins on
+the spot keeps a lower share (0.62 dry, 0.55 wet), as it sits on its own molten rubber: this keeps every car in
+place in a standing burnout. Checked with the model's own steady-state solver and through simulate().
+
+## Game against reference (v16.32)
+
+Game numbers come from the game's `simulate()` at 120 Hz (the code the browser runs), BMW G82 M4, assist on.
+Overlays: `docs/img/burnout.png`, `docs/img/donut.png`, `docs/img/drift.png` (scripts and full-size output in
+`D:\Projects\_burnout\tools\overlays.py` and `out/overlays`).
+
+| Donut | Reference | Game now | Game before |
+|---|---|---|---|
+| Yaw rate | 1.44 rad/s | 1.38 | 1.70 (on the spot) |
+| Centre-of-mass radius | 3.48 m | 3.40 | 0 |
+| Centre-of-mass speed | 5.0 m/s | 4.7 | 0 |
+| Slip angle | 55 deg | 55 | - |
+| Front / rear axle radius | 2.4 / 4.3 m | 2.42 / 4.68 | 1.36 / 1.47 |
+| Rotation centre ahead / inside | 2.8 / 1.75-2.5 m | 2.8 / 1.96 | 0 / 0 |
+
+| Drift (entered at 45 km/h) | Reference | Game now | Game before |
+|---|---|---|---|
+| Speed | 12.4 m/s | 13.6 | 10.5 |
+| Drift angle | 35 deg (26-49) | 35 (33-36) | 51 (47-52) |
+| Yaw rate | 34 deg/s | 34 | 51 |
+| Course turn rate | 35 deg/s | 33 | 52 |
+| Path radius | 20 m | 23 | 11 |
+
+| Burnout | Reference | Game now | Game before |
+|---|---|---|---|
+| Held while the wheels spin | 8.6 s, 0.2 m creep | 0.02 m in 5 s (all 34 cars: 0.02-0.09 m) | held (no wheel physics) |
+| Pulled away after release | 0.6 m at 0.4 s, 1.3 m at 0.9 s | 0.26 m, 1.44 m | 0.89 m, 4.41 m |
+
+Where the game is still off (honest):
+- Donut: 4-6 % slower than the reference (yaw rate 1.38 against 1.44); the rear axle circle is 0.4 m wider.
+- Drift: 10 % faster and its circle 15 % wider (23 m against 20 m) when entered at 45 km/h, because the drift keeps
+  its entry speed and the model's sliding grip sits a little under the reference. Angle and yaw rate match.
+- Burnout pull-away is slower than the reference in the first 0.4 s (the tyres leave their molten patch first),
+  then the same by 0.9 s.
+- Grippy cars (formula cars, Bugattis, Ferrari 499P) drift at 23-27 deg and let the speed rise to keep the slide
+  going; drift-happy cars (M4, Mustang, Viper) hold 34-36 deg at their entry speed.
+- The drift entry and exit were not measured (no footage shows them), so they are design values.
 
 ## Wet road (looks only)
 
