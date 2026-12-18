@@ -48,10 +48,26 @@ console.log('Nitro and guard tests passed',barriers.filter(Boolean).length)
  const slip=Math.abs(d.vx*Math.cos(d.a)+d.vz*Math.sin(d.a))
  assert(d.drift&&d.slip>.3&&slip>2,'handbrake slide holds sideways speed')
  assert(Math.hypot(d.vx,d.vz)>28,'a drift carries its momentum')
- const [g]=grid(13);Object.assign(g,at(20),{s:20,gate:1,v:0,vx:0,vz:0})
- const a0=g.a
- for(let i=0;i<120;i++)simulate([g],{gas:true,brake:true,turn:1},1/120,5+i/120)
- assert(g.burn>.9&&Math.abs(g.v)<1&&Math.abs(wrap(g.a-a0))>.5,'burnout spins in place')
+ // Burnout (changed 2026-12-18 on the owner's order): the front brake holds the car, the rear wheels
+ // spin. It no longer turns on the spot. Turning the wheel starts a donut that circles round a point
+ // ahead of the front axle (docs/reference-motion.md).
+ // Start 4 m right of the centre line so the 7 m circle to the left stays clear of the wall.
+ const [g]=grid(13),g0=at(20);Object.assign(g,g0,{x:g0.x+4*Math.cos(g0.a),z:g0.z+4*Math.sin(g0.a),s:20,gate:1,v:0,vx:0,vz:0})
+ const a0=g.a,x0=g.x,z0=g.z
+ for(let i=0;i<240;i++)simulate([g],{gas:true,brake:true,turn:0},1/120,5+i/120)
+ assert(g.burn>.9&&g.wr>15&&Math.hypot(g.x-x0,g.z-z0)<.3&&Math.abs(wrap(g.a-a0))<.05,'a straight burnout holds the car while the rear wheels spin')
+ // The reference donut: slip angle 55 degrees, 3.5 m circle, 1.44 rad/s, pivot 2.8 m ahead of the centre.
+ let turned=0,ahead=[],fast=[],rates=[],angles=[],sec=0
+ for(let i=0;i<120*9;i++){
+  simulate([g],{gas:true,brake:true,turn:-1},1/120,7+i/120)
+  if(i<120*5)continue
+  const s=Math.sin(g.a),c=Math.cos(g.a),u=g.vx*s-g.vz*c,v=g.vx*c+g.vz*s
+  turned+=g.r/120;sec+=1/120;fast.push(Math.hypot(u,v));ahead.push(-v/g.r);rates.push(-g.r);angles.push(Math.atan2(v,u))
+ }
+ const mean=a=>a.reduce((x,y)=>x+y)/a.length,spread=a=>Math.sqrt(mean(a.map(x=>(x-mean(a))**2)))
+ const yawRate=Math.abs(turned/sec),centre=mean(fast),pivot=ahead.sort((a,b)=>a-b)[ahead.length>>1],angle=mean(angles)*57.3,radius=centre/yawRate
+ assert(yawRate>.8&&yawRate<2&&centre>2.5&&centre<7&&pivot>g.rig.a,'a donut circles round a point ahead of the front axle '+[yawRate,centre,pivot].map(n=>n.toFixed(2)))
+ assert(angle>48&&angle<62&&radius>3&&radius<4.5&&spread(fast)<.4&&spread(rates)<.15,'the donut holds the measured circle steadily '+[angle,radius,spread(fast),spread(rates)].map(n=>n.toFixed(2)))
  const pair=grid(5),[lead,tail]=pair,p0=at(160)
  Object.assign(lead,p0,{s:160,gate:5,valid:160,v:60,vx:60*Math.sin(p0.a),vz:-60*Math.cos(p0.a)})
  const p1=at(150);Object.assign(tail,p1,{s:150,gate:5,valid:150,v:60,vx:60*Math.sin(p1.a),vz:-60*Math.cos(p1.a),a:lead.a,lane:0,line:0})
