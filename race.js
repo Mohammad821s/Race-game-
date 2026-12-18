@@ -94,10 +94,10 @@ function settingsPanels(){
    try{localStorage.marinaShowFps=on?'on':'off'}catch{}
   }))
  )
- cameraPick=segmented('Camera',[['normal','Normal'],['immersive','Immersive']],()=>cameraMode,setCamera)
+ cameraPick=segmented('Camera',[['normal','Normal'],['immersive','Immersive'],['cockpit','Cockpit']],()=>cameraMode,setCamera)
  const driver=()=>{try{return localStorage.rushDriver==='f'?'f':'m'}catch{return 'm'}}
  $('setDriving').append(
-  field('Camera','Immersive sits low and close. V switches it in a race',cameraPick),
+  field('Camera','Immersive sits low and close. Cockpit puts you in the driver\'s seat. V switches it in a race',cameraPick),
   field('Steering assist','Helps hold the line, never brakes for you',toggle('Steering assist',()=>assist,on=>{
    assist=on;try{localStorage.marinaAssist=on?'on':'off'}catch{}
   })),
@@ -336,8 +336,10 @@ $('roster').onclick=()=>{
  })
  ;(grid_.querySelector('[aria-pressed=true]')||grid_.firstElementChild)?.focus()
 }
+// Normal, Immersive or Cockpit (first person, in every car with a cabin: hands.mjs checks the hands on the wheel).
+const CAMERAS=['normal','immersive','cockpit']
 let cameraMode='normal'
-try{if(localStorage.marinaCamera==='immersive')cameraMode='immersive'}catch{}
+try{if(CAMERAS.includes(localStorage.marinaCamera))cameraMode=localStorage.marinaCamera}catch{}
 display.camera?.(cameraMode)
 function setCamera(mode){
  cameraMode=mode;display.camera?.(mode);cameraPick?.sync()
@@ -666,7 +668,7 @@ window.onkeydown = event => {
  if (code === 'KeyP' && photo) openPhoto()
  else if (code === 'KeyP' || code === 'Escape') pause()
  if (code === 'KeyR') reset()
- if (code === 'KeyV') setCamera(cameraMode==='immersive'?'normal':'immersive')
+ if (code === 'KeyV') setCamera(CAMERAS[(CAMERAS.indexOf(cameraMode)+1)%CAMERAS.length])
 }
 window.onkeyup = event => { if (state === 'photo') photo.key(event); keys[event.code] = false }
 window.onblur = () => { photo?.release(); pause() }

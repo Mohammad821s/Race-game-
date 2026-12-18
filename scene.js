@@ -523,6 +523,28 @@ export function graphics(el){
   imm.fov+=((portrait>1?66:58)+14*f*f+zoom*7-imm.fov)*ease(2.5)
   C.fov=imm.fov
  }
+ // Cockpit: the camera sits at the eyes of the player's own driver and rides with the car, so the hands on the
+ // turning wheel are in view. The head leans a little against the corner and the throttle and looks into the turn.
+ // Nothing extra is drawn: the same scene, one pass, and the driver's own head folded away while it draws.
+ const cabin=new T.Euler(0,0,0,'YXZ')
+ function cockpit(p,rig,view,zoom,dt,w,h,cab){
+  const t=Math.min(dt,.05),ease=r=>1-Math.exp(-r*t)
+  const v=Math.max(0,p.cameraSpeed??0),f=clamp(v*3.6/260,0,1)
+  if(!cab.ready)Object.assign(cab,{ready:true,a:p.a,speed:v,lat:0,lon:0,look:0,fov:w<h?78:64})
+  const yawRate=wrap(p.a-cab.a)/Math.max(t,1e-3);cab.a=p.a
+  const accel=(v-cab.speed)/Math.max(t,1e-3);cab.speed=v
+  const g=clamp(v*yawRate/9.81,-3,3)
+  cab.lat+=(clamp(-g*.01,-.03,.03)-cab.lat)*ease(5)
+  cab.lon+=(clamp(accel*.003,-.025,.025)-cab.lon)*ease(4.5)
+  cab.look+=(clamp((p.steer||0)*.1,-.16,.16)-cab.look)*ease(3)
+  // Car space to the world: the car rolls a little with the steering, then turns to its heading.
+  const roll=(p.steer||0)*.025,e=rig.eye,ex=e.x+cab.lat,ez=e.z+cab.lon
+  const x=ex*Math.cos(roll)-e.y*Math.sin(roll),y=ex*Math.sin(roll)+e.y*Math.cos(roll),sa=Math.sin(p.a),ca=Math.cos(p.a)
+  C.position.set(p.x+x*ca-ez*sa,.04+y,p.z+x*sa+ez*ca)
+  C.quaternion.setFromEuler(cabin.set(-.1,-p.a-clamp(view,-1.85,1.85)-cab.look,roll))
+  cab.fov+=((w<h?78:64)+8*f+zoom*5-cab.fov)*ease(3)
+  C.fov=cab.fov
+ }
  let introTime=null
  function flyover(field,t){
   const player=field[0]
@@ -625,8 +647,14 @@ export function graphics(el){
   const heading=yaw+view
   const s=Math.sin(heading),c=Math.cos(heading),{x,z}=player
   const zoom=replay?0:player.zoom??0,back=(w/h<1?9:7.4)+zoom*1.04
-  const motion=side===null?imm:(player.motion??={ready:false})
-  if((side===null?camMode:player.camera)==='immersive'&&!replay)immersive(player,heading,zoom,dt,w,h,motion)
+  const motion=side===null?imm:(player.motion??={ready:false}),cab=motion.cab??={ready:false}
+  const mode=side===null?camMode:player.camera,rig=rigs[player.i]
+  // Looking back from the seat would only show the seat, so the rear view stays the chase camera's.
+  const inCar=mode==='cockpit'&&!replay&&introTime===null&&!!rig?.eye&&!!rig.body&&Math.abs(view)<2.3
+  if(!inCar)cab.ready=false
+  C.near=inCar?.05:.12
+  if(inCar)cockpit(player,rig,view,zoom,dt,w,h,cab)
+  else if(mode==='immersive'&&!replay)immersive(player,heading,zoom,dt,w,h,motion)
   else{
   C.position.set(x-s*back,3.04+zoom*.19+.35*Math.abs(Math.sin(view*.5)),z+c*back);C.lookAt(x+s*7,.91,z-c*7)
   C.fov=54+(player.cameraSpeed??0)*.085+zoom*3.35
@@ -678,10 +706,16 @@ export function graphics(el){
   showCars(all,x,z,dt,{player,side,replay,zoom})
   ghost?.place(replay?null:player.ghost,player)
   const tier=profiles.indexOf(profile)
-  if(side!==null){C.aspect=w/h;C.updateProjectionMatrix();R.render(scene,C);return}
-  if(tier>=2&&dome.visible)glowDraw(scene,w,h,look)
-  else if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
-  screen?.render(dt,w,h)
+  // In the cockpit the camera is inside the helmet: fold the head away for this picture only.
+  const head=inCar?rig.body.bone[rig.body.t.head]:null
+  if(head)head.scale.setScalar(1e-3)
+  if(side!==null){C.aspect=w/h;C.updateProjectionMatrix();R.render(scene,C)}
+  else{
+   if(tier>=2&&dome.visible)glowDraw(scene,w,h,look)
+   else if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
+  }
+  if(head)head.scale.setScalar(1)
+  if(side===null)screen?.render(dt,w,h)
  }
  // ---- Photo Mode -------------------------------------------------------------
  // The race stands still and a drone looks at it. Everything that follows the player's car in a race (levels of detail,
