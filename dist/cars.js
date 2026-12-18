@@ -35,7 +35,7 @@ export const cars=[
 ["alphatauri-at04", "AlphaTauri", "AT04", 349, 6, 5.45, "", 1],
 [heavyCarId, "Mercedes-AMG", "W14", 359, 6, 5.45, "", 1],
 // Added later: appended so saved garage indices stay valid.
-["kralzfiller-gtr","Kralzfiller","Trackday V10",510,5,4.8,"trackday_body|trackday_paint",1]
+["kralzfiller-gtr","Kralzfiller","Trackday V10",600,5,4.8,"trackday_body|trackday_paint",1]
 ]
 export const tiers=['Street','Sport','Rare','Elite','Legend','GOD','Formula']
 

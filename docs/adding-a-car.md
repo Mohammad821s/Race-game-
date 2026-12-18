@@ -80,7 +80,7 @@ Put the new car next to its nearest relatives and explain every big difference.
 
 | | Trackday V10 | Bugatti Bolide | Ferrari Vision GT | SRT Tomahawk |
 |---|---|---|---|---|
-| speed km/h, class | 510, GOD | 520, GOD | 550, GOD | 510, GOD |
+| speed km/h, class | 600, GOD (510 until v16.37) | 520, GOD | 550, GOD | 510, GOD |
 | weight, grip, drift | 720, 1.30, .28 | 1450, 1.25, .24 | 1250, 1.20, .36 | 1000, 1.28, .30 |
 | length m | 4.80 | 4.68 | 5.12 | 5.06 |
 | front wheel: x, radius, width | .92, .352, .339 | .81, .351, .400 | .98, .364, .301 | .96, .335, .281 |
@@ -93,8 +93,8 @@ Put the new car next to its nearest relatives and explain every big difference.
 | sound | Huracan STO V10, idle 2600, limit 13000 | V12 pack, 7100 | flat-six pack, 9500 | turbo pack, 10000 |
 | MB standard, Ultra, far | 1.3, 3.0, .23 | 2.3, 2.7, .22 | 1.6, 3.0, .13 | 1.1, 1.6, .14 |
 
-- Half the Bolide's weight: the real figure (about 720 kg). The speed is a game value, set at the bottom of the GOD class because 768 hp is the least
-  power in it; the old model had 600.
+- Half the Bolide's weight: the real figure (about 720 kg). The top speed is a game value, 600 like the old model (714 with nitro), by the
+  owner's order in v16.37; v16.35 had 510.
 - The driver sits in the middle like in the two Vision cars, but further back and more upright, because the cabin is.
 - The only road-class car with a rain light: the model has one. The thin blue strips in the nose are its only front lamps, so they are the headlights.
 - The highest rev limit outside Formula 1: a naturally aspirated racing V10. The only V10 recording in the game is the Huracan STO (CC BY, already in).

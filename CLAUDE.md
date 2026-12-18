@@ -6,7 +6,8 @@ When a release or a working rule changes, update this file too.
 
 ## Current state (2026-12-18)
 
-- Live: v16.36 · one pro - https://mohammad821s.github.io/Race-game-/
+- Live: v16.37 · trackday speed - https://mohammad821s.github.io/Race-game-/
+- v16.37: Trackday V10 back to the old top speed, 600 km/h and 714 with nitro (owner's order).
 - v16.35: new Kralzfiller Trackday V10 (same id `kralzfiller-gtr`). Permanent rule for every car: `docs/adding-a-car.md`, check `node scripts/car-check.mjs`. Undo: see `AGENTS.md`; tag `checkpoint-before-car-swap`, branch `backup/before-car-swap`.
 - v16.36: new Koenigsegg One Pro (same id `koenigsegg-one`), published on the owner's explicit order although its licence text contradicts its label; the author was not asked. Undo: `git revert` of the v16.36 commit.
 - v16.34: drivers take new holds on a turning wheel, measured from the owner's footage (`docs/hand-motion.md`, `drivers.js`, check `node hands.mjs`), and the camera lunges in a crash (`impact.js`, check `node impact.mjs`). Settings "Hand motion" and "Impact camera". Done and published by Claude on the owner's order; Codex only tracked hands with Astra (4 calls).

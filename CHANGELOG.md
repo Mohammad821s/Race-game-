@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-18 v16.37 release, owner's order: the Trackday V10 gets the old Kralzfiller's top speed back, 600 km/h and 714 with nitro (600 x 1.19). v16.35 had set 510.
+  One number in `cars.js`; weight, grip, drift and sound stay. Checks: `npm test`, top speed measured in `circuit.js`.
 - 2026-12-18 v16.36 release, owner's order ("publish One Pro"): new Koenigsegg, "Koenigsegg One Pro" by Allay Design, instead of the One:1 shell. Claude alone.
   - Licence: label CC BY 4.0, text "Please be advised that this model is exclusively for personal use." and "Any commercial utilization is strictly
     forbidden." The owner was told and decided to publish; the author was not asked. `dist/credits.html` shows both.

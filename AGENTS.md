@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.36 · one pro** (2026-12-18).
+- Live: **v16.37 · trackday speed** (2026-12-18).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -176,11 +176,11 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.36 · one pro** (2026-12-18).
+Live: **v16.37 · trackday speed** (2026-12-18).
 
 **Trackday V10** (v16.35, owner's order, Claude alone): new model for `kralzfiller-gtr` (same id, so saved garages keep working), with every
-per-car part. Numbers against its nearest cars: `docs/adding-a-car.md`. Built by `scripts/trackday.mjs`. Tyre marks and smoke of ALL cars now start
-at their measured wheels (`tyresOf` in `fx.js`, looks only). Undo: first the v16.36 commit, then
+per-car part. Numbers against its nearest cars: `docs/adding-a-car.md`. Built by `scripts/trackday.mjs`. Top speed 600, 714 with nitro (owner, v16.37; never lower it). Tyre marks and smoke of ALL cars now start
+at their measured wheels (`tyresOf` in `fx.js`, looks only). Undo: first the v16.37 and v16.36 commits, then
 `git revert --no-edit 2ba73b4 9251911 7209a18`; before it: tags
 `checkpoint-before-car-swap` (main `03b5a0f`) and `checkpoint-before-car-swap-pages`, branch `backup/before-car-swap`.
 **Koenigsegg One Pro** (v16.36, for `koenigsegg-one`, same id): cabin, steering wheel and Cockpit camera at last. Built by `scripts/one-pro.mjs`. Licence: the page label
