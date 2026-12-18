@@ -183,7 +183,8 @@ per-car part. Numbers against its nearest cars: `docs/adding-a-car.md`. Built by
 at their measured wheels (`tyresOf` in `fx.js`, looks only). Undo: `git revert --no-edit <the v16.35 commit>`; before it: tags
 `checkpoint-before-car-swap` (main `03b5a0f`) and `checkpoint-before-car-swap-pages`, branch `backup/before-car-swap`.
 **Waiting for the owner: Koenigsegg One Pro** (for `koenigsegg-one`): its page says CC BY 4.0 but its text says "exclusively for personal use" and
-"any commercial utilization is strictly forbidden". Do not publish or push it before he answers.
+"any commercial utilization is strictly forbidden". Do not publish or push it before he answers. It is finished, with all checks passed, on the branch `car-swap-one1`, which exists
+only on his PC (worktree `D:/Projects/RaceCarSwap`). If he says yes: rebase it on main, rebuild `lampmap` and `sw.js`, new label, publish.
 
 **Earlier on 2026-12-18** (full text: "Moved from AGENTS.md (v16.35)" in `CHANGELOG.md`, with checkpoints and undo steps):
 - v16.34 hands take new holds on round wheels ("Hand motion", `rushHands`), the view lunges in a crash (`impact.js`, "Impact camera",
