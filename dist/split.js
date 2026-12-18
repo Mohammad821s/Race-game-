@@ -16,6 +16,8 @@ const name=d=>d===keyboard?'Keyboard + mouse':'Controller '+(d+1)
 const device=d=>'<span class="device">'+icons[Number(d!==keyboard)]+'<strong>'+name(d)+'</strong></span>'
 const pads=()=>Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&p.connected!==false&&p.buttons.length>=4)
 const time=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')
+// Normal, Immersive and Cockpit in turn, as V does in a solo race.
+const CAMERAS=['normal','immersive','cockpit'],nextCamera=(c,dir)=>CAMERAS[(CAMERAS.indexOf(c)+dir+CAMERAS.length)%CAMERAS.length]
 export function localRace({garagePaint,fpsCounter,resetFps,display,enter,leave,assist,sound,map,updateMap,setLight,music,defaults,engine}){
  const button=document.getElementById('splitStart')
  if(!display.split||!matchMedia('(any-pointer:fine)').matches||navigator.userAgentData?.mobile||
@@ -92,7 +94,7 @@ export function localRace({garagePaint,fpsCounter,resetFps,display,enter,leave,a
    wear(s)
    display.preview(s.car,s.image)
   }
-  if(row==='camera')s.camera=s.camera==='normal'?'immersive':'normal'
+  if(row==='camera')s.camera=nextCamera(s.camera,dir)
   if(row==='quality')s.quality=cycle([0,1,2,3],s.quality)
   if(row==='car')s.id=cycle(fleet(track.formula),s.id)
   if(row==='quality'||row==='car')preview(s)
@@ -254,7 +256,7 @@ export function localRace({garagePaint,fpsCounter,resetFps,display,enter,leave,a
    if(full()&&!votes()&&seats.every(x=>x.ready)&&!missing)return start()
    lobby()
   }else if(phase==='race'){
-   if(key==='camera')field[i].camera=field[i].camera==='normal'?'immersive':'normal'
+   if(key==='camera')field[i].camera=nextCamera(field[i].camera,1)
    if(key==='ready'&&paused&&!missing)paused=false
    if(key==='reset'&&!paused&&!votes()&&!missing&&delay<=0&&!field[i].time&&!field[i].cool)recover(field[i],field)
   }

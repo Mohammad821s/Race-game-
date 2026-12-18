@@ -5,6 +5,19 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-18 v16.32 release, branch `fix/driver-hands`, owner's unattended order of the same night (Claude alone, no Codex; the burnout job ran at the same time on its own branch): hands stay on the steering wheel, Cockpit camera back.
+  - Broken (his screenshot): turning the wheel stretched the arms very long, the hands left the rim and the bones deformed. He had switched first person off for it; no switch was left in the code (the v17 cockpit was removed in v16.8), so Cockpit is a new third camera.
+  - Root cause, measured by `hands.mjs` on the old code: when a grip was further than 93% of the arm, `hold()` in `drivers.js` moved the upper-arm bone towards it by up to `seat.reach` (7 to 12 cm). The arm chain grew 1.1 to 23.7% (median 7.5%) in 95 of 102 car, wheel and driver pairs (worst Dodge Tomahawk male 23.7%, Bugatti Bolide male 16.2%), the shoulder slid up to 12 cm, the female skin stretched with it and the male's sleeve left his shoulder. Underneath: most seats were too far from the wheel for the drivers' arms, which the slide had hidden.
+  - Fix (`drivers.js`): no bone moves or stretches, bones only turn. Each arm reaches from its collarbone (the female model's own clavicles; two new collarbone bones in the male rig, with the suit's shoulders and collar edge weighted to them). The collarbone swings the shoulder forwards (easy to 10°, at most 20°), then the chest leans (at most 6°) and turns (at most 10°) towards the far hand, the least that reaches; the two-bone IK keeps the arm at most 97.5% straight. 4.3 µs per driver per frame (2.3 before). No per-car grip anchors were needed.
+  - Seats (`seats.js`): hips moved forwards in about 55 car and driver entries (Tomahawk male most), knees raised where the legs needed it, `reach` removed. New optional fields `grip` (degrees round the rim) and `cockpit:false`, unused so far.
+  - `hands.mjs`, new check (1.5 min): every car, every steering wheel model, both drivers, from full left to full right lock (±70°, also the lock donuts and drift counter-steer use) in 1° steps plus fast flicks; One:1 on an imagined wheel. Before → after: bone length change up to 23.7% → 0.000%; fist to grip 0.0 mm before only by stretching → 0.0 mm; elbows bent 80–137° → 77–133°, always outside and below; at most 4.3 mm hand travel per degree; collarbone ≤ 11.1°, lean ≤ 1.5°, twist ≤ 2.7°. Skin: rigid parts keep their shape (≤ 0.03%), joints stretch at most 2.92× as the model's own weights make them (female shoulder, 2.84× before); steering folds no triangle of the male (Kralzfiller: 1), the female's inner-elbow creases cover at most 0.054% of any view.
+  - Cockpit camera (`scene.js`, `race.js`, `split.js`): Normal / Immersive / Cockpit in Settings, V cycles, split screen too. Fixed to the car at the driver's eyes, a little g-force sway, looks a little into the turn and rolls with the body; the driver's own head is folded away only for that picture; near plane 0.05 in the cockpit; looking back keeps the chase view. No mirror, render target or extra pass. All 33 cars with a wheel, both drivers. One:1 has no cabin or wheel in its model: it keeps the chase view.
+  - Checked in the game (headless Edge, RTX 3070 Ti, 1600x900 High): all 34 cars × both drivers in Cockpit at steer -1, -.5, 0, .5, 1, chase and Photo Mode at -1, 0, 1; split screen with two cockpits; a 15 s clip turning and flicking. Frame cost, chase against cockpit, six alternating runs: P1 15.3 against 13.1 ms (GPU 11.3 against 8.9), Chiron 11.4 / 11.0 (7.8 / 7.2), DB11 12.9 / 11.7 (9.1 / 7.5), SF23 7.2 / 6.5 (3.0 / 2.3); the cockpit draws fewer objects and up to 3% more triangles.
+  - Evidence in `docs/hands/`: before and after side views of every car, every cockpit at full left, centre and full right, the clip.
+  - Decided without the owner (asleep): seats closer to the wheel, also seen from outside; the female model keeps its own skin weights (smoothing or re-binding them only halved the creases); Cockpit also in split screen (checked with the split renderer, not with two real players); One:1 without Cockpit.
+  - Not checked: a real phone, by eye at speed on his PC, two real players, night and rain from the cockpit. `verify.mjs` stops with "Invalid Bolide tyre" before and after this change (not touched).
+- 2026-12-18 checkpoint (no release): owner's order before the driver hands work. Tags `checkpoint-before-driver-hands` (main 726c439, v16.31) and `checkpoint-before-driver-hands-pages` (gh-pages a105da1), branch `backup/before-driver-hands`, all pushed. How to go back: "Checkpoint before driver hands work" in `AGENTS.md`.
+
 - 2026-12-18 checkpoint (no release): owner's order before the burnout work. Tags `checkpoint-before-burnout` (main 6f729b2, v16.31) and `checkpoint-before-burnout-pages` (gh-pages a105da1), branch `backup/before-burnout`, all pushed. How to go back: "Checkpoint before burnout work" in `AGENTS.md`.
 
 - 2026-12-18 v16.31 release, branch `exhaust-fire`, owner request (task 4 plus his update of the same day). He saw the clips and ordered publishing. Published by Claude.
@@ -204,6 +217,12 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
   Ultra graphics, prize scaling, loading rings, random rivals and colours.
 
 ## Notes moved from AGENTS.md (2026-12-17)
+
+Lights (moved 2026-12-18 by the driver hands job, to make room):
+**Lights** (v16.28, `lamps.js`): the car's own lamp parts glow, plus one soft glow texture. Headlights at night only; tail lights at night, brighter when braking, by day only
+when braking (sunset counts as day). F1: rain light only. Kralzfiller has no headlights in its model. When a car model changes, rerun `scripts/lampmap`
+(F1 wing strip heights are in `lamptable.mjs`).
+Red light trails at night, only while nitro burns: `lighttrails.js` (three.quarks, nearest 6 cars, 2 on phones). Nitro has no other effect.
 
 Running job of 2026-12-17, finished (moved 2026-12-18, to make room for the checkpoint section):
 **Running job** (owner, 2026-12-17): Claude does everything and publishes, Codex only identifies lamps and exhaust tips. Order: 1 new Senna (done), 2 real
@@ -499,6 +518,13 @@ Earlier, v16.16 · marina sky:
     plus the car's own steering wheel mesh (found by name) to decide the driver side.
   - Open-cockpit cars (Bugatti Bolide) kept the car's original steering wheel visible next to ours,
     because the original wheel was only hidden for closed cars. Hide the original wheel for every car.
+  - Brought back on the owner's order as the Cockpit camera of v16.32, after the arm fix (see the change log). No mirrors this time.
+- Arm fixes tried and dropped in v16.32 (driver hands work, 2026-12-18):
+  - Elbows that follow the wheel's turn (30, 50 and 70%): more folded skin triangles, not fewer. The fixed elbow direction per seat (`elbows`) stays.
+  - Smoothing the female model's skin weights (6 to 60 rounds): cut the creases that steering makes in the armpit and inner elbow by only about 40%.
+  - Re-binding the female skin at the seated pose: 64 to 55 folded triangles alone, 11 to 29 with smoothing. Cleaning small weights: no gain. Not kept,
+    because what is left is already out of sight in the game (inner elbow, at most 0.054% of any view) and the licensed model's weights stay as made.
+  - `hands.mjs` holds the remaining creases to that size.
 
 ## Sources by feature
 

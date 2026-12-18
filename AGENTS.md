@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.31 · exhaust fire** (2026-12-18).
+- Live: **v16.32 · hands on the wheel** (2026-12-18).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -99,13 +99,13 @@ Plants, houses and land (v16.24, v16.25): PlantCatalog and about 30 other Sketch
   - `controls.js` - icon, field, segmented control, switch; `icons/ui.svg` - icon sprite
   - `bay.js` - the 3D terrace behind the garage car
   - `scene.js` - three.js scene, cameras, car rigs per frame
-  - `race.js` - race loop, HUD, input, camera cycling (Normal / Immersive, key V)
+  - `race.js` - race loop, HUD, input, camera cycling (Normal / Immersive / Cockpit, key V)
   - `cars.js` - car table: id, brand, name, top speed, class, length, paint material
   - `vehicles.js`, `drive.js`, `chase.js` - car physics and boost smoothing
   - `ghost.js` - lap records and the ghost's line (IndexedDB), lap timing and time gap; `ghostcar.js` - the transparent car
   - `drift.js` - drift score and THE table (grades, payouts, shake, volume); `driftshow.js` - letter, score, money; `shatter.js` - ring, shake and
     glass break over the finished picture; `drift/` - their files
-  - `drivers.js` - poses the two drivers, hands follow the steering wheel (IK); `seats.js` - a saved seat per car and driver
+  - `drivers.js` - poses the two drivers; arms reach the wheel by turning bones only (collarbone, chest, two-bone IK); the eyes for Cockpit; `seats.js` - a saved seat per car and driver
   - `axles.js` - measured wheels (centre, axis, radius, parts) and `helms.js` - steering wheels of every car, both keyed by geometry
   - `paints.js` - car colours: palette, signatures, paint shader, swatches
   - `finishes.js` - glass and trim materials per car, factory livery flag
@@ -124,13 +124,13 @@ Plants, houses and land (v16.24, v16.25): PlantCatalog and about 30 other Sketch
   - `credits.html` - attribution page
 - `scripts/build-worker.mjs` - generates `dist/sw.js` (run through `npm run build`)
 - `scripts/car-lods.mjs`, `scripts/rock-lods.mjs` - generate the light cars and mountains. Rerun the first when a car model changes
-- `verify.mjs`, `physics.mjs`, `assist.mjs`, `laps.mjs`, `drift.mjs` - model and behaviour checks (`node verify.mjs` etc.)
+- `verify.mjs`, `physics.mjs`, `assist.mjs`, `laps.mjs`, `drift.mjs`, `hands.mjs` - model and behaviour checks (`node verify.mjs` etc.)
 - `DESIGN.md` - design system, keep it true when the interface changes
 - `CHANGELOG.md` - history: change log, release notes, handoffs, sources by feature
 - `environment-sources.md`, `README.md` - older notes (README is partly outdated)
 
 Saved settings (localStorage): rushDistance (Short/Normal/Far/Max, default Normal, mobile capped at Far), `rushTour`, `marinaLight`, `marinaGarage` ({id,paints,finishVersion:3}, paints by name from `paints.js`), `rushDriver` ('m'|'f'),
-`marinaQuality`, `marinaShowFps`, `marinaAssist`, `marinaCamera` ('normal'|'immersive'), `rushAudio` (JSON volumes, mute, track), `rushCash`, `rushShake` ('on'|'off'), `rushDriftTest` ('on'|'off').
+`marinaQuality`, `marinaShowFps`, `marinaAssist`, `marinaCamera` ('normal'|'immersive'|'cockpit'), `rushAudio` (JSON volumes, mute, track), `rushCash`, `rushShake` ('on'|'off'), `rushDriftTest` ('on'|'off').
 Lap records: IndexedDB `baghdad-rush`, stores `laps` (seconds) and `paths` (Float32Array), key `track name|car id|dry or wet`.
 Tracks are numbered 0 (Dusk Marina) to 7 (Abbey GP); formula cars need track 6.
 
@@ -203,7 +203,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.31 · exhaust fire** (2026-12-18).
+Live: **v16.32 · hands on the wheel** (2026-12-18).
 
 **Running job** (owner, 2026-12-18, unattended night): burnouts, donuts and drifts measured from real footage, tyre smoke, skid marks,
 limiter and squeal sounds, on branch `burnout`. Claude does everything and publishes. The last job (Senna, lights, trails, exhaust) is
@@ -231,6 +231,32 @@ git checkout main && git merge --ff-only origin/main            # the local copy
 After 1 to 2 minutes the live label must read `v16.31 · exhaust fire`. This also returns `AGENTS.md` to its checkpoint text; the newer notes
 stay on `burnout` and `backup/after-burnout`. To come forward again, publish `burnout` the usual way.
 
+### Checkpoint before driver hands work
+
+Saved 2026-12-18 on the owner's order, before the arm fix (a second job that night, branch `fix/driver-hands`). Release **v16.31 · exhaust fire**.
+- main `726c43946af5202c7e81e7c8b1f073ebb40bbffb` = tag `checkpoint-before-driver-hands` = branch `backup/before-driver-hands`.
+- gh-pages `a105da1b3daf68938d0c5a856ba79e6c795920aa` = tag `checkpoint-before-driver-hands-pages`. All three are on GitHub.
+
+Undo only the hands work, keeping anything published after it: `git revert --no-edit <the v16.32 commit>` on main, then publish as in "Build, deploy, verify".
+Go back to the checkpoint itself (Git Bash in the repo, no force; this also takes back everything published after it):
+```
+g='git -c user.name=Claude -c user.email=noreply@anthropic.com'
+git fetch origin --tags
+git push origin origin/main:refs/heads/backup/after-driver-hands
+m=$($g commit-tree 'checkpoint-before-driver-hands^{tree}' -p origin/main -m "Back to checkpoint-before-driver-hands (v16.31)")
+git push origin $m:refs/heads/main
+p=$($g commit-tree 'checkpoint-before-driver-hands-pages^{tree}' -p origin/gh-pages -m "Back to v16.31 (checkpoint-before-driver-hands)")
+git push origin $p:refs/heads/gh-pages
+git checkout main && git merge --ff-only origin/main
+```
+After 1 to 2 minutes the live label must read `v16.31 · exhaust fire`.
+
+**Driver hands and Cockpit** (v16.32, owner's unattended order, done by Claude alone): arms never stretch, hands stay on the grips at any lock, Cockpit is back.
+- `drivers.js` `hold()` only turns bones (collarbone, a little chest lean and twist, two-bone IK); seats sit closer to the wheel. After any change to drivers,
+  seats, helms or a car model run `node hands.mjs` (1.5 min: every car, wheel and driver from full left to full right lock).
+- Cockpit: 33 cars (not One:1: no cabin or wheel in its model), both drivers, solo and split screen. No mirror, render target or extra pass. Evidence: `docs/hands/`.
+- Decided without the owner (asleep): drivers closer to the wheel in every view; female skin weights kept (small inner-elbow creases); Cockpit in split screen.
+
 **New scenery**: done on all eight tracks, the garage, the cheap road reflection and the fallback. No old plants are left.
 - Which file draws what, and the model scripts: "New scenery files" in `CHANGELOG.md`.
 
@@ -247,7 +273,7 @@ What is in the game now:
 - **Puddles** (`wake.js`, `spray.js`): wave field on Balanced and up, simple trails on phones and Performance. Grip physics is separate.
 - **Weather** (`weather.js`): random and continuous, new for every race and restart, shared by split players. Wet grip, rain sound, thunder. Test URL:
   `?cloud=1&rain=1&wind=.8&direction=1&fog=.004&lightning=1`. Rain needs cloud of .55 or more. Thresholds are in `CHANGELOG.md`.
-- **Race**: briefing, skippable 10 s flyover (solo), countdown. Cameras Normal and Immersive (V). Charged slipstream for human drivers,
+- **Race**: briefing, skippable 10 s flyover (solo), countdown. Cameras Normal, Immersive and Cockpit (V). Charged slipstream for human drivers,
   nitro refill bottles that count once per lap. Render range .7x to 2x.
 - **Split screen**: desktop with WebGL 2 only, keyboard and pad or two pads. Does not pay prize money.
 - **Fallback** without WebGL 2: painted backdrop and software renderer.
@@ -257,10 +283,8 @@ The owner played v16.19 and is very happy with the physics and the assets: keep 
 Photo Mode (v16.23), lap records, ghost car and drift score (v16.21): solo only. How they work: "Notes moved from AGENTS.md" in `CHANGELOG.md`.
 Scenery the drone must not enter goes into `obstacles.js` through `userData`.
 
-**Lights** (v16.28, `lamps.js`): the car's own lamp parts glow, plus one soft glow texture. Headlights at night only; tail lights at night, brighter when braking, by day only
-when braking (sunset counts as day). F1: rain light only. Kralzfiller has no headlights in its model. When a car model changes, rerun `scripts/lampmap`
-(F1 wing strip heights are in `lamptable.mjs`).
-Red light trails at night, only while nitro burns: `lighttrails.js` (three.quarks, nearest 6 cars, 2 on phones). Nitro has no other effect.
+**Lights** (v16.28 to v16.31, `lamps.js`, `lighttrails.js`): how they work is in "Notes moved from AGENTS.md" in `CHANGELOG.md`. When a car model
+changes, rerun `scripts/lampmap`.
 
 **Drivers, steering, wheels and sky** (v16.26). Details under "Release notes" in `CHANGELOG.md`.
 - Change a seat in `seats.js`, a steering wheel in `helms.js`, a road wheel in `axles.js`.
@@ -269,7 +293,8 @@ Red light trails at night, only while nitro burns: `lighttrails.js` (three.quark
 
 Open:
 - Never checked by an AI: real GPU speed, real phone, physical controllers, audio by ear. The music and app update rings were not seen running.
-- `verify.mjs` fails on the Ferrari SF90 XX geometry (known, older than these releases).
+- `verify.mjs` fails on the Ferrari SF90 XX geometry (known, older than these releases). On 2026-12-18 it stops earlier, at "Invalid Bolide tyre",
+  already on the checkpoint before the driver hands work. This file is over 20 KB since the two checkpoint sections of that night: move older notes once both night jobs are in.
 - After a lost graphics context the race keeps running, but cars and palms stay dark and far pictures are missing until the next race. Same in v16.21.
 - Without WebGL 2 a race does not start (`display.prepare` is missing in `software.js`, then the car sprites). Older than v16.23, seen in v16.25.
 - Owner's decision: the LaFerrari in `fleet-hq` is CC BY-NC-SA 4.0, the one in `fleet` CC BY 4.0. Using the second in Ultra too would settle it.
@@ -283,8 +308,9 @@ real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize 
 Short list. Reasons and details are under the same title in `CHANGELOG.md`: read them before trying any of these again.
 
 - Flat pictures for mountains, villas, grandstands, downtown Azure and Marina towers: wrong outline or no gain (`distance-lod`).
-- First-person (cockpit) camera, v17.0 to v17.2: removed by the owner, full of problems. Do not bring it back unless he asks. The lessons for
-  driver and seat work are in `CHANGELOG.md`.
+- First-person (cockpit) camera, v17.0 to v17.2: removed by the owner, full of problems. He asked for it back once the arms were fixed: the
+  Cockpit camera of v16.32 (no mirrors). The lessons for driver and seat work are in `CHANGELOG.md`.
+- Arm fixes dropped in v16.32: elbows that follow the wheel, smoothing, re-binding or cleaning the female model's skin weights.
 - Drift-entry kick fix in `circuit.js`: dropped by the owner as not useful. Do not redo it unless asked.
 - Full-screen race loading panel and dimming: removed by the owner.
 - Round three.quarks sprites and ring wakes for water: looked like cartoon bubbles. Also dropped: bead bow wave, thick sheet threads,
