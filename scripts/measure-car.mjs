@@ -1,6 +1,6 @@
 // Measures a car built by scripts/car-build.mjs in the game's own car space (metres, forward -z, left -x) and
 // writes its wheels into dist/axles.js and its steering wheel into dist/helms.js, both models.
-//   node scripts/measure-car.mjs <car id> [write] [--tyre=material] [--grip=material] [--reach=0.15]
+//   node scripts/measure-car.mjs <car id> [write] [--tyre=material] [--grip=material] [--reach=0.15] [--radius=0.2] [--rake=10] [--flat=1]
 // tyre: the material of the tyres. grip: the material the hands hold. reach: half the distance between the hands.
 // Cars built any other way have no wheel0..3 and helm nodes: measure those by hand and say so in docs/adding-a-car.md.
 import fs from 'node:fs'
@@ -41,6 +41,7 @@ for(const dir of ['fleet','fleet-hq']){
  const held=P.filter(p=>Math.abs(Math.abs(p.x-c.x)-reach)<.012&&Math.abs(p.clone().sub(c).dot(up))<.05),mid=held.reduce((s,p)=>{const d=p.clone().sub(c);return [s[0]+d.dot(up)/held.length,s[1]+d.dot(n)/held.length]},[0,0])
  const grip=arg('flat')?[0,0]:mid.map(v=>f(v))
  console.log('  helm',c.toArray().map(v=>f(v)).join(),'rake',rake,'(fit '+best[1]+', '+f(best[0]*1000,1)+' mm)','radius',f(radius),'half width',f(half),'hands at',reach,grip.join())
+ if(arg('radius'))radius=Number(arg('radius')) // a wheel that is not quite round: its outer edge at the hands
  he.push(`${key}:[${c.toArray().map(v=>f(v)).join()},${rake},${f(radius,5)},[[-${reach},${grip}],[${reach},${grip}]],${JSON.stringify(parts)}],`)
 }
 if(write)for(const [file,rows] of [['axles',ax],['helms',he]]){if(!rows.length)continue

@@ -99,3 +99,22 @@ Put the new car next to its nearest relatives and explain every big difference.
 - The only road-class car with a rain light: the model has one. The thin blue strips in the nose are its only front lamps, so they are the headlights.
 - The highest rev limit outside Formula 1: a naturally aspirated racing V10. The only V10 recording in the game is the Huracan STO (CC BY, already in).
 - Starts in bare carbon (`factoryFirst`, `factoryLivery`). Colours paint the body; wing, floor, sills and splitter stay carbon.
+
+**Koenigsegg One Pro** (v16.36)
+
+| | One Pro | Jesko | old One:1 |
+|---|---|---|---|
+| speed, weight, grip, drift | 460, 1360, 1.08, .44 | 390, 1420, 1.10, .45 | same as One Pro |
+| length m | 4.50 | 4.76 | 4.50 |
+| front wheel: x, radius, width | .90, .320, .282 | .87, .362, .280 | .88, .327, .228 |
+| rear wheel | .89, .349, .307 | .86, .388, .300 | .89, .353, .229 |
+| steering wheel x, y, z, rake | -.324, .647, -.383, 7° | -.326, .724, -.429, 17° | none |
+| hands from the centre | .192 | .166 | |
+| hip of the man, lean | y .285, z -.11, 32° | y .342, z -.089, 26° | y .250, z -.141, 25° |
+| exhaust | one, y .310 | one, y .597 | one, y .304 |
+| lamps | tail 4, head 2 | tail 2, head 2 | tail 2, head 2 |
+| sound | twin-turbo V8 pack, 8250 | same pack, 8500 | same as One Pro |
+
+- The car is lower than the Jesko (1.11 m), so seat, wheel and backrest are lower too. Its steering wheel is large (21 cm to the edge) and nearly round,
+  so the hands move round it. Gets the Cockpit camera the old one never had.
+- The stripes, carbon and lettering are an own layer (`one_livery`) over the paint, so a new colour keeps them.

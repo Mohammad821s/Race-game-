@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.35 · trackday v10** (2026-12-18).
+- Live: **v16.36 · one pro** (2026-12-18).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -176,21 +176,22 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.35 · trackday v10** (2026-12-18).
+Live: **v16.36 · one pro** (2026-12-18).
 
 **Trackday V10** (v16.35, owner's order, Claude alone): new model for `kralzfiller-gtr` (same id, so saved garages keep working), with every
 per-car part. Numbers against its nearest cars: `docs/adding-a-car.md`. Built by `scripts/trackday.mjs`. Tyre marks and smoke of ALL cars now start
-at their measured wheels (`tyresOf` in `fx.js`, looks only). Undo: `git revert --no-edit <the v16.35 commit>`; before it: tags
+at their measured wheels (`tyresOf` in `fx.js`, looks only). Undo: first the v16.36 commit, then
+`git revert --no-edit 2ba73b4 9251911 7209a18`; before it: tags
 `checkpoint-before-car-swap` (main `03b5a0f`) and `checkpoint-before-car-swap-pages`, branch `backup/before-car-swap`.
-**Waiting for the owner: Koenigsegg One Pro** (for `koenigsegg-one`): its page says CC BY 4.0 but its text says "exclusively for personal use" and
-"any commercial utilization is strictly forbidden". Do not publish or push it before he answers. It is finished, with all checks passed, on the branch `car-swap-one1`, which exists
-only on his PC (worktree `D:/Projects/RaceCarSwap`). If he says yes: rebase it on main, rebuild `lampmap` and `sw.js`, new label, publish.
+**Koenigsegg One Pro** (v16.36, for `koenigsegg-one`, same id): cabin, steering wheel and Cockpit camera at last. Built by `scripts/one-pro.mjs`. Licence: the page label
+says CC BY 4.0, its text "exclusively for personal use" and "any commercial utilization is strictly forbidden". Published on the owner's explicit order;
+the author was NOT asked. If the author objects, or the game ever earns money: take it out with `git revert --no-edit <the v16.36 commit>` and publish.
 
 **Earlier on 2026-12-18** (full text: "Moved from AGENTS.md (v16.35)" in `CHANGELOG.md`, with checkpoints and undo steps):
 - v16.34 hands take new holds on round wheels ("Hand motion", `rushHands`), the view lunges in a crash (`impact.js`, "Impact camera",
   `rushImpact`): `docs/hand-motion.md`. After any change to drivers, seats, helms or a car model run `node hands.mjs` and `node impact.mjs`.
 - v16.33 burnouts, donuts, drifts (`slide.js`) only while gas and brake are held together; normal driving is in `circuit.js`.
-- v16.32 arms never stretch; Cockpit camera for 33 cars (not One:1), no mirrors. Evidence: `docs/hands/`.
+- v16.32 arms never stretch; Cockpit camera, no mirrors. Evidence: `docs/hands/`.
 
 **New scenery** on all eight tracks, the garage, the cheap road reflection and the fallback: "New scenery files" in `CHANGELOG.md`.
 
@@ -210,13 +211,13 @@ Scenery the drone must not enter goes into `obstacles.js` through `userData`.
 
 **Drivers, steering, wheels and sky** (v16.26). Details under "Release notes" in `CHANGELOG.md`.
 - Change a seat in `seats.js`, a steering wheel in `helms.js`, a road wheel in `axles.js`.
-- Koenigsegg One:1 has no cabin and black glass in its source, so its driver cannot be seen. Front road wheels do not steer.
+- Front road wheels do not steer.
 
 Open:
 - Never checked by an AI: real GPU speed, real phone, physical controllers, audio by ear. The music and app update rings were not seen running.
 - `verify.mjs` fails on the Ferrari SF90 XX geometry (known, older than these releases). On 2026-12-18 it stops earlier, at "Invalid Bolide tyre",
   already on the checkpoint before the driver hands work.
-- v16.34 and v16.35 were seen only in headless Edge on the PC: no phone, no two players, no device at speed. Gaps to the footage: `docs/hand-motion.md`.
+- v16.34 to v16.36 were seen only in headless Edge on the PC: no phone, no two players, no device at speed. Gaps to the footage: `docs/hand-motion.md`.
 - A drift grade landing (`land()` in `driftshow.js`) costs one frame of about 80 ms in headless Edge (seen 2026-12-18, also before v16.33).
 - v16.33 gaps to the footage (drift a bit fast and wide, grippy cars drift shallower, entry and exit not measured): "Not matching yet" in `CHANGELOG.md`.
 - After a lost graphics context the race keeps running, but cars and palms stay dark and far pictures are missing until the next race. Same in v16.21.

@@ -5,7 +5,7 @@
 // On 570S the existing column already extends through the pad at rest. Pulling the
 // original logo pad and spokes forward reveals them and keeps the stalks stationary.
 // +Z faces the driver. Rake tilts that axis up. Bolide also faces slightly left. Distances in metres.
-// One:1 and Ferrari Scuderia F1 have no steering wheel in the source.
+// Ferrari Scuderia F1 has no steering wheel in the source.
 export const helms={
 'mclaren-p1':{
 1576997224:[-0.317,0.705,-0.423,13,0.1802,[[-0.163,0.0,0.0],[0.163,0.0,0.0]],[74,75,76,77,78,79,80,81,82,83,84,85,86],0,0.045,[-0.264,-0.1,[[118,3928,505],[117,887,64],[120,248,9]]]],
@@ -133,5 +133,9 @@ export const helms={
 'kralzfiller-gtr':{
 2547079622:[0,0.671,-0.434,4,0.16784,[[-0.146,0.004,0.003],[0.146,0.004,0.003]],[24,25,26,27,28]],
 4058145547:[0,0.671,-0.433,4,0.16784,[[-0.146,0.004,0.004],[0.146,0.004,0.004]],[24,25,26,27,28]],
+},
+'koenigsegg-one':{
+1443884273:[-0.324,0.647,-0.383,7,0.209,[[-0.192,-0.003,-0.001],[0.192,-0.003,-0.001]],[17,18,19,20]],
+547903492:[-0.323,0.647,-0.384,7,0.209,[[-0.192,-0.003,0],[0.192,-0.003,0]],[17,18,19,20]],
 },
 }

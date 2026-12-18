@@ -6,9 +6,9 @@ When a release or a working rule changes, update this file too.
 
 ## Current state (2026-12-18)
 
-- Live: v16.35 · trackday v10 - https://mohammad821s.github.io/Race-game-/
-- v16.35: new Kralzfiller Trackday V10 (same id `kralzfiller-gtr`). Permanent rule for every car: `docs/adding-a-car.md`, check `node scripts/car-check.mjs`. Undo: `git revert` of the v16.35 commit; tag `checkpoint-before-car-swap`, branch `backup/before-car-swap`.
-- Koenigsegg One Pro waits for the owner: its licence text contradicts its label. Do not publish or push it.
+- Live: v16.36 · one pro - https://mohammad821s.github.io/Race-game-/
+- v16.35: new Kralzfiller Trackday V10 (same id `kralzfiller-gtr`). Permanent rule for every car: `docs/adding-a-car.md`, check `node scripts/car-check.mjs`. Undo: see `AGENTS.md`; tag `checkpoint-before-car-swap`, branch `backup/before-car-swap`.
+- v16.36: new Koenigsegg One Pro (same id `koenigsegg-one`), published on the owner's explicit order although its licence text contradicts its label; the author was not asked. Undo: `git revert` of the v16.36 commit.
 - v16.34: drivers take new holds on a turning wheel, measured from the owner's footage (`docs/hand-motion.md`, `drivers.js`, check `node hands.mjs`), and the camera lunges in a crash (`impact.js`, check `node impact.mjs`). Settings "Hand motion" and "Impact camera". Done and published by Claude on the owner's order; Codex only tracked hands with Astra (4 calls).
 - Checkpoint before the hand motion work: tag `checkpoint-before-hand-motion` (main) and `checkpoint-before-hand-motion-pages` (gh-pages), branch `backup/before-hand-motion`. Undo: `git revert` of the v16.34 commit, see `AGENTS.md`.
 - Checkpoint before the burnout work: tag `checkpoint-before-burnout` (main) and `checkpoint-before-burnout-pages` (gh-pages), branch `backup/before-burnout`. How to go back: "Checkpoint before burnout work" in `AGENTS.md`.

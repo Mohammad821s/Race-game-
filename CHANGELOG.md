@@ -5,6 +5,16 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-18 v16.36 release, owner's order ("publish One Pro"): new Koenigsegg, "Koenigsegg One Pro" by Allay Design, instead of the One:1 shell. Claude alone.
+  - Licence: label CC BY 4.0, text "Please be advised that this model is exclusively for personal use." and "Any commercial utilization is strictly
+    forbidden." The owner was told and decided to publish; the author was not asked. `dist/credits.html` shows both.
+  - Model: 703 404 triangles, 45.9 MB became 386 324 / 5.3 MB (Ultra) and 171 983 / 2.0 MB (standard), far models 193 KB. Load 225 ms (old 132), 134 fps as before,
+    on the PC's RTX 3070 Ti, headless Edge, Ultra, local server.
+  - New: cabin, steering wheel, both seats, Cockpit camera, wheels, exhaust, four tail lamps and two headlights, stripes on their own layer so a new
+    colour keeps them. Speed, weight, grip, drift, sound, saved colours and records unchanged.
+  - Checks, run again after the rebase on v16.35: car-check, physics, assist, laps, drift, hands (bone 0.000 %, grip 0.0 mm), impact pass. Pictures in the game looked at:
+    garage in four finishes, day, sunset, night, rain, Cockpit with both drivers, flame, burnout, nitro, crash, standard quality (`docs/cars/one-pro-*.jpg`).
+  - Not checked: ghost car and Photo Mode with this car, a phone, two players, sound by ear, a whole race driven by hand.
 - 2026-12-18 v16.35 release, branch `car-swap`, owner's order: new Kralzfiller, "2026 Kralzfiller Trackday V10" by Dave Love SketchFab. Claude alone.
   - Model: 1 169 064 triangles, 211 meshes, 52.7 MB became 466 208 / 45 / 3.0 MB (Ultra) and 165 663 / 45 / 1.3 MB (standard), far models 12 350 and
     4 341 triangles (228 KB). The old one was 766 000 triangles and 9.6 MB in Ultra. Load 140 ms (old 334), frame 8.3 ms (old 10.2; Bolide 7.5, Jesko
@@ -24,7 +34,7 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
   - Not checked: a phone, speed on a device, two players, sound by ear, a whole race driven by hand.
   - Publishing accident by Claude: `commit-tree` failed (no git author), so the push with an empty id deleted `gh-pages`. Restored within minutes from
     `checkpoint-before-car-swap-pages` (the same tip, nothing lost); the site answered 404 meanwhile. `AGENTS.md` now guards against it.
-  - Koenigsegg One Pro (Allay Design) is NOT in: label CC BY 4.0, text "exclusively for personal use". Waits for the owner.
+  - Koenigsegg One Pro (Allay Design) was not in this release: label CC BY 4.0, text "exclusively for personal use". Published in v16.36.
 - 2026-12-18 v16.34 release, branch `hand-motion`, owner's order: drivers steer like people, and the camera lunges in a crash. Done and
   published by Claude. Codex was used only for tracking hands in footage (Astra, 4 calls, one per manoeuvre clip).
   - Measured from the owner's drift onboard video (not in the repo): `docs/hand-motion.md`, tables in `docs/hand-motion/`. Hands hold through
@@ -847,12 +857,16 @@ Earlier, v16.16 · marina sky:
 
 ## Sources by feature
 
+### Koenigsegg One Pro (2026-12-18, v16.36)
+
+- Car: "Koenigsegg One Pro" by Allay Design (https://sketchfab.com/Alister.Dsa), https://sketchfab.com/3d-models/26d50f742f3241f5a36081d93205c764 . Label CC BY 4.0,
+  text "exclusively for personal use", no commercial use. Shipped by the owner's decision, author not asked. Replaces the One:1 (model b4e5a4c5fa5d4d45acd6715d3325254f).
+
 ### Trackday V10 (2026-12-18, v16.35)
 
 - Car: "2026 Kralzfiller Trackday V10" by Dave Love SketchFab (https://sketchfab.com/Tyler_Dave), CC BY 4.0 (page read 2026-12-18, nothing in the
   text limits it). https://sketchfab.com/3d-models/d486b2662d314db8b5afc71bd1488c3c . Replaces "Kralzfiller Intercollecto Intercorrencia GTR" by Qwertyazzertyx.
 - Engine: no new sound. `rec-sto` (Huracan STO V10, already credited, CC BY, not CC0); no CC0 V10 recording is in the game.
-- Not shipped, licence unclear: "Koenigsegg One Pro" by Allay Design (https://sketchfab.com/Alister.Dsa), https://sketchfab.com/3d-models/26d50f742f3241f5a36081d93205c764
 
 ### Hand motion and impact camera (2026-12-18, v16.34)
 

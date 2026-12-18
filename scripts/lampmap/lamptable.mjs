@@ -17,7 +17,7 @@ export const M={
 'aston-martin-db11':{tail:/^amdb11_(taillight|signal_RL)$/,head:/^amdb11_(headlights|runninglight)$/,t:'flat',h:'flat'},
 'bugatti-bolide':{tail:/Light(Emissive)?A_Material/,head:/LightEmissiveA_Material/,t:'flat',h:'flat'},
 'bugatti-tourbillon':{tail:/LightA_Material1/,head:/LightA_Material1/,t:'lum',h:'lum'},
-'koenigsegg-one':{tail:/^(remit|Material\.003|Material\.007)$/,head:/^(emit|material_11)$/,t:'flat',h:'flat'},
+'koenigsegg-one':{tail:/^one_tail(lens)?$/,head:/^one_head$/,t:'red',h:'flat'},
 'pagani-utopia':{tail:/^CSR2_Light$/,head:/^CSR2_Light/,t:'flat',h:'lum'},
 'lamborghini-v12-vision':{tail:/^vehiclelights128__spec_RR/,head:/^vehiclelights128__spec_FR/,t:'flat',h:'flat'},
 'ferrari-vision-gt':{tail:/^r_lights$/,head:/^INT6$/,t:'flat',h:'flat'},
