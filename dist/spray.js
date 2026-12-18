@@ -151,7 +151,7 @@ export function createSpray(scene){
   }`,4,{puff:{value:puff}})
  const ms=Array.from({length:MISTS},()=>({life:0}))
  let nextMist=0,clock=0,spill=[]
- const owed=new Map(),entering=new Map()
+ const owed=new Map(),entering=new Map(),flung=new Map()
 
  return {
   group,
@@ -202,6 +202,21 @@ export function createSpray(scene){
      Object.assign(m,{x:t.x+rnd(-.3,.3),y:rnd(.35,.7),z:t.z+rnd(-.3,.3),vx:fx*.42+ox*rnd(0,1.6),vy:rnd(.5,1.5),vz:fz*.42+oz*rnd(0,1.6),
       life:1,span:rnd(.7,1.35),size:rnd(.5,.9),grow:rnd(1.5,3.2),turn:rnd(0,6.28),spin:rnd(-.5,.5),power:rnd(.16,.3)*Math.min(1,.45+pace*.7+q*.5)})
     }
+    // Wheelspin on a wet road (burnouts, donuts, drifts): the tread flings water back and up, with a little mist.
+    const whirl=Math.min(1,(t.whirl||0)/16)
+    if(whirl>.04){
+     let left=(flung.get(t.key)??0)+dt*scale*forecast.rain*whirl*900
+     for(;left>=1;left--){
+      const back=1+rnd(2,7)*whirl,s=.0014+.009*Math.random()**3
+      droplet(t.x+rnd(-.12,.12),rnd(.04,.3),t.z+rnd(-.12,.12),t.b.vx*.6-t.sn*back+ox*rnd(-.8,.8),rnd(.6,3)*whirl,t.b.vz*.6+t.cs*back+oz*rnd(-.8,.8),s)
+     }
+     flung.set(t.key,left)
+     if(tier>=0&&Math.random()<dt*whirl*forecast.rain*(mobileWeather?4:[6,10,14,18][tier]??10)){
+      const m=ms[nextMist];nextMist=(nextMist+1)%MISTS
+      Object.assign(m,{x:t.x+rnd(-.3,.3),y:rnd(.25,.55),z:t.z+rnd(-.3,.3),vx:t.b.vx*.5-t.sn*whirl*2.5+ox*rnd(-.6,.6),vy:rnd(.4,1.1),vz:t.b.vz*.5+t.cs*whirl*2.5+oz*rnd(-.6,.6),
+       life:1,span:rnd(.6,1.1),size:rnd(.45,.8),grow:rnd(1.4,2.8),turn:rnd(0,6.28),spin:rnd(-.5,.5),power:rnd(.14,.26)*whirl})
+     }
+    }else flung.delete(t.key)
    }
    // Simulate droplets. Small ones feel the air more.
    let n=0

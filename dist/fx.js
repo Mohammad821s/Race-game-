@@ -1,7 +1,9 @@
 // Tyre marks, tyre smoke, exhaust flames (exhaust.js) and light trails for the WebGL race view.
 import * as T from 'three'
 
-const MARKS=6000,SMOKE=900
+const MARKS=6000,SMOKE=1400
+// Smoke is a white-grey, never beige (measured footage: docs/reference-motion.md).
+export const SMOKE_DAY=0xd6d8dc,SMOKE_NIGHT=0x8c8f97
 
 // Local car frame: -z is forward, +z rear. World = rotate by -a around Y.
 function toWorld(b,lx,lz){
@@ -10,17 +12,20 @@ function toWorld(b,lx,lz){
 }
 
 function skidLayer(scene){
- const pos=new Float32Array(MARKS*4*3),alpha=new Float32Array(MARKS*4),index=new Uint32Array(MARKS*6)
+ const pos=new Float32Array(MARKS*4*3),alpha=new Float32Array(MARKS*4),born=new Float32Array(MARKS*4),index=new Uint32Array(MARKS*6)
  for(let i=0;i<MARKS;i++){const k=i*4;index.set([k,k+1,k+2,k+2,k+1,k+3],i*6)}
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage))
  g.setAttribute('alpha',new T.BufferAttribute(alpha,1).setUsage(T.DynamicDrawUsage))
+ g.setAttribute('born',new T.BufferAttribute(born,1).setUsage(T.DynamicDrawUsage))
  g.setIndex(new T.BufferAttribute(index,1))
  g.boundingSphere=new T.Sphere(new T.Vector3(),1e6)
+ const now={value:0}
  const m=new T.ShaderMaterial({
   transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
-  uniforms:{tint:{value:new T.Color(0x0b0a0c)}},
-  vertexShader:'attribute float alpha;varying float vA;varying vec2 vP;void main(){vA=alpha;vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  uniforms:{tint:{value:new T.Color(0x0b0a0c)},now},
+  // Marks stay dark for 10 s, then fade away over 20 s.
+  vertexShader:'attribute float alpha,born;uniform float now;varying float vA;varying vec2 vP;void main(){vA=alpha*clamp(1.-(now-born-10.)/20.,0.,1.);vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   // Rubber is laid unevenly: a fine tread grain breaks up the stripe.
   fragmentShader:'uniform vec3 tint;varying float vA;varying vec2 vP;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}void main(){float g=.72+.28*h(floor(vP*18.));gl_FragColor=vec4(tint,vA*g);}'
  })
@@ -29,40 +34,51 @@ function skidLayer(scene){
  function quad(a,b,w,o){
   const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w,k=next*4
   pos.set([a.x-nx,.03,a.z-nz,a.x+nx,.03,a.z+nz,b.x-nx,.03,b.z-nz,b.x+nx,.03,b.z+nz],k*3)
-  alpha.set([o,o,o,o],k)
-  g.attributes.position.addUpdateRange(k*3,12);g.attributes.alpha.addUpdateRange(k,4)
-  g.attributes.position.needsUpdate=g.attributes.alpha.needsUpdate=true
+  alpha.set([o,o,o,o],k);born.fill(now.value,k,k+4)
+  g.attributes.position.addUpdateRange(k*3,12);g.attributes.alpha.addUpdateRange(k,4);g.attributes.born.addUpdateRange(k,4)
+  g.attributes.position.needsUpdate=g.attributes.alpha.needsUpdate=g.attributes.born.needsUpdate=true
   next=(next+1)%MARKS
  }
- return {mesh,quad,clear(){alpha.fill(0);g.attributes.alpha.needsUpdate=true}}
+ return {mesh,quad,time(t){now.value=t},clear(){alpha.fill(0);g.attributes.alpha.needsUpdate=true}}
 }
 
+// Tyre smoke: thin puffs from the four Kenney smoke sprites (CC0) that leave each spinning tyre,
+// trail behind it and fade within one or two seconds. Puffs near the camera thin out, so the cloud
+// never hides the car or the screen.
 function smokeLayer(scene){
  const pos=new Float32Array(SMOKE*3),size=new Float32Array(SMOKE),life=new Float32Array(SMOKE),vel=new Float32Array(SMOKE*3),age=new Float32Array(SMOKE),span=new Float32Array(SMOKE)
+ const look=new Float32Array(SMOKE*2),start=new Float32Array(SMOKE),grow=new Float32Array(SMOKE),power=new Float32Array(SMOKE)
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage))
  g.setAttribute('size',new T.BufferAttribute(size,1).setUsage(T.DynamicDrawUsage))
  g.setAttribute('life',new T.BufferAttribute(life,1).setUsage(T.DynamicDrawUsage))
+ g.setAttribute('look',new T.BufferAttribute(look,2).setUsage(T.DynamicDrawUsage))
+ const map=new T.TextureLoader().load('smoke.webp')
  const m=new T.ShaderMaterial({
   transparent:true,depthWrite:false,
-  uniforms:{scale:{value:500},shade:{value:new T.Color(0xd9d6d2)}},
-  vertexShader:'attribute float size,life;uniform float scale;varying float vL;varying vec2 vS;void main(){vL=life;vS=position.xz;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=life>0.?size*scale/-mv.z:0.;gl_Position=projectionMatrix*mv;}',
-  // Billowed puff: two octaves of value noise erode a soft disc.
-  fragmentShader:`uniform vec3 shade;varying float vL;varying vec2 vS;
-  float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
-  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-  void main(){vec2 q=gl_PointCoord-.5;float r=length(q)*2.;if(r>1.)discard;
-  float b=.6*n(q*4.+vS)+.4*n(q*9.-vS);
-  float a=smoothstep(1.,.25,r+.35*(b-.5))*vL*.55;
-  gl_FragColor=vec4(shade*(.82+.25*b),a);}`
+  uniforms:{scale:{value:500},shade:{value:new T.Color(SMOKE_DAY)},map:{value:map}},
+  vertexShader:`attribute float size,life;attribute vec2 look;uniform float scale;varying float vL;varying vec2 vLook;
+  void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float d=-mv.z;
+  vL=life*smoothstep(2.5,7.,d);vLook=look;
+  gl_PointSize=life>0.?min(size*scale/d,scale*.28):0.;gl_Position=projectionMatrix*mv;}`,
+  // look.x picks one of four sprites, look.y turns it.
+  fragmentShader:`uniform vec3 shade;uniform sampler2D map;varying float vL;varying vec2 vLook;
+  void main(){vec2 q=gl_PointCoord-.5;float c=cos(vLook.y),s=sin(vLook.y);q=vec2(c*q.x-s*q.y,s*q.x+c*q.y)+.5;
+  if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)discard;
+  vec2 tile=vec2(mod(vLook.x,2.),floor(vLook.x/2.));vec4 t=texture2D(map,(tile+q)*.5);
+  float a=t.a*vL;if(a<.004)discard;
+  gl_FragColor=vec4(shade*(.78+.3*t.r),a);}`
  })
  const pts=new T.Points(g,m);pts.frustumCulled=false;pts.renderOrder=3;scene.add(pts)
  let next=0
- function emit(x,z,vx,vz,strength){
+ // x, z: tyre contact; vx, vz: start velocity; strength 0-1.
+ function emit(x,z,vx,vz,strength,big){
   const i=next;next=(next+1)%SMOKE
-  pos.set([x+(Math.random()-.5)*.5,.35,z+(Math.random()-.5)*.5],i*3)
-  vel.set([vx*.18+(Math.random()-.5)*1.4,.9+Math.random()*.9,vz*.18+(Math.random()-.5)*1.4],i*3)
-  age[i]=0;span[i]=1.6+Math.random()*1.4+strength;size[i]=1.2;life[i]=Math.min(1,.4+strength)
+  pos.set([x+(Math.random()-.5)*.25,.18+Math.random()*.2,z+(Math.random()-.5)*.25],i*3)
+  vel.set([vx+(Math.random()-.5)*.8,.25+Math.random()*.5+.4*big,vz+(Math.random()-.5)*.8],i*3)
+  look.set([Math.floor(Math.random()*4),Math.random()*6.283],i*2)
+  age[i]=0;span[i]=.9+Math.random()*.6+1.1*strength*big;start[i]=.35+.25*Math.random();grow[i]=1.1+1.6*strength+1.4*big
+  power[i]=.16+.2*strength;size[i]=start[i];life[i]=power[i]
  }
  function step(dt){
   for(let i=0;i<SMOKE;i++){
@@ -71,20 +87,20 @@ function smokeLayer(scene){
    const t=age[i]/span[i]
    if(t>=1){life[i]=0;continue}
    pos[i*3]+=vel[i*3]*dt;pos[i*3+1]+=vel[i*3+1]*dt;pos[i*3+2]+=vel[i*3+2]*dt
-   vel[i*3]*=1-dt*.9;vel[i*3+2]*=1-dt*.9;vel[i*3+1]*=1-dt*.4
-   size[i]=1.2+t*6.5
-   life[i]=Math.min(life[i],(1-t)*(1-t)*1.1)
+   const drag=Math.exp(-dt*1.8);vel[i*3]*=drag;vel[i*3+2]*=drag;vel[i*3+1]*=Math.exp(-dt*.6)
+   size[i]=start[i]+grow[i]*Math.sqrt(t)
+   life[i]=power[i]*Math.min(1,t*6)*(1-t)*(1-t)
   }
-  g.attributes.position.needsUpdate=g.attributes.size.needsUpdate=g.attributes.life.needsUpdate=true
+  g.attributes.position.needsUpdate=g.attributes.size.needsUpdate=g.attributes.life.needsUpdate=g.attributes.look.needsUpdate=true
  }
- return {pts,emit,step,clear(){life.fill(0);g.attributes.life.needsUpdate=true}}
+ return {pts,emit,step,clear(){life.fill(0);g.attributes.life.needsUpdate=true},dispose(){map.dispose()}}
 }
 
 import {createLightTrails} from './lighttrails.js'
 import {createExhaust} from './exhaust.js'
 import {beams} from './lamps.js'
 import * as mode from './mode.js'
-import {mobileWeather} from './weather.js'
+import {mobileWeather,forecast} from './weather.js'
 import {createSpray} from './spray.js'
 import {tyreTracks,createTrails} from './wake.js'
 export function createFx(scene,day){
@@ -93,18 +109,47 @@ export function createFx(scene,day){
  const tracks=tyreTracks()
  let spray,trails,rolled=[]
  const skid=skidLayer(scene),smoke=smokeLayer(scene)
- smoke.pts.material.uniforms.shade.value.set(day?0xe7e5e0:0x9c9aa4)
+ smoke.pts.material.uniforms.shade.value.set(day?SMOKE_DAY:SMOKE_NIGHT)
  const state=new Map()
  function attach(rig,b){
-  state.set(b.i,{left:null,right:null})
+  state.set(b.i,{left:null,right:null,marks:[null,null,null,null],still:[0,0,0,0],owe:[0,0,0,0],heat:0})
   exhaust.attach(rig,b)
   streaks.attach(rig,b);tracks.attach(b)
  }
+ // Burnouts, donuts and drifts (slide.js): every tyre that slips hard marks the road; only driven
+ // tyres that spin make smoke, after a moment to heat up. A wet road gives little smoke and faint marks.
+ function slide(b,s,dt,near){
+  const g=b.rig,front=g.lay.front,wet=forecast.rain>0
+  const fx=Math.sin(b.a),fz=-Math.cos(b.a),moving=Math.hypot(b.vx,b.vz)
+  s.heat=Math.max(0,Math.min(1,s.heat+dt*(b.spin>.3?1.3:-.8)))
+  for(let i=0;i<4;i++){
+   const w=toWorld(b,i%2?g.half:-g.half,i<2?-g.a:g.b),slip=b.tyreSlip[i]
+   if(near&&!b.time&&slip>2.2){
+    const last=s.marks[i],o=Math.min(.85,.25+.05*slip)*(wet?.3:1)
+    if(last&&Math.hypot(w.x-last.x,w.z-last.z)>.22){skid.quad(last,w,.15,o);s.marks[i]=w;s.still[i]=0}
+    else if(!last)s.marks[i]=w
+    else if((s.still[i]+=dt)>.15){
+     // Spinning on the spot: rubber builds up under the tyre.
+     skid.quad({x:w.x-fx*.25,z:w.z-fz*.25},{x:w.x+fx*.25,z:w.z+fz*.25},.16,.08*(wet?.3:1));s.still[i]=0
+    }
+   }else{s.marks[i]=null;s.still[i]=0}
+   const driven=i<2?front>0:front<1
+   if(!near||!driven||slip<3||b.spin<.15){s.owe[i]=0;continue}
+   const strength=Math.min(1,(slip-3)/14)*s.heat*(wet?.15:1),big=Math.max(0,1-moving/8)
+   // Off the tread and backwards; the car drags the air along a little.
+   const back=Math.min(5,slip*.22)
+   for(s.owe[i]+=dt*(20+75*strength)*Math.min(1,strength*4);s.owe[i]>=1;s.owe[i]--)
+    smoke.emit(w.x,w.z,b.vx*.55-fx*back,b.vz*.55-fz*back,strength,big)
+  }
+  s.left=s.right=null
+ }
  function update(all,dt,time,player,reach){
-  smoke.step(dt)
+  smoke.step(dt);skid.time(time)
   for(const b of all){
    const s=state.get(b.i);if(!s)continue
    const near=Math.hypot(b.x-player.x,b.z-player.z)<reach
+   if(b.sm&&b.rig&&b.tyreSlip){slide(b,s,dt,near);continue}
+   s.marks.fill(null);s.heat=Math.max(0,s.heat-dt*.8)
    // Tyre marks follow the rear wheels while the tyres slide.
    const marking=near&&!b.time&&(b.slip>.32||b.burn>.35)
    for(const side of ['left','right']){
@@ -114,10 +159,6 @@ export function createFx(scene,day){
      if(last&&Math.hypot(w.x-last.x,w.z-last.z)>.22){skid.quad(last,w,.15,Math.min(.85,.3+.65*Math.max(b.slip,b.burn)));s[side]=w}
      else if(!last)s[side]=w
     }else s[side]=null
-    if(near&&(b.burn>.3||b.slip>.45)){
-     const strength=Math.max(b.burn,b.slip-.3)
-     if(Math.random()<dt*(b.burn>.3?52:30)*strength)smoke.emit(w.x,w.z,b.vx,b.vz,strength)
-    }
    }
   }
   exhaust.update(all,dt,time,player,Math.min(reach,mobileWeather?35:60),!mode.day)
@@ -148,6 +189,6 @@ export function createFx(scene,day){
   takeEvents(){return exhaust.takeEvents()},
   trailsNight(on){streaks.night(on)},
   reset(){streaks.reset();tracks.clear();spray?.reset();trails?.clear();exhaust.reset();state.clear();skid.clear();smoke.clear()},
-  dispose(){streaks.dispose();spray?.dispose();trails?.dispose();skid.mesh.geometry.dispose();skid.mesh.material.dispose();smoke.pts.geometry.dispose();smoke.pts.material.dispose();exhaust.dispose()}
+  dispose(){streaks.dispose();spray?.dispose();trails?.dispose();skid.mesh.geometry.dispose();skid.mesh.material.dispose();smoke.pts.geometry.dispose();smoke.pts.material.dispose();smoke.dispose();exhaust.dispose()}
  }
 }

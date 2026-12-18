@@ -346,7 +346,8 @@ export function localRace({garagePaint,fpsCounter,resetFps,display,enter,leave,a
     b.time?(leader===b?'Winner':'2nd place')+' · '+time(b.time):
     delay>0?Math.ceil(delay):b.wrong?'Wrong way':b.off?'Off track':''
    lane.querySelector('small').textContent=(leader===b?'1st':'2nd')+' / 2 · Lap '+Math.min(laps,Math.ceil(b.gate/90))+'/'+laps+' · '+time(b.time||clock)
-   const dial=lane.querySelector('.local-speedo'),v=Math.round(Math.abs(b.v)*3.6)
+   // Speed over the ground (a sliding car moves partly sideways).
+   const dial=lane.querySelector('.local-speedo'),v=Math.round(Math.hypot(b.vx,b.vz)*3.6)
    dial.querySelector('strong').textContent=v
    dial.querySelector('.local-gear').textContent=b.v<-.05?'R':b.boost?'N₂O':'G'+transmission(v).gear
    dial.querySelector('small').textContent='N₂O '+Math.round(b.charge*100)+'%'

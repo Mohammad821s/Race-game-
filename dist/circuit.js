@@ -1,6 +1,7 @@
 import {forecast,puddleDepth,wetGrip,stormClock} from './weather.js'
 import {course,difficulty,drivers} from './tour.js'
 import {cars,acceleration,heavyCarId,handling} from './cars.js'
+import {enterSlide,slideStep} from './slide.js'
 export const clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const road=12
 export let laps,length,N,step,points,panel,bottles
@@ -190,7 +191,7 @@ export function recover(b,all,automatic=false){
   if(all.some(o=>o!==b&&!o.time&&Math.hypot(o.x-r.x,o.z-r.z)<4.8))continue
   Object.assign(b,r,{lane:l,s:where,valid:where,v:speed,
    vx:speed*Math.sin(r.a),vz:-speed*Math.cos(r.a),yaw:0,
-   draftCharge:0,draftBoost:0,airflow:0,lostFor:0,returned:automatic?1:0,cameraSpeed:speed,stuck:0,miss:false,off:false,wrong:false,steer:0,cool:1})
+   draftCharge:0,draftBoost:0,airflow:0,lostFor:0,returned:automatic?1:0,cameraSpeed:speed,stuck:0,miss:false,off:false,wrong:false,steer:0,cool:1,sm:false,spin:0,launch:0})
   return true
  }
  return false
@@ -296,6 +297,34 @@ export function simulate(all,keys,dt,clock){
   b.water=depth
   const grip=forecast.rain&&!b.off?wetGrip(speed,depth,b.lane):1
   const lift=depth*clamp((speed-28)/38,0,1)
+  // Burnouts, donuts and drifts run on the slide model (slide.js), and so does the launch out of a
+  // straight burnout while the driven wheels still spin. Everything else stays on the model below.
+  b.launch=sliding?0:b.sm&&gas&&!input.brake&&speed<14&&Math.abs(b.steer)<.5&&b.spin>.2?(b.launch||0)+dt:0
+  if(sliding||b.launch>0&&b.launch<1.5){
+   if(!b.sm)enterSlide(b)
+   const {beta}=slideStep(b,{gas,brake:input.brake,assist:input.assist},dt,{grip,off:b.off,wet:!!forecast.rain})
+   const moving=Math.hypot(b.vx,b.vz)
+   b.drift=sliding&&speed>=6
+   b.turnRate=b.r
+   b.burn+=((moving<8?clamp(b.spin*1.3,0,1):0)-b.burn)*(1-Math.exp(-dt*4))
+   b.loose=Math.max(b.drift?1:0,clamp(Math.abs(beta)/.3,0,1))
+   b.slip=Math.max(b.burn,b.spin,clamp((Math.abs(beta)-.09)/(b.drift?.22:.3),0,1))
+   nitrous(b,nitro&&(!ai||b.canNitro),dt);b.brake=!!input.brake;b.throttle=!!(gas||b.boost)
+   const wake=slipstream(b,all)
+   if(b.draftBoost>0)b.draftBoost=b.draftBoost<=dt+1e-9?0:b.draftBoost-dt
+   else{
+    b.draftCharge=Math.max(0,b.draftCharge+dt*(wake>0?Math.min(.5,.2+.45*wake):-.65))
+    if(b.draftCharge>=1-1e-9){b.draftBoost=1.5;b.draftCharge=0}
+   }
+   b.draft+=(wake-b.draft)*(1-Math.exp(-dt*4))
+   continue
+  }
+  const handBack=b.sm
+  if(handBack){
+   // Back from the slide model: its slide angle becomes looseness, so grip returns the familiar way.
+   b.sm=false;b.spin=0
+   b.loose=Math.max(b.loose,clamp(Math.atan2(Math.abs(b.vx*Math.cos(b.a)+b.vz*Math.sin(b.a)),Math.max(1,speed))/.35,0,1))
+  }
   const burnout=sliding&&speed<6
   if(sliding&&!burnout&&!b.drift&&speed>8)b.yaw+=Math.sign(b.steer||turn||1)*(.3+.55*feel.drift)
   b.drift=sliding&&!burnout
@@ -306,6 +335,7 @@ export function simulate(all,keys,dt,clock){
   rate*=1+b.loose*(.35+.6*feel.drift)
   rate*=1-.24*(1-grip)-.18*lift
   if(burnout)rate=1.7*b.burn
+  if(handBack)b.yaw=b.r-b.steer*rate
   // Self-aligning limit: past the car's best slide angle the rear bites and pulls the nose back.
   let align=0
   if(b.loose>.05&&speed>4){
@@ -316,6 +346,7 @@ export function simulate(all,keys,dt,clock){
    // Steering into a slide that is already at its limit has little left to give.
    if(over>0&&Math.sign(b.steer)===-Math.sign(slipAngle))rate*=Math.max(.15,1-over*3)
   }
+  b.turnRate=b.yaw+b.steer*rate+align
   b.a=wrap(b.a+dt*(b.yaw+b.steer*rate+align))
   b.yaw*=Math.exp(-dt*(b.loose>.3?2.6:5))
   const s=Math.sin(b.a),c=Math.cos(b.a)

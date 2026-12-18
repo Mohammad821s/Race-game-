@@ -38,8 +38,10 @@ export function tyreTracks(){
      now.push({x,z})
      if(!near)return
      const start=old&&gap<9?old:{x,z}
+     // Wheelspin (slide model): how much faster the tread turns than the car moves.
+     const W=b.sm&&b.W?b.W[(t.rear?2:0)+(t.sign>0?1:0)]:null
      out.push({b,key:b.i*4+j,x0:start.x,z0:start.z,x,z,run:old&&gap<9?gap:0,depth:b.off?0:puddleDepth(x,z),
-      speed:Math.abs(b.v||0),sn,cs,sign:t.sign,rear:t.rear})
+      speed:Math.abs(b.v||0),whirl:W==null?0:Math.max(0,Math.abs(W)-Math.hypot(b.vx,b.vz)),sn,cs,sign:t.sign,rear:t.rear})
     })
     c.last=now
    }

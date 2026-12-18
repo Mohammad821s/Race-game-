@@ -686,13 +686,19 @@ function ghostGap(){
  box.classList.toggle('ahead',gap<0)
  $('gap').textContent=(gap<0?'-':'+')+Math.abs(gap).toFixed(2)
 }
+// Slip angle: between where a car points and where it travels (radians; 0 below walking pace).
+function slideAngle(b){
+ const s=Math.sin(b.a),c=Math.cos(b.a),u=b.vx*s-b.vz*c,v=b.vx*c+b.vz*s
+ return Math.atan2(v,Math.max(1,Math.abs(u)))
+}
 function hud(){
  const p=all[0]
  if (!lastLapMusic && course.laps > 1 && p.gate > (course.laps-1)*90) {
   lastLapMusic=true
   music.setTheme('final')
  }
- const v=Math.round(Math.abs(p.v)*3.6),q=grip?wheel:p.steer
+ // Speed over the ground: in a donut or a drift the car moves sideways, so the forward speed alone reads low.
+ const v=Math.round(Math.hypot(p.vx,p.vz)*3.6),q=grip?wheel:p.steer
  $('rank').textContent=order(all).indexOf(p)+1
  $('lap').textContent=Math.min(course.laps,Math.floor((p.gate-1)/90)+1)
  $('time').textContent=time(clock);$('speed').textContent=v;$('gear').textContent=p.v<-.05?'R':p.boost?'N₂O':'G'+transmission(v).gear
@@ -769,7 +775,8 @@ const tickLocal=localRace({
  },
  sound(on,field){
   const [p,q]=field
-  motor?.(on&&!p.time,Math.abs(p.v)*3.6,p.throttle,p.boost)
+  motor?.(on&&!p.time,Math.abs(p.v)*3.6,p.throttle,p.boost,p.sm?{rev:p.rev,limit:p.limit}:null)
+  motor?.skid(on&&!p.time&&p.sm?p.spin:0,p.sm?slideAngle(p):0,Math.hypot(p.vx,p.vz),!!forecast.rain)
   motor?.weather(on&&(!p.time||!q.time),p)
   motor?.wind(on&&!p.time?p.airflow:0,on&&!q.time?q.airflow:0)
   motor?.rivals(on&&!q.time?[{id:cars[q.id][0],kmh:Math.abs(q.v)*3.6,dist:3,pan:.6}]:[])
@@ -853,11 +860,13 @@ function frame(ms){
  sampleFps(ms)
  if(ms>=nextAudio||p.time){
   nextAudio=ms+30
-  motor?.(state==='run',Math.abs(p.v)*3.6,k.gas||p.boost,p.boost)
+  motor?.(state==='run',Math.abs(p.v)*3.6,k.gas||p.boost,p.boost,p.sm?{rev:p.rev,limit:p.limit}:null)
   motor?.weather(state==='run'||state==='count',p)
   motor?.wind(state==='run'?p.airflow:0)
   const rolling=Math.abs(p.v)>2||p.burn>.3
-  motor?.tyres(state==='run'&&rolling?Math.max(p.burn,(p.slip-.4)/.6):0,Math.abs(p.v))
+  // Burnouts, donuts and drifts (slide model) have their own tyre loop; normal driving keeps the old squeal.
+  motor?.tyres(state==='run'&&rolling&&!p.sm?Math.max(p.burn,(p.slip-.4)/.6):0,Math.abs(p.v))
+  motor?.skid(state==='run'&&p.sm?p.spin:0,p.sm?slideAngle(p):0,Math.hypot(p.vx,p.vz),!!forecast.rain)
   motor?.rivals(state==='run'?all.filter(b=>b.i&&!b.time).map(b=>({id:cars[b.id][0],kmh:Math.abs(b.v)*3.6,dist:Math.hypot(b.x-p.x,b.z-p.z),pan:Math.sin(Math.atan2(b.x-p.x,p.z-b.z)-p.a)})).filter(r=>r.dist<90).sort((a,b)=>a.dist-b.dist).slice(0,2):[])
  }
  if(motor&&state==='run'){

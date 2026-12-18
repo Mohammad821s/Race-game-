@@ -96,7 +96,16 @@ export function createMotor(ctx){
  // Opened wide except during the slow motion of a screen break.
  const haze=ctx.createBiquadFilter();haze.type='lowpass';haze.Q.value=.3;haze.frequency.value=22000
  let drag=1
- tone.connect(body).connect(limit).connect(bus).connect(haze).connect(output).connect(ctx.destination)
+ // Rev limiter: while the slide model says the fuel cut is bouncing, a rounded square wave (12 to 16 Hz) dips
+ // the engine's loudness and pitch on every cut. Electric motors taper instead and never bounce.
+ const cutGain=ctx.createGain(),bounce=ctx.createOscillator(),soften=ctx.createBiquadFilter()
+ const cutDepth=ctx.createGain(),pitchDepth=ctx.createGain()
+ bounce.type='square';bounce.frequency.value=14;soften.type='lowpass';soften.frequency.value=70;soften.Q.value=.5
+ cutDepth.gain.value=0;pitchDepth.gain.value=0
+ bounce.connect(soften);soften.connect(cutDepth).connect(cutGain.gain);soften.connect(pitchDepth)
+ bounce.start()
+ let bouncing=0
+ tone.connect(body).connect(cutGain).connect(limit).connect(bus).connect(haze).connect(output).connect(ctx.destination)
  const fxBus=ctx.createGain();fxBus.connect(output)
  const decoded=new Map()
  function decode(name){
@@ -124,7 +133,8 @@ export function createMotor(ctx){
   const src=ctx.createBufferSource(),mix=ctx.createGain()
   src.buffer=s.buffer;src.loop=true;mix.gain.value=0
   src.connect(mix).connect(tone)
-  src.onended=()=>{src.disconnect();mix.disconnect();if(s.src===src)s.src=null}
+  if(src.detune)pitchDepth.connect(src.detune)
+  src.onended=()=>{src.disconnect();mix.disconnect();if(src.detune)try{pitchDepth.disconnect(src.detune)}catch{};if(s.src===src)s.src=null}
   src.start(0,Math.random()*s.buffer.duration);s.src=src;s.mix=mix
  }
  function blend(rpm,power,now){
@@ -152,13 +162,16 @@ export function createMotor(ctx){
   bus.gain.cancelScheduledValues(now)
   bus.gain.setValueAtTime(0,now)
   for(const s of bank)if(s.src){s.src.stop(now);s.src.disconnect();s.src=null}
-  tyres(0,0);rivals([]);run.wind(0,0)
+  tyres(0,0);skid(0,0,0,false);limiter(0);rivals([]);run.wind(0,0)
   if(hiss)hiss.gain.setTargetAtTime(0,now,.05)
  }
- function run(audible,speed,power,boost){
+ // drive (slide model only): {rev, limit}. rev is the engine speed from the driven wheels (0 to 1.04),
+ // limit how much of the time the fuel cut is active.
+ function run(audible,speed,power,boost,drive){
   if(!audible){if(live)stop();return}
   const now=ctx.currentTime
-  live=true;lastRPM=voice.idle+(voice.redline-voice.idle)*transmission(speed).rev
+  live=true;lastRPM=voice.idle+(voice.redline-voice.idle)*(drive?drive.rev:transmission(speed).rev)
+  limiter(drive&&voice.family!=='electric'?Math.min(1,Math.max(0,(drive.limit-.05)/.25)):0)
   bus.gain.setTargetAtTime(boost?.95:power?.77:.5,now,.035)
   blend(lastRPM,power,now)
   nitrous(boost)
@@ -208,6 +221,41 @@ export function createMotor(ctx){
  run.slow=on=>{
   drag=on?.8:1
   haze.frequency.setTargetAtTime(on?900:22000,ctx.currentTime,on?.08:.15)
+ }
+ function limiter(amount){
+  const now=ctx.currentTime
+  // A new bout of bouncing gets its own rate, as real limiters differ from engine to engine.
+  if(amount>.05&&bouncing<=.05)bounce.frequency.setValueAtTime(12+Math.random()*4,now)
+  bouncing=amount
+  cutGain.gain.setTargetAtTime(1-.3*amount,now,.04)
+  cutDepth.gain.setTargetAtTime(.3*amount,now,.04)
+  pitchDepth.gain.setTargetAtTime(28*amount,now,.04)
+ }
+ // Tyres in the slide model (burnouts, donuts, drifts): a seamless loop cut from a CC0 recording
+ // (sfx/skid.wav, Freesound 71741). Wheelspin and slip angle set loudness and pitch; it fades as grip returns.
+ // A wet road gives a softer, duller squeal.
+ const skidGain=ctx.createGain(),skidTone=ctx.createBiquadFilter()
+ skidGain.gain.value=0;skidTone.type='lowpass';skidTone.frequency.value=9000;skidTone.Q.value=.4
+ skidTone.connect(skidGain).connect(fxBus)
+ let skidSrc=null,skidPending=false
+ shots.skid=decode('sfx/skid.wav').catch(()=>null)
+ function skid(spin,beta,speed,wet){
+  const now=ctx.currentTime
+  const angle=Math.min(1,Math.max(0,(Math.abs(beta)*57.3-6)/30))*Math.min(1,speed/3)
+  const level=Math.max(.85*spin,angle)
+  if(level>.02&&!skidSrc&&!skidPending){
+   skidPending=true
+   shots.skid.then(buffer=>{
+    skidPending=false
+    if(!buffer||skidSrc)return
+    skidSrc=ctx.createBufferSource();skidSrc.buffer=buffer;skidSrc.loop=true
+    skidSrc.connect(skidTone);skidSrc.start(0,Math.random()*buffer.duration)
+   })
+  }
+  skidGain.gain.setTargetAtTime(level*(wet?.4:.8),now,level>skidGain.gain.value?.04:.12)
+  skidTone.frequency.setTargetAtTime(wet?2600:9000,now,.1)
+  if(skidSrc)skidSrc.playbackRate.setTargetAtTime((.9+.16*angle+.06*Math.min(1,speed/25)-.05*spin*(1-angle))*(wet?.92:1),now,.08)
+  if(level<=.02&&skidSrc&&skidGain.gain.value<.01){skidSrc.stop();skidSrc.disconnect();skidSrc=null}
  }
  const squealGain=ctx.createGain();squealGain.gain.value=0;squealGain.connect(fxBus)
  let squealSrc=null,squealPending=false
@@ -276,6 +324,7 @@ export function createMotor(ctx){
  run.rivals=rivals
  run.setCar=setCar
  run.tyres=tyres
+ run.skid=skid
  run.play=play
  const rainBus=ctx.createGain()
  rainBus.gain.value=0;rainBus.connect(fxBus)
@@ -334,7 +383,7 @@ export function createMotor(ctx){
   run.wind(0,0)
   if(!live)return
   live=false
-  tyres(0,0);nitrous(false)
+  tyres(0,0);skid(0,0,0,false);limiter(0);nitrous(false)
   // Schedule on the audio clock so a slow replay frame cannot stall the fade.
   const now=ctx.currentTime,seconds=1.65,gain=bus.gain.value
   bus.gain.cancelScheduledValues(now)

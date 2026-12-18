@@ -16,7 +16,7 @@ import {scenery as plantTrack} from './planting.js'
 import {breeze} from './flora.js'
 import {day,sunset} from './mode.js'
 import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,airColour,airBlend,lensPass,gradePass,applyGrade} from './look.js'
-import {createFx} from './fx.js'
+import {createFx,SMOKE_DAY,SMOKE_NIGHT} from './fx.js'
 import {createScreen} from './shatter.js'
 import {createGhost,GHOST_LAYER} from './ghostcar.js'
 import {driversReady,seatDriver,seatFigure,steerCar,restCar} from './drivers.js'
@@ -97,7 +97,7 @@ export function graphics(el){
   u.sun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);u.front.value=Number(view.dot(sunDir)>.05)
   u.power.value=look.lens;u.aspect.value=w/h;u.tint.value.set(...new T.Color(look.sunColor).toArray())
  }
- const sunScreen=new T.Vector3(),view=new T.Vector3()
+ const sunScreen=new T.Vector3(),view=new T.Vector3(),spot=new T.Vector3()
  function glowDraw(S,w,h,look=null){
   if(el.width!==w||el.height!==h)R.setSize(w,h,false)
   C.aspect=w/h;C.updateProjectionMatrix()
@@ -603,7 +603,11 @@ export function graphics(el){
    r.group.position.set(b.x,.04,b.z);r.group.rotation.y=-b.a
    b.car.obj.rotation.z=b.steer*.025
    if(level===1)b.car.lods[0].rotation.z=b.steer*.025
-   if(dt&&level===0&&(side===null||side===b.i))for(let wheel of b.car.wheels)wheel.rotateX(-b.v*dt/(wheel.userData.radius||.34))
+   if(dt&&level===0&&(side===null||side===b.i))for(let wheel of b.car.wheels){
+    // In a burnout, donut or drift each axle turns at its own speed (slide.js).
+    if(b.sm&&wheel.userData.front===undefined){wheel.getWorldPosition(spot);r.group.worldToLocal(spot);wheel.userData.front=spot.z<0}
+    wheel.rotateX(-(b.sm?wheel.userData.front?b.wf:b.wr:b.v)*dt/(wheel.userData.radius||.34))
+   }
    if(level===0&&(side===null||side===b.i))steerCar(r,b.steer,dt)
    if(r.driver)r.driver.rotation.z=b.steer*.025
    lit.push({b,...r.lamps.set({brake:!!b.brake,night:!day,rain:forecast.rain,t:lampTime+b.i*.13,haze:scene.fog.density})})
@@ -701,7 +705,7 @@ export function graphics(el){
   lighting(name!=='night',name==='sunset');setMood()
   const own=name===shoot.light
   if(sea)sea.mood(own?shoot.sea:!day)
-  fx?.shade(own?shoot.smoke:day?0xe7e5e0:0x9c9aa4)
+  fx?.shade(own?shoot.smoke:day?SMOKE_DAY:SMOKE_NIGHT)
   fx?.trailsNight(!day)
  }
  const photo={

@@ -17,7 +17,8 @@ export function replay(all,elapsed){
  const b=poses[i],a=poses[Math.max(0,i-1)],w=clamp((t-a.t)/(b.t-a.t||1),0,1)
  const cars=all.map((car,j)=>{
   const r=a.cars[j],s=b.cars[j],extra=clamp(t-(s.time||b.t),0,.8)
-  return {...car,...s,x:r.x+w*(s.x-r.x)+extra*s.vx,z:r.z+w*(s.z-r.z)+extra*s.vz,a:r.a+w*wrap(s.a-r.a),time:j&&s.time&&t-s.time>.75?s.time:0}
+  // sm:false: the slide model's tyre state is live, not recorded, so replays use the plain effects.
+  return {...car,...s,sm:false,x:r.x+w*(s.x-r.x)+extra*s.vx,z:r.z+w*(s.z-r.z)+extra*s.vz,a:r.a+w*wrap(s.a-r.a),time:j&&s.time&&t-s.time>.75?s.time:0}
  })
  const side=p.x>0?-1:1
  return {cars,shot,u,side,rate:[27,17,24][shot]/(speed*1.8)}
