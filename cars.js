@@ -18,7 +18,7 @@ export const cars=[
 ['aston-martin-db11','Aston Martin','DB11',260,1,4.94,'amdb11',1],
 ['bugatti-bolide','Bugatti','Bolide',520,5,4.68,'Bugatti_X16Gold_2024Paint_Material.002',1],
 ['bugatti-tourbillon','Bugatti','Tourbillon',480,4,4.67,'bBugatti_Tourbillon_2026Paint_Material1',1],
-['koenigsegg-one','Koenigsegg','One:1',460,4,4.5,'material_17',1],
+['koenigsegg-one','Koenigsegg','One Pro',460,4,4.5,'one_paint',1],
 ['pagani-utopia','Pagani','Utopia',450,4,4.6,'CSR2_CarPaint',1],
 ["lamborghini-v12-vision","Lamborghini","V12 Vision GT",580,5,4.7,"Matte__FFFFFFFF__prim_env_8_spec_001",1],
 ["ferrari-vision-gt","Ferrari","Vision GT",550,5,5.12,"Body",1],

@@ -47,8 +47,8 @@ export const seats={
  'bugatti-tourbillon':{helm:[-0.366,0.74,-0.414,17,0.165],lean:27,curl:22,head:-8,elbows:0.5,wrap:0.08,
   m:{hip:[-0.366,0.275,-0.1],feet:[-0.366,0.275,-0.62,0.085,56],scale:0.922,knees:0.32},f:{hip:[-0.366,0.275,-0.135],feet:[-0.366,0.275,-0.729,0.085,56],scale:1,knees:0.46}},
  // Opaque shell without a cabin. The wheel position is a fallback.
- 'koenigsegg-one':{helm:[-0.325,0.69,-0.43,16,0.162],lean:25,curl:14,head:1,elbows:0.5,wrap:0.08,
-  m:{hip:[-0.325,0.25,-0.141],feet:[-0.325,0.245,-0.678,0.085,56],scale:0.85,knees:0.32},f:{hip:[-0.325,0.25,-0.137],feet:[-0.325,0.245,-0.791,0.085,56],scale:0.945,knees:0.46}},
+ 'koenigsegg-one':{helm:[-0.324,0.647,-0.383,7,0.192],lean:32,elbows:0.5,wrap:0.08,
+  m:{hip:[-0.324,0.285,-0.11],feet:[-0.324,0.2,-0.63,0.085,56],scale:0.88,curl:20,head:-10,knees:0.32},f:{hip:[-0.324,0.3,-0.085],feet:[-0.324,0.2,-0.73,0.085,56],scale:1,curl:18,head:-8,knees:0.46}},
  'pagani-utopia':{helm:[-0.33,0.712,-0.432,16,0.158],lean:31,curl:21,head:-8,elbows:0.5,wrap:0.08,
   m:{hip:[-0.33,0.282,-0.149],feet:[-0.33,0.255,-0.652,0.085,56],scale:0.904,knees:0.32},f:{hip:[-0.33,0.282,-0.16],feet:[-0.33,0.255,-0.775,0.085,56],scale:1,knees:0.46}},
  'lamborghini-v12-vision':{helm:[0.006,0.62,-0.844,16,0.116],head:-8,knees:0.42,elbows:0.38,wrap:0.08,
