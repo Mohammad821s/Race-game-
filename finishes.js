@@ -2,6 +2,8 @@ import * as T from 'three'
 
 export const finishes = {
  'lamborghini-v12-vision': {factoryLivery:true},
+ // Bare carbon is this car's own finish, so it is shown as the author made it.
+ 'kralzfiller-gtr': {factoryLivery:true},
  'ferrari-vision-gt': {},
  'dodge-srt-tomahawk': {}
 }

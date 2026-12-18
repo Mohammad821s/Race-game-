@@ -32,7 +32,7 @@ const voices={
  'koenigsegg-one':{family:'rec-temerario',order:1,tone:8600,idle:900,redline:8250,gain:1},
  'pagani-utopia':{family:'rec-svj',order:.98,tone:5400,idle:850,redline:6700,gain:1},
  'lamborghini-v12-vision':{family:'rec-svj',order:1.06,tone:9500,idle:1000,redline:9500,gain:1},
- 'kralzfiller-gtr':{family:'rec-temerario',order:1.1,tone:10000,idle:1050,redline:10000,gain:1},
+ 'kralzfiller-gtr':{family:'rec-sto',order:1,tone:9600,idle:2600,redline:13000,gain:1},
  'ferrari-vision-gt':{family:'rec-gt3rs',order:1.1,tone:8000,idle:1000,redline:9500,gain:.95},
  'dodge-srt-tomahawk':{family:'rec-turbos',order:1.15,tone:7000,idle:1100,redline:10000,gain:1},
  'ferrari-499p':{family:'rec-turbos',order:1.05,tone:6200,idle:1000,redline:9000,gain:1},
@@ -61,7 +61,7 @@ const ENGINES={
  // Formula 1: short and high.
  f1:{sounds:{big:['crack1','crack3'],small:['crack2','crack4','crack5']},count:[1,3],gap:[.03,.045],rate:1.45,cut:12000,loud:1.05,length:.6}
 }
-const ENGINE={'mclaren-p1':'v8','ferrari-laferrari':'v12','koenigsegg-jesko':'v8','porsche-gt3-rs':'v12','bmw-m4-csl':'turbo','audi-r8':'v12','aston-martin-vantage':'v8',
+export const ENGINE={'mclaren-p1':'v8','ferrari-laferrari':'v12','koenigsegg-jesko':'v8','porsche-gt3-rs':'v12','bmw-m4-csl':'turbo','audi-r8':'v12','aston-martin-vantage':'v8',
  'chevrolet-corvette-c8':'v8','ferrari-sf90-xx':'v8','ford-mustang-shelby':'v8','mclaren-570s':'v8','mclaren-18-senna':'v8','bugatti-chiron':'w16','bmw-g82-m4':'turbo',
  'aston-martin-db11':'v12','bugatti-bolide':'w16','bugatti-tourbillon':'w16','koenigsegg-one':'v8','pagani-utopia':'v12','lamborghini-v12-vision':'v12',
  'kralzfiller-gtr':'v12','ferrari-vision-gt':'v12','dodge-srt-tomahawk':'v12','ferrari-499p':'turbo','lamborghini-centenario-roadster':'v12','dodge-viper-srt':'v8',

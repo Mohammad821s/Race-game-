@@ -112,9 +112,16 @@ export function createFx(scene,day){
  smoke.pts.material.uniforms.shade.value.set(day?SMOKE_DAY:SMOKE_NIGHT)
  const state=new Map()
  function attach(rig,b){
-  state.set(b.i,{left:null,right:null,marks:[null,null,null,null],still:[0,0,0,0],owe:[0,0,0,0],heat:0})
+  state.set(b.i,{left:null,right:null,marks:[null,null,null,null],still:[0,0,0,0],owe:[0,0,0,0],heat:0,tyres:tyresOf(b)})
   exhaust.attach(rig,b)
   streaks.attach(rig,b);tracks.attach(b)
+ }
+ // Where this car's own tyres stand (axles.js): front left, front right, rear left, rear right as {x, z, wide}. Marks and
+ // smoke start there. The handling keeps its simple wheelbase, and a car without measured wheels uses that one here too.
+ function tyresOf(b){
+  const wheels=b.car?.wheels??[],pick=(side,end)=>wheels.find(w=>w.position.x*side>0&&w.position.z*end>0)
+  const four=[pick(-1,-1),pick(1,-1),pick(-1,1),pick(1,1)]
+  return four.every(Boolean)?four.map(w=>({x:w.position.x,z:w.position.z,wide:Math.min(.17,Math.max(.12,w.userData.width*.42))})):null
  }
  // Burnouts, donuts and drifts (slide.js): every tyre that slips hard marks the road; only driven
  // tyres that spin make smoke, after a moment to heat up. A wet road gives little smoke and faint marks.
@@ -123,14 +130,14 @@ export function createFx(scene,day){
   const fx=Math.sin(b.a),fz=-Math.cos(b.a),moving=Math.hypot(b.vx,b.vz)
   s.heat=Math.max(0,Math.min(1,s.heat+dt*(b.spin>.3?1.3:-.8)))
   for(let i=0;i<4;i++){
-   const w=toWorld(b,i%2?g.half:-g.half,i<2?-g.a:g.b),slip=b.tyreSlip[i]
+   const tyre=s.tyres?.[i],wide=tyre?.wide??.15,w=tyre?toWorld(b,tyre.x,tyre.z):toWorld(b,i%2?g.half:-g.half,i<2?-g.a:g.b),slip=b.tyreSlip[i]
    if(near&&!b.time&&slip>2.2){
     const last=s.marks[i],o=Math.min(.85,.25+.05*slip)*(wet?.3:1)
-    if(last&&Math.hypot(w.x-last.x,w.z-last.z)>.22){skid.quad(last,w,.15,o);s.marks[i]=w;s.still[i]=0}
+    if(last&&Math.hypot(w.x-last.x,w.z-last.z)>.22){skid.quad(last,w,wide,o);s.marks[i]=w;s.still[i]=0}
     else if(!last)s.marks[i]=w
     else if((s.still[i]+=dt)>.15){
      // Spinning on the spot: rubber builds up under the tyre.
-     skid.quad({x:w.x-fx*.25,z:w.z-fz*.25},{x:w.x+fx*.25,z:w.z+fz*.25},.16,.08*(wet?.3:1));s.still[i]=0
+     skid.quad({x:w.x-fx*.25,z:w.z-fz*.25},{x:w.x+fx*.25,z:w.z+fz*.25},wide+.01,.08*(wet?.3:1));s.still[i]=0
     }
    }else{s.marks[i]=null;s.still[i]=0}
    const driven=i<2?front>0:front<1
@@ -153,10 +160,10 @@ export function createFx(scene,day){
    // Tyre marks follow the rear wheels while the tyres slide.
    const marking=near&&!b.time&&(b.slip>.32||b.burn>.35)
    for(const side of ['left','right']){
-    const w=toWorld(b,side==='left'?-.82:.82,b.h-.78)
+    const tyre=s.tyres?.[side==='left'?2:3],w=tyre?toWorld(b,tyre.x,tyre.z):toWorld(b,side==='left'?-.82:.82,b.h-.78)
     if(marking){
      const last=s[side]
-     if(last&&Math.hypot(w.x-last.x,w.z-last.z)>.22){skid.quad(last,w,.15,Math.min(.85,.3+.65*Math.max(b.slip,b.burn)));s[side]=w}
+     if(last&&Math.hypot(w.x-last.x,w.z-last.z)>.22){skid.quad(last,w,tyre?.wide??.15,Math.min(.85,.3+.65*Math.max(b.slip,b.burn)));s[side]=w}
      else if(!last)s[side]=w
     }else s[side]=null
    }

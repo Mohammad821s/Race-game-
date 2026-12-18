@@ -35,7 +35,7 @@ export const cars=[
 ["alphatauri-at04", "AlphaTauri", "AT04", 349, 6, 5.45, "", 1],
 [heavyCarId, "Mercedes-AMG", "W14", 359, 6, 5.45, "", 1],
 // Added later: appended so saved garage indices stay valid.
-["kralzfiller-gtr","Kralzfiller","Intercorrência GTR",600,5,5.0,"aApollo_IntensaEmozioneCarbon_2019Coloured_Material1.002|Car_Paint_Chameleon|Simple_Iridescent",1]
+["kralzfiller-gtr","Kralzfiller","Trackday V10",510,5,4.8,"trackday_body|trackday_paint",1]
 ]
 export const tiers=['Street','Sport','Rare','Elite','Legend','GOD','Formula']
 
@@ -51,7 +51,7 @@ const feel={
  'ford-mustang-shelby':[1890,.88,.96],'mclaren-570s':[1450,.98,.72],'mclaren-18-senna':[1200,1.16,.48],
  'bugatti-chiron':[1995,1.02,.32],'bmw-g82-m4':[1700,.92,1],'aston-martin-db11':[1875,.9,.84],
  'bugatti-bolide':[1450,1.25,.24],'bugatti-tourbillon':[1995,1.05,.34],'koenigsegg-one':[1360,1.08,.44],
- 'pagani-utopia':[1280,1.02,.62],'kralzfiller-gtr':[1220,1.26,.38],'lamborghini-v12-vision':[1300,1.2,.4],'ferrari-vision-gt':[1250,1.2,.36],
+ 'pagani-utopia':[1280,1.02,.62],'kralzfiller-gtr':[720,1.3,.28],'lamborghini-v12-vision':[1300,1.2,.4],'ferrari-vision-gt':[1250,1.2,.36],
  'dodge-srt-tomahawk':[1000,1.28,.3],'ferrari-499p':[1030,1.26,.26],'lamborghini-centenario-roadster':[1570,1,.6],
  'porsche-mission':[1500,1.08,.55],'dodge-viper-srt':[1520,.92,.92]
 }
