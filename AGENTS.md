@@ -111,8 +111,8 @@ npm run build
 git add -A && git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit -qm "vX.Y: what changed"
 git push -q origin main
 git fetch -q origin
-c=$(git commit-tree HEAD:dist -p origin/gh-pages -m "vX.Y: what changed")   # on top of the live branch
-git push -q origin $c:refs/heads/gh-pages                                    # no force, uploads only changes
+c=$(git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit-tree HEAD:dist -p origin/gh-pages -m "vX.Y: what changed")
+[ -n "$c" ] && git push -q origin "$c:refs/heads/gh-pages"   # no force. An EMPTY $c would DELETE the live site (happened 2026-12-18)
 ```
 
 Wait 60-120 s, then check the live label:

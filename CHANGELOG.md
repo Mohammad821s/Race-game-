@@ -22,6 +22,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
     Pictures in the game looked at: garage in four finishes, day, sunset, night, rain, braking, Cockpit with both drivers at five locks, flame, burnout, donut,
     nitro, crash, ghost car, Photo Mode, standard quality (`docs/cars/`).
   - Not checked: a phone, speed on a device, two players, sound by ear, a whole race driven by hand.
+  - Publishing accident by Claude: `commit-tree` failed (no git author), so the push with an empty id deleted `gh-pages`. Restored within minutes from
+    `checkpoint-before-car-swap-pages` (the same tip, nothing lost); the site answered 404 meanwhile. `AGENTS.md` now guards against it.
   - Koenigsegg One Pro (Allay Design) is NOT in: label CC BY 4.0, text "exclusively for personal use". Waits for the owner.
 - 2026-12-18 v16.34 release, branch `hand-motion`, owner's order: drivers steer like people, and the camera lunges in a crash. Done and
   published by Claude. Codex was used only for tracking hands in footage (Astra, 4 calls, one per manoeuvre clip).
