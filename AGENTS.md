@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.34 · hands and impacts** (2026-12-18).
+- Live: **v16.35 · trackday v10** (2026-12-18).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -89,7 +89,8 @@ MIT libraries. Music (`dist/music/`) is Mohammad's own, made with Gemini. Fonts:
   - `sw.js` - GENERATED service worker; never edit by hand
   - `credits.html` - attribution page
 - `scripts/build-worker.mjs` - generates `dist/sw.js` (run through `npm run build`)
-- `scripts/car-lods.mjs`, `scripts/rock-lods.mjs` - generate the light cars and mountains. Rerun the first when a car model changes
+- `scripts/car-lods.mjs`, `scripts/rock-lods.mjs` - generate the light cars and mountains
+- `scripts/car-build.mjs`, `measure-car.mjs`, `car-check.mjs`, `car-proof/` - build, measure, check and photograph a car: `docs/adding-a-car.md`
 - `verify.mjs`, `physics.mjs`, `assist.mjs`, `laps.mjs`, `drift.mjs`, `hands.mjs`, `impact.mjs` - model and behaviour checks (`node verify.mjs` etc.)
 - `DESIGN.md` - design system, keep it true when the interface changes
 - `docs/reference-motion.md` - burnout, donut and drift measured from real footage, game against footage; `docs/img` - overlays
@@ -122,6 +123,12 @@ curl -s "https://mohammad821s.github.io/Race-game-/?x=$RANDOM" | grep -o 'v1[0-9
 
 Change the version label in `dist/index.html` for every release (`vMAJOR.MINOR · short words`). The first
 check can still show the old version; "repository moved" notices are harmless.
+
+## Adding or replacing a car (owner's rule, 2026-12-18)
+
+Follow `docs/adding-a-car.md` completely: gates, order of work, every per-car place, how to measure. No car ships without EVERY item (model in three
+weights, wheels, steering wheel, both seats, Cockpit, exhaust, all lamps, sound, paints, credits) and pictures of each system that you looked at. An unclear
+licence or a missing interior blocks the car: report it and wait. `node scripts/car-check.mjs` (first in `verify.mjs`, in `npm test`) must pass.
 
 ## Testing
 
@@ -169,36 +176,20 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.34 · hands and impacts** (2026-12-18).
+Live: **v16.35 · trackday v10** (2026-12-18).
 
-**Hand motion and impact camera** (v16.34, owner's order, done and published by Claude; Codex only tracked hands in four short clips with
-Astra, 4 calls). Measurements, sources that could not be read, and what does not match yet: `docs/hand-motion.md`. Notes: `CHANGELOG.md`.
-- Hands (`drivers.js`, "hands that steer"): on round wheels (rim radius 17 cm or more, the road cars) the visible wheel turns 180 degrees each
-  way below 29 km/h and 80 at speed; in a slide it shows the real front wheels. A hand is carried over its own arc of the rim, lets the rim
-  slide through at the end of it, and takes a new hold across the wheel's face when the other hand holds and the wheel is slower than
-  300 deg/s. Never both hands off. Yokes and formula wheels are as in v16.32. Setting "Hand motion" (`rushHands`), off = v16.33.
-- Impact camera (`impact.js`): a damped spring kicked by the velocity change of a hit the physics already marks (`hit`), read-only. Cockpit
-  moves the head (no more than a quarter of the way to that car's wheel), Immersive and Normal move the camera. Setting "Impact camera"
-  Off/Low/Medium/High (`rushImpact`), starts Off with reduced motion or with "Shake and screen break" off.
-- After any change to drivers, seats, helms or a car model run `node hands.mjs` (both halves, 1.5 minutes) and `node impact.mjs`.
-- Checkpoint before this work: tag `checkpoint-before-hand-motion` = branch `backup/before-hand-motion` = main `82ae994` (v16.33); gh-pages
-  `40a8109` = tag `checkpoint-before-hand-motion-pages`. Undo this release only: `git revert --no-edit <the v16.34 commit>` on main, then
-  publish as in "Build, deploy, verify".
+**Trackday V10** (v16.35, owner's order, Claude alone): new model for `kralzfiller-gtr` (same id, so saved garages keep working), with every
+per-car part. Numbers against its nearest cars: `docs/adding-a-car.md`. Built by `scripts/trackday.mjs`. Tyre marks and smoke of ALL cars now start
+at their measured wheels (`tyresOf` in `fx.js`, looks only). Undo: `git revert --no-edit <the v16.35 commit>`; before it: tags
+`checkpoint-before-car-swap` (main `03b5a0f`) and `checkpoint-before-car-swap-pages`, branch `backup/before-car-swap`.
+**Waiting for the owner: Koenigsegg One Pro** (for `koenigsegg-one`): its page says CC BY 4.0 but its text says "exclusively for personal use" and
+"any commercial utilization is strictly forbidden". Do not publish or push it before he answers.
 
-**Burnouts, donuts and drifts** (v16.33; `slide.js`, `fx.js`, `motor.js`; measured in `docs/reference-motion.md`). It drives the player's car
-only while gas and brake are held together, plus 1.5 s after a burnout; normal driving stays on the arcade model in `circuit.js`. Drive
-layout per car: `AWD`, `ELECTRIC`, `FRONT_ENGINE` in `slide.js`. Decisions and numbers: "v16.33 · burnouts and drifts" and "Notes moved from
-AGENTS.md (2026-12-18, v16.34)" in `CHANGELOG.md`.
-
-**Checkpoints of the night of 2026-12-18** (both hold v16.31 · exhaust fire): tags `checkpoint-before-burnout` (main `6f729b2`),
-`checkpoint-before-driver-hands` (main `726c439`), gh-pages `a105da1` under both names with `-pages`, branches `backup/before-...`.
-Undo one job: hands `git revert --no-edit 4ade256`; burnouts `git revert --no-edit -m 1 82ae994`. Going back to a checkpoint without force
-(a new commit with the checkpoint's files on each branch): the script is under "Checkpoint before burnout work" in `CHANGELOG.md`; put the
-tag you want in its two `commit-tree` lines.
-
-**Driver hands and Cockpit** (v16.32, another Claude session the same night; full block: "Notes moved from AGENTS.md" in `CHANGELOG.md`):
-arms never stretch, hands stay on the grips at any lock (`drivers.js` turns bones only, seats closer). Cockpit camera back for 33 cars (not
-One:1), solo and split, no mirrors. Evidence: `docs/hands/`.
+**Earlier on 2026-12-18** (full text: "Moved from AGENTS.md (v16.35)" in `CHANGELOG.md`, with checkpoints and undo steps):
+- v16.34 hands take new holds on round wheels ("Hand motion", `rushHands`), the view lunges in a crash (`impact.js`, "Impact camera",
+  `rushImpact`): `docs/hand-motion.md`. After any change to drivers, seats, helms or a car model run `node hands.mjs` and `node impact.mjs`.
+- v16.33 burnouts, donuts, drifts (`slide.js`) only while gas and brake are held together; normal driving is in `circuit.js`.
+- v16.32 arms never stretch; Cockpit camera for 33 cars (not One:1), no mirrors. Evidence: `docs/hands/`.
 
 **New scenery** on all eight tracks, the garage, the cheap road reflection and the fallback: "New scenery files" in `CHANGELOG.md`.
 
@@ -214,19 +205,17 @@ The owner played v16.19 and is very happy with the physics and the assets: keep 
 Photo Mode (v16.23), lap records, ghost car and drift score (v16.21): solo only. How they work: "Notes moved from AGENTS.md" in `CHANGELOG.md`.
 Scenery the drone must not enter goes into `obstacles.js` through `userData`.
 
-**Lights** (v16.28 to v16.31, `lamps.js`, `lighttrails.js`): how they work is in "Notes moved from AGENTS.md" in `CHANGELOG.md`. When a car model
-changes, rerun `scripts/lampmap`.
+**Lights** (v16.28 to v16.31, `lamps.js`, `lighttrails.js`): "Notes moved from AGENTS.md" in `CHANGELOG.md`.
 
 **Drivers, steering, wheels and sky** (v16.26). Details under "Release notes" in `CHANGELOG.md`.
 - Change a seat in `seats.js`, a steering wheel in `helms.js`, a road wheel in `axles.js`.
-- When a car model changes: measure its wheels and steering wheel again and rerun `scripts/car-lods.mjs`. Unknown geometry keeps its wheels still and warns.
 - Koenigsegg One:1 has no cabin and black glass in its source, so its driver cannot be seen. Front road wheels do not steer.
 
 Open:
 - Never checked by an AI: real GPU speed, real phone, physical controllers, audio by ear. The music and app update rings were not seen running.
 - `verify.mjs` fails on the Ferrari SF90 XX geometry (known, older than these releases). On 2026-12-18 it stops earlier, at "Invalid Bolide tyre",
   already on the checkpoint before the driver hands work.
-- v16.34 was seen only in headless Edge on the PC: no phone, no two players, no device at speed. Gaps to the footage: `docs/hand-motion.md`.
+- v16.34 and v16.35 were seen only in headless Edge on the PC: no phone, no two players, no device at speed. Gaps to the footage: `docs/hand-motion.md`.
 - A drift grade landing (`land()` in `driftshow.js`) costs one frame of about 80 ms in headless Edge (seen 2026-12-18, also before v16.33).
 - v16.33 gaps to the footage (drift a bit fast and wide, grippy cars drift shallower, entry and exit not measured): "Not matching yet" in `CHANGELOG.md`.
 - After a lost graphics context the race keeps running, but cars and palms stay dark and far pictures are missing until the next race. Same in v16.21.

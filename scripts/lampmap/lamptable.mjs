@@ -26,7 +26,7 @@ export const M={
 'lamborghini-centenario-roadster':{tail:/^LIGT_RED$/,head:/^LIGT_BLC$/,t:'flat',h:'flat'},
 'porsche-mission':{tail:/^Light(0021|1)Mtl$/,head:/^Light1Mtl$/,t:'flat',h:'flat'},
 'dodge-viper-srt':{tail:/^gavril_taillight/,head:/^gavril_(drl|lowbeam)/,t:'flat',h:'flat'},
-'kralzfiller-gtr':{tail:/^red_glass/,head:/^$/,t:'flat',h:'lum'},
+'kralzfiller-gtr':{tail:/^trackday_tail$/,head:/^trackday_head$/,rain:/^trackday_rain$/,t:'flat',h:'flat'},
 }
 for(const id of ['ferrari-scuderia-f1','mclaren-mcl60-f1','aston-martin-f1-amr23','alpine-a523','red-bull-rb19','alphatauri-at04','mercedes-w14'])M[id]={rain:/Bod|^Material$/,tail:/^$/,head:/^$/,t:'lum',h:'lum'}
 

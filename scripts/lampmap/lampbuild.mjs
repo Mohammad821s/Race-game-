@@ -1,9 +1,12 @@
 // Finds the lit surface of every lamp: renders the lamp parts straight from behind and from the front and keeps
 // a picture (how much each spot shines) and a relief (how far back it lies). Writes lampmap.webp and lampmap.js.
 import fs from 'node:fs'
+import {fileURLToPath} from 'node:url'
 import {open,sharp} from './lib.mjs'
 import {M,fix} from './lamptable.mjs'
-const L=JSON.parse(fs.readFileSync('ident/lamps.json'));for(const k in fix)Object.assign(L[k],fix[k])
+const L=JSON.parse(fs.readFileSync(new URL('lamps.json',import.meta.url)));for(const k in fix)Object.assign(L[k],fix[k])
+// Always all cars: the picture is packed again from scratch. Output goes straight into dist/.
+const OUTDIR=process.env.LAMP_OUT||fileURLToPath(new URL('../../dist/',import.meta.url))
 const only=process.argv[2]&&process.argv[2]!=='all'?process.argv[2].split(','):null,s=await open(),MM=1,OUT=3,CELL=12
 const patches=[],cars={}
 async function look(id,hq,box,re,mode,sign){
@@ -84,10 +87,10 @@ const tallest=y+shelf+1,HH=Math.ceil(tallest/4)*4,atlas=new Uint8Array(A*HH*3)
 // Row 0 of a patch is its lowest row; the picture is stored top down.
 for(const p of patches)for(let j=0;j<p.ph;j++)for(let i=0;i<p.pw;i++){const k=((p.ay+p.ph-1-j)*A+p.ax+i)*3;atlas[k]=atlas[k+1]=atlas[k+2]=p.px[j*p.pw+i]}
 const image=sharp(Buffer.from(atlas.buffer),{raw:{width:A,height:HH,channels:3}})
-await image.clone().png().toFile('lampout/lampmap.png');await image.webp({quality:82,effort:6}).toFile('lampout/lampmap.webp')
+await image.webp({quality:82,effort:6}).toFile(OUTDIR+'lampmap.webp')
 const f=(v,n=3)=>+v.toFixed(n)
 for(const p of patches){const q=(cars[p.id][p.kind]??={patches:[],glows:[]}),r=Math.max(1e-4,p.z1-p.z0)
  q.patches.push([p.ax,HH-p.ay-p.ph,p.pw,p.ph,f(p.x0),f(p.y0),p.gw,p.gh,f(p.sign*p.z0,4),f(p.sign*r,4),Buffer.from(Uint8Array.from(p.zs,v=>Math.round((v-p.z0)/r*255))).toString('base64')])
  for(const g of p.glows)q.glows.push([f(g[0]),f(g[1]),f(p.sign*g[2]),f(g[3],2),f(g[4]*1e4,1)])}
-fs.writeFileSync('lampout/lampmap.js',`// Built by scripts/lampmap. Every real lamp of every car: where it shines and how far back it lies.\n// patches: x, y, width, height in lampmap.webp (3 mm a pixel), left and lowest edge in metres, relief columns, rows, nearest z, depth, relief.\n// glows: x, y, z, how far it faces sideways, lit cm2.\nexport const atlas=[${A},${HH}]\nexport const lampmap=${JSON.stringify(cars).replace(/"([a-z]+)":/g,'$1:').replace(/("[a-z0-9-]+"):\{/g,'\n$1:{')}\n`)
-console.log('atlas',A,HH,fs.statSync('lampout/lampmap.webp').size,fs.statSync('lampout/lampmap.js').size)
+fs.writeFileSync(OUTDIR+'lampmap.js',`// Built by scripts/lampmap. Every real lamp of every car: where it shines and how far back it lies.\n// patches: x, y, width, height in lampmap.webp (3 mm a pixel), left and lowest edge in metres, relief columns, rows, nearest z, depth, relief.\n// glows: x, y, z, how far it faces sideways, lit cm2.\nexport const atlas=[${A},${HH}]\nexport const lampmap=${JSON.stringify(cars).replace(/"([a-z]+)":/g,'$1:').replace(/("[a-z0-9-]+"):\{/g,'\n$1:{')}\n`)
+console.log('atlas',A,HH,fs.statSync(OUTDIR+'lampmap.webp').size,fs.statSync(OUTDIR+'lampmap.js').size)

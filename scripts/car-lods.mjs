@@ -134,7 +134,7 @@ for(const [i,[id,,,,,,paint],hq] of jobs){
  const started=Date.now(),bytes=fs.readFileSync(new URL((hq?'fleet-hq/':'fleet/')+id+'.glb',dist))
  const car=prepare((await loader.parseAsync(Uint8Array.from(bytes).buffer,'')).scene,i),maps=await images(id)
  const names=new Set(paint.split('|').filter(Boolean)),parts=collect(car)
- const lampSet=new Set(car.lamps),hubs=car.wheels.map(w=>Object.assign(car.obj.worldToLocal(w.getWorldPosition(new T.Vector3())),{r:w.userData.radius}))
+ const lampSet=new Set(car.lamps||[]),hubs=car.wheels.map(w=>Object.assign(car.obj.worldToLocal(w.getWorldPosition(new T.Vector3())),{r:w.userData.radius}))
  for(const p of parts){
   p.paint=names.has(p.m.name);p.lamp=lampSet.has(p.m);p.glass=!p.paint&&p.m.transparent&&p.m.depthWrite===false||!p.paint&&p.m.transparent&&p.m.opacity<.98
   p.decal=p.m.transparent&&!p.glass&&!p.paint;p.image=maps.get(p.m.name)?.colour;p.skin=maps.get(p.m.name)?.skin
@@ -235,6 +235,6 @@ for(const [i,[id,,,,,,paint],hq] of jobs){
  fs.mkdirSync(new URL('fleet-lod/',dist),{recursive:true})
  const glb=await io.writeBinary(doc);fs.writeFileSync(new URL('fleet-lod/'+id+(hq?'-hq':'')+'.glb',dist),glb)
  record.kb=Math.round(glb.length/1024);stats.push(record)
- console.log(id.padEnd(34),String(record.full).padStart(7),'->',JSON.stringify(record.lod1),JSON.stringify(record.lod2),'lamps '+car.lamps.length,record.kb+' KB',((Date.now()-started)/1000).toFixed(0)+'s')
+ console.log(id.padEnd(34),String(record.full).padStart(7),'->',JSON.stringify(record.lod1),JSON.stringify(record.lod2),record.kb+' KB',((Date.now()-started)/1000).toFixed(0)+'s')
 }
 console.log(stats.length,'cars,',stats.reduce((s,r)=>s+r.kb,0),'KB')

@@ -80,8 +80,8 @@ export const seats={
   m:{hip:[0,0.215,-0.289],feet:[0,0.34,-0.853,0.085,56],scale:0.929,curl:16,head:0},f:{hip:[0,0.261,-0.25],feet:[0,0.34,-0.929,0.085,56],scale:1,curl:19,head:-4}},
  'mercedes-w14':{helm:[0,0.599,-0.485,1,0.125],lean:43,open:true,knees:0.15,elbows:0.18,wrap:0.08,
   m:{hip:[0,0.21,-0.263],feet:[0,0.35,-0.825,0.085,56],scale:0.931,curl:20,head:-8},f:{hip:[0,0.256,-0.231],feet:[0,0.35,-0.907,0.085,56],scale:1,curl:19,head:-4}},
- 'kralzfiller-gtr':{rise:true,helm:[0.009,0.5,-0.428,11,0.094],head:-12,elbows:0.38,
-  m:{lean:58,hip:[0.009,0.145,-0.29],feet:[0.009,0.196,-0.804,0.085,56],scale:0.85,curl:56,knees:0.32,wrap:0.88},f:{lean:33,hip:[0.009,0.151,-0.248],feet:[0.009,0.196,-0.828,0.085,56],scale:0.875,curl:15,knees:0.46,wrap:0.39}},
+ 'kralzfiller-gtr':{helm:[0,0.671,-0.434,4,0.146],lean:31,elbows:0.38,wrap:0.08,
+  m:{hip:[0,0.235,-0.135],feet:[0,0.28,-0.735,0.085,56],scale:0.92,curl:16,head:-8,knees:0.32},f:{hip:[0,0.252,-0.145],feet:[0,0.27,-0.87,0.085,56],scale:1,curl:16,head:-8,knees:0.46}},
 }
 // rise: the Ultra model stands higher than the standard one, so the seat goes up with its steering wheel.
 export function seatOf(id,who,wheel){

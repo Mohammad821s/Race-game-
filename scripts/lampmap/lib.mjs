@@ -2,14 +2,15 @@ import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import {createRequire} from 'node:module'
-const req=createRequire('D:/Projects/_lod-tools/lib.mjs')
+import {fileURLToPath} from 'node:url'
+const here=fileURLToPath(new URL('./',import.meta.url)),req=createRequire(path.join(process.env.CAR_TOOLS||'D:/Projects/_lod-tools','x.js'))
 const {chromium}=req('playwright-core');export const sharp=req('sharp')
 const types={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.wasm':'application/wasm','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png'}
-const dist='D:/Projects/Race-game-/dist'
+const dist=path.join(here,'../../dist')
 // const s=await open(); await s.load('audi-r8',{driver:'m'}); await s.shot({...view}) -> png Buffer
 export async function open(){
  const server=http.createServer((q,r)=>{const p=decodeURIComponent(new URL(q.url,'http://x').pathname)
-  const f=p.startsWith('/tool/')?path.join('D:/Projects/_cabin',p):path.join(dist,p)
+  const f=p.startsWith('/tool/')?path.join(here,p.slice(6)):path.join(dist,p)
   if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}
   r.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream','cache-control':'no-store'});fs.createReadStream(f).pipe(r)})
  await new Promise(ok=>server.listen(0,ok))

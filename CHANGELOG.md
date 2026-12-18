@@ -5,6 +5,24 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-18 v16.35 release, branch `car-swap`, owner's order: new Kralzfiller, "2026 Kralzfiller Trackday V10" by Dave Love SketchFab. Claude alone.
+  - Model: 1 169 064 triangles, 211 meshes, 52.7 MB became 466 208 / 45 / 3.0 MB (Ultra) and 165 663 / 45 / 1.3 MB (standard), far models 12 350 and
+    4 341 triangles (228 KB). The old one was 766 000 triangles and 9.6 MB in Ultra. Load 140 ms (old 334), frame 8.3 ms (old 10.2; Bolide 7.5, Jesko
+    8.3) on the PC's RTX 3070 Ti, headless Edge, 1600x900 Ultra, median of three runs, from a local server.
+  - Everything new: wheels, steering wheel, both seats (old `rise` gone), real exhaust pipes (the old "tips" were lamp lenses), tail, head and rain lamps (the
+    blue strips in the nose are the headlights), V10 sound (`rec-sto`, idle 2600, limit 13000), 720 kg, 510 km/h, bare carbon as its own finish. As a rival it
+    always races in carbon (`rivalPaint` leaves `factoryLivery` cars alone).
+  - Left out of the model: the fully clear outer canopy skin, a box with an engine photo behind the pipes, the middle of the wing lettering (cut in
+    half in the source). The front tyres hovered 8 mm: set on the ground.
+  - Reported to the owner: the page says CC BY 4.0, but some mesh names (`CSR2_InteriorA`, `bmw_320i_stw`, `COCKPIT_DAMAGE`) look like parts from games.
+  - `fx.js`: tyre marks and smoke start at the measured wheels of every car instead of guessed places. Looks only, physics untouched.
+  - New rule for every car: `docs/adding-a-car.md`, `scripts/car-check.mjs` (first in `verify.mjs`, `npm test`), `scripts/car-proof/`, `measure-car.mjs`,
+    `car-build.mjs`; `scripts/lampmap` now runs from the repo and writes straight into `dist/`.
+  - Checks: car-check, physics, assist, laps, drift, hands (bone 0.000 %, grip 0.0 mm), impact pass; `verify.mjs` stops at the old "Invalid Bolide tyre".
+    Pictures in the game looked at: garage in four finishes, day, sunset, night, rain, braking, Cockpit with both drivers at five locks, flame, burnout, donut,
+    nitro, crash, ghost car, Photo Mode, standard quality (`docs/cars/`).
+  - Not checked: a phone, speed on a device, two players, sound by ear, a whole race driven by hand.
+  - Koenigsegg One Pro (Allay Design) is NOT in: label CC BY 4.0, text "exclusively for personal use". Waits for the owner.
 - 2026-12-18 v16.34 release, branch `hand-motion`, owner's order: drivers steer like people, and the camera lunges in a crash. Done and
   published by Claude. Codex was used only for tracking hands in footage (Astra, 4 calls, one per manoeuvre clip).
   - Measured from the owner's drift onboard video (not in the repo): `docs/hand-motion.md`, tables in `docs/hand-motion/`. Hands hold through
@@ -254,6 +272,39 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
   NASA moon.
 - Earlier: mountains, roads, textures, FFT ocean, Sketchfab models, gamepad, nitro, rolling wheels,
   Ultra graphics, prize scaling, loading rings, random rivals and colours.
+
+### Moved from AGENTS.md (v16.35)
+
+Live: **v16.34 · hands and impacts** (2026-12-18).
+
+**Hand motion and impact camera** (v16.34, owner's order, done and published by Claude; Codex only tracked hands in four short clips with
+Astra, 4 calls). Measurements, sources that could not be read, and what does not match yet: `docs/hand-motion.md`. Notes: `CHANGELOG.md`.
+- Hands (`drivers.js`, "hands that steer"): on round wheels (rim radius 17 cm or more, the road cars) the visible wheel turns 180 degrees each
+  way below 29 km/h and 80 at speed; in a slide it shows the real front wheels. A hand is carried over its own arc of the rim, lets the rim
+  slide through at the end of it, and takes a new hold across the wheel's face when the other hand holds and the wheel is slower than
+  300 deg/s. Never both hands off. Yokes and formula wheels are as in v16.32. Setting "Hand motion" (`rushHands`), off = v16.33.
+- Impact camera (`impact.js`): a damped spring kicked by the velocity change of a hit the physics already marks (`hit`), read-only. Cockpit
+  moves the head (no more than a quarter of the way to that car's wheel), Immersive and Normal move the camera. Setting "Impact camera"
+  Off/Low/Medium/High (`rushImpact`), starts Off with reduced motion or with "Shake and screen break" off.
+- After any change to drivers, seats, helms or a car model run `node hands.mjs` (both halves, 1.5 minutes) and `node impact.mjs`.
+- Checkpoint before this work: tag `checkpoint-before-hand-motion` = branch `backup/before-hand-motion` = main `82ae994` (v16.33); gh-pages
+  `40a8109` = tag `checkpoint-before-hand-motion-pages`. Undo this release only: `git revert --no-edit <the v16.34 commit>` on main, then
+  publish as in "Build, deploy, verify".
+
+**Burnouts, donuts and drifts** (v16.33; `slide.js`, `fx.js`, `motor.js`; measured in `docs/reference-motion.md`). It drives the player's car
+only while gas and brake are held together, plus 1.5 s after a burnout; normal driving stays on the arcade model in `circuit.js`. Drive
+layout per car: `AWD`, `ELECTRIC`, `FRONT_ENGINE` in `slide.js`. Decisions and numbers: "v16.33 · burnouts and drifts" and "Notes moved from
+AGENTS.md (2026-12-18, v16.34)" in `CHANGELOG.md`.
+
+**Checkpoints of the night of 2026-12-18** (both hold v16.31 · exhaust fire): tags `checkpoint-before-burnout` (main `6f729b2`),
+`checkpoint-before-driver-hands` (main `726c439`), gh-pages `a105da1` under both names with `-pages`, branches `backup/before-...`.
+Undo one job: hands `git revert --no-edit 4ade256`; burnouts `git revert --no-edit -m 1 82ae994`. Going back to a checkpoint without force
+(a new commit with the checkpoint's files on each branch): the script is under "Checkpoint before burnout work" in `CHANGELOG.md`; put the
+tag you want in its two `commit-tree` lines.
+
+**Driver hands and Cockpit** (v16.32, another Claude session the same night; full block: "Notes moved from AGENTS.md" in `CHANGELOG.md`):
+arms never stretch, hands stay on the grips at any lock (`drivers.js` turns bones only, seats closer). Cockpit camera back for 33 cars (not
+One:1), solo and split, no mirrors. Evidence: `docs/hands/`.
 
 ## Notes moved from AGENTS.md (2026-12-17)
 
@@ -793,6 +844,13 @@ Earlier, v16.16 · marina sky:
   - `hands.mjs` holds the remaining creases to that size.
 
 ## Sources by feature
+
+### Trackday V10 (2026-12-18, v16.35)
+
+- Car: "2026 Kralzfiller Trackday V10" by Dave Love SketchFab (https://sketchfab.com/Tyler_Dave), CC BY 4.0 (page read 2026-12-18, nothing in the
+  text limits it). https://sketchfab.com/3d-models/d486b2662d314db8b5afc71bd1488c3c . Replaces "Kralzfiller Intercollecto Intercorrencia GTR" by Qwertyazzertyx.
+- Engine: no new sound. `rec-sto` (Huracan STO V10, already credited, CC BY, not CC0); no CC0 V10 recording is in the game.
+- Not shipped, licence unclear: "Koenigsegg One Pro" by Allay Design (https://sketchfab.com/Alister.Dsa), https://sketchfab.com/3d-models/26d50f742f3241f5a36081d93205c764
 
 ### Hand motion and impact camera (2026-12-18, v16.34)
 

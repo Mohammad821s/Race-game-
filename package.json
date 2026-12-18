@@ -4,7 +4,8 @@
     "three": "0.180.0"
   },
   "scripts": {
-    "build": "node scripts/build-worker.mjs"
+    "build": "node scripts/build-worker.mjs",
+    "test": "node scripts/car-check.mjs && node physics.mjs && node assist.mjs && node laps.mjs && node drift.mjs && node hands.mjs && node impact.mjs"
   },
   "type": "module"
 }

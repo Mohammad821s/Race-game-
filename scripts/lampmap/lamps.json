@@ -1101,26 +1101,5 @@
       ]
     ]
   },
-  "kralzfiller-gtr": {
-    "head": [],
-    "tail": [
-      [
-        -0.56,
-        0.53,
-        0.405,
-        0.165
-      ],
-      [
-        0.56,
-        0.53,
-        0.405,
-        0.165
-      ]
-    ],
-    "headMaterials": [],
-    "tailMaterials": [
-      "aApollo_IntensaEmozioneCarbon_2019LightA_Material1.002"
-    ],
-    "sure": false
-  }
+  "kralzfiller-gtr": {"head": [[-0.455, 0.393, 0.69, 0.135], [0.455, 0.393, 0.69, 0.135]], "tail": [[-0.546, 0.636, 0.45, 0.034], [0.03, 0.6465, 0.6, 0.02], [0.546, 0.636, 0.45, 0.034]], "headMaterials": ["trackday_head"], "tailMaterials": ["trackday_tail"], "sure": true, "rain": [[0, 0.3695, 0.1, 0.125]]}
 }

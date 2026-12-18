@@ -1,3 +1,5 @@
+// First: every car has every part (docs/adding-a-car.md).
+import './scripts/car-check.mjs'
 import {prepare,batchCar} from './dist/vehicles.js'
 import {bake} from './dist/raster.js'
 import {cars} from './dist/cars.js'
