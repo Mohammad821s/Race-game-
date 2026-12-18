@@ -5,6 +5,29 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-18 v16.34 release, branch `hand-motion`, owner's order: drivers steer like people, and the camera lunges in a crash. Done and
+  published by Claude. Codex was used only for tracking hands in footage (Astra, 4 calls, one per manoeuvre clip).
+  - Measured from the owner's drift onboard video (not in the repo): `docs/hand-motion.md`, tables in `docs/hand-motion/`. Hands hold through
+    sweeps of 133 to 247 degrees at up to 650 deg/s, a thrown wheel slides under the palm, a new hold takes 0.20 to 0.24 s across the wheel's
+    face about 0.3 rim radii clear, and lands back on the usual grip.
+  - `drivers.js`: on round wheels the visible wheel turns 180 degrees each way below 29 km/h, 80 at speed (70 before), and in a slide shows
+    the real front wheels. Each hand has its own arc of the rim per driver and car (reach and knees), is carried by the rim, lets it slide
+    through at the end of the arc, and takes a new hold across the face while the other hand holds. Fingers open and close (the woman's
+    model has finger bones, the man's does not). Yokes and formula wheels unchanged. Setting "Hand motion" (`rushHands`), off = v16.33.
+  - `impact.js`: the view lunges in a crash, offset = -k x velocity change in the car's frame on a damped spring, read-only on the physics
+    (`physics.mjs`, `assist.mjs`, `laps.mjs`, `drift.mjs` unchanged and passing). Cockpit head travel at most 12 cm and a quarter of the way
+    to the wheel, Immersive up to 0.84 m, Normal 0.36 m. Setting "Impact camera" Off/Low/Medium/High (`rushImpact`), Off by default with
+    reduced motion or with "Shake and screen break" off.
+  - Checks: `node hands.mjs` 102 combinations with fixed hands (bone 0.000 %, grip 0.0 mm, 4.0 to 4.3 us) and 58 with hand motion (285 360 frames,
+    3 564 new holds, bone 0.000 %, grip 0.0 mm on the rim, no jump over 10 cm a frame, never both hands off, 3.8 us while the wheel turns);
+    `node impact.mjs` passes; `verify.mjs` stops at the old "Invalid Bolide tyre" only. Cockpit pictures of all 34 cars with both drivers
+    in headless Edge on the PC's GPU (the real game, wheel at five locks, ten pictures through a lock to lock turn, a crash in each camera),
+    read by Claude: no broken pose, yokes as before. Night, rain and the setting off looked at on three cars and one car. A real race
+    driven into the walls for 20 s (11 wall hits, no page error). The settings window at desktop and phone size.
+  - Not checked: a real phone, two real players, high speed on a device, frame rate on a device, sound. Not matching the footage yet: "What
+    does not match yet" in `docs/hand-motion.md`.
+  - Before the work: tag `checkpoint-before-hand-motion`, branch `backup/before-hand-motion` (main `82ae994`), tag
+    `checkpoint-before-hand-motion-pages` (gh-pages `40a8109`).
 - 2026-12-18 v16.33 release, branch `burnout`, owner's unattended-night order: Claude does everything and publishes. Published by Claude,
   merged on top of v16.32 (driver hands, published by another Claude session the same night).
   - Burnouts, donuts and drifts measured from real footage (`docs/reference-motion.md`) and rebuilt to match in a new physics module of our
@@ -236,7 +259,7 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 Saved settings (moved 2026-12-18, still true at v16.33):
 Saved settings (localStorage): rushDistance (Short/Normal/Far/Max, default Normal, mobile capped at Far), `rushTour`, `marinaLight`, `marinaGarage` ({id,paints,finishVersion:3}, paints by name from `paints.js`), `rushDriver` ('m'|'f'),
-`marinaQuality`, `marinaShowFps`, `marinaAssist`, `marinaCamera` ('normal'|'immersive'|'cockpit'), `rushAudio` (JSON volumes, mute, track), `rushCash`, `rushShake` ('on'|'off'), `rushDriftTest` ('on'|'off').
+`marinaQuality`, `marinaShowFps`, `marinaAssist`, `marinaCamera` ('normal'|'immersive'|'cockpit'), `rushAudio` (JSON volumes, mute, track), `rushCash`, `rushShake` ('on'|'off'), `rushDriftTest` ('on'|'off'). Since v16.34: `rushHands` ('on'|'off', default on), `rushImpact` ('off'|'low'|'medium'|'high', default medium, or off with reduced motion or `rushShake` off).
 Lap records: IndexedDB `baghdad-rush`, stores `laps` (seconds) and `paths` (Float32Array), key `track name|car id|dry or wet`.
 
 Running job of 2026-12-18, finished with v16.33 (moved 2026-12-18):
@@ -285,6 +308,46 @@ Night job blocks of 2026-12-18 as first written in AGENTS.md (moved 2026-12-18; 
   low-speed damping. Own: molten-rubber grip, the target solvers, the expert driver, gear choice, limiter sound.
 
 Sources pointer as first written for v16.33 (moved 2026-12-18):
+### Notes moved from AGENTS.md (2026-12-18, v16.34)
+
+The v16.33 block and the checkpoint section as they stood in `AGENTS.md` until v16.34 (true at v16.33):
+
+Live: **v16.33 · burnouts and drifts** (2026-12-18).
+
+**Burnouts, donuts and drifts** (v16.33, owner's unattended-night job, done and published by Claude, merged on top of v16.32). Measured
+from real footage: `docs/reference-motion.md`. Full notes, numbers, checks and decisions: "v16.33 · burnouts and drifts" in `CHANGELOG.md`.
+- `slide.js` (own code) drives the player's car only while gas and brake are held together, plus 1.5 s after a burnout. Normal driving stays
+  on the arcade model in `circuit.js`, unchanged. Smoke and marks: `fx.js`. Limiter bounce and squeal: `motor.js`. Drive layout per car:
+  `AWD`, `ELECTRIC`, `FRONT_ENGINE` in `slide.js` (no car in the game is front-wheel drive).
+- Decided without asking (owner asleep): his videos never arrived, so Wikimedia Commons footage was measured; Astra calls 0; donut 55 deg on
+  3.5 m; drift angle follows the steering at the entry speed; sliding grip raised to the measured 0.73-0.78 g, less on molten rubber; AWD
+  drives the rear while sliding; electric car without limiter bounce; the assist holds donut and drift and picks the gear; speedometer shows
+  ground speed; wet: less smoke, more spray, softer squeal; squeal Freesound 71741, smoke Kenney 03/05/09 (both CC0); drift exit as before.
+
+### Checkpoints before the two night jobs (2026-12-18)
+
+Saved on the owner's orders before each job of that night. Both hold the same game, **v16.31 · exhaust fire** (full text of the two old
+sections: "Notes moved from AGENTS.md" in `CHANGELOG.md`).
+- Burnout job: tag `checkpoint-before-burnout` = branch `backup/before-burnout` = main `6f729b2`.
+- Driver hands job: tag `checkpoint-before-driver-hands` = branch `backup/before-driver-hands` = main `726c439` (plus notes).
+- gh-pages before both: `a105da1` = tags `checkpoint-before-burnout-pages`, `checkpoint-before-driver-hands-pages`.
+
+Undo one job and keep the other (on main, then publish as in "Build, deploy, verify"): hands `git revert --no-edit 4ade256`; burnouts
+`git revert --no-edit -m 1 $(git log --merges --grep v16.33 --format=%h -1 origin/main)`.
+Back to v16.31 altogether (Git Bash in the repo; no force push, each branch gets a new commit with the checkpoint's files):
+```
+g='git -c user.name=Claude -c user.email=noreply@anthropic.com'   # this PC has no git identity
+git fetch origin --tags
+git push origin origin/main:refs/heads/backup/after-night-jobs   # keeps the newer main as well
+m=$($g commit-tree 'checkpoint-before-burnout^{tree}' -p origin/main -m "Back to v16.31 (checkpoint-before-burnout)")
+git push origin $m:refs/heads/main
+p=$($g commit-tree 'checkpoint-before-burnout-pages^{tree}' -p origin/gh-pages -m "Back to v16.31 (checkpoint-before-burnout)")
+git push origin $p:refs/heads/gh-pages
+git checkout main && git merge --ff-only origin/main            # the local copy follows
+```
+After 1 to 2 minutes the live label must read `v16.31 · exhaust fire`. `AGENTS.md` goes back to its v16.31 text too; the newer notes stay on
+`backup/after-night-jobs`.
+
 ## Sources (where everything came from)
 
 Every shipped asset, with link and licence, is in `dist/credits.html` (sound also in `dist/audio/CREDITS.md`). Item by item: "Sources by
@@ -730,6 +793,12 @@ Earlier, v16.16 · marina sky:
   - `hands.mjs` holds the remaining creases to that size.
 
 ## Sources by feature
+
+### Hand motion and impact camera (2026-12-18, v16.34)
+
+No new asset ships. Measured from three videos the owner sent (a drift onboard and two parts of a Spa lap), kept outside the repo. Written
+sources: formula1-dictionary.net/steering_tech.html (read); driverseddirect.com, practicalmotoring.com.au parts 1 and 2 and the paddocklink
+hand-position guide could not be opened (search snippets only). Code is our own. Details: `docs/hand-motion.md`.
 
 ### Burnouts, donuts and drifts (2026-12-18)
 - Tyre smoke: Kenney Particle Pack, CC0, smoke_03, smoke_05 and smoke_09 scaled to 128 px and packed into `dist/smoke.webp`.

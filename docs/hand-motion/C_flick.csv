@@ -1,0 +1,46 @@
+frame,time_s,wheel_angle_deg,wheel_conf,L_wrist_x,L_wrist_y,L_palm_x,L_palm_y,L_thumb_x,L_thumb_y,L_fingers_x,L_fingers_y,L_rim_angle_deg,L_radial_offset,L_lift,L_grip_state,L_wrist_rot_deg,L_conf,R_wrist_x,R_wrist_y,R_palm_x,R_palm_y,R_thumb_x,R_thumb_y,R_fingers_x,R_fingers_y,R_rim_angle_deg,R_radial_offset,R_lift,R_grip_state,R_wrist_rot_deg,R_conf,note
+556,22.24,10,0.91,44,240,38,172,100,103,,,291.1,0.557,,off,355.0,0.67,394,223,375,162,322,107,,,51.7,0.011,0,gripping,342.7,0.84,L cropped; tips obscured
+557,22.28,10,0.91,44,240,38,172,100,103,,,291.1,0.557,,off,355.0,0.67,384,211,366,153,308,101,,,46.9,0.005,0,gripping,342.8,0.84,L cropped; tips obscured
+558,22.32,3,0.91,44,240,38,172,100,103,,,291.1,0.557,,off,355.0,0.67,372,196,343,139,283,93,,,36.6,-0.028,0,gripping,333.0,0.84,L cropped; tips obscured
+559,22.36,-14,0.73,39,228,34,161,98,96,,,293.2,0.61,,off,355.7,0.67,358,181,317,125,,,,,25.0,-0.037,0,gripping,323.8,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+560,22.4,-31,0.73,31,193,24,125,,,,,299.5,0.776,,off,354.1,0.42,331,166,278,111,,,,,8.6,-0.022,0,gripping,316.1,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+561,22.44,-51,0.73,14,160,15,95,62,39,,,303.7,0.932,,off,0.9,0.42,296,163,230,112,,,,,349.8,-0.024,0,gripping,307.7,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+562,22.48,-73,0.36,8,140,12,81,58,30,,,305.6,1.002,,off,3.9,0.42,245,186,181,137,,,,,327.8,-0.062,0,gripping,307.4,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain; wheel interpolated"
+563,22.52,-94,0.36,5,136,10,79,57,29,,,305.7,1.02,,off,5.0,0.42,199,235,133,199,,,,,294.9,-0.096,0,gripping,298.6,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain; wheel interpolated"
+564,22.56,-111,0.73,,,,,51,28,,,,,,off,,0.19,187,279,118,257,,,,,269.6,-0.08,0,gripping,287.7,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+565,22.6,-124,0.73,,,,,51,28,,,,,,off,,0.19,200,326,132,314,,,,,244.9,-0.087,0,gripping,280.0,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+566,22.64,-133,0.73,,,,,51,28,,,,,,off,,0.19,220,349,154,354,,,,,226.1,-0.057,0,gripping,265.7,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+567,22.68,-141,0.91,,,,,48,31,,,,,,off,,0.19,234,358,169,376,,,,,215.9,-0.012,0,gripping,254.5,0.84,L cropped; tips obscured
+568,22.72,-145,0.91,,,,,48,31,,,,,,off,,0.19,240,363,176,385,,,,,211.8,0.012,0,gripping,251.0,0.84,L cropped; tips obscured
+569,22.76,-145,0.91,,,,,48,31,,,,,,off,,0.19,242,366,177,386,,,,,211.3,0.014,0,gripping,252.9,0.84,L cropped; tips obscured
+570,22.8,-145,0.91,,,,,48,31,,,,,,off,,0.19,241,366,176,386,,,,,211.6,0.018,0,gripping,252.9,0.84,L cropped; tips obscured
+571,22.84,-140,0.73,,,,,48,31,,,,,,off,,0.19,227,357,163,375,,,,,218.0,0.007,0,gripping,254.3,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+572,22.88,-130,0.73,,,,,48,31,,,,,,off,,0.19,208,339,141,349,,,,,231.0,-0.014,0,gripping,261.5,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+573,22.92,-118,0.73,,,,,48,31,,,,,,off,,0.19,193,313,126,316,,,,,245.2,-0.045,0,gripping,267.4,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+574,22.96,-106,0.73,,,,,46,32,,,,,,off,,0.19,196,280,123,274,,,,,262.3,-0.105,0,gripping,274.7,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+575,23.0,-97,0.73,,,,,46,32,,,,,,off,,0.19,204,258,131,234,,,,,280.0,-0.154,0,gripping,288.2,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+576,23.04,-84,0.36,,,,,46,32,,,,,,off,,0.19,220,234,150,199,,,,,298.3,-0.198,0,gripping,296.6,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain; wheel interpolated"
+577,23.08,-70,0.36,,,,,49,45,,,,,,off,,0.19,240,211,174,168,95,231,,,317.0,-0.198,0,sliding,303.1,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain; wheel interpolated"
+578,23.12,-59,0.36,7,183,13,117,53,61,,,299.8,0.866,,off,5.2,0.42,268,188,213,146,133,202,,,338.6,-0.213,0,sliding,307.4,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain; wheel interpolated"
+579,23.16,-50,0.73,13,199,18,132,57,69,,,297.5,0.789,,off,4.3,0.42,300,176,246,129,157,190,,,355.5,-0.151,0,sliding,311.0,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+580,23.2,-40,0.73,23,217,24,150,71,81,,,294.6,0.7,,off,0.9,0.42,328,174,278,123,185,166,,,9.4,-0.101,0,sliding,315.6,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+581,23.24,-29,0.73,31,225,31,160,84,87,,,293.1,0.631,,off,0.0,0.67,348,174,304,124,211,156,,,20.0,-0.064,0,sliding,318.7,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+582,23.28,-18,0.73,38,234,37,171,91,94,,,291.2,0.566,,off,359.1,0.67,361,179,324,130,237,137,,,28.4,-0.045,0,sliding,322.9,0.48,"L cropped; tips obscured; R blurred, contact and lift uncertain"
+583,23.32,-9,0.91,41,241,41,177,97,97,,,290.2,0.527,,off,0.0,0.67,375,190,345,137,234,127,,,36.8,-0.009,0,sliding,330.5,0.84,L cropped; tips obscured; R slide and lift uncertain
+584,23.36,-3,0.91,44,245,42,181,100,100,,,289.3,0.512,,off,358.2,0.67,381,202,355,146,257,122,,,42.0,-0.013,0,sliding,335.1,0.84,L cropped; tips obscured; R slide and lift uncertain
+585,23.4,3,0.91,46,250,44,184,103,103,,,288.8,0.493,,off,358.3,0.67,387,212,366,156,282,128,,,47.7,-0.009,0,gripping,339.4,0.84,L cropped; tips obscured
+586,23.44,8,0.91,48,252,46,187,107,107,,,288.2,0.474,,off,358.2,0.67,393,223,373,164,289,129,,,51.8,-0.008,0,gripping,341.3,0.84,L cropped; tips obscured
+587,23.48,9,0.91,48,252,46,187,107,107,,,288.2,0.474,,off,358.2,0.67,393,223,373,164,289,129,,,51.8,-0.008,0,gripping,341.3,0.84,L cropped; tips obscured
+588,23.52,9,0.91,48,252,46,187,107,107,,,288.2,0.474,,off,358.2,0.67,392,221,372,163,288,128,,,51.3,-0.009,0,gripping,341.0,0.84,L cropped; tips obscured
+589,23.56,8,0.91,45,246,43,181,104,100,,,289.4,0.505,,off,358.2,0.67,391,221,371,163,287,127,,,51.0,-0.014,0,gripping,341.0,0.84,L cropped; tips obscured
+590,23.6,10,0.91,38,224,37,159,,,,,293.9,0.597,,off,359.1,0.67,393,225,375,166,295,126,,,52.9,-0.005,0,gripping,343.0,0.84,L cropped; tips obscured
+591,23.64,17,0.91,26,196,27,133,,,,,298.2,0.733,,off,0.9,0.42,403,240,386,181,314,132,,,60.0,0.001,0,gripping,343.9,0.84,L cropped; tips obscured
+592,23.68,26,0.91,19,178,19,113,57,54,,,301.1,0.845,,off,0.0,0.42,408,258,399,201,332,147,,,69.0,0.021,0,gripping,351.0,0.84,L cropped; tips obscured
+593,23.72,33,0.91,12,161,13,96,51,39,,,303.4,0.94,,off,0.9,0.42,410,271,402,216,345,159,,,74.7,0.009,0,gripping,351.7,0.84,L cropped; tips obscured
+594,23.76,35,0.91,6,150,10,87,45,35,,,304.5,0.99,,off,3.6,0.42,410,274,402,220,345,163,,,76.1,0.002,0,gripping,351.6,0.84,L cropped; tips obscured
+595,23.8,34,0.91,6,150,10,87,45,35,,,304.5,0.99,,off,3.6,0.42,410,273,402,219,344,162,,,75.8,0.004,0,gripping,351.6,0.84,L cropped; tips obscured
+596,23.84,33,0.91,6,150,10,87,45,35,,,304.5,0.99,,off,3.6,0.42,410,272,401,218,343,162,,,75.3,-0.001,0,gripping,350.5,0.84,L cropped; tips obscured
+597,23.88,32,0.91,,,,,40,31,,,,,,off,,0.19,410,270,401,216,343,160,,,74.6,0.003,0,gripping,350.5,0.84,L cropped; tips obscured
+598,23.92,32,0.91,,,,,40,31,,,,,,off,,0.19,409,269,401,216,342,159,,,74.6,0.003,0,gripping,351.4,0.84,L cropped; tips obscured
+599,23.96,34,0.91,,,,,36,27,,,,,,off,,0.19,410,273,402,219,344,163,,,75.8,0.004,0,gripping,351.6,0.84,L cropped; tips obscured
+600,24.0,38,0.91,,,,,36,27,,,,,,off,,0.19,412,280,404,226,349,170,,,78.5,0.007,0,gripping,351.6,0.84,L cropped; tips obscured

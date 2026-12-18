@@ -21,7 +21,7 @@ globalThis.fetch=async(q,o)=>{
  if(/^(blob|data):/.test(url))return web(url,o)
  return new Response(fs.readFileSync(url.startsWith('file:')?fileURLToPath(url):path.join(DIST,url.split(/[?#]/)[0])))
 }
-const {driversReady,seatDriver,steerCar}=await import('./dist/drivers.js')
+const {driversReady,seatDriver,steerCar,handMotion}=await import('./dist/drivers.js')
 const {seats}=await import('./dist/seats.js')
 const {helms}=await import('./dist/helms.js')
 const {cars}=await import('./dist/cars.js')
@@ -159,7 +159,11 @@ function seen(skin,rig,centre,steer){
 
 const fails=[],rows=[]
 let time=0,calls=0
-for(const [i,[id]] of cars.entries())for(const [key,helm] of wheels(id))for(const who of ['m','f']){
+// ---- 1. Hand motion off: both hands on the wheel's own grips, 70 degrees each way, as in v16.32 ------------------
+handMotion(false)
+const still={steer:0}
+// node hands.mjs motion: only the second half.
+for(const [i,[id]] of process.argv.includes('motion')?[]:cars.entries())for(const [key,helm] of wheels(id))for(const who of ['m','f']){
  const group=new T.Group(),obj=new T.Group();group.add(obj);if(helm)obj.add(helm)
  const rig={id,i,car:{helm},group}
  if(!seatDriver(templates,rig,{i:0,steer:0},who==='f')){fails.push(`${id} ${who}: no seat`);continue}
@@ -209,14 +213,14 @@ for(const [i,[id]] of cars.entries())for(const [key,helm] of wheels(id))for(cons
   if(look&&added)worst.seen=Math.max(worst.seen,seen(skin,rig,middle,rig.turned/(70*rad)))
  }
  if(helm){
-  steerCar(rig,0,10);skinCheck(true)
+  steerCar(rig,still,10);skinCheck(true)
   for(let a=-70;a<=70;a++){
-   rig.turned=a*rad;steerCar(rig,0,0);check(true)
+   rig.turned=a*rad;steerCar(rig,still,0);check(true)
    if(a%5===0)skinCheck(false,a%10===0)
   }
   // Flicked at game speed: full left, full right, every quarter second, 60 frames a second.
   rig.turned=0
-  for(let f=0;f<240;f++){const t0=performance.now();steerCar(rig,Math.floor(f/15)%2?1:-1,1/60);time+=performance.now()-t0;calls++;check(false)}
+  const b={steer:0};for(let f=0;f<240;f++){b.steer=Math.floor(f/15)%2?1:-1;const t0=performance.now();steerCar(rig,b,1/60);time+=performance.now()-t0;calls++;check(false)}
  }else{skinCheck(true);check(false)} // no wheel (One:1): hands rest on an imagined one, bones still checked
  const bad=[]
  if(worst.bone>LIMIT.bone)bad.push(`bone length ${(worst.bone*100).toFixed(2)}%`)
@@ -232,6 +236,101 @@ for(const [i,[id]] of cars.entries())for(const [key,helm] of wheels(id))for(cons
  d.skeleton.dispose()
 }
 console.log(rows.join('\n'))
-console.log(`Arms: ${(time/calls*1000).toFixed(1)} µs per driver per frame (${calls} frames)`)
+if(calls)console.log(`Arms: ${(time/calls*1000).toFixed(1)} µs per driver per frame (${calls} frames)`)
+const legacy=rows.length
+
+// ---- 2. Hand motion on: the hands hold, slide and take new holds (round wheels) ----------------------------------
+// Every round wheel and both drivers, 60 frames a second: a slow turn from lock to lock at walking pace, the keys
+// thrown from side to side, the same at speed, a slide with counter-steer, and 40 s of steering at random.
+// Checked at every frame: no arm bone changes length; a hand that holds or slides sits on the rim (a hand on its way
+// to a new hold is the only one off it); no wrist or elbow jumps; the forearms stay clear of each other and of the
+// chest, and on the driver's side of the wheel; collarbones, lean and twist within their limits.
+// pop: metres a wrist or elbow may move in one frame (6 m/s). apart: metres between the two forearms' centre lines.
+const NEW={pop:.1,apart:.045,chest:.1,plane:-.001}
+handMotion(true)
+const seg=(p1,q1,p2,q2)=>{ // closest distance between two segments
+ const d1=q1.clone().sub(p1),d2=q2.clone().sub(p2),r=p1.clone().sub(p2),a=d1.dot(d1),e=d2.dot(d2),f=d2.dot(r),c=d1.dot(r),b=d1.dot(d2),den=a*e-b*b
+ let s=den>1e-12?T.MathUtils.clamp((b*f-c*e)/den,0,1):0,t=(b*s+f)/e
+ if(t<0){t=0;s=T.MathUtils.clamp(-c/a,0,1)}else if(t>1){t=1;s=T.MathUtils.clamp((b-c)/a,0,1)}
+ return p1.clone().addScaledVector(d1,s).distanceTo(p2.clone().addScaledVector(d2,t))
+}
+let seed=12345
+const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296
+const rows2=[],totals={busy:0,moving:0,holds:0,slides:0,frames:0,off:0,both:0,time:0,calls:0,turn:0}
+for(const [i,[id]] of cars.entries())for(const [key,helm] of wheels(id))for(const who of ['m','f']){
+ if(!helm)continue
+ const group=new T.Group(),obj=new T.Group();group.add(obj);obj.add(helm)
+ const rig={id,i,car:{helm},group}
+ if(!seatDriver(templates,rig,{i:0,steer:0},who==='f'))continue
+ const H=rig.hands;if(!H)continue
+ const d=rig.body,ref=reference(d),name=`${id} ${who} ${key}`
+ const worst={bone:0,grip:0,pop:0,apart:9,chest:9,plane:9,clav:0,lean:0,twist:0,turn:0,holds:0,off:0,both:0,wrist:0,elbow:180,stretch:0,legs:9}
+ const at=(k,out)=>{const [x,y,z=0]=helm.userData.grips[k],t=(rig.seat.grip||0)*rad*Math.sign(x)+(-H[k].at)
+  return out.set(x*Math.cos(t)-y*Math.sin(t),x*Math.sin(t)+y*Math.cos(t),z).applyMatrix4(helm.matrixWorld)}
+ const last=[null,null,null,null],was=[0,0],axis=v(),centre=v(),spine=[v(),v(),v()]
+ function check(dt){
+  group.updateMatrixWorld(true)
+  axis.set(0,0,1).transformDirection(helm.matrixWorld);centre.setFromMatrixPosition(helm.matrixWorld)
+  spine[0].setFromMatrixPosition(d.bone[d.t.pelvis].matrixWorld);spine[1].setFromMatrixPosition(d.bone[d.t.chest].matrixWorld);spine[2].setFromMatrixPosition(d.bone[d.t.head].matrixWorld)
+  const fore=[]
+  d.arms.forEach((a,k)=>{
+   const p=chain(d.t,d.t.arms[k]).map(n=>d.bone[n].getWorldPosition(v()))
+   p.push(a.hand.localToWorld(ref[k].fist.clone()))
+   for(let j=1;j<p.length;j++)worst.bone=Math.max(worst.bone,Math.abs(p[j].distanceTo(p[j-1])/ref[k].len[j-1]-1))
+   const [S,E,Wr,F]=p.slice(-4)
+   if(H[k].mode!==2)worst.grip=Math.max(worst.grip,F.distanceTo(at(k,v())))
+   else worst.off++
+   if(H[k].mode===2&&was[k]!==2)worst.holds++
+   was[k]=H[k].mode
+   if(dt){for(const [n,q] of [[k*2,Wr],[k*2+1,E]])if(last[n])worst.pop=Math.max(worst.pop,q.distanceTo(last[n])*(1/60)/dt)}
+   last[k*2]=Wr;last[k*2+1]=E
+   fore.push([E,Wr,F])
+   // Forearm and hand on the driver's side of the wheel: neither wrist nor elbow closer to the wheel's plane than the fist.
+   worst.plane=Math.min(worst.plane,Wr.clone().sub(centre).dot(axis)-F.clone().sub(centre).dot(axis),E.clone().sub(centre).dot(axis)-F.clone().sub(centre).dot(axis))
+   worst.chest=Math.min(worst.chest,seg(E,Wr,spine[0],spine[1]),seg(E,Wr,spine[1],spine[2]))
+   const u=E.clone().sub(S).normalize(),f=Wr.clone().sub(E).normalize(),h=F.clone().sub(Wr).normalize()
+   worst.elbow=Math.min(worst.elbow,180-Math.acos(T.MathUtils.clamp(u.dot(f),-1,1))/rad)
+   worst.wrist=Math.max(worst.wrist,Math.acos(T.MathUtils.clamp(f.dot(h),-1,1))/rad)
+   worst.clav=Math.max(worst.clav,(a.turn||0)/rad)
+   worst.stretch=Math.max(worst.stretch,d.stretch[k?'armR':'armL'])
+  })
+  if(H[0].mode===2&&H[1].mode===2)worst.both++
+  worst.apart=Math.min(worst.apart,seg(fore[0][0],fore[0][1],fore[1][0],fore[1][1]),seg(fore[0][1],fore[0][2],fore[1][0],fore[1][1]),seg(fore[0][0],fore[0][1],fore[1][1],fore[1][2]),seg(fore[0][1],fore[0][2],fore[1][1],fore[1][2]))
+  worst.lean=Math.max(worst.lean,Math.abs(d.lean||0)/rad);worst.twist=Math.max(worst.twist,Math.abs(d.twist||0)/rad)
+  worst.turn=Math.max(worst.turn,Math.abs(rig.turned)/rad)
+ }
+ const b={steer:0,vx:0,vz:0,sm:false,wheel:0},dt=1/60
+ seed=12345+rows2.length
+ const run=(frames,drive)=>{for(let f=0;f<frames;f++){drive(f/60,f);const before=rig.turned,t0=performance.now();steerCar(rig,b,dt);const took=performance.now()-t0;totals.time+=took;totals.calls++;if(rig.turned!==before||H[0].mode||H[1].mode){totals.busy+=took;totals.moving++}check(dt)}}
+ steerCar(rig,b,10);check(0)
+ // Slow, lock to lock at walking pace and back to straight.
+ run(900,t=>{b.steer=t<3?t/3:t<9?1-(t-3)/3:t<12?-1+(t-9)/3:0})
+ // The keys thrown from side to side at a standstill: every quarter second, then held for a second each way.
+ run(240,(t,f)=>{b.steer=Math.floor(f/15)%2?1:-1});run(240,(t,f)=>{b.steer=Math.floor(f/60)%2?1:-1});run(60,()=>{b.steer=0})
+ // The same at 180 km/h.
+ b.vz=-50;run(240,(t,f)=>{b.steer=Math.floor(f/15)%2?1:-1});run(60,()=>{b.steer=0})
+ // A slide: the front wheels swing to counter-steer and back, faster and faster.
+ b.sm=true;b.vz=-20;run(600,t=>{b.wheel=.8*Math.sin(t*t*.9)});b.sm=false;b.wheel=0;run(60,()=>{b.steer=0})
+ // Forty seconds of steering at random: a new aim every 0.1 to 1.2 s, at any speed, sliding now and then.
+ let until=0,aim=0
+ run(2400,(t,f)=>{if(f>=until){until=f+6+Math.floor(rnd()*66);aim=rnd()<.25?0:rnd()*2-1;b.vz=-rnd()*rnd()*90;b.sm=rnd()<.2}
+  b.steer=aim;b.wheel=aim*.8})
+ b.sm=false;b.steer=0;b.vz=0;run(120,()=>{})
+ const bad=[]
+ if(worst.bone>LIMIT.bone)bad.push(`bone length ${(worst.bone*100).toFixed(2)}%`)
+ if(worst.grip>LIMIT.grip)bad.push(`fist ${(worst.grip*1000).toFixed(1)} mm off the rim while holding`)
+ if(worst.pop>NEW.pop)bad.push(`wrist or elbow jumps ${(worst.pop*1000).toFixed(0)} mm in a frame`)
+ if(worst.apart<NEW.apart)bad.push(`forearms ${(worst.apart*1000).toFixed(0)} mm apart`)
+ if(worst.chest<NEW.chest)bad.push(`forearm ${(worst.chest*1000).toFixed(0)} mm from the spine`)
+ if(worst.plane<NEW.plane)bad.push(`arm through the wheel's plane by ${(-worst.plane*1000).toFixed(0)} mm`)
+ if(worst.clav>LIMIT.clav||worst.lean>LIMIT.lean||worst.twist>LIMIT.twist)bad.push('collarbone or chest beyond its limit')
+ if(H[0].mode||H[1].mode||Math.abs(H[0].at)>1e-6||Math.abs(H[1].at)>1e-6)bad.push('hands not back on their grips at the end')
+ if(bad.length)fails.push(`${name}: ${bad.join(', ')}`)
+ totals.holds+=worst.holds;totals.off+=worst.off;totals.both+=worst.both;totals.turn=Math.max(totals.turn,worst.turn)
+ rows2.push(`${bad.length?'FAIL':'ok  '} ${name.padEnd(44)} bone ${(worst.bone*100).toFixed(3)}%  grip ${(worst.grip*1000).toFixed(1)} mm  new holds ${String(worst.holds).padStart(3)}  arcs L ${((H.mid[0]-H.half[0])/rad).toFixed(0)}..${((H.mid[0]+H.half[0])/rad).toFixed(0)}° R ${((H.mid[1]-H.half[1])/rad).toFixed(0)}..${((H.mid[1]+H.half[1])/rad).toFixed(0)}°  wheel ${worst.turn.toFixed(0)}°  step ${(worst.pop*1000).toFixed(0)} mm  forearms ${(worst.apart*1000).toFixed(0)} mm  spine ${(worst.chest*1000).toFixed(0)} mm  plane ${(worst.plane*1000).toFixed(0)} mm  elbow ${worst.elbow.toFixed(0)}°  wrist ${worst.wrist.toFixed(0)}°  reach ${worst.stretch.toFixed(3)}  collar ${worst.clav.toFixed(1)}° lean ${worst.lean.toFixed(1)}° twist ${worst.twist.toFixed(1)}°`)
+ d.skeleton.dispose()
+}
+console.log(rows2.join('\n'))
+console.log(`Hand motion: ${(totals.busy/totals.moving*1000).toFixed(1)} µs per driver per frame while the wheel turns (${totals.moving} frames), ${(totals.time/totals.calls*1000).toFixed(1)} µs over all ${totals.calls} frames, ${totals.holds} new holds, both hands off the rim in ${totals.both} frames, wheel up to ${totals.turn.toFixed(0)}°`)
 if(fails.length){console.error('FAILED\n'+fails.join('\n'));process.exit(1)}
-console.log(`Hands on the wheel passed: ${rows.length} car, wheel and driver combinations`)
+console.log(`Hands on the wheel passed: ${legacy} car, wheel and driver combinations with the hands fixed, ${rows2.length} with hand motion`)

@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.33 · burnouts and drifts** (2026-12-18).
+- Live: **v16.34 · hands and impacts** (2026-12-18).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -70,7 +70,8 @@ MIT libraries. Music (`dist/music/`) is Mohammad's own, made with Gemini. Fonts:
   - `ghost.js` - lap records and the ghost's line (IndexedDB), lap timing and time gap; `ghostcar.js` - the transparent car
   - `drift.js` - drift score and THE table (grades, payouts, shake, volume); `driftshow.js` - letter, score, money; `shatter.js` - ring, shake and
     glass break over the finished picture; `drift/` - their files
-  - `drivers.js` - poses the two drivers; arms reach the wheel by turning bones only (collarbone, chest, two-bone IK); the eyes for Cockpit; `seats.js` - a saved seat per car and driver
+  - `drivers.js` - poses the two drivers; arms reach the wheel by turning bones only (collarbone, chest, two-bone IK); hands that take new
+    holds on a turning wheel; the eyes for Cockpit; `seats.js` - a saved seat per car and driver; `impact.js` - the camera's lunge in a crash
   - `axles.js` - measured wheels (centre, axis, radius, parts) and `helms.js` - steering wheels of every car, both keyed by geometry
   - `paints.js` - car colours: palette, signatures, paint shader, swatches
   - `finishes.js` - glass and trim materials per car, factory livery flag
@@ -89,9 +90,10 @@ MIT libraries. Music (`dist/music/`) is Mohammad's own, made with Gemini. Fonts:
   - `credits.html` - attribution page
 - `scripts/build-worker.mjs` - generates `dist/sw.js` (run through `npm run build`)
 - `scripts/car-lods.mjs`, `scripts/rock-lods.mjs` - generate the light cars and mountains. Rerun the first when a car model changes
-- `verify.mjs`, `physics.mjs`, `assist.mjs`, `laps.mjs`, `drift.mjs`, `hands.mjs` - model and behaviour checks (`node verify.mjs` etc.)
+- `verify.mjs`, `physics.mjs`, `assist.mjs`, `laps.mjs`, `drift.mjs`, `hands.mjs`, `impact.mjs` - model and behaviour checks (`node verify.mjs` etc.)
 - `DESIGN.md` - design system, keep it true when the interface changes
 - `docs/reference-motion.md` - burnout, donut and drift measured from real footage, game against footage; `docs/img` - overlays
+- `docs/hand-motion.md` - hands on the wheel measured from the owner's footage (tables in `docs/hand-motion/`), and the impact camera
 - `CHANGELOG.md` - history: change log, release notes, handoffs, sources by feature
 - `environment-sources.md`, `README.md` - older notes (README is partly outdated)
 
@@ -167,45 +169,36 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.33 · burnouts and drifts** (2026-12-18).
+Live: **v16.34 · hands and impacts** (2026-12-18).
 
-**Burnouts, donuts and drifts** (v16.33, owner's unattended-night job, done and published by Claude, merged on top of v16.32). Measured
-from real footage: `docs/reference-motion.md`. Full notes, numbers, checks and decisions: "v16.33 · burnouts and drifts" in `CHANGELOG.md`.
-- `slide.js` (own code) drives the player's car only while gas and brake are held together, plus 1.5 s after a burnout. Normal driving stays
-  on the arcade model in `circuit.js`, unchanged. Smoke and marks: `fx.js`. Limiter bounce and squeal: `motor.js`. Drive layout per car:
-  `AWD`, `ELECTRIC`, `FRONT_ENGINE` in `slide.js` (no car in the game is front-wheel drive).
-- Decided without asking (owner asleep): his videos never arrived, so Wikimedia Commons footage was measured; Astra calls 0; donut 55 deg on
-  3.5 m; drift angle follows the steering at the entry speed; sliding grip raised to the measured 0.73-0.78 g, less on molten rubber; AWD
-  drives the rear while sliding; electric car without limiter bounce; the assist holds donut and drift and picks the gear; speedometer shows
-  ground speed; wet: less smoke, more spray, softer squeal; squeal Freesound 71741, smoke Kenney 03/05/09 (both CC0); drift exit as before.
+**Hand motion and impact camera** (v16.34, owner's order, done and published by Claude; Codex only tracked hands in four short clips with
+Astra, 4 calls). Measurements, sources that could not be read, and what does not match yet: `docs/hand-motion.md`. Notes: `CHANGELOG.md`.
+- Hands (`drivers.js`, "hands that steer"): on round wheels (rim radius 17 cm or more, the road cars) the visible wheel turns 180 degrees each
+  way below 29 km/h and 80 at speed; in a slide it shows the real front wheels. A hand is carried over its own arc of the rim, lets the rim
+  slide through at the end of it, and takes a new hold across the wheel's face when the other hand holds and the wheel is slower than
+  300 deg/s. Never both hands off. Yokes and formula wheels are as in v16.32. Setting "Hand motion" (`rushHands`), off = v16.33.
+- Impact camera (`impact.js`): a damped spring kicked by the velocity change of a hit the physics already marks (`hit`), read-only. Cockpit
+  moves the head (no more than a quarter of the way to that car's wheel), Immersive and Normal move the camera. Setting "Impact camera"
+  Off/Low/Medium/High (`rushImpact`), starts Off with reduced motion or with "Shake and screen break" off.
+- After any change to drivers, seats, helms or a car model run `node hands.mjs` (both halves, 1.5 minutes) and `node impact.mjs`.
+- Checkpoint before this work: tag `checkpoint-before-hand-motion` = branch `backup/before-hand-motion` = main `82ae994` (v16.33); gh-pages
+  `40a8109` = tag `checkpoint-before-hand-motion-pages`. Undo this release only: `git revert --no-edit <the v16.34 commit>` on main, then
+  publish as in "Build, deploy, verify".
 
-### Checkpoints before the two night jobs (2026-12-18)
+**Burnouts, donuts and drifts** (v16.33; `slide.js`, `fx.js`, `motor.js`; measured in `docs/reference-motion.md`). It drives the player's car
+only while gas and brake are held together, plus 1.5 s after a burnout; normal driving stays on the arcade model in `circuit.js`. Drive
+layout per car: `AWD`, `ELECTRIC`, `FRONT_ENGINE` in `slide.js`. Decisions and numbers: "v16.33 · burnouts and drifts" and "Notes moved from
+AGENTS.md (2026-12-18, v16.34)" in `CHANGELOG.md`.
 
-Saved on the owner's orders before each job of that night. Both hold the same game, **v16.31 · exhaust fire** (full text of the two old
-sections: "Notes moved from AGENTS.md" in `CHANGELOG.md`).
-- Burnout job: tag `checkpoint-before-burnout` = branch `backup/before-burnout` = main `6f729b2`.
-- Driver hands job: tag `checkpoint-before-driver-hands` = branch `backup/before-driver-hands` = main `726c439` (plus notes).
-- gh-pages before both: `a105da1` = tags `checkpoint-before-burnout-pages`, `checkpoint-before-driver-hands-pages`.
-
-Undo one job and keep the other (on main, then publish as in "Build, deploy, verify"): hands `git revert --no-edit 4ade256`; burnouts
-`git revert --no-edit -m 1 $(git log --merges --grep v16.33 --format=%h -1 origin/main)`.
-Back to v16.31 altogether (Git Bash in the repo; no force push, each branch gets a new commit with the checkpoint's files):
-```
-g='git -c user.name=Claude -c user.email=noreply@anthropic.com'   # this PC has no git identity
-git fetch origin --tags
-git push origin origin/main:refs/heads/backup/after-night-jobs   # keeps the newer main as well
-m=$($g commit-tree 'checkpoint-before-burnout^{tree}' -p origin/main -m "Back to v16.31 (checkpoint-before-burnout)")
-git push origin $m:refs/heads/main
-p=$($g commit-tree 'checkpoint-before-burnout-pages^{tree}' -p origin/gh-pages -m "Back to v16.31 (checkpoint-before-burnout)")
-git push origin $p:refs/heads/gh-pages
-git checkout main && git merge --ff-only origin/main            # the local copy follows
-```
-After 1 to 2 minutes the live label must read `v16.31 · exhaust fire`. `AGENTS.md` goes back to its v16.31 text too; the newer notes stay on
-`backup/after-night-jobs`.
+**Checkpoints of the night of 2026-12-18** (both hold v16.31 · exhaust fire): tags `checkpoint-before-burnout` (main `6f729b2`),
+`checkpoint-before-driver-hands` (main `726c439`), gh-pages `a105da1` under both names with `-pages`, branches `backup/before-...`.
+Undo one job: hands `git revert --no-edit 4ade256`; burnouts `git revert --no-edit -m 1 82ae994`. Going back to a checkpoint without force
+(a new commit with the checkpoint's files on each branch): the script is under "Checkpoint before burnout work" in `CHANGELOG.md`; put the
+tag you want in its two `commit-tree` lines.
 
 **Driver hands and Cockpit** (v16.32, another Claude session the same night; full block: "Notes moved from AGENTS.md" in `CHANGELOG.md`):
 arms never stretch, hands stay on the grips at any lock (`drivers.js` turns bones only, seats closer). Cockpit camera back for 33 cars (not
-One:1), solo and split, no mirrors. After any change to drivers, seats, helms or a car model run `node hands.mjs`. Evidence: `docs/hands/`.
+One:1), solo and split, no mirrors. Evidence: `docs/hands/`.
 
 **New scenery** on all eight tracks, the garage, the cheap road reflection and the fallback: "New scenery files" in `CHANGELOG.md`.
 
@@ -233,6 +226,7 @@ Open:
 - Never checked by an AI: real GPU speed, real phone, physical controllers, audio by ear. The music and app update rings were not seen running.
 - `verify.mjs` fails on the Ferrari SF90 XX geometry (known, older than these releases). On 2026-12-18 it stops earlier, at "Invalid Bolide tyre",
   already on the checkpoint before the driver hands work.
+- v16.34 was seen only in headless Edge on the PC: no phone, no two players, no device at speed. Gaps to the footage: `docs/hand-motion.md`.
 - A drift grade landing (`land()` in `driftshow.js`) costs one frame of about 80 ms in headless Edge (seen 2026-12-18, also before v16.33).
 - v16.33 gaps to the footage (drift a bit fast and wide, grippy cars drift shallower, entry and exit not measured): "Not matching yet" in `CHANGELOG.md`.
 - After a lost graphics context the race keeps running, but cars and palms stay dark and far pictures are missing until the next race. Same in v16.21.

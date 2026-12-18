@@ -6,7 +6,9 @@ When a release or a working rule changes, update this file too.
 
 ## Current state (2026-12-18)
 
-- Live: v16.33 · burnouts and drifts - https://mohammad821s.github.io/Race-game-/
+- Live: v16.34 · hands and impacts - https://mohammad821s.github.io/Race-game-/
+- v16.34: drivers take new holds on a turning wheel, measured from the owner's footage (`docs/hand-motion.md`, `drivers.js`, check `node hands.mjs`), and the camera lunges in a crash (`impact.js`, check `node impact.mjs`). Settings "Hand motion" and "Impact camera". Done and published by Claude on the owner's order; Codex only tracked hands with Astra (4 calls).
+- Checkpoint before the hand motion work: tag `checkpoint-before-hand-motion` (main) and `checkpoint-before-hand-motion-pages` (gh-pages), branch `backup/before-hand-motion`. Undo: `git revert` of the v16.34 commit, see `AGENTS.md`.
 - Checkpoint before the burnout work: tag `checkpoint-before-burnout` (main) and `checkpoint-before-burnout-pages` (gh-pages), branch `backup/before-burnout`. How to go back: "Checkpoint before burnout work" in `AGENTS.md`.
 - v16.33: burnouts, donuts and drifts measured from real footage (`docs/reference-motion.md`) and rebuilt in our own code (`slide.js`), only while gas and brake are held; normal driving unchanged. Smoke and skid marks (`fx.js`), limiter bounce and squeal (`motor.js`). Done and published by Claude on the owner's unattended order, merged on top of v16.32. Decisions and gaps: `AGENTS.md`, full notes: `CHANGELOG.md`.
 - v16.32: arms never stretch and hands stay on the steering wheel at any lock (bones only turn, seats closer; `drivers.js`, `seats.js`, check `node hands.mjs`); Cockpit camera back for 33 cars, no mirrors. Done and published by Claude alone on the owner's unattended order, while the burnout job ran.

@@ -19,7 +19,8 @@ import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,
 import {createFx,SMOKE_DAY,SMOKE_NIGHT} from './fx.js'
 import {createScreen} from './shatter.js'
 import {createGhost,GHOST_LAYER} from './ghostcar.js'
-import {driversReady,seatDriver,seatFigure,steerCar,restCar} from './drivers.js'
+import {driversReady,seatDriver,seatFigure,steerCar,restCar,handMotion} from './drivers.js'
+import {impact,impactLevel} from './impact.js'
 import {cars} from './cars.js'
 import {EffectComposer} from './post/postprocessing/EffectComposer.js'
 import {RenderPass} from './post/postprocessing/RenderPass.js'
@@ -527,7 +528,7 @@ export function graphics(el){
  // turning wheel are in view. The head leans a little against the corner and the throttle and looks into the turn.
  // Nothing extra is drawn: the same scene, one pass, and the driver's own head folded away while it draws.
  const cabin=new T.Euler(0,0,0,'YXZ')
- function cockpit(p,rig,view,zoom,dt,w,h,cab){
+ function cockpit(p,rig,view,zoom,dt,w,h,cab,jolt){
   const t=Math.min(dt,.05),ease=r=>1-Math.exp(-r*t)
   const v=Math.max(0,p.cameraSpeed??0),f=clamp(v*3.6/260,0,1)
   if(!cab.ready)Object.assign(cab,{ready:true,a:p.a,speed:v,lat:0,lon:0,look:0,fov:w<h?78:64})
@@ -538,10 +539,12 @@ export function graphics(el){
   cab.lon+=(clamp(accel*.003,-.025,.025)-cab.lon)*ease(4.5)
   cab.look+=(clamp((p.steer||0)*.1,-.16,.16)-cab.look)*ease(3)
   // Car space to the world: the car rolls a little with the steering, then turns to its heading.
-  const roll=(p.steer||0)*.025,e=rig.eye,ex=e.x+cab.lat,ez=e.z+cab.lon
+  // A hit throws the head (impact.js): forwards no more than a quarter of the way to this car's steering wheel.
+  const room=clamp((rig.eye.z-rig.car.helm.position.z)*.25,.03,.12)/.12,nod=jolt.z*room
+  const roll=(p.steer||0)*.025+jolt.x*.5,e=rig.eye,ex=e.x+cab.lat+jolt.x,ez=e.z+cab.lon-nod
   const x=ex*Math.cos(roll)-e.y*Math.sin(roll),y=ex*Math.sin(roll)+e.y*Math.cos(roll),sa=Math.sin(p.a),ca=Math.cos(p.a)
   C.position.set(p.x+x*ca-ez*sa,.04+y,p.z+x*sa+ez*ca)
-  C.quaternion.setFromEuler(cabin.set(-.1,-p.a-clamp(view,-1.85,1.85)-cab.look,roll))
+  C.quaternion.setFromEuler(cabin.set(-.1-nod*.5,-p.a-clamp(view,-1.85,1.85)-cab.look,roll))
   cab.fov+=((w<h?78:64)+8*f+zoom*5-cab.fov)*ease(3)
   C.fov=cab.fov
  }
@@ -630,7 +633,7 @@ export function graphics(el){
     if(b.sm&&wheel.userData.front===undefined){wheel.getWorldPosition(spot);r.group.worldToLocal(spot);wheel.userData.front=spot.z<0}
     wheel.rotateX(-(b.sm?wheel.userData.front?b.wf:b.wr:b.v)*dt/(wheel.userData.radius||.34))
    }
-   if(level===0&&(side===null||side===b.i))steerCar(r,b.steer,dt)
+   if(level===0&&(side===null||side===b.i))steerCar(r,b,dt)
    if(r.driver)r.driver.rotation.z=b.steer*.025
    lit.push({b,...r.lamps.set({brake:!!b.brake,night:!day,rain:forecast.rain,t:lampTime+b.i*.13,haze:scene.fog.density})})
   }
@@ -657,12 +660,20 @@ export function graphics(el){
   const inCar=mode==='cockpit'&&!replay&&introTime===null&&!!rig?.eye&&!!rig.body&&Math.abs(view)<2.3
   if(!inCar)cab.ready=false
   C.near=inCar?.05:.12
-  if(inCar)cockpit(player,rig,view,zoom,dt,w,h,cab)
+  // The view's own lunge in a crash: read from the car, never written back to it.
+  const jolt=impact(player,dt,!replay&&introTime===null)
+  if(inCar)cockpit(player,rig,view,zoom,dt,w,h,cab,jolt)
   else if(mode==='immersive'&&!replay)immersive(player,heading,zoom,dt,w,h,motion)
   else{
   C.position.set(x-s*back,3.04+zoom*.19+.35*Math.abs(Math.sin(view*.5)),z+c*back);C.lookAt(x+s*7,.91,z-c*7)
   C.fov=54+(player.cameraSpeed??0)*.085+zoom*3.35
   motion.ready=false
+  }
+  if(!inCar&&!replay&&(jolt.x||jolt.z)){
+   // Behind the car the camera carries on the way the car was going: close and low it is felt, from further up
+   // only a little. It stays well behind the tail (0.84 m of 5.4 at most).
+   const k=mode==='immersive'?7:3,l=mode==='immersive'?5:2,sa=Math.sin(player.a),ca=Math.cos(player.a)
+   C.position.x+=jolt.x*l*ca+jolt.z*k*sa;C.position.z+=jolt.x*l*sa-jolt.z*k*ca
   }
   if(!replay)C.fov+=4*(player.airflow??0)
   if(replay){
@@ -850,5 +861,5 @@ export function graphics(el){
   car.obj.removeFromParent()
  }
  const effects={hit:o=>screen?.hit(o),smash:()=>screen?.smash(),broken:()=>!!screen?.broken(),clear:()=>screen?.clear()}
- return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
+ return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
 }

@@ -18,6 +18,7 @@ import {handling,cars,tiers,acceleration} from './cars.js'
 import {mobileWeather,forecast} from './weather.js'
 import {loadCar,loadRacer,setCarQuality,carQuality} from './vehicles.js'
 import {graphics} from './scene.js'
+import {IMPACT_LEVELS} from './impact.js'
 import {software} from './software.js'
 import {marina,canvas,lighting,day} from './art.js'
 import {recordKey,bestLap,recordsReady,lapWatch} from './ghost.js'
@@ -75,6 +76,10 @@ function settingsTab(step){
 // Off from the start for anyone who asked their device for less motion.
 let shaken=!matchMedia('(prefers-reduced-motion: reduce)').matches
 try{if(localStorage.rushShake)shaken=localStorage.rushShake==='on';$('driftTest').hidden=localStorage.rushDriftTest!=='on'}catch{}
+// The view's lunge in a crash follows the same wish until the player picks a strength of their own.
+let jolt=shaken?'medium':'off',handsMove=true
+try{if(IMPACT_LEVELS.some(([k])=>k===localStorage.rushImpact))jolt=localStorage.rushImpact;handsMove=localStorage.rushHands!=='off'}catch{}
+display.impact?.(jolt);display.hands?.(handsMove)
 for(const [i,g] of GRADES.entries()){
  const b=document.createElement('button');b.type='button';b.textContent=g.key;b.tabIndex=-1
  b.setAttribute('aria-label','Test grade '+g.key)
@@ -104,6 +109,12 @@ function settingsPanels(){
   field('Shake and screen break','Moves the picture on big drift grades',toggle('Shake and screen break',()=>shaken,on=>{
    shaken=on;try{localStorage.rushShake=on?'on':'off'}catch{}
    if(!on)display.effects?.clear()
+  })),
+  field('Impact camera','The view lunges when you hit something. The car drives the same',segmented('Impact camera',IMPACT_LEVELS,()=>jolt,level=>{
+   jolt=level;display.impact?.(level);try{localStorage.rushImpact=level}catch{}
+  })),
+  field('Hand motion','The driver takes new holds on the wheel in tight turns. Off keeps both hands fixed',toggle('Hand motion',()=>handsMove,on=>{
+   handsMove=on;display.hands?.(on);try{localStorage.rushHands=on?'on':'off'}catch{}
   })),
   field('Drift test buttons','One button per grade during a solo race. They pay nothing',toggle('Drift test buttons',()=>!$('driftTest').hidden,on=>{
    $('driftTest').hidden=!on;try{localStorage.rushDriftTest=on?'on':'off'}catch{}
