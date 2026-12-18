@@ -86,7 +86,10 @@ Setting: Settings, Driving, "Hand motion" (`rushHands`). Off is the behaviour of
   Real drivers are slower into a hairpin, so the hands work harder here than in the footage.
 - The left hand going to the handbrake (clip B) is not shown.
 - Pre-positioning a hand before a corner (Fangio shuffle, Spa) is not done: the game does not know the next corner.
-- Wrist bend is not limited (up to 108 degrees in one car at the end of an arc).
+- Wrist rotation. In the footage the hand does not turn rigidly with the rim: while the rim carries a hand 133 to 150 degrees (clip A) the
+  direction the hand points changes only 35 to 70 degrees, and 44 to 87 degrees over about 250 degrees of rim in clip D. The wrist and
+  forearm take up the rest. In the game the hand turns with the rim one to one, so the wrist bends more than a real one (up to 108 degrees
+  in one car at the end of an arc), and wrist bend is not limited. Measured from soft 2D pictures: a trend, not a fine number.
 - No footage of a road car with a slow rack (two or more turns lock to lock): only the drift car and the lap.
 
 ## Checks (`node hands.mjs`, 2026-12-18)
