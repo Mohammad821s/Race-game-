@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.41 · trees and full report** (2026-12-20).
+- Live: **v16.42 · weak phones start and load** (2026-12-20).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -83,6 +83,7 @@ MIT libraries. Music (`dist/music/`) is Mohammad's own, made with Gemini. Fonts:
   - `distances.js` - THE distance table (car levels, pictures, draw distances) times quality tier times render distance; `impostor.js` - lit far pictures;
     `fleet-lod/` - two lighter models per car; `tour/*.far` - light mountains
   - `photo.js` - Photo Mode: drone, controls, saving; `darkroom.js` - its picture (blur, exposure, filters); `obstacles.js` - what the drone cannot fly through
+  - `startup.js` - browser check and start failures; `lean.js`, `lean/` - half-size pictures of the lower tiers; `ahead.js`, `racefiles.js` (GENERATED) - files fetched early
   - `perf.js`, `perfpanel.js` - the report for testers; `packed.js` - THE loader for models with packed pictures (KTX2); `three.module.min.js` is
     patched by `scripts/three-patch.mjs`
   - `raster.js`, `software.js` - fallback for devices without WebGL 2
@@ -94,7 +95,7 @@ MIT libraries. Music (`dist/music/`) is Mohammad's own, made with Gemini. Fonts:
 - `scripts/car-lods.mjs`, `scripts/rock-lods.mjs` - generate the light cars and mountains
 - `scripts/car-build.mjs`, `measure-car.mjs`, `car-check.mjs`, `car-proof/` - build, measure, check and photograph a car: `docs/adding-a-car.md` (with the weight budget)
 - `scripts/perf.mjs`, `perf/` - bench and picture comparison; `pack-textures.mjs`, `car-weight.mjs`, `car-finish.mjs` (pack, light models, check in one)
-- `verify.mjs`, `physics.mjs`, `assist.mjs`, `laps.mjs`, `drift.mjs`, `hands.mjs`, `impact.mjs` - model and behaviour checks (`node verify.mjs` etc.)
+- `verify.mjs`, `physics.mjs`, `assist.mjs`, `laps.mjs`, `drift.mjs`, `hands.mjs`, `impact.mjs`, `quality.mjs` - model and behaviour checks (`node verify.mjs` etc.)
 - `DESIGN.md` - design system, keep it true when the interface changes
 - `docs/reference-motion.md` - burnout, donut and drift measured from real footage, game against footage; `docs/img` - overlays
 - `docs/hand-motion.md` - hands on the wheel measured from the owner's footage (tables in `docs/hand-motion/`), and the impact camera
@@ -113,7 +114,7 @@ cd /home/claude/race-game-   # or wherever the repo is checked out
 npm run build
 git add -A && git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit -qm "vX.Y: what changed"
 git push -q origin main
-npm run release   # must pass: files, update path, scenery
+npm run release   # must pass: files, update path, start failures, race files, scenery
 git fetch -q origin
 c=$(git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit-tree HEAD:dist -p origin/gh-pages -m "vX.Y: what changed")
 [ -n "$c" ] && git push -q origin "$c:refs/heads/gh-pages"   # no force. An EMPTY $c would DELETE the live site (happened 2026-12-18)
@@ -181,10 +182,16 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.41 · trees and full report** (2026-12-20).
+Live: **v16.42 · weak phones start and load** (2026-12-20).
 
-**Trees were gone on phones in v16.38**: an old `flora.js` kept by the phone beside new tree files. Since v16.39 the service worker keeps only files whose content is right, and plants are plain pictures again. The owner's phone
-has not confirmed it yet. **Before every push run `npm run release`** (after the commit): published files, update path, scenery of all tracks. A wrong sum in `sw.js` stops all updates (v16.39 did).
+**v16.42** (owner's order after his first phone report, Adreno 619; details and numbers: "Weak phones" in `docs/performance.md`):
+- A race that cannot start says why, in Arabic and English (`startup.js`): in-app browsers, no WebGL 2, lost graphics, missing files. It tries once more by itself. The last failure is in the Performance report. Check: `scripts/perf/start.mjs`.
+- Performance and Balanced only: nothing behind the camera is drawn, light ghost car, half-size pictures (`lean.js`), no garage on the graphics card in a race. High and Ultra draw as before.
+- `ahead.js` fetches the next race in the garage. **A track asks for new files? Run `node scripts/race-files.mjs`. A plant, rock, ground or stand file changes? Run `node scripts/lean-textures.mjs`.**
+- Open for the owner: is it faster on his phone; a simpler cabin material on Performance (the own car is about 40 % of the Cockpit picture's cost on the PC).
+- Undo: tags `checkpoint-before-v16.42`, `checkpoint-before-v16.42-pages`.
+
+**Trees were gone on phones in v16.38** (old script beside new files; since v16.39 the service worker checks every file, plants are plain pictures). Not confirmed by the owner's phone yet. **Before every push run `npm run release`** (after the commit): published files, update path, scenery of all tracks. A wrong sum in `sw.js` stops all updates (v16.39 did).
 
 **Performance** (v16.38, measured again in v16.41): script time 38-50 % (Balanced) or 60-69 % (Performance) of v16.37, textures half, same picture. **Read `docs/performance.md` before touching drawing, models,
 pictures or quality tiers.** Open for the owner: lower sharpness, hide the W14 on phones, 16 heavy cars. Undo: `checkpoint-before-perf`, `backup/before-perf`, or revert single commits.
@@ -197,8 +204,7 @@ the author was NOT asked. If the author objects, or the game ever earns money: t
 **Earlier on 2026-12-18** (full text: "Moved from AGENTS.md (v16.35)" in `CHANGELOG.md`, with checkpoints and undo steps):
 - v16.34 hands take new holds on round wheels ("Hand motion", `rushHands`), the view lunges in a crash (`impact.js`, "Impact camera",
   `rushImpact`): `docs/hand-motion.md`. After any change to drivers, seats, helms or a car model run `node hands.mjs` and `node impact.mjs`.
-- v16.33 burnouts, donuts, drifts (`slide.js`) only while gas and brake are held together; normal driving is in `circuit.js`.
-- v16.32 arms never stretch; Cockpit camera, no mirrors. Evidence: `docs/hands/`.
+- v16.33 drifts (`slide.js`) only while gas and brake are held together. v16.32 arms never stretch; Cockpit camera, no mirrors.
 
 **New scenery** on all eight tracks, the garage, the cheap road reflection and the fallback: "New scenery files" in `CHANGELOG.md`.
 
@@ -209,7 +215,7 @@ What is in the game now (full text: "Notes moved from AGENTS.md" in `CHANGELOG.m
 - Race: briefing, skippable flyover (solo), countdown. Cameras Normal, Immersive and Cockpit (V).
 - Split screen: desktop with WebGL 2 only, no prize money. Without WebGL 2: painted backdrop and software renderer.
 
-The owner played v16.19 and is very happy with the physics and the assets: keep both as they are.
+The owner is very happy with physics and assets (v16.19): keep both.
 
 Photo Mode (v16.23), lap records, ghost car and drift score (v16.21): solo only. How they work: "Notes moved from AGENTS.md" in `CHANGELOG.md`.
 Scenery the drone must not enter goes into `obstacles.js` through `userData`.
@@ -224,10 +230,9 @@ Open:
 - Never checked by an AI: a real phone, a mobile graphics chip, a hot phone, physical controllers, audio by ear. The music and app update rings were not seen running.
 - `verify.mjs` fails on the Ferrari SF90 XX geometry (known, older than these releases). On 2026-12-18 it stops earlier, at "Invalid Bolide tyre",
   already on the checkpoint before the driver hands work.
-- v16.34 to v16.36 were seen only in headless Edge on the PC: no phone, no two players, no device at speed. Gaps to the footage: `docs/hand-motion.md`.
 - A drift grade landing (`land()` in `driftshow.js`) costs one frame of about 80 ms in headless Edge (seen 2026-12-18, also before v16.33).
-- v16.33 gaps to the footage (drift a bit fast and wide, grippy cars drift shallower, entry and exit not measured): "Not matching yet" in `CHANGELOG.md`.
-- After a lost graphics context the race keeps running, but cars and palms stay dark and far pictures are missing until the next race. Same in v16.21.
+- Gaps to the footage: "Not matching yet" in `CHANGELOG.md` (drift), `docs/hand-motion.md` (hands).
+- After a lost graphics context cars and palms stay dark until the next race.
 - Without WebGL 2 a race does not start (`display.prepare` is missing in `software.js`, then the car sprites). Older than v16.23, seen in v16.25.
 - Owner's decision: the LaFerrari in `fleet-hq` is CC BY-NC-SA 4.0, the one in `fleet` CC BY 4.0. Using the second in Ultra too would settle it.
 - Owner's decision: `dist/credits.html` ends with a leftover Cloudflare challenge script. Not touched.

@@ -6,6 +6,59 @@ How fast the game runs, how that is measured, and what may not get worse. Work o
 device. Times are only good for comparing two versions; "x4" and "x6" are the processor slowed down 4 and 6 times, the graphics card is not slowed.
 No real phone, no mobile graphics chip and no hot phone was measured. That is what the report below is for.
 
+## Weak phones (v16.42)
+
+The first report from a weak phone (Adreno 619, Chrome 159, Performance, canvas 640x288, Red Canyon, Cockpit, two cars, light rain, sunset): 49 fps, p50 16.7 and p95 33.3 ms, processor 6.7 ms of it, so the graphics chip sets the pace;
+1.02 million triangles at most, 256 MB, race load 13.9 s. The same race was rebuilt on the PC: 78 draws, 438,000 triangles, 247 MB. **Counts and memory below are exact. No phone has run v16.42 yet: whether the 49 fps became more is unknown.**
+
+| The same race | v16.41 | v16.42 |
+|---|---|---|
+| triangles, average of a lap, Performance | 438,379 | 319,260 |
+| most at the start, no ghost / with ghost, Performance | 535,907 / 1,180,419 | 403,594 / 582,439 |
+| average of a lap, Balanced | 823,868 | 730,779 |
+| most at the start, no ghost / with ghost, Balanced | 1,197,277 / 1,838,506 | 1,090,765 / 1,272,482 |
+| pictures on the graphics card, plain and drawn ones | 271 MB | 141 MB |
+| packed pictures / buffers of the screen / geometry | 15 / 60 / 37 MB | 15 / 45 / 37 MB |
+| the same on Abbey GP: plain and drawn ones | 323 MB | 176 MB |
+
+**Where the triangles were.** Peak: near the start line the rival's full model (up to 278,000) and, once a lap record exists, the ghost car, which was the own car drawn twice more. Typical frame: own car 157,000, boulders 170,000 (many behind the camera),
+palace and kasbah 40,000, road 16,000, land 13,000. Now on the two lower tiers: whatever is wholly behind the camera is left out (`behind()` in `distances.js`; not in split screen, Photo Mode, flyover and finish film), the ghost is the light model,
+in Cockpit the own car ends behind the seat (`onlyAhead()` in `scene.js`; mirrors still see all of it).
+
+**Memory.** `lean.js`: plants and land at half width and height, made like the graphics card's own smaller copy. Rocks and grandstand only in how rough they are: their colour and grain did not pass the picture limits at half size. Barrier signs stay whole.
+Why not ASTC or ETC2: half size takes as little memory, makes the files smaller instead of bigger, and leaves keep their edge. The rest: the garage's pictures leave the card during a race (about 60 MB), the painted stand-in sky (12 MB) and the moon by day are
+not sent, the night city's light only exists on the marina. Quality raised in a race, or Photo Mode: the full pictures are fetched and put in. The report counts only what is on the card since v16.42; earlier reports counted everything the game held, so the two numbers do not compare one to one
+(the old way of counting says 256 -> about 198 MB for the same race).
+
+**What rain, wet road and cabin cost.** One part at a time left out of the owner's frame. Estimates: PC graphics card at 3840x1728 / software renderer at 640x288. Not a phone.
+
+| Left out | graphics card | software |
+|---|---|---|
+| rain lines | .8 % | .2 % |
+| spray, smoke, marks | .6 % | 0 % |
+| the whole wet road | nothing to measure | 2.7 % |
+| sky | 7 % | 1.4 % |
+| rocks | 12 % | 24 % |
+| the own car with cabin | 39 % | 47 % |
+| of it glass | 6 % | 3 % |
+| of it driver | 2 % | .2 % |
+
+So cheaper rain or a cheaper wet road would win next to nothing: Performance already has the cheap kinds (960 drops, no mirror, no ripples). The cabin is the lever. Proposal, not built: one plain material without clear coat for the own car's inside on Performance. It would show, so it is the owner's decision.
+
+**Sharpness.** 640x288 is 7 % of that screen's pixels. .80 stays: below it signs and the road ahead get hard to read. Auto may now go down to .76 and .72 on the lowest tier, when three seconds in a row stay below 47 fps, and takes a step back for good when it did not bring 2 %. At the reported 49 fps it does nothing.
+
+**Loading.** Owner's race, line of the report (1.7 MB/s), processor slowed four times, empty store. Estimates from the PC (`v16.41` there 13.2 s, phone 13.9 s):
+
+| Start race pressed | v16.41 | v16.42 |
+|---|---|---|
+| 2 s after the garage stands | 13.2 - 13.5 s | 9.9 - 11.5 s |
+| after 8 s | - | 8.3 - 9.6 s |
+| after 25 s | 11.7 - 12 s | 4.8 - 5.3 s |
+
+Order in the garage: sky, scenery, drivers, the cars on either side, up to three rivals. Nothing early with data saver or on 2G and 3G. The list of each track is `dist/racefiles.js`, written by `scripts/race-files.mjs`; `npm run release` checks it.
+
+**Pictures.** v16.41 against v16.42, eight tracks, four tiers, 608 pictures: none past the limits. High and Ultra: at most .009 of 255 on average, so the same. Worst on the lower tiers: the grandstand on Abbey GP, Balanced, .349 (limit .35). Looked at and different on purpose: the ghost car close up (simpler outline). Photo Mode, a quality change in a race, split screen with two made-up controllers and the way back to the garage were looked at too.
+
 ## What went wrong in v16.38, and the numbers since
 
 The owner saw a Sakura Pass without trees on a phone (Adreno 830, Chrome). On the PC v16.38 itself draws every plant: 64 surveys, eight tracks, day and night, four tiers. The trees go when **one old script is
@@ -56,7 +109,8 @@ node scripts/perf.mjs cars folder [--only id]                       every car: g
 node scripts/perf.mjs diff before after                             exits with 1 when a picture is past the limits
 node scripts/perf.mjs scenery folder [--software]                   plants, buildings, mountains, props on every track, against the last release
 node scripts/car-weight.mjs                                         every car against its budget
-npm run release                                                     after the commit, before the push: files, update path, scenery. Must pass
+node scripts/perf/start.mjs                                         every way a race can fail to start, and what the player is told
+npm run release                                                     after the commit, before the push: files, update path, start, race files, scenery. Must pass
 ```
 
 Needs `CAR_TOOLS` (playwright-core, sharp). Scenes: garage, start grid with six cars, open road, Cockpit, crash, drift, rain at night. Keep a copy of `dist`
@@ -234,7 +288,7 @@ Nothing in this list is in the game. "Lit windows jump" and "side-window tint ch
 
 - Six full cars at the start line: 4.6 million triangles on Balanced, half of them in mirror and shadow. The light models start further away.
 - The road mirror draws the scene a second time: about a third of Balanced. Performance does without.
-- Plants, land and boulders: about 170 MB of plain pictures, the largest block of texture memory left.
+- High and Ultra: plants, land and boulders are about 170 MB of plain pictures, the largest block of texture memory left.
 - Long frames on the PC in the old and the new version: the first race frame (130 ms) and a drift grade landing (about 120 ms).
 
 ## Undo

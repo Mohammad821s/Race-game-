@@ -6,8 +6,9 @@ When a release or a working rule changes, update this file too.
 
 ## Current state (2026-12-20)
 
-- Live: v16.41 · trees and full report - https://mohammad821s.github.io/Race-game-/
-- Before every push, after the commit: `npm run release` (published files, update path, scenery of all tracks). After it: `node scripts/published.mjs live`.
+- Live: v16.42 · weak phones start and load - https://mohammad821s.github.io/Race-game-/
+- v16.42: a race that cannot start says why (`startup.js`), less to draw and half the texture memory on Performance and Balanced (`lean.js`, `distances.js`), race files fetched in the garage (`ahead.js`). "Weak phones" in `docs/performance.md`. Undo: tag `checkpoint-before-v16.42`.
+- Before every push, after the commit: `npm run release` (published files, update path, start failures, race files, scenery of all tracks). After it: `node scripts/published.mjs live`.
 - v16.39 to v16.41: trees were gone on phones that kept an old script beside new files; the service worker checks every file now, plants are plain pictures again. Performance report holds real race numbers.
 - v16.38: performance. Read `docs/performance.md` before touching drawing, models, pictures or quality tiers: same picture (`scripts/perf.mjs diff`), car budgets
   (`scripts/car-weight.mjs`), new models through `scripts/car-finish.mjs` and `packed.js`. Tester report in Settings, Performance. Undo: tag `checkpoint-before-perf`, branch `backup/before-perf`.

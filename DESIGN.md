@@ -43,6 +43,7 @@ Sentence case. Numbers that change use tabular figures. Short plain words, a hin
 
 - **Window** `.win`: `.win-head` (title, close), `.win-body` (the only part that scrolls), `.win-foot` (one primary button at the end).
   Always in the centre of the screen, desktop and phone. `.wide` for settings, race setup and the car list. The briefing is the same window.
+- **Start notice** `.notice` (`startup.js`): the one window in two languages, Arabic first. It says what is wrong, what to do, and has a button that copies the link.
 - **Button**: neutral by default, `.primary` is red and appears once per view, `.icon` is square. Only Start race is slanted.
 - **Segmented control** `.seg`: one of two to five. Selected is warm white with dark text (`aria-pressed`).
 - **Switch** `.switch`: on or off, `role="switch"` and `aria-checked`. On is red.

@@ -5,6 +5,17 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-20 v16.42 release, owner's order after the first race report from a weak phone (Adreno 619, Chrome 159, 49 fps, 13.9 s load). Claude alone. Numbers: "Weak phones" in `docs/performance.md`.
+  - Starting: without WebGL 2 the game fell back to the painted garage, whose renderer cannot prepare a race, so every start ended in "Retry race". Now a window in Arabic and English says so, also in the browsers inside
+    Instagram, Facebook, Telegram, TikTok, Snapchat and other apps, with a button that copies the link. A failed start is tried once more by itself with the same rivals; then the real reason is shown and kept for the report.
+    Why Instagram gave no WebGL 2 on that phone is not known; the report now holds the browser's own words. `scripts/perf/start.mjs` plays 22 cases.
+  - Performance and Balanced: things behind the camera, the back of the own car in Cockpit and the full model of the ghost car are not drawn. The 1.02 million triangles were the ghost (the own car drawn twice more) beside a rival.
+  - Performance and Balanced: half-size pictures for plants and land, garage and hidden sky off the graphics card in a race. Pictures on the card in the owner's race 271 -> 141 MB. Not KTX2: same memory, bigger files, and leaves and rock grain change.
+  - Loading: files of the next race come down in the garage, sky and scenery next to the rivals after the click; the 5.6 MB sky of the mirror and the night city only where they are seen.
+  - Auto on the lowest tier: up to two steps of 5 % less sharpness below 47 fps, taken back when a step does not help. `quality.mjs` tests it.
+  - Tried and dropped: half-size rocks (colour, normals), barrier signs and grandstand steel: past the picture limits. Fetching the drivers at the click: the start got .7 s slower.
+  - Checks: 608 pictures against v16.41 (eight tracks, four tiers), none past the limits, High and Ultra the same; `npm test`; release check.
+  - Not tested: any real phone. All times are estimates from the PC.
 - 2026-12-20 v16.41 release, owner's order, Claude alone: the Performance report, loading, and a second look at all numbers of v16.38.
   - Report: draw calls, triangles, processor shares and graphics time are collected in every race, so it is full whenever it is opened. Says "not available on this phone" where it is so, names the place it was copied in,
     warns below 60 s of racing, splits loading into stages, downloaded and already stored, and lists what is missing by name.
