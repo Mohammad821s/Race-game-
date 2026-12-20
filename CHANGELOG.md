@@ -5,6 +5,13 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-20 v16.41 release, owner's order, Claude alone: the Performance report, loading, and a second look at all numbers of v16.38.
+  - Report: draw calls, triangles, processor shares and graphics time are collected in every race, so it is full whenever it is opened. Says "not available on this phone" where it is so, names the place it was copied in,
+    warns below 60 s of racing, splits loading into stages, downloaded and already stored, and lists what is missing by name.
+  - Loading: a race waits for all its plants (before, also in v16.37, only for what was asked for first), up to 45 s while something still arrives. The app downloads its own files after the garage stands and not twice; what the
+    first visit loaded is kept for the next.
+  - Measured again with every tree drawn: script time 38-50 % of v16.37 on Balanced, 60-69 % on Performance (x4), textures about half. Plants never were part of the saving: 1,477 of 1,483 draw calls less are car parts.
+  - Release check `npm run release`: published files against `sw.js`, the update path, the scenery of every track.
 - 2026-12-20 v16.40 release, half an hour after v16.39: that update could not finish on any phone. The sum of `three.quarks.js` in `sw.js` was made from other line ends than the published
   file has, and the new service worker refuses what does not match. `build-worker.mjs` follows git now; `scripts/published.mjs` compares the list with the real files before and after every push.
 - 2026-12-20 v16.39 release, owner's order (urgent: "most trees are gone" on their phone): the trees are back, on all eight tracks.
@@ -12,7 +19,7 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
     Sakura Pass became 6, 14 % of the picture became .4 %. Flowers, grass and the petals stayed. GitHub's network keeps files up to ten minutes and ignores the `?br=` in the address; the
     service worker stored what it got under the new name without a look, for good. Not seen on the owner's phone itself, only rebuilt here.
   - `scripts/service-worker.js`: nothing is kept before its content is the one the release was built with; a wrong file kept by v16.38 is replaced. Check: `scripts/perf/update.mjs`.
-  - All 45 packed plant files, the three boulders, the palace and the grandstand are the files of v16.37 again (the last five were past the picture limits).
+  - All 40 packed plant files, the three boulders, the palace and the grandstand are the files of v16.37 again (the last five were past the picture limits).
   - New check `perf.mjs scenery`: plants, buildings, mountains and props on every track, day and night, four tiers, against `scripts/perf/scenery.json`. 64 of 64 stand;
     512 pictures against v16.37, none past the limits.
 - 2026-12-20 v16.38 release, owner's order ("raise frame rate on weak phones without visible loss"): performance, one commit per step, Claude alone. Numbers, baseline,
@@ -845,7 +852,8 @@ Earlier, v16.16 · marina sky:
 
 ## Tried and removed
 
-- v16.38 (details in `docs/performance.md`): leaves in packed pictures (their edges move by a pixel), simpler far towers from 1.5 pixels (lit windows jump), sharper
+- v16.38, bark of the plants in packed pictures: shipped, taken back in v16.39 (an old `flora.js` on a phone could not read them, all trees gone), like boulders, palace and grandstand (grain).
+- v16.38, tried and NEVER shipped (details in `docs/performance.md`): leaves in packed pictures (their edges move by a pixel), simpler far towers from 1.5 pixels (lit windows jump), sharper
   mipmaps in packed pictures (far roads and facades looked crisper than before), all glass of a car in one mesh (tint of side windows changed).
 - polish-3 garage. Removed `garage.css`, `studio.css`, `soundtrack.css`, `split.css`, unused `garage.js`, and the old controller.svg and keyboard.svg icons.
   Moon and sun at height .2 hid behind the top bar, lowered. Left half of the terrace mirror was missing: an off-centre lens needs its horizontal offset negated

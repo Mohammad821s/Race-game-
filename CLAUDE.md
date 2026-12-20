@@ -6,7 +6,9 @@ When a release or a working rule changes, update this file too.
 
 ## Current state (2026-12-20)
 
-- Live: v16.38 · faster on phones - https://mohammad821s.github.io/Race-game-/
+- Live: v16.41 · trees and full report - https://mohammad821s.github.io/Race-game-/
+- Before every push, after the commit: `npm run release` (published files, update path, scenery of all tracks). After it: `node scripts/published.mjs live`.
+- v16.39 to v16.41: trees were gone on phones that kept an old script beside new files; the service worker checks every file now, plants are plain pictures again. Performance report holds real race numbers.
 - v16.38: performance. Read `docs/performance.md` before touching drawing, models, pictures or quality tiers: same picture (`scripts/perf.mjs diff`), car budgets
   (`scripts/car-weight.mjs`), new models through `scripts/car-finish.mjs` and `packed.js`. Tester report in Settings, Performance. Undo: tag `checkpoint-before-perf`, branch `backup/before-perf`.
 - v16.37: Trackday V10 back to the old top speed, 600 km/h and 714 with nitro (owner's order).

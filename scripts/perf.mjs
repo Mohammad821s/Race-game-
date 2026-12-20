@@ -43,6 +43,8 @@ async function measure(page,scene,frames,cpu){
   // The shares of the systems on their own: measuring them costs a little.
   let parts=null,gpu=null
   if(perf&&!garage){window.__realtime=true;perf.clearFrames();perf.measure(true);for(let i=0;i<Math.min(60,frames);i++){__tick();await new Promise(requestAnimationFrame)};const c=perf.report({canvas:document.querySelector('canvas'),game:()=>({})}).cost;parts=c.cpuMs;gpu=c.gpuMs;perf.measure(false);window.__realtime=false}
+  // Versions before v16.38 have no perf.js: the race goes on just as far, or the next scenes would not be the same place.
+  else if(!garage)for(let i=0;i<Math.min(60,frames);i++){__tick();await new Promise(requestAnimationFrame)}
   const q=(l,k)=>{const s=[...l].sort((a,b)=>a-b);return +s[Math.floor((s.length-1)*k)].toFixed(2)}
   return {js50:q(js,.5),js95:q(js,.95),frame50:q(all,.5),frame95:q(all,.95),worst:q(all,1),parts,gpu}
  },[scene==='garage',frames])

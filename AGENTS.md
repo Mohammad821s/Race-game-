@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.40 · trees are back** (2026-12-20).
+- Live: **v16.41 · trees and full report** (2026-12-20).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -113,7 +113,7 @@ cd /home/claude/race-game-   # or wherever the repo is checked out
 npm run build
 git add -A && git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit -qm "vX.Y: what changed"
 git push -q origin main
-node scripts/published.mjs HEAD:dist && node scripts/perf/update.mjs   # must pass, or no phone can update
+npm run release   # must pass: files, update path, scenery
 git fetch -q origin
 c=$(git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit-tree HEAD:dist -p origin/gh-pages -m "vX.Y: what changed")
 [ -n "$c" ] && git push -q origin "$c:refs/heads/gh-pages"   # no force. An EMPTY $c would DELETE the live site (happened 2026-12-18)
@@ -123,6 +123,7 @@ Wait 60-120 s, then check the live label:
 
 ```
 curl -s "https://mohammad821s.github.io/Race-game-/?x=$RANDOM" | grep -o 'v1[0-9]\.[0-9]* · [a-z ]*'
+node scripts/published.mjs live   # every live file is the one in sw.js (old ones can linger for ten minutes)
 ```
 
 Change the version label in `dist/index.html` for every release (`vMAJOR.MINOR · short words`). The first
@@ -180,12 +181,13 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.40 · trees are back** (2026-12-20): an old `flora.js` kept by the phone next to new tree files took the trees away. The service worker now checks every file.
+Live: **v16.41 · trees and full report** (2026-12-20).
 
-**Performance** (v16.38, owner's order, Claude alone): the same picture for 34-55 % (Balanced) or 53-64 % (Performance) of the old processor time, 60 % less texture memory, and no more freeze when Auto
-changes the tier. Settings, Performance: a report testers copy and send. New setting Steady 30 FPS (off). **Read `docs/performance.md` before touching drawing, models,
-pictures or quality tiers**: how to measure, baseline, rules, budgets, what was refused. Open for the owner: the option list there (W14, packed leaves, lower sharpness).
-Undo: `checkpoint-before-perf`, `backup/before-perf`, or revert single commits.
+**Trees were gone on phones in v16.38**: an old `flora.js` kept by the phone beside new tree files. Since v16.39 the service worker keeps only files whose content is right, and plants are plain pictures again. The owner's phone
+has not confirmed it yet. **Before every push run `npm run release`** (after the commit): published files, update path, scenery of all tracks. A wrong sum in `sw.js` stops all updates (v16.39 did).
+
+**Performance** (v16.38, measured again in v16.41): script time 38-50 % (Balanced) or 60-69 % (Performance) of v16.37, textures half, same picture. **Read `docs/performance.md` before touching drawing, models,
+pictures or quality tiers.** Open for the owner: lower sharpness, hide the W14 on phones, 16 heavy cars. Undo: `checkpoint-before-perf`, `backup/before-perf`, or revert single commits.
 
 **Trackday V10** (v16.35, `kralzfiller-gtr`): top speed 600, 714 with nitro (owner, v16.37; never lower it). Undo steps: "Moved from AGENTS.md (v16.38)" in `CHANGELOG.md`.
 **Koenigsegg One Pro** (v16.36, for `koenigsegg-one`, same id): cabin, steering wheel and Cockpit camera at last. Built by `scripts/one-pro.mjs`. Licence: the page label
@@ -237,6 +239,7 @@ harder-than-Impossible level, APK/TWA wrapper, prize tuning.
 
 Short list. Reasons and details are under the same title in `CHANGELOG.md`: read them before trying any of these again.
 
+- Packed (KTX2) pictures in plants, boulders, palace, grandstand (v16.38): trees gone on phones with one old script, grain on rock. Back to plain in v16.39.
 - Flat pictures for mountains, villas, grandstands, downtown Azure and Marina towers: wrong outline or no gain (`distance-lod`).
 - First-person (cockpit) camera, v17.0 to v17.2: removed by the owner, full of problems. He asked for it back once the arms were fixed: the
   Cockpit camera of v16.32 (no mirrors). The lessons for driver and seat work are in `CHANGELOG.md`.

@@ -6,22 +6,46 @@ How fast the game runs, how that is measured, and what may not get worse. Work o
 device. Times are only good for comparing two versions; "x4" and "x6" are the processor slowed down 4 and 6 times, the graphics card is not slowed.
 No real phone, no mobile graphics chip and no hot phone was measured. That is what the report below is for.
 
+## What went wrong in v16.38, and the numbers since
+
+The owner saw a Sakura Pass without trees on a phone (Adreno 830, Chrome). On the PC v16.38 itself draws every plant: 64 surveys, eight tracks, day and night, four tiers. The trees go when **one old script is
+left beside the new tree files**: `flora.js` of v16.37 cannot read packed bark, and then every plant with a trunk fails to load. GitHub's network keeps a file for up to ten minutes and ignores the `?br=` in its
+address (seen live at the release of v16.39: the new `sw.js` next to an old model), and the service worker kept whatever it got under the new name for good. The same happens on every track and tier, as reported:
+
+| Balanced, night | kinds of plants | part of the picture | draws | triangles |
+|---|---|---|---|---|
+| Dusk Marina | 16 → 7 | 11.0 → 1.8 % | 70 → 14 | 210 → 25 k |
+| Red Canyon | 13 → 4 | 2.1 → .4 % | 40 → 8 | 131 → 0 k |
+| Sakura Pass | 13 → 6 | 14.1 → .4 % | 48 → 9 | 602 → 8 k |
+| Azure Coast | 19 → 7 | 7.2 → .5 % | 95 → 13 | 546 → 6 k |
+| Maple Run | 12 → 3 | 15.8 → .5 % | 54 → 3 | 654 → 0 k |
+| Glacier Peak | 8 → 2 | 13.3 → .1 % | 40 → 2 | 657 → 0 k |
+| Brianza GP | 11 → 3 | 11.6 → .1 % | 42 → 3 | 455 → 0 k |
+| Abbey GP | 12 → 4 | 10.9 → .1 % | 38 → 4 | 304 → 0 k |
+
+It was rebuilt here and matches what was reported; the owner's phone itself was not looked into. The PC numbers of v16.38 were measured with all trees: of the 1,483 draw calls saved at the start line of Dusk Marina 1,477 are
+parts of cars and 6 road and sea. Plants 76 before and after, buildings 20, props 6, mountains 3. A phone without trees was faster than it should be: do not use its reports of v16.38.
+
+Since v16.39 the files of plants, boulders, palace and grandstand are plain pictures again (40 + 5 files): 43 to 75 MB more texture memory, 18 MB less to download over the whole game, and no picture past the limits.
+
 ## The report testers send
 
 Settings, Performance: open it once, drive some minutes, come back, Copy report. Nothing is sent by the game. How to read it:
 
 | Line | Meaning | Look for |
 |---|---|---|
+| NOT A RACE REPORT | less than 60 s of racing in it | ask for a new one |
+| Race, Copied in | what was driven, and where the button was pressed (garage is fine after a race) | |
 | Speed | average, the slowest 1 %, frame times p50/p95/p99, longest frame, frames over 33 ms | p50 near 33 = held at 30; p95 far above p50 = stutter, not a slow phone |
 | Per minute | average of each of the last ten minutes | falling from minute to minute = the phone gets hot |
-| Game | tier, how often Auto changed it, scale, car, track, weather | already on Performance and still slow = the tier cannot help any more |
-| Cost: GPU ms | time of the graphics chip (missing on many phones) | above 16 = too many pixels or triangles: scale, mirror, shadows |
-| CPU ms a frame | share of each system in script time | sum above 12 = processor: draw calls, physics, drivers |
-| Cost: MB, heap | textures (estimate) and script memory | a page that reloads by itself ran out of memory |
-| Load | first picture, car, race in ms | `race` over 20,000 = shader building or the line |
+| One race frame | draw calls and triangles, average and most, all passes | Balanced far above 1,000 draws: something is drawn that should not be |
+| GPU | time of the graphics chip, or "not available on this phone" | above 16 = too many pixels or triangles |
+| CPU ms a frame | share of each system in script time, one frame in twenty | sum above 12 = processor |
+| Memory | textures (estimate) and script memory | a page that reloads by itself ran out of memory |
+| Load | seconds in each stage; downloaded files, MB and seconds; files already on the phone; pictures unpacked | downloaded seconds near the total = the line, nothing else |
+| Missing | plants, scenery and errors by name | must say "nothing" |
 
-`draw` includes waiting for the graphics chip on some browsers: compare it with GPU ms before blaming draw calls. The numbers per system are only
-collected while the report, its overlay or a measurement is on. Code: `perf.js`, `perfpanel.js`; settings key `rushPerfOverlay`.
+`draw` includes waiting for the graphics chip on some browsers: compare it with GPU ms before blaming draw calls. Another track, car or quality starts the count again. Code: `perf.js`, `perfpanel.js`; settings key `rushPerfOverlay`.
 
 ## The bench
 
@@ -30,7 +54,9 @@ node scripts/perf.mjs bench out.json [--dist folder] [--counts]     seven scenes
 node scripts/perf.mjs shots folder [--tracks 0,1,..] [--more]       pictures of every scene, same race, same seed, same clock
 node scripts/perf.mjs cars folder [--only id]                       every car: garage, close up, cabin, Cockpit, both light models
 node scripts/perf.mjs diff before after                             exits with 1 when a picture is past the limits
+node scripts/perf.mjs scenery folder [--software]                   plants, buildings, mountains, props on every track, against the last release
 node scripts/car-weight.mjs                                         every car against its budget
+npm run release                                                     after the commit, before the push: files, update path, scenery. Must pass
 ```
 
 Needs `CAR_TOOLS` (playwright-core, sharp). Scenes: garage, start grid with six cars, open road, Cockpit, crash, drift, rain at night. Keep a copy of `dist`
@@ -38,14 +64,21 @@ from before a change and compare with `--dist`. Run nothing else on the PC while
 
 **Limits of the picture test:** mean difference .35 of 255, .4 % of the pixels off by more than 8, worst 16x16 patch 12.
 
+`scenery`: eight places round every track, day and night, four tiers (3 minutes). It draws each frame again without one kind of thing and counts the pixels that change, and it counts what is planted. It fails when a kind
+of plant is missing or fewer are planted, or when a track loses 3 % of its plant pixels, or one place 10 %. With an old `flora.js` it fails on every track. `--software` uses the picture formats of phones (ASTC, ETC2; 15 minutes):
+the PC's own card only reads BC7, so the pictures of v16.38 never tested those. `scenery.json` is v16.37; write a new one with `--save` only after looking at the pictures.
+
+**What no picture on this PC can show is a phone with a mixture of old and new files.** `node scripts/perf/update.mjs` plays that: a host that still hands out old files, and a phone that kept one.
+
 ## Rules from now on
 
+- Never change a file format and the script that reads it without thinking of a phone that has only one of the two. A model that cannot be read must be named in the report (`problem()` in `perf.js`).
 - A change that should not be seen passes `perf.mjs diff` on all tracks and cars. What does not pass is the owner's decision, with pictures.
 - Cars keep the budget in `docs/adding-a-car.md` (`scripts/car-weight.mjs`, checked by `car-check.mjs`).
 - New models: pictures through `scripts/pack-textures.mjs`, loaded with `models()` from `packed.js`. Not the W14 (licence).
 - In a frame: no `new`, no closures in loops. Things with nothing to show are `visible=false`. New shaders are warmed in `prepare()` in `scene.js`.
 - Never change the number of lights, shadows or a mirror while a race runs without `settled()`: every shader would be built again.
-- Balanced grid: at most 900 draw calls. Balanced road: at most 400 and 320 MB of textures.
+- Balanced grid: at most 900 draw calls. Balanced road: at most 500 and 370 MB of textures.
 
 ## Baseline (v16.37, before any change)
 
@@ -102,7 +135,7 @@ Balanced, phone window. Milliseconds of script per frame (p50), processor slowed
 
 1. **three.js** (`scripts/three-patch.mjs` makes `three.module.min.js` from the untouched 0.180.0): it worked out all shader parameters of every material again
    whenever a mirror and the screen took turns. The answers are kept now. Pictures are identical.
-2. **Packed pictures** (`scripts/pack-textures.mjs`, `packed.js`): KTX2 with mipmaps at the same size, ASTC/ETC2 on phones, BC7 on PCs. 553 pictures, 1371 → 297 MB. Each picture
+2. **Packed pictures** (`scripts/pack-textures.mjs`, `packed.js`; cars, drivers, boats, temples; not plants, boulders, palace, grandstand since v16.39): KTX2 with mipmaps at the same size, ASTC/ETC2 on phones, BC7 on PCs. In v16.38 553 pictures, 1371 → 297 MB. Each picture
    takes the small kind (ETC1S) only when it is close enough to the original, else the fine kind (UASTC). Files grow from 60 to 96 MB over the whole game.
 3. **Car parts merged** (`batchCar` in `vehicles.js`): at the start of a race, after `axles.js`, `helms.js`, seats and lamps found their parts by fingerprint. One mesh per material for the body,
    each wheel and the steering wheel; up to 64 plain materials in one. Glass keeps its drawing order. The garage gets every part back.
@@ -129,47 +162,54 @@ Twenty cars forward and back in the garage: geometries, textures and buffers ret
 Start of a race, processor x4, files already there: Balanced 15.6 → 11.0 s, Performance 15.4 → 10.2 s. First visit over 20 Mbit: garage 12.6 → 14.3 s, race
 between no change and 1.8 s longer (bigger files, fewer shaders).
 
-## After
+## After (v16.41, trees drawn, both versions measured again one after the other)
 
-Left of the arrow the baseline, times are after.
+v16.37 left of the arrow. Script time with the processor slowed four times is 38-50 % of the old on Balanced and 60-69 % on Performance, texture memory about half. (v16.38 said 34-55 %, 53-64 % and 60 % less memory.)
 
-| Quality, scene | draw calls | triangles | textures MB | ms x1 p50 / p95 | ms x4 | ms x6 |
+| Quality, scene | draw calls | triangles | textures MB | ms x1, p50 | ms x4, p50 | ms x4, p95 |
 |---|---|---|---|---|---|---|
-| Performance garage | 505 → 505 | 1.24 → 1.24 M | 103 → 52 | 2.1 / 3.6 | 10 / 11.4 | 16.7 / 18.8 |
-| Performance grid | 780 → 425 | 2.04 → 1.71 M | 714 → 300 | 3.6 / 5 | 20.4 / 27.5 | 26.9 / 40.1 |
-| Performance road | 252 → 177 | 0.86 → 0.67 M | 719 → 305 | 2.2 / 3.3 | 10.2 / 12 | 18.6 / 23.2 |
-| Performance cockpit | 179 → 138 | 0.68 → 0.53 M | 719 → 305 | 2.5 / 4.5 | 10.4 / 15.5 | 16.2 / 24.1 |
-| Performance crash | 246 → 181 | 0.82 → 0.62 M | 719 → 305 | 2.4 / 3.8 | 10.8 / 15 | 18.9 / 25.6 |
-| Performance drift | 233 → 187 | 0.64 → 0.56 M | 719 → 306 | 2.3 / 3.6 | 10.5 / 16 | 17.3 / 27.9 |
-| Performance rain night | 275 → 203 | 0.80 → 0.62 M | 723 → 310 | 2.8 / 3.7 | 12 / 15.2 | 19.1 / 22.2 |
-| Balanced garage | 505 → 505 | 1.24 → 1.24 M | 103 → 52 | 2 / 2.7 | 10.2 / 11.3 | 16.9 / 18.9 |
-| Balanced grid | 2,347 → 846 | 6.32 → 4.55 M | 730 → 316 | 7 / 8.2 | 38.2 / 42.6 | 59.6 / 68.2 |
-| Balanced road | 685 → 363 | 2.61 → 1.77 M | 735 → 321 | 4.3 / 5.3 | 18.6 / 20.9 | 34.5 / 41.8 |
-| Balanced cockpit | 445 → 249 | 1.99 → 1.36 M | 735 → 321 | 4.7 / 5.7 | 21.2 / 24.8 | 32.3 / 37.3 |
-| Balanced crash | 667 → 371 | 2.70 → 1.83 M | 735 → 321 | 4.4 / 6.2 | 21.6 / 24.4 | 36.7 / 40.2 |
-| Balanced drift | 631 → 409 | 1.94 → 1.63 M | 735 → 322 | 4.9 / 6.1 | 24.8 / 29.4 | 35.8 / 44.2 |
-| Balanced rain night | 544 → 244 | 1.68 → 0.93 M | 723 → 310 | 3.1 / 4.2 | 14 / 16.3 | 22 / 25.8 |
-| High garage | 521 → 521 | 1.24 → 1.24 M | 103 → 52 | 2.1 / 2.8 | 10.4 / 12 | 17.6 / 20.4 |
-| High grid | 2,438 → 962 | 6.58 → 5.20 M | 730 → 316 | 7.6 / 8.8 | 39.1 / 43.9 | 61 / 67.8 |
-| High road | 713 → 387 | 2.99 → 2.05 M | 735 → 321 | 4.2 / 5.3 | 18.7 / 20.6 | 34.9 / 42.5 |
-| High cockpit | 472 → 272 | 2.28 → 1.58 M | 735 → 321 | 4.8 / 6.1 | 20.6 / 23.5 | 32.6 / 36.1 |
-| High crash | 703 → 401 | 3.25 → 2.22 M | 735 → 321 | 4.5 / 5.4 | 22 / 26.7 | 37.2 / 40.8 |
-| High drift | 659 → 437 | 2.33 → 2.02 M | 735 → 322 | 4.4 / 5.9 | 23.7 / 27.4 | 31.6 / 43.4 |
-| High rain night | 560 → 278 | 1.86 → 1.05 M | 723 → 310 | 3.6 / 4.7 | 16 / 18.8 | 24.8 / 27.7 |
-| Ultra garage | 521 → 521 | 1.46 → 1.46 M | 77 → 52 | 2 / 3.1 | 10.2 / 11.9 | 17.2 / 19.7 |
-| Ultra grid | 2,518 → 994 | 11.58 → 9.45 M | 600 → 318 | 7.3 / 8.5 | 39.1 / 44.2 | 59.8 / 66.1 |
-| Ultra road | 722 → 395 | 3.94 → 2.74 M | 605 → 322 | 4.2 / 5.3 | 19.1 / 21.7 | 36.6 / 43.7 |
-| Ultra cockpit | 476 → 276 | 2.97 → 2.11 M | 605 → 322 | 4.9 / 6.8 | 20.5 / 23.8 | 37.7 / 41.4 |
-| Ultra crash | 708 → 407 | 3.91 → 2.72 M | 605 → 322 | 4 / 5.2 | 20.3 / 23.5 | 35.6 / 39.7 |
-| Ultra drift | 662 → 442 | 2.94 → 2.52 M | 605 → 323 | 4.4 / 5.3 | 22.8 / 27.2 | 31.2 / 42.9 |
-| Ultra rain night | 609 → 260 | 2.39 → 1.37 M | 593 → 311 | 3.4 / 4.5 | 15.5 / 18.5 | 22.6 / 26.3 |
+| Performance garage | 505 → 505 | 1.24 → 1.24 M | 103 → 77 | 3.7 → 2 | 17.6 → 10.4 | 19.1 → 11.6 |
+| Performance grid | 808 → 425 | 2.05 → 1.71 M | 714 → 343 | 7.5 → 3.7 | 34.7 → 20.7 | 69 → 28.4 |
+| Performance road | 243 → 193 | 1.24 → 1.08 M | 719 → 348 | 3.5 → 2.4 | 17.1 → 11.5 | 30.8 → 16.1 |
+| Performance cockpit | 181 → 141 | 0.59 → 0.46 M | 719 → 348 | 3.1 → 2.2 | 20.3 → 13.1 | 36.6 → 18.9 |
+| Performance crash | 245 → 197 | 0.89 → 0.80 M | 719 → 348 | 3.6 → 2.4 | 16.7 → 10.5 | 30.1 → 14.2 |
+| Performance drift | 250 → 203 | 0.90 → 0.84 M | 719 → 349 | 3.6 → 2.1 | 16.6 → 11.4 | 29.1 → 16.1 |
+| Performance rain night | 275 → 203 | 0.80 → 0.62 M | 724 → 353 | 4.2 → 2.9 | 18.9 → 12.6 | 34.6 → 15.2 |
+| Balanced garage | 505 → 505 | 1.24 → 1.24 M | 103 → 77 | 3.6 → 2.1 | 17.8 → 10.5 | 18.9 → 12 |
+| Balanced grid | 2,329 → 846 | 6.28 → 4.55 M | 730 → 359 | 21 → 7.5 | 106.7 → 40.6 | 111 → 44 |
+| Balanced road | 690 → 457 | 3.49 → 2.86 M | 735 → 364 | 9.3 → 4.6 | 45.2 → 22.6 | 48.1 → 25.6 |
+| Balanced cockpit | 452 → 257 | 1.82 → 1.27 M | 735 → 364 | 7.1 → 3.6 | 54.9 → 25.8 | 58.2 → 29.6 |
+| Balanced crash | 793 → 460 | 3.26 → 2.79 M | 735 → 364 | 9 → 4.6 | 44.3 → 22 | 47.8 → 25.4 |
+| Balanced drift | 681 → 454 | 2.68 → 2.43 M | 735 → 365 | 8.7 → 4 | 44.5 → 22.4 | 47.1 → 24.7 |
+| Balanced rain night | 544 → 244 | 1.68 → 0.93 M | 724 → 353 | 7.9 → 3.3 | 37.6 → 14.6 | 40.3 → 16.7 |
+| High garage | 521 → 521 | 1.24 → 1.24 M | 103 → 77 | 3.6 → 2.1 | 18 → 10.8 | 19.7 → 12.3 |
+| High grid | 2,357 → 962 | 6.52 → 5.20 M | 730 → 359 | 20.1 → 7.7 | 103.2 → 39.5 | 120.1 → 43.4 |
+| High road | 708 → 475 | 3.76 → 3.14 M | 735 → 364 | 9 → 4.6 | 43.2 → 21.2 | 47.4 → 23.8 |
+| High cockpit | 504 → 296 | 2.23 → 1.58 M | 735 → 364 | 6.7 → 3.4 | 53 → 25 | 56 → 27.8 |
+| High crash | 856 → 489 | 3.71 → 3.26 M | 735 → 364 | 8.6 → 4.2 | 42 → 19.9 | 45.9 → 23.9 |
+| High drift | 704 → 477 | 3.06 → 2.82 M | 735 → 365 | 8.2 → 3.7 | 42 → 20.6 | 44.8 → 23.4 |
+| High rain night | 606 → 278 | 1.89 → 1.05 M | 724 → 353 | 8.3 → 3.3 | 39.4 → 14.7 | 42.8 → 17.1 |
+| Ultra garage | 521 → 521 | 1.46 → 1.46 M | 77 → 77 | 3.4 → 2.1 | 17.3 → 10.2 | 18.6 → 11.6 |
+| Ultra grid | 2,380 → 994 | 11.50 → 9.45 M | 600 → 360 | 20.1 → 7.5 | 104.8 → 40.2 | 109.7 → 44.7 |
+| Ultra road | 734 → 499 | 4.65 → 3.90 M | 605 → 366 | 8.9 → 4.4 | 42.8 → 22.9 | 45.6 → 32.7 |
+| Ultra cockpit | 506 → 298 | 2.82 → 2.03 M | 605 → 366 | 6.4 → 3.4 | 52.4 → 24.9 | 56.3 → 28.8 |
+| Ultra crash | 874 → 509 | 5.02 → 4.34 M | 605 → 366 | 8.5 → 4.3 | 41.4 → 20.3 | 45 → 24.2 |
+| Ultra drift | 714 → 489 | 3.85 → 3.50 M | 605 → 366 | 8 → 3.6 | 40.4 → 20 | 43.4 → 23.5 |
+| Ultra rain night | 567 → 260 | 2.35 → 1.37 M | 594 → 354 | 8.2 → 3.7 | 39.5 → 15.8 | 41.7 → 18.7 |
+
+Balanced, start line with six cars, every track: cars 2,095 → 618 draws on tracks 0 and 3, 1,544 → 553 on 1, 2, 4 and 5, 187 → 155 on 6 and 7 (Formula cars have few parts). Plants, mountains and props the same number everywhere.
+
+**Loading** (Sakura Pass, six cars, Balanced). First visit at 20 Mbit: garage 13.7 → 13.8 s, race 19.5 → 21.3 s (v16.38: 15.6 and 21.7). Of the 20.7 s of the race 19.8 are download, 45 MB: rivals 8.4, sky 3.1, scenery 7.8, shaders .4.
+Files from this PC and the processor slowed four times: garage 6.4 s, race 8.7 s (v16.37 6.5 and 8.3): rivals 2, sky .8, putting the cars on the grid 1.2, scenery 2.6, shaders .5. So on a fast phone the time is the line. Waste that is gone
+since v16.41: the app fetched 12 MB of its own files a second time while the garage was loading, and everything from the first visit again on the second one. Now the second visit downloads nothing it had (measured: 0 files for the garage).
+A race also waits for its plants now. Before, also in v16.37, it only waited for what was asked for first, and the trees of seven tracks could appear late on a slow line.
 
 ## What the pictures showed
 
-817 pictures of the original against the finished version: all 112 of Dusk Marina in four tiers inside the limits. Of 306 car pictures 15 are past, of 399 on the other
+v16.41 against v16.37: 512 pictures of the survey (eight tracks, eight places, day and night, four tiers), none past the limits. The old check of v16.38, before the files above went back: 817 pictures of the original against the finished version: all 112 of Dusk Marina in four tiers inside the limits. Of 306 car pictures 15 are past, of 399 on the other
 tracks 75. All of these were traced to two causes, and the worst were looked at side by side:
 
-- Grain of packed textures, at most .74 of 255 on average, worst patch 10.8: Cockpit of One Pro, AT04, MCL60, AMR23, Utopia, GT3 RS, RB19; rocks and walls on tracks 1 and 5; the Formula
+- (Tracks 1, 5, 6 and 7: gone since v16.39. The cars are unchanged, so this still holds.) Grain of packed textures, at most .74 of 255 on average, worst patch 10.8: Cockpit of One Pro, AT04, MCL60, AMR23, Utopia, GT3 RS, RB19; rocks and walls on tracks 1 and 5; the Formula
   car on 6 and 7. The packing there is the finest there is. Not visible side by side, but it is past the number, so it is written here.
 - The far models of four cars (Corvette C8, Vantage, Mustang, V12 Vision) through a long lens: two surfaces in one place flickered in the original; they are drawn in one order now.
 
@@ -177,7 +217,9 @@ Also looked at: Photo Mode, split screen with two made-up controllers, the fallb
 
 ## Not done, and why
 
-- **Leaves packed**: 42 MB less on Dusk Marina, files 15 MB more. Edges of leaves move by a pixel: 1 % of the pixels change. Owner's decision.
+Nothing in this list is in the game. "Lit windows jump" and "side-window tint changed" in the notes of v16.38 are results of trials that were thrown away.
+
+- **Plants packed** (bark was in v16.38, out since v16.39; leaves never were in a release): 42 MB less on Dusk Marina, files 15 MB more. Edges of leaves move by a pixel: 1 % of the pixels change. Owner's decision.
 - **Towers simpler from 1.5 pixels**: 22,000 triangles (3 %) less on the road. Lit windows jump. Owner's decision, not worth it.
 - **Less sharpness on Performance** (.80 → .62): 40 % fewer pixels, visibly softer. The strongest lever left for a weak graphics chip. Owner's decision.
 - **Mercedes W14**: 873,600 triangles, 341 MB of pictures, 63 MB file. Its licence (CC BY-NC-ND) forbids every change. Owner's decision: keep, hide on phones, or replace.
@@ -192,7 +234,7 @@ Also looked at: Photo Mode, split screen with two made-up controllers, the fallb
 
 - Six full cars at the start line: 4.6 million triangles on Balanced, half of them in mirror and shadow. The light models start further away.
 - The road mirror draws the scene a second time: about a third of Balanced. Performance does without.
-- Plants: 126 MB of plain leaf and land pictures, the largest block of texture memory left.
+- Plants, land and boulders: about 170 MB of plain pictures, the largest block of texture memory left.
 - Long frames on the PC in the old and the new version: the first race frame (130 ms) and a drift grade landing (about 120 ms).
 
 ## Undo
