@@ -208,7 +208,11 @@ class Reflector extends Mesh {
 			renderer.state.buffers.depth.setMask( true ); // make sure the depth buffer is writable so it can be properly cleared, see #18897
 
 			if ( renderer.autoClear === false ) renderer.clear();
+			// Baghdad Rush: the picture this mirror belongs to has just placed everything in the scene.
+			const currentPlacing = scene.matrixWorldAutoUpdate;
+			scene.matrixWorldAutoUpdate = false;
 			renderer.render( scene, virtualCamera );
+			scene.matrixWorldAutoUpdate = currentPlacing;
 
 			renderer.xr.enabled = currentXrEnabled;
 			renderer.shadowMap.autoUpdate = currentShadowAutoUpdate;

@@ -63,8 +63,8 @@ if(job==='bench'){
   const o=await open(browser,server,{device,quality,light,query,track:+(opt.track||0),car:+(opt.car||0),count:+(opt.count||6)});await hold(o.page)
   for(const [scene,run] of scenes){
    await run(o.page);if(only&&!only.includes(scene))continue
-   const row={quality,scene,...await counts(o.page,scene)};for(const cpu of cpus)row['cpu'+cpu]=await measure(o.page,scene,frames,cpu)
-   out.rows.push(row);console.log(quality,scene,row.calls+' draws',row.tris+' tris',Math.round(row.texMB+row.packedMB)+' MB textures',cpus.map(c=>`x${c}: js ${row['cpu'+c].js50}/${row['cpu'+c].js95} frame ${row['cpu'+c].frame50}/${row['cpu'+c].frame95}`).join('  '),'gpu',row['cpu'+cpus[0]].gpu)
+   const row={quality,scene,...await counts(o.page,scene)};if(!opt.counts)for(const cpu of cpus)row['cpu'+cpu]=await measure(o.page,scene,frames,cpu)
+   out.rows.push(row);console.log(quality,scene,row.calls+' draws',row.tris+' tris',Math.round(row.texMB+row.packedMB)+' MB textures',(opt.counts?[]:cpus).map(c=>`x${c}: js ${row['cpu'+c].js50}/${row['cpu'+c].js95} frame ${row['cpu'+c].frame50}/${row['cpu'+c].frame95}`).join('  '),'gpu',row['cpu'+cpus[0]]?.gpu)
   }
   if(o.log.length)console.log('  LOG',[...new Set(o.log)].slice(0,4).join('\n  '))
   await o.close();fs.writeFileSync(args[0],JSON.stringify(out,null,1))

@@ -20,6 +20,8 @@ const patches={
   ['function input(){','function input(){\n if(window.__input)return window.__input(all[0])'],
   ['b.car.paint(rivalPaint(b.id))','window.__seed?.(b.i*977+5);b.car.paint(rivalPaint(b.id))'],
   [/$/,"\nwindow.__race={display,get all(){return all},get state(){return state},set state(v){state=v},get active(){return active},get id(){return id},currentProfile,countdown,choose,openPhoto,closePhoto,prepareRace,get clock(){return clock},set delay(v){delay=v},setCamera,setLight,setAngle(a){angle=a;turnIn=-1e9;dirty=true}}"]],
+ // The boats lie where the order of their downloads puts them: here always the same.
+ 'sea.js':[['if (!group.parent) return','if (!group.parent) return; seed = 911 + Math.round(len * 977)']],
  'scene.js':[
   ['if(introTime!==null)flyover(all,introTime)','if(introTime!==null)flyover(all,introTime);if(window.__shot)window.__shot(C)'],
   ['return {photo,effects,openGarage,','return {dbg:{R,C,get scene(){return scene},get rigs(){return rigs},get bay(){return bay},get composer(){return composer},get sea(){return sea}},photo,effects,openGarage,'],
@@ -64,11 +66,13 @@ const inject=()=>{
  for(const n of ['deleteTexture','deleteRenderbuffer','deleteBuffer']){const o=G[n];G[n]=function(x){if(x&&size.has(x)){mem[kind.get(x)]-=size.get(x);size.delete(x);kind.delete(x)}return o.call(this,x)}}
  // Draw calls, counted only while asked to.
  window.__count=(gl,on)=>{
-  if(!on){for(const n of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','useProgram','bindTexture','bindFramebuffer'])delete gl[n];return window.__tally}
+  if(!on){for(const n of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','useProgram','bindTexture','bindFramebuffer'])delete gl[n];const x=gl.getExtension('WEBGL_multi_draw');if(x)delete x.multiDrawElementsWEBGL;return window.__tally}
   const t=window.__tally={calls:0,tris:0,verts:0,programs:0,binds:0,targets:0,by:{}},ext=gl.getExtension('WEBGL_multi_draw');let pass='screen'
   const hit=(m,n,i=1)=>{t.calls++;t.verts+=n*i;if(m===gl.TRIANGLES)t.tris+=n*i/3;else if(m===gl.TRIANGLE_STRIP)t.tris+=(n-2)*i;const b=t.by[pass]??={calls:0,tris:0};b.calls++;b.tris+=m===gl.TRIANGLES?n*i/3:0}
   gl.drawElements=function(m,n,a,b){hit(m,n);return P.drawElements.call(gl,m,n,a,b)};gl.drawArrays=function(m,f,n){hit(m,n);return P.drawArrays.call(gl,m,f,n)}
   gl.drawElementsInstanced=function(m,n,a,b,i){hit(m,n,i);return P.drawElementsInstanced.call(gl,m,n,a,b,i)};gl.drawArraysInstanced=function(m,f,n,i){hit(m,n,i);return P.drawArraysInstanced.call(gl,m,f,n,i)}
+  // One call for many pieces (the city): one draw call, all its triangles.
+  if(ext){const own=Object.getPrototypeOf(ext).multiDrawElementsWEBGL;ext.multiDrawElementsWEBGL=function(m,c,co,ty,o,oo,n){let k=0;for(let i=0;i<n;i++)k+=c[co+i];hit(m,k);return own.call(ext,m,c,co,ty,o,oo,n)}}
   gl.useProgram=function(p){t.programs++;return P.useProgram.call(gl,p)};gl.bindTexture=function(a,b){t.binds++;return P.bindTexture.call(gl,a,b)}
   gl.bindFramebuffer=function(a,b){t.targets++;const v=gl.getParameter(gl.VIEWPORT);pass=b?(b.__n??='fb'+(window.__fb=(window.__fb||0)+1)):'screen';return P.bindFramebuffer.call(gl,a,b)}
  }
