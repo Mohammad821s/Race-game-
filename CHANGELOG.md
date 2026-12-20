@@ -5,6 +5,7 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-20 city mode "Tokyo (beta)", Step 0 only (no release): Shibuya look check in a scratch clone, 3 Astra rounds (4, 5, 6 of 10), phone-profile cost below Dusk Marina. State: `docs/city-mode-handoff.md`. Waits for the owner.
 - 2026-12-20 v16.42 release, owner's order after the first race report from a weak phone (Adreno 619, Chrome 159, 49 fps, 13.9 s load). Claude alone. Numbers: "Weak phones" in `docs/performance.md`.
   - Starting: without WebGL 2 the game fell back to the painted garage, whose renderer cannot prepare a race, so every start ended in "Retry race". Now a window in Arabic and English says so, also in the browsers inside
     Instagram, Facebook, Telegram, TikTok, Snapchat and other apps, with a button that copies the link. A failed start is tried once more by itself with the same rivals; then the real reason is shown and kept for the report.

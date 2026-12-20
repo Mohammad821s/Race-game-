@@ -182,6 +182,8 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
+**City mode "Tokyo (beta)"** (open world, phase 1): the whole state, rules and next stage are in `docs/city-mode-handoff.md`; read it before any city work. Step 0 (look check in a scratch clone) is finished, nothing published; it waits for the owner's "continue". Branch `city-mode`, tags `checkpoint-before-city`, `checkpoint-before-city-pages`.
+
 Live: **v16.42 · weak phones start and load** (2026-12-20).
 
 **v16.42** (owner's order after his first phone report, Adreno 619; details and numbers: "Weak phones" in `docs/performance.md`):
