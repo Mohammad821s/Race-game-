@@ -54,7 +54,8 @@ export function perfPanel(panel,dialog,source){
   put('Missing',r.problems.length?r.problems.join(', '):'nothing')
  }
  setInterval(()=>{if(visible())draw()},1000)
- new MutationObserver(()=>{if(visible())draw()}).observe(panel,{attributes:true,attributeFilter:['hidden']})
+ const opened=new MutationObserver(()=>{if(visible())draw()})
+ opened.observe(panel,{attributes:true,attributeFilter:['hidden']});opened.observe(dialog,{attributes:true,attributeFilter:['open']})
  follow()
  // Twice a second during a race.
  return ms=>{if(overlay&&ms>=shown){shown=ms+500;box.textContent=overlayText()}}
