@@ -96,7 +96,7 @@ export async function open(browser,server,{device='phone',query=CLEAR,track=0,li
  await page.addInitScript(inject)
  await page.addInitScript(s=>{for(const k in s)localStorage[k]=s[k]},{rushTour:JSON.stringify({track,level,count}),marinaLight:light,marinaQuality:quality,rushDistance:distance,marinaShowFps:'off',marinaGarage:JSON.stringify({id:car,paints,finishVersion:3}),rushDriver:driver,marinaCamera:camera,...extra})
  await prepare?.(page,ctx)
- await page.goto((base||'http://localhost:'+server.address().port+'/')+'?'+query)
+ await page.goto((base||'http://localhost:'+server.address().port+'/')+'?garage&'+query)   // the game opens in the city since v16.43; the checks start from the garage
  await page.waitForFunction(()=>window.__race&&window.__race.active&&!document.getElementById('start').disabled)
  // On a busy PC the page may not have given the picture its size yet.
  await page.waitForFunction(()=>window.__race.display.dbg.R.domElement.width>50)
