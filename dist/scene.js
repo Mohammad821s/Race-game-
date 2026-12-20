@@ -32,6 +32,9 @@ import {widen} from './lean.js'
 import {createSea} from './sea.js'
 import {profiles,distanceScale} from './quality.js'
 import {D,applyDistances,photoDistances,measureView,look as lookAhead} from './distances.js'
+import {town} from './zone/tokyo.js'
+let freeLift=0
+import {loadZone,ride,height} from './zone/collide.js'
 import {createDarkroom} from './darkroom.js'
 import {obstacles} from './obstacles.js'
 import {createLamps,shineOn,headlight} from './lamps.js'
@@ -341,6 +344,26 @@ export function graphics(el){
   }
   wetMat=wet.material
   film=waterFilm(wetMat,asphalt)
+  if(course.free){
+   // The zone brings its own streets: no circuit, no road mirror.
+   // The carriageways are the track's own mirror road (same material, same mirror), laid on the hills by the zone.
+   // The strip itself shrinks to a speck that only keeps the mirror running; the mirror plane rides at the car's height.
+   {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,0,-60,.01,0,-60,0,.01,-60],3));g.setAttribute('uv',new T.Float32BufferAttribute(6,2));g.setAttribute('heading',new T.Float32BufferAttribute(6,2));wet.geometry.dispose();wet.geometry=g;wet.frustumCulled=false;wet.renderOrder=-10}
+   const streets=new T.Group();streets.name='zone streets';S.add(streets)
+   {const run=drawReflection,was=new T.Matrix4(),lift=new T.Matrix4()
+    drawReflection=function(...args){
+     if(S.userData.mirroring)return
+     const tm=wetMat.uniforms.textureMatrix.value;was.copy(tm);streets.visible=false
+     try{run.apply(this,args)}finally{streets.visible=true}
+     // The mirror thinks the road lies at its own height: taken out again, so every street point looks up its own reflection.
+     if(!tm.equals(was))tm.multiply(lift.makeTranslation(0,0,-wet.position.y))
+    }}
+   grass.position.y-=9;postLight=basic(0xffedce);decor=()=>{}
+   grass.material.dispose();grass.material=new T.MeshStandardMaterial({color:0x98a0a4,roughness:1})
+   const detail=mobileWeather?{phone:true,frames:12,tree:128,bush:64}:{frames:[16,16,24,24][tier],tree:[128,192,256,256][tier],bush:64};let move=()=>{}
+   ;(S.userData.loads||=[]).push(loadZone(),town(S,R,tier,detail,()=>sunDir,{night:!day,road:{material:wetMat,group:streets}}).then(f=>{move=f}))
+   weather=(x,z)=>move(x,z);rain=precipitation(S);return
+  }
   for(let side of [-1,1]){
    strip(side*11.45,side*11.64,.015,basic(0xffefc9,{side:T.DoubleSide}))
    strip(side*4,side*4+.12,.017,basic(0xffeeda,{side:T.DoubleSide}),1,2)
@@ -409,7 +432,7 @@ export function graphics(el){
    sun.color.set(course.color).lerp(new T.Color(0xfff6ed),.72)
   }
   // The photographed sky graded for the time of day; the old painted sky stays as the fallback.
-  baseLook=LOOKS[day?(sunset?'sunset':'day'):'night']
+  baseLook=LOOKS[course.free&&day&&!sunset?'paris':day?(sunset?'sunset':'day'):'night']
   look=weatherLook(baseLook)
   sunDir.copy(sunDirection(look))
   if(skyReady()){
@@ -432,11 +455,12 @@ export function graphics(el){
    // Marina nights moved to the photo sky with a brighter exposure. The dry road keeps its
    // v16.10 tone there; the wet look takes over as rain builds.
    const wetNight=T.MathUtils.smoothstep(forecast.rain,0,.45)
-   wetMat.uniforms.daylight.value=neonCity?look.wet*wetNight:look.wet
+   // The city on a dry day: sunlit asphalt shines less than a circuit; with rain it is the circuits' own road again.
+   wetMat.uniforms.daylight.value=neonCity?look.wet*wetNight:look.wet*(course.free&&day?1.32-.32*T.MathUtils.smoothstep(forecast.rain,0,.3):1)
    nightTone=neonCity?T.MathUtils.lerp(.79/look.exposure,1,wetNight):1
    if(!day&&course.theme!=='marina')rim.intensity=150
   }else{dome.visible=false;skybox.visible=true}
-  film.sky(dome.material,{palms:isCoastal(course.theme),hedge:{spring:[0xf0b4cf,11],autumn:[0xc8682c,11],winter:[0xa9b9c6,10],desert:[0xb87745,9],italy:[0x77706a,10],uk:[0x6c7a52,9]}[course.theme],night:!day,lamp:postLight.color.clone().multiplyScalar(day?0:.5)})
+  film.sky(dome.material,{palms:isCoastal(course.theme),hedge:{spring:[0xf0b4cf,11],autumn:[0xc8682c,11],winter:[0xa9b9c6,10],desert:[0xb87745,9],italy:[0x77706a,10],uk:[0x6c7a52,9]}[course.theme],night:!day,lamp:postLight.color.clone().multiplyScalar(day||course.free?0:.5)})
  }
  // Phones and the two lower tiers get the ghost from the light model: the full one is drawn twice and was the heaviest thing in a race.
  let outline=null
@@ -565,7 +589,7 @@ export function graphics(el){
    follow();const n=loads.length
    await Promise.race([Promise.allSettled(loads),new Promise(r=>setTimeout(r,500))])
    if(placed>=loads.length&&n===loads.length)break
-   const now=performance.now();if(now-news>10000||now-began>45000)break
+   const now=performance.now();if(now-news>(course.free?30000:10000)||now-began>(course.free?60000:45000))break
   }
   check(S)
   if(placed<loads.length)problem(loads.length-placed+' of '+loads.length+' pieces of scenery not there at the start')
@@ -783,7 +807,8 @@ export function graphics(el){
    r.group.visible=level<3&&(!b.time||(side===null?!b.i:b===player))
    if(!r.group.visible)continue
    showLevel(r,level)
-   r.group.position.set(b.x,.04,b.z);r.group.rotation.y=-b.a
+   r.group.position.set(b.x,.04+(course.free?ride(b.x,b.z,b.a)+height(b.x,b.z):0),b.z);r.group.rotation.y=-b.a
+   if(course.free){const s=Math.sin(b.a),c=Math.cos(b.a);r.group.rotation.order='YXZ';r.group.rotation.x=Math.atan2(height(b.x+s*1.4,b.z-c*1.4)-height(b.x-s*1.4,b.z+c*1.4),2.8);r.group.rotation.z=Math.atan2(height(b.x-c*.8,b.z-s*.8)-height(b.x+c*.8,b.z+s*.8),1.6)}
    b.car.obj.rotation.z=b.steer*.025
    if(level===1)b.car.lods[0].rotation.z=b.steer*.025
    if(dt&&level===0&&(side===null||side===b.i))for(let wheel of b.car.wheels){
@@ -845,6 +870,7 @@ export function graphics(el){
    C.lookAt(x,.66,z);C.fov=(w<h?68:42)+[2,-2,6][shot]
   }
   if(introTime!==null)flyover(all,introTime)
+  if(course.free&&all[0]){freeLift+=(height(all[0].x,all[0].z)-freeLift)*Math.min(1,dt*8);C.position.y+=freeLift;C.updateMatrixWorld();if(wet){wet.position.y=height(all[0].x,all[0].z);wet.updateMatrixWorld()}}
   if(dome.visible){
    if(side!==1)fade=Math.min(1,fade+dt/1.25)
    air(replay?0:all[0].lightning??0,scale)

@@ -4,9 +4,10 @@ Read `AGENTS.md` in this folder first and follow it completely, including Rule 0
 after every step. `AGENTS.md` is the full handoff; if this file disagrees with it, `AGENTS.md` wins.
 When a release or a working rule changes, update this file too.
 
-## Current state (2026-12-20)
+## Current state (2026-12-21)
 
-- Live: v16.42 · weak phones start and load - https://mohammad821s.github.io/Race-game-/
+- Live: v16.43 · Tokyo (beta) - https://mohammad821s.github.io/Race-game-/
+- v16.43: the game opens driving in Shibuya (city mode, phase 1; `dist/zone/`), garage and all tracks behind the Garage button, `?garage` opens the garage. Astra 6.3 judges the city's look (the one exception to "no Codex"). Phase 2 not started. Read `docs/city-mode-handoff.md` before city work. Undo: `git revert` of the v16.43 merge, tag `checkpoint-before-city`.
 - v16.42: a race that cannot start says why (`startup.js`), less to draw and half the texture memory on Performance and Balanced (`lean.js`, `distances.js`), race files fetched in the garage (`ahead.js`). "Weak phones" in `docs/performance.md`. Undo: tag `checkpoint-before-v16.42`.
 - Before every push, after the commit: `npm run release` (published files, update path, start failures, race files, scenery of all tracks). After it: `node scripts/published.mjs live`.
 - v16.39 to v16.41: trees were gone on phones that kept an old script beside new files; the service worker checks every file now, plants are plain pictures again. Performance report holds real race numbers.

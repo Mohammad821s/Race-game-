@@ -28,10 +28,11 @@ export function waterFilm(mat,asphalt){
  mat.vertexShader=`
   uniform mat4 textureMatrix;
   attribute vec2 heading;
-  varying vec4 vUv; varying vec2 roadUV,worldRoad,ahead;
+  varying vec4 vUv; varying vec2 roadUV,worldRoad,ahead; varying float roadTop;
   void main(){
    vUv=textureMatrix*vec4(position,1.);
-   roadUV=uv;worldRoad=vec2(position.x,-position.y);ahead=heading;
+   // Height of the road: 0 on every circuit, the hill in the city.
+   roadUV=uv;worldRoad=vec2(position.x,-position.y);ahead=heading;roadTop=position.z;
    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
   }`
  mat.fragmentShader=`
@@ -40,7 +41,7 @@ export function waterFilm(mat,asphalt){
  uniform vec4 wakeArea,blocks[4],hedge;
  uniform vec3 foamLight,glint,sunDir,skyZenith,skyHorizon,skyGlow,lampTone;
  uniform float skyBlend,hasSky,skyRot,skyHaze,skyGain,skyTop,skyGlowPow,night,palms;
- varying vec4 vUv; varying vec2 roadUV,worldRoad,ahead;
+ varying vec4 vUv; varying vec2 roadUV,worldRoad,ahead; varying float roadTop;
  ${basin}
  ${beamShader}
  float rippleHeight(vec2 p){
@@ -105,7 +106,7 @@ export function waterFilm(mat,asphalt){
   float n=texture2D(tTar,roadUV*vec2(.32,1.3)).r-.32;
   float pool=0.,foam=0.,speck=0.,facing=0.,crest=0.;
   vec2 ripple=vec2(0.),slope=vec2(0.);
-  vec3 eye=vec3(p.x,0.,p.y)-cameraPosition;
+  vec3 eye=vec3(p.x,roadTop,p.y)-cameraPosition;
   vec2 toward=-normalize(eye.xz+vec2(1e-4));
   if(rainfall>0.){
    pool=smoothstep(.01,.29,puddle(p,rainfall));

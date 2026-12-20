@@ -1,7 +1,7 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
 Status: **in progress, owner said "continue" on 2026-12-20. A-F done, Astra 8/10. Now: streaming, KTX2, port, publish.**
-Last update: 2026-12-21 (round 4 sent), Fable 5.2. Nothing published yet.
+Last update: 2026-12-21, Fable 5.2.
 
 ## Goal
 Shibuya Crossing area (south 35.6561, west 139.6939, north 35.6629, east 139.7072) as the HOME of the
@@ -9,18 +9,11 @@ game: it opens driving in the city. No missions, traffic, pedestrians or walking
 ready for left-hand traffic). Do not start phase 2.
 
 ## Rules that stay in force (owner's prompts)
-- Astra 6.3 (Orca agent `codex`, model `gpt-6.3-astra`) is the only judge of the look. At most 8 shots
-  per round (about 1280 px, one sheet). This stage: repeat until 8/10, no new features before that.
-  Other stages: at most 3 rounds. Every stage report states rounds, images, time.
-- Licences: OSM under ODbL, credit "© OpenStreetMap contributors" in `dist/credits.html`. Only CC0 or
-  properly licensed human-made assets, each credited. No AI assets, except 2D signage as a last
-  resort (credited as AI-generated with the tool name). Invented brands only, real Japanese text.
-  Unclear licence = do not ship. Landmarks built in-house.
-- Reference photos: look-only, outside the repo, never shipped, none of a person. Never fetch photos
-  from the terminal. Every command at most 120 s; report a failure at once.
-- Nothing existing may change (picture-diff, tree check in `scripts/perf.mjs`, before/after perf).
-- Weak phone: Performance tier keeps the fps class of existing tracks. Cut detail, never fps.
-- Usage limit: park safely, update this file, hand to Opus 5.5 under the same rules.
+Astra 6.3 (Orca agent `codex`, model `gpt-6.3-astra`) alone judges the look, at most 8 shots a round.
+OSM under ODbL with credit; only CC0 or licensed human-made assets, no AI assets, invented brands,
+no GSI data, reference photos never shipped. Nothing existing may change. Performance tier keeps the
+fps class of the circuits. Every command at most 120 s. Usage limit: park, update this file, hand to
+Opus 5.5.
 
 ## Owner's order of 2026-12-20 and progress
 - A boot into Shibuya, Garage button, garage lists the race tracks, "Back to city" on every track,
@@ -50,10 +43,13 @@ ready for left-hand traffic). Do not start phase 2.
   day, 3 checked in night rain identical; Dusk Marina and Azure Coast differ only in boat positions
   (load order, also between two runs of the old build).
 - Credits section written in `dist/credits.html` (OSM, Copernicus, Poly Haven CC0, Noto Sans JP).
-- **Running**: chunk streaming by distance (subagent, `dist/zone/`). **Open**: KTX2, city budget in
-  the Performance report, port to this repo (drop `play.html`, `zone/paris.js`, `zone/build.js`,
-  `zone/facade_*`, `zone/*.glb`, `zone/rail.webp`, the `city.js` export, the `window.__cam` line
-  in `scene.js`), build, `npm test`, `npm run release`, publish, live upgrade test, final report.
+- Chunk streaming by distance and KTX2 texture arrays **done** (`tokyo.js`; packer
+  `D:/Projects/_tokyo/tools/ktx.mjs`, the repo's `ktx2-encoder`; toktx itself is not on this PC).
+- **Ported to this repo as v16.43** (scratch extras left out: `play.html`, Paris files, the
+  `window.__cam` test hook). `npm test` passes; numbers in "City mode" of `docs/performance.md`.
+- Missing: driving on viaducts, two-player free roam, real phone numbers, Astra's list for 9.
+- Phase 2 proposal (NOT started): left-hand traffic and pedestrians on the baked `net`, ramps by
+  widening the zone to the expressway entrance, missions, furniture for the plaza.
 
 ## Decisions
 - Elevation: GSI terms are NOT clear for a derived grid inside a game (credit-only is stated for
