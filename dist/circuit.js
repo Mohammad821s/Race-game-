@@ -1,6 +1,7 @@
 import {forecast,puddleDepth,wetGrip,stormClock} from './weather.js'
 import {course,difficulty,drivers} from './tour.js'
 import {cars,acceleration,heavyCarId,handling} from './cars.js'
+import {zone,contact,ground,height} from './zone/collide.js'
 import {enterSlide,slideStep} from './slide.js'
 export const clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const road=12
@@ -119,9 +120,10 @@ export function wallContact(b,n){
 }
 export function grid(id,second=null){
  const duel=second!==null
+ const free=course.free
  const tier=cars[id][4],list=duel?[id,second]:[id]
  const legal=cars.map((_,i)=>i).filter(i=>i!==id&&cars[i][0]!==heavyCarId&&(cars[i][4]===6)===(tier===6))
- while(!duel&&list.length<drivers){
+ while(!duel&&list.length<(free?1:drivers)){
   const n=list.length
   // Rivals come from your class. Hard adds the odd faster car, Impossible puts two above you.
   const higher=tier<5&&(difficulty===3&&n<=2||difficulty===2&&Math.random()<.35)
@@ -148,6 +150,8 @@ export function grid(id,second=null){
  })
 }
 // Oriented footprints. Resolve the shallowest separating axis, then normal and friction impulses.
+// Streets are not a circuit: 250 km/h is the most any car reaches in the city, nitro included.
+const CITY_TOP=250/3.6
 export function collide(A,B){
  const dx=B.x-A.x,dz=B.z-A.z
  if(Math.abs(dx)>A.h+A.w+B.h+B.w||Math.abs(dz)>A.h+A.w+B.h+B.w)return false
@@ -253,7 +257,7 @@ export function wheelInput(b,raw){
  const x=clamp((Math.abs(raw)-.04)/.96,0,1)
  const gain=clamp(v/90,0,1)
  const hand=Math.sign(raw)*x*(1-(.23+.43*gain)*(1-x))
- if(v<5||b.off||b.wrong||b.miss||b.loose>.2)return hand
+ if(course.free||v<5||b.off||b.wrong||b.miss||b.loose>.2)return hand
  // Trim outward drift close to the shoulder. A deliberate turn always wins.
  const error=wrap(b.a-at(b.s).a)
  const side=Math.sign(b.lane)
@@ -379,7 +383,7 @@ export function simulate(all,keys,dt,clock){
   // car in a class still meets real opposition.
   const pace=ai?[.95,1,1.04,1.08][difficulty]*(b.push||1):1
   const floor=ai&&you?cars[you.id][3]*[.9,.96,1,1.04][difficulty]:0
-  const top=Math.max(cars[b.id][3],floor)/3.6*(b.boost?1.19:1)*(b.draftBoost>0?1.15:1+.07*b.draft)*pace,acc=acceleration(cars[b.id][4])*(ai?[.95,1,1.05,1.1][difficulty]:1)
+  const top=Math.max(cars[b.id][3],floor)/3.6*(b.boost?1.19:1)*(b.draftBoost>0?1.15:1+.07*b.draft)*pace*(course.free?0:1)+(course.free?Math.min(CITY_TOP,cars[b.id][3]/3.6*(b.boost?1.19:1)):0),acc=acceleration(cars[b.id][4])*(ai?[.95,1,1.05,1.1][difficulty]:1)
   if(burnout)v=Math.max(0,Math.abs(v)-dt*9)*Math.sign(v)
   else if(brake)v=ai?Math.max(0,v-31*dt):Math.max(-11,v-(v>0?35:7)*dt)
   else if(gas||b.boost){
@@ -394,16 +398,19 @@ export function simulate(all,keys,dt,clock){
    const carried=Math.sqrt(Math.max(0,before*before-side*side))*(1-dt*(.35+1.4*(1-feel.drift)))
    if(carried>v)v+=(Math.min(top,carried)-v)*keep
   }
+  // The city has hills: gravity pulls along the road's grade (never on a circuit, they are flat).
+  if(course.free&&(Math.abs(v)>.3||gas||b.boost)){const grade=(height(b.x+s*1.4,b.z-c*1.4)-height(b.x-s*1.4,b.z+c*1.4))/2.8;v-=dt*9.81*Math.max(-.3,Math.min(.3,grade));b.grade=grade;if(v>CITY_TOP)v=Math.max(CITY_TOP,v-dt*12)}
   if(b.off)v*=Math.exp(-dt*.72)
   b.vx=s*v+c*side;b.vz=-c*v+s*side;b.v=v
   b.x+=dt*b.vx;b.z+=dt*b.vz
  }
  for(let iter=0;iter<2;iter++)for(const b of all)if(!b.time){
-  for(let a of buildings)if(collide(b,a))b.walls=(b.walls||0)+1
+  if(!course.free)for(let a of buildings)if(collide(b,a))b.walls=(b.walls||0)+1
   for(let o of all)if(o.i>b.i&&!o.time)collide(b,o)
  }
  for(const b of all)if(!b.time){
   const ai=!!b.i&&!local
+  if(course.free){if(zone.ready)contact(b);const g=ground(b.x,b.z);b.off=g===2;b.lane=0;b.s=b.valid=0;b.wrong=b.miss=false;continue}
   const n=nearest(b.x,b.z),prev=b.s
   wallContact(b,n)
   b.s=n.d+length*Math.round((prev-n.d)/length);b.lane=n.l;b.off=n.dist>road

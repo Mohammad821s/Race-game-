@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.42 · weak phones start and load** (2026-12-20).
+- Live: **v16.43 · Tokyo (beta)** (2026-12-21). Before it: v16.42 · weak phones start and load.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -182,7 +182,9 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.42 · weak phones start and load** (2026-12-20).
+**City mode "Tokyo (beta)", v16.43** (open world, phase 1, Claude on the owner's order): the game opens driving in Shibuya; Garage button in the city, "Back to city" in the garage, pause and finish; `?garage` opens the garage as before. Built at load from baked OpenStreetMap data (`dist/zone/`: `zone.json`, `collide.png`, `tokyo.js`, `tokyo-build.js`, `collide.js`, `minimap.js`, KTX2 texture arrays), streamed by distance, the circuits' own mirror road, hills from Copernicus GLO-30, 250 km/h cap, rotating minimap. Bake tools, shots and Astra's review log live outside the repo (`D:/Projects/_tokyo`, `D:/Projects/_refs/tokyo`). Astra 6.3 judged the look: 8/10. Phase 2 (traffic, people, missions) is NOT started. State, rules, gaps and numbers: `docs/city-mode-handoff.md`, "City mode" in `docs/performance.md`. Undo: `git revert` of the v16.43 merge; tags `checkpoint-before-city`, `checkpoint-before-city-pages`.
+
+Live: **v16.43 · Tokyo (beta)** (2026-12-21). Before it: v16.42 · weak phones start and load.
 
 **v16.42** (owner's order after his first phone report, Adreno 619; details and numbers: "Weak phones" in `docs/performance.md`):
 - A race that cannot start says why, in Arabic and English (`startup.js`): in-app browsers, no WebGL 2, lost graphics, missing files. It tries once more by itself. The last failure is in the Performance report. Check: `scripts/perf/start.mjs`.

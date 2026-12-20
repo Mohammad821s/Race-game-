@@ -13,16 +13,25 @@ event('Maple Run','Quebec · Autumn','autumn',2,'#ff814c',[[0,0],[0,-310],[155,-
 event('Glacier Peak','Tyrol · Winter','winter',3,'#a9e0ff',[[0,0],[0,-320],[180,-400],[445,-310],[595,-460],[710,-335],[510,-95],[280,-120],[200,40],[395,130],[675,130],[780,320],[550,470],[285,345],[0,250]])
 event('Brianza GP','Italy · Monza inspired','italy',3,'#ff645f',[[0,0],[0,-500],[78,-575],[80,-680],[245,-840],[490,-770],[555,-570],[485,-390],[590,-305],[552,-140],[365,-40],[250,160],[295,265],[230,585],[65,600],[0,360]],1.35,true)
 event('Abbey GP','Britain · Silverstone inspired','uk',2,'#73dfba',[[0,0],[0,-295],[160,-395],[280,-305],[170,-185],[295,-85],[555,-250],[740,-465],[925,-380],[895,-180],[755,-95],[825,35],[705,125],[715,310],[415,525],[290,480],[365,310],[240,235],[75,305],[0,175]],1.14,true)
+// Free roam prototype: the loop only gives the start its place; nothing else of the circuit is used.
+// Tokyo study: Shibuya zone with the Paris look (theme 'paris' only picks the zone daylight). Start on Kyu-Oyama-kaido heading west to the scramble.
+event('Shibuya','Tokyo · Free roam','paris',99,'#e8dcc0',[[75,5],[20,4],[-36,-4],[-200,-20],[-260,150],[-60,260],[200,220],[250,60]])
+events[events.length-1].free=true
+// The city is the home of the game: it is entered and left, never picked as a race.
+export const city=events[events.length-1]
 export const levels=['Easy','Medium','Hard','Impossible']
 let saved={}
 try{saved=JSON.parse(localStorage.rushTour)||{}}catch{}
-export let course=events[saved.track]||events[0]
+export let course=events[saved.track]&&!events[saved.track].free?events[saved.track]:events[0]
+let picked=course
+export function enterCity(){if(!course.free)picked=course;course=city}
+export function leaveCity(){if(course.free)course=picked}
 export let difficulty=levels[saved.level]?Number(saved.level):1
 export let drivers=Number.isInteger(saved.count)&&saved.count>=2&&saved.count<=10?saved.count:6
 
 export function localCourse(track){course=track}
 export function configureRace(track, level, count){
- if(!events.includes(track)||!levels[level]||!Number.isInteger(count)||count<2||count>10)return false
+ if(!events.includes(track)||track.free||!levels[level]||!Number.isInteger(count)||count<2||count>10)return false
  course=track
  difficulty=level
  drivers=count

@@ -6,6 +6,25 @@ How fast the game runs, how that is measured, and what may not get worse. Work o
 device. Times are only good for comparing two versions; "x4" and "x6" are the processor slowed down 4 and 6 times, the graphics card is not slowed.
 No real phone, no mobile graphics chip and no hot phone was measured. That is what the report below is for.
 
+## City mode (v16.43): budget and measurements
+
+Budget for the Performance tier in the city: no more than the heaviest circuit (Dusk Marina) in draws, triangles, frame time,
+texture memory and load. Measured in headless Edge on the PC's GPU with a phone profile (844x390, dpr 2.5, CPU 6x slower,
+`D:/Projects/_tokyo/tools/perf.mjs`); no real phone has run the city yet.
+
+| Performance tier | Tokyo, scramble | Tokyo, Dogenzaka | Dusk Marina |
+|---|---|---|---|
+| Draw calls | 169 | 169 | 167 |
+| Triangles | 0.34 M | 0.32 M | 0.70 M |
+| Frame, median / p95 | 11.3 / 17.3 ms | 13.1 / 18.6 ms | 17.2 ms |
+| Geometry | 24.6 MB | | |
+| Zone textures (KTX2, kept packed) | 21 MB (was 82 MB unpacked) | | 338 MB all textures |
+
+Load breakdown of the zone on that profile: data 0.9 s, textures 0.6 s, ring and road 0.17 s, start chunks 0.29 s, about 2.4 s
+in all; the other chunks follow in 4 ms slices over 2 to 3 seconds (far buildings appear during that time). High tier on the
+desktop: 389 draws, 1.36 M triangles, 3.8 ms frame, zone textures 84 MB (was 327 MB), zone load 1.2 s. Downloads: zone data
+2.3 MB (0.7 MB compressed), collision 0.9 MB, textures 3.2 MB on phones and 10 MB on High and Ultra.
+
 ## Weak phones (v16.42)
 
 The first report from a weak phone (Adreno 619, Chrome 159, Performance, canvas 640x288, Red Canyon, Cockpit, two cars, light rain, sunset): 49 fps, p50 16.7 and p95 33.3 ms, processor 6.7 ms of it, so the graphics chip sets the pace;
