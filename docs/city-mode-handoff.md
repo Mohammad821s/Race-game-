@@ -1,6 +1,6 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
-Status: **in progress, owner said "continue" on 2026-12-20. A-F done, Astra 8/10. Now: streaming, KTX2, port, publish.**
+Status: **finished: phase 1 published as v16.43 on 2026-12-21 (main `dab3440`, live checked). Phase 2 waits for the owner.**
 Last update: 2026-12-21, Fable 5.2.
 
 ## Goal
