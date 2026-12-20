@@ -80,7 +80,11 @@ self.addEventListener('fetch',event=>{
   if(cached)return cached
   const response=await fetch(key,{redirect:'error'})
   // Played at once, kept only when it is the right one.
-  if(response.ok){const copy=response.clone();event.waitUntil((async()=>{if(await right(copy,file))await assets.put(key,copy)})().catch(()=>{}))}
+  if(response.ok){const copy=response.clone();event.waitUntil((async()=>{
+   // For the Performance report: this one came over the network.
+   (await self.clients.get(event.clientId))?.postMessage({type:'DOWNLOADED',file})
+   if(await right(copy,file))await assets.put(key,copy)
+  })().catch(()=>{}))}
   return response
  })())
 })

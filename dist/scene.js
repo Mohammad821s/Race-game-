@@ -34,7 +34,7 @@ import {D,applyDistances,photoDistances,measureView} from './distances.js'
 import {createDarkroom} from './darkroom.js'
 import {obstacles} from './obstacles.js'
 import {createLamps,shineOn,headlight} from './lamps.js'
-import {begin,end,watch,gpuBegin,gpuEnd,tallyStart,tallyEnd} from './perf.js'
+import {begin,end,watch,gpuBegin,gpuEnd,tallyStart,tallyEnd,stage,problem} from './perf.js'
 const basic=(color,opt)=>new T.MeshBasicMaterial({color,...opt})
 function tex(c){let m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return m}
 const blob=canvas(128,128)
@@ -537,14 +537,15 @@ export function graphics(el){
   // Wait for the mirror's panorama too, whatever the tier: Auto can move up to a mirror mid-race.
   const oldSky=forecast.name==='Clear'&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
   await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix),oldSky]),new Promise(r=>setTimeout(r,8000))])
-  step(1,1);step(2,null)
+  step(1,1);step(2,null);stage('raceStart','sky')
   lineup(all,profile)
   const S=scene,loads=S.userData.loads||[]
-  let placed=0
-  for(const l of loads)l.then(()=>{if(scene===S)step(2,++placed/loads.length,placed+' / '+loads.length)})
+  let placed=0;stage('raceStart','line-up')
+  for(const l of loads)l.then(()=>{if(scene===S)step(2,++placed/loads.length,placed+' / '+loads.length)},e=>problem('scenery: '+String(e?.message||e).slice(0,160)))
   await Promise.race([Promise.allSettled(loads),new Promise(r=>setTimeout(r,15000))])
   if(scene!==S||lost)return
-  step(2,1);step(3,null)
+  if(placed<loads.length)problem(loads.length-placed+' of '+loads.length+' pieces of scenery not there at the start')
+  step(2,1);step(3,null);stage('raceStart','scenery')
   // Let the rings paint once before the long shader build.
   await new Promise(r=>setTimeout(r,30))
   if(scene!==S||lost)return
@@ -553,6 +554,7 @@ export function graphics(el){
    sea=createSea(scene,R,{tier:Math.max(0,profiles.indexOf(profile)),night:seaPending.night,summer:seaPending.summer});seaPending=null
   }
   if(sea)await Promise.race([sea.ready,new Promise(r=>setTimeout(r,6000))])
+  stage('raceStart','sea')
   if(scene!==S||lost)return
   const player=all[0]
   C.position.set(player.x,3,player.z+7);C.lookAt(player.x,.9,player.z-7)
@@ -563,12 +565,12 @@ export function graphics(el){
   })
   try{for(const target of targets)await into(target,()=>R.compileAsync?R.compileAsync(scene,C):R.compile(scene,C))}catch(e){console.warn('prepare',e)}
   for(const p of R.info.programs)if(p.isReady()){p.getUniforms();p.getAttributes()}
-  warmShadows();cover()
+  warmShadows();cover();stage('raceStart','shaders and pictures')
   if(all[0].solo){
    screen??=createScreen(R)
    await Promise.race([screen.warm().catch(e=>console.warn('screen',e)),new Promise(r=>setTimeout(r,5000))])
   }
-  step(3,1)
+  stage('raceStart','effects');step(3,1)
  }
  function applyQuality(profile,shared=profile,photo=false){
   if(!profile||profile===activeQuality)return

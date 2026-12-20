@@ -318,6 +318,7 @@ body:has(#briefing:not([hidden])) #duel,body:has(#briefing:not([hidden])) header
 /* Performance report (perfpanel.js) */
 #setPerformance{display:grid;gap:var(--s3)}#setPerformance[hidden]{display:none}
 .perf-lead,.perf-note{margin:0;color:var(--text-2);font-size:var(--t-s)}.perf-note:empty{display:none}
+.perf-advice{color:var(--text);font-weight:600}
 .perf-tools{display:flex;gap:var(--s2);flex-wrap:wrap}.perf-tools button{flex:1 1 auto}
 .perf-text{width:100%;box-sizing:border-box;padding:var(--s2);border:1px solid var(--line);border-radius:var(--r-control);background:#050811a6;color:var(--text);font:13px/1.4 var(--body)}
 .perf-rows{display:grid;gap:0;margin:0}.perf-rows div{display:grid;grid-template-columns:8.5em 1fr;gap:var(--s3);padding:7px 0;border-top:1px solid var(--line)}
