@@ -211,13 +211,21 @@ function updateMap(){
  dx=Math.max(...xs)-x0;dz=Math.max(...zs)-z0
  map($('route'))
 }
+const routes=new WeakMap()
 function map(c,drivers){
  const g=c.getContext('2d'),w=c.width,h=c.height,scale=drivers?w*.86/Math.hypot(dx,dz):Math.min(w/dx,h/dz)*.86
  const xy=p=>[w/2+(p.x-x0-dx/2)*scale,h/2+(p.z-z0-dz/2)*scale]
- g.clearRect(0,0,w,h);g.lineJoin='round';g.beginPath()
- for(let p of points)g.lineTo(...xy(p))
- g.closePath();g.lineWidth=w*.044;g.strokeStyle='#10111ea8';g.stroke();g.lineWidth=w*.019;g.strokeStyle='#fff';g.stroke()
- const [x,y]=xy(points[0]);g.fillStyle=drivers?'#d4ff36':'#ff393d';g.fillRect(x-7,y-4,14,8)
+ // The road itself never changes during a race: drawn once, then copied.
+ let route=routes.get(c)
+ if(route?.points!==points||route.w!==w||route.h!==h||route.race!==!!drivers){
+  const own=document.createElement('canvas'),g=own.getContext('2d');own.width=w;own.height=h
+  g.lineJoin='round';g.beginPath()
+  for(let p of points)g.lineTo(...xy(p))
+  g.closePath();g.lineWidth=w*.044;g.strokeStyle='#10111ea8';g.stroke();g.lineWidth=w*.019;g.strokeStyle='#fff';g.stroke()
+  const [x,y]=xy(points[0]);g.fillStyle=drivers?'#d4ff36':'#ff393d';g.fillRect(x-7,y-4,14,8)
+  routes.set(c,route={own,points,w,h,race:!!drivers})
+ }
+ g.clearRect(0,0,w,h);g.lineJoin='round';g.drawImage(route.own,0,0)
  if(drivers)for(let p of [...drivers].reverse()){
   const pos=xy(p)
   const local=c.classList.contains('localMap')

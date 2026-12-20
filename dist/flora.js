@@ -96,7 +96,7 @@ export async function field(S,renderer,name,kind,spots,detail,snow=false){
  const dummy=new T.Object3D(),colour=new T.Color(),cells=new Map()
  for(const s of spots){
   dummy.position.set(s.x,s.y??0,s.z);dummy.rotation.set(s.lean??0,s.a,0);dummy.scale.set(s.k,s.k*(s.tall??1),s.k);dummy.updateMatrix()
-  s.m=dummy.matrix.elements.slice()
+  s.m=Float32Array.from(dummy.matrix.elements);s.tint=Float32Array.from(s.tint)
   const key=Math.floor(s.x/CELL)+','+Math.floor(s.z/CELL);if(!cells.has(key))cells.set(key,{x:(Math.floor(s.x/CELL)+.5)*CELL,z:(Math.floor(s.z/CELL)+.5)*CELL,list:[]});cells.get(key).list.push(s)
  }
  const grid=[...cells.values()],layers=[]
@@ -132,7 +132,7 @@ export async function field(S,renderer,name,kind,spots,detail,snow=false){
   for(const c of grid){
    if(Math.hypot(c.x-x,c.z-z)>far+CELL*.71)continue
    for(const s of c.list){
-    const d=Math.hypot(s.x-x,s.z-z);if(d>=far)continue
+    const u=s.x-x,v=s.z-z,d=Math.sqrt(u*u+v*v);if(d>=far)continue
     const here=1-ramp(d,far*.9,far*.1)
     if(!b){const g=card?ramp(d,two,Math.min(14,two*.14)):0;if(here>0&&g<1)put(a,s,g,card?1:here);if(g>0)card.set(s.card,g,here);continue}
     const g1=ramp(d,one,Math.min(8,one*.16)),g2=card?ramp(d,two,Math.min(14,two*.14)):0

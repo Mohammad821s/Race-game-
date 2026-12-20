@@ -116,7 +116,7 @@ export function cardField(baked,capacity,{leafy=false}={}){
  return {meshes:[mesh],
   start(){n=0},
   // melt: how far the model has turned into this picture. here: how far the picture has arrived at the draw limit.
-  set(spot,melt,here){place.setXYZW(n,spot.x,spot.y,spot.z,spot.angle);if(tint)tint.setXYZ(n,...spot.tint);grow.setXYZW(n++,spot.k*baked.width,spot.h*baked.height,melt,here)},
+  set(spot,melt,here){place.setXYZW(n,spot.x,spot.y,spot.z,spot.angle);if(tint)tint.setXYZ(n,spot.tint[0],spot.tint[1],spot.tint[2]);grow.setXYZW(n++,spot.k*baked.width,spot.h*baked.height,melt,here)},
   done(){g.instanceCount=n;mesh.visible=n>0;if(n){place.needsUpdate=grow.needsUpdate=true;if(tint)tint.needsUpdate=true}}
  }
 }
