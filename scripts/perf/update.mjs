@@ -1,15 +1,20 @@
 // What a phone keeps of a release (scripts/service-worker.js), when the host still hands out old files. Run after every build that
-// touches the service worker:  node scripts/perf/update.mjs [dist]
+// touches the service worker:  node scripts/perf/update.mjs [HEAD:dist]  (commit first)
 // 1. The host gives an old flora.js during the install: never kept, the right one is.  2. It gives the old one for good: no update,
 // nothing wrong kept.  3. A phone that already holds an old flora.js under the new name (v16.38): healed, the good files stay.
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
-import {launch,DIST} from './kit.mjs'
-const dist=path.resolve(process.argv[2]||DIST),types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.wasm':'application/wasm','.svg':'image/svg+xml','.json':'application/json'}
+import os from 'node:os'
+import {execFileSync} from 'node:child_process'
+import {launch} from './kit.mjs'
+// The files exactly as they are published: out of the commit, not out of the folder (line ends).
+const dist=fs.mkdtempSync(path.join(os.tmpdir(),'rush-')),tar=path.join(dist,'x.tar')
+execFileSync('git',['-c','core.autocrlf=false','archive','-o',tar,process.argv[2]||'HEAD:dist']);execFileSync('tar',['-xf','x.tar'],{cwd:dist});fs.rmSync(tar)
+const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.wasm':'application/wasm','.svg':'image/svg+xml','.json':'application/json'}
 const ASSETS=JSON.parse(/ASSETS = (\{.*\})/.exec(fs.readFileSync(dist+'/sw.js','utf8'))[1]),OLD='// an old file\n'
-const plain=b=>b.includes(0)?b:Buffer.from(b.toString('latin1').replaceAll('\r\n','\n'),'latin1'),body=f=>plain(fs.readFileSync(path.join(dist,f)))
+const body=f=>fs.readFileSync(path.join(dist,f))
 const wrong=Object.keys(ASSETS).filter(f=>createHash('sha256').update(body(f)).digest('hex').slice(0,20)!==ASSETS[f])
 if(wrong.length)throw Error('run npm run build first: '+wrong.slice(0,5))
 let lies=0,asked=0
@@ -33,4 +38,4 @@ async function run(name,lie,seed,want){
 await run('old file twice, then the new one',2,false,{state:'activated',served:'right',old:false})
 await run('phone that kept an old file',0,true,{state:'activated',served:'right',old:false})
 await run('old file for good',1e9,false,{state:'redundant',served:null,old:false})
-await browser.close();server.close();process.exitCode=failed?1:0
+await browser.close();server.close();fs.rmSync(dist,{recursive:true,force:true});process.exitCode=failed?1:0

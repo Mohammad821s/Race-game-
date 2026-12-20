@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-20 v16.40 release, half an hour after v16.39: that update could not finish on any phone. The sum of `three.quarks.js` in `sw.js` was made from other line ends than the published
+  file has, and the new service worker refuses what does not match. `build-worker.mjs` follows git now; `scripts/published.mjs` compares the list with the real files before and after every push.
 - 2026-12-20 v16.39 release, owner's order (urgent: "most trees are gone" on their phone): the trees are back, on all eight tracks.
   - Cause, reproduced: an old `flora.js` beside the new tree files of v16.38. The old script cannot read packed bark, so every plant with a trunk failed to load: 13 kinds on
     Sakura Pass became 6, 14 % of the picture became .4 %. Flowers, grass and the petals stayed. GitHub's network keeps files up to ten minutes and ignores the `?br=` in the address; the
