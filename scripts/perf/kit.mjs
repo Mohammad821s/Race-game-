@@ -42,6 +42,8 @@ const inject=()=>{
  let s=1;window.__seed=n=>{s=(n*7919+13)%2147483647||1}
  const real=Math.random;window.__fixed=false
  Math.random=()=>{if(!window.__fixed)return real();s=(s*16807)%2147483647;return (s-1)/2147483646}
+ // A metered line: the game fetches nothing early and rolls no dice before the race is started, so every run is the same.
+ if(!window.__eager)try{Object.defineProperty(navigator,'connection',{value:{saveData:true,effectiveType:'4g'},configurable:true})}catch{}
  try{navigator.serviceWorker.register=()=>new Promise(()=>{})}catch{}
  const now=performance.now.bind(performance);window.__now=now;window.__virtual=null
  performance.now=()=>window.__realtime&&(new Error).stack.includes('perf.js')?now():window.__virtual??now()

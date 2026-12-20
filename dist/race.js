@@ -15,7 +15,8 @@ import {distanceOptions,renderDistance,setRenderDistance,profiles,resolution,ada
 import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
 import {handling,cars,tiers,acceleration} from './cars.js'
-import {mobileWeather,forecast} from './weather.js'
+import {mobileWeather,forecast,nextWeather} from './weather.js'
+import {thrifty,trackFiles,skyFiles,carFiles,fetchFiles} from './ahead.js'
 import {loadCar,loadRacer,fetchAhead,setCarQuality,carQuality} from './vehicles.js'
 import {graphics} from './scene.js'
 import {IMPACT_LEVELS} from './impact.js'
@@ -255,7 +256,7 @@ lobby(()=>id, previous=>{
   updateMap()
  }
  if(!roster.includes(id))choose(roster[0])
- else updatePrize()
+ else{updatePrize();const now=seq;setTimeout(()=>{const idle=()=>now===seq&&state==='garage'&&!starting;if(active&&idle())fetchRace(idle)},1500)}
  ;($('start').disabled?$('setup'):$('start')).focus()
 },()=>state==='garage'&&!starting)
 updateMap()
@@ -329,8 +330,9 @@ async function choose(n){
   await opened
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
   if(token===seq){if(!firstShown){firstShown=true;perf.noteOnce('firstFrame',performance.now());perf.loaded('garage',0);startUpdates();setTimeout(keepFiles,4000)};perf.note('car',performance.now()-asked)
-   // The cars on either side come down quietly once this one stands.
-   setTimeout(async()=>{for(const d of [1,-1])if(token===seq&&state==='garage'&&!starting)await fetchAhead(step(d))},1500)}
+   // Once this one stands, the files of the race and the cars on either side come down quietly.
+   const idle=()=>token===seq&&state==='garage'&&!starting
+   setTimeout(()=>{if(idle())fetchRace(idle)},1500)}
  }catch(e){console.error(e);if(token===seq){$('start').disabled=false;idle($('start'),'Retry')}}
  finally{if(token===seq){clearTimeout(reveal);holder.hidden=true;holder.classList.remove('shown')}}
 }
@@ -482,6 +484,20 @@ function failed(e,tries){
 }
 function raceFailed(e,again){if(!e.kept)failed(e,1);failureNotice(lastFailure(),again)}
 let lined=null
+// The next race while the player is in the garage or reads the results: its rivals and weather are drawn, its files come down quietly.
+let drawn=null
+const raceKey=()=>[id,course.name,difficulty,drivers].join()
+const sceneFiles=()=>{const p=currentProfile();return trackFiles(course,profiles.indexOf(p)<2)}
+// The cars next to this one come before the rivals, and no more than three rivals: another car or track draws others.
+async function fetchRace(on){
+ if(!gpu||thrifty()||carQuality())return
+ if(drawn?.key!==raceKey())drawn={key:raceKey(),slots:grid(id)}
+ const key=drawn.key
+ const rivals=carFiles(drawn.slots.slice(1,4).map(b=>cars[b.id][0])),same=()=>on()&&key===raceKey()
+ await fetchFiles([...skyFiles(nextWeather(),currentProfile().reflection>0),...sceneFiles()],{on:same})
+ if(state==='garage')for(const d of [1,-1])if(same())await fetchAhead(step(d))
+ if(same())await fetchFiles(rivals,{on:same})
+}
 // Picks the field, loads each rival in its own colour, then readies the track and the GPU.
 async function prepareRace(button){
  const rivals=drivers-1,total=rivals+1,asked=performance.now();perf.loading('raceStart')
@@ -491,7 +507,9 @@ async function prepareRace(button){
  busy(button,'Rivals 0 / '+rivals,0)
  for(const b of all.slice(1)){b.car?.obj.removeFromParent();b.car?.release()}
  display.clearCars?.()
- const slots=lined||grid(id);lined=slots;slots[0].car=active;slots[0].solo=true
+ const slots=lined||(drawn?.key===raceKey()?drawn.slots:grid(id));lined=slots;drawn=null;slots[0].car=active;slots[0].solo=true
+ // Sky and scenery come down next to the rivals, not after them.
+ fetchFiles([...(thrifty()?[]:skyFiles(nextWeather(),currentProfile().reflection>0)),...sceneFiles()],{many:6,priority:'auto'})
  let done=0
  const came=await Promise.allSettled(slots.slice(1).map(async b=>{
   b.car=await loadRacer(b.id);b.car.paint(rivalPaint(b.id))
@@ -810,6 +828,7 @@ function end(){
  motor?.stop()
  document.body.classList.remove('cinema');$('film').hidden=true
  state='finish';clear()
+ fetchRace(()=>state==='finish'&&!starting)
  const sorted=order(all)
  const place=sorted.indexOf(all[0])+1,best=sorted[0].time
  dialog('finish',place===1?'Victory':['','','Second','Third'][place]||'Finished '+place+'th')

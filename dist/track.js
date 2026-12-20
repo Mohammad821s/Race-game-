@@ -1,6 +1,7 @@
 import {D} from './distances.js'
 import * as T from 'three'
 import {models} from './packed.js'
+import {later} from './lean.js'
 import {at,barriers,panel,buildings,bottles} from './circuit.js'
 import {surface} from './texlib.js'
 import {tallHaze} from './city.js'
@@ -85,7 +86,11 @@ export function raceDecor(S,pool){
   indices.push(k,k+2,k+1,k+1,k+2,k+3)
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(texcoords,2));geo.setIndex(indices)
- const map=new T.Texture(decals);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;decals.decode().then(()=>map.needsUpdate=true)
+ const map=new T.Texture(decals);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;const whole=map.source,show=()=>decals.decode().then(()=>{map.dispose();map.source=whole;map.needsUpdate=true})
+ if(S.userData.small){
+  const small=new Image();small.src='lean/sponsor.webp';map.source=new T.Source(small)
+  ;(S.userData.loads||=[]).push(small.decode().then(()=>{if(!S.userData.widened)map.needsUpdate=true},show));later(S,show)
+ }else show()
  const ad=new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false,color:0xd6d8dd})
  catchBeams(ad)
  S.add(new T.Mesh(geo,ad))

@@ -2,6 +2,7 @@
 // Models are made by scripts/plants from scans (sources in credits.html): a trunk and leaf cards in one geometry.
 import * as T from 'three'
 import {models} from './packed.js'
+import {later,swap} from './lean.js'
 import {D,view,behind,turned} from './distances.js'
 import {problem} from './perf.js'
 import {bakeLit,cardField,SOFT,DITHER,THROUGH} from './impostor.js'
@@ -45,7 +46,7 @@ const SNOW=`\n float lies=smoothstep(.72,1.3,vUp+1.5*(dot(leaf.rgb,vec3(.6))-.1)
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.91),lies*(vBark>.5?.4:.86));`
 export function plantMaterial(map,bark,height,snow=false){
  const m=new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,roughness:.74,metalness:0,alphaTest:.45,...SOFT})
- const uniforms={plantTime:air.time,plantWind:air.wind,plantWet:air.wet,plantHeight:{value:height},plantBark:{value:bark},plantAtlas:{value:map.image.width}}
+ const uniforms={plantTime:air.time,plantWind:air.wind,plantWet:air.wet,plantHeight:{value:height},plantBark:{value:bark},plantAtlas:{value:map.userData.atlas||map.image.width}}
  m.customProgramCacheKey=()=>'plant'+!!bark+!!snow
  m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,uniforms)
@@ -69,8 +70,10 @@ function shade(map){
 }
 // Loaded plants stay for the next race: the files are small and the tracks share them.
 const files=new Map()
-export function plant(name){
- if(!files.has(name))files.set(name,models().loadAsync('flora/'+name+'.glb').then(({scene})=>{
+// small: with half-size pictures (lean.js), a file of its own. The garage and High and Ultra always have the full one.
+export function plant(name,small=false){
+ const key=small?'lean '+name:name
+ if(!files.has(key))files.set(key,(small?models().loadAsync('lean/flora/'+name+'.glb').catch(()=>models().loadAsync('flora/'+name+'.glb')):models().loadAsync('flora/'+name+'.glb')).then(({scene})=>{
   scene.updateMatrixWorld(true);const out={name,levels:{}}
   scene.traverse(o=>{
    if(!o.isMesh)return
@@ -79,19 +82,20 @@ export function plant(name){
    const plain=(key,size)=>{const a=src.attributes[key],f=new Float32Array(a.count*size);for(let i=0;i<a.count;i++)for(let k=0;k<size;k++)f[i*size+k]=a.getComponent(i,k);return new T.BufferAttribute(f,size)}
    g.setAttribute('position',plain('position',3).applyMatrix4(o.matrixWorld));g.setAttribute('normal',src.attributes.normal);g.setAttribute('uv',plain('uv',2));g.setAttribute('color',src.attributes.color);g.setAttribute('mixin',src.attributes._mixin);g.setIndex(src.index)
    g.computeBoundingBox();out.levels[o.name]=g
-   const m=o.material;out.map=m.map;out.bark=m.emissiveMap
+   const m=o.material;out.map=m.map;out.bark=m.emissiveMap;out.map.userData.atlas=m.userData.atlas
   })
   out.height=out.levels.near.boundingBox.max.y
   out.map.anisotropy=4;out.map.needsUpdate=true
   if(out.bark){out.bark.wrapS=out.bark.wrapT=T.RepeatWrapping;out.bark.anisotropy=4}
   return out
- }).catch(e=>{files.delete(name);problem('plant '+name+': '+String(e?.message||e).slice(0,120));console.warn('plant missing',name,e);throw e}))
- return files.get(name)
+ }).catch(e=>{files.delete(key);problem('plant '+name+': '+String(e?.message||e).slice(0,120));console.warn('plant missing',name,e);throw e}))
+ return files.get(key)
 }
 const CELL=40
 // spots: {x,z,y,k (size),a (turn),tint:[r,g,b]}. kind: tree, bush or ground, a row group of distances.js.
 export async function field(S,renderer,name,kind,spots,detail,snow=false){
- const p=await plant(name)
+ const small=!!S.userData.small,p=await plant(name,small)
+ if(small)later(S,()=>plant(name).then(full=>{files.delete('lean '+name);if(!S.userData.disposed)swap([p.map,p.bark].filter(Boolean),[full.map,full.bark].filter(Boolean))}))
  if(S.userData.disposed||!spots.length)return ()=>{}
  const {near,mid}=p.levels,material=plantMaterial(p.map,p.bark,p.height,snow),depth=kind==='ground'?null:shade(p.map)
  const dummy=new T.Object3D(),colour=new T.Color(),cells=new Map(),size=p.levels.near.boundingBox,wide=Math.hypot(Math.max(-size.min.x,size.max.x),Math.max(-size.min.z,size.max.z))
@@ -130,7 +134,8 @@ export async function field(S,renderer,name,kind,spots,detail,snow=false){
  let lx=1e9,lz=1e9,ls='';const was={}
  return (x,z)=>{
   const far=D[kind+'Cull'],one=D[kind+'Mid'],two=D[kind+'Far'],state=far+','+one+','+two
-  if(Math.hypot(x-lx,z-lz)<(kind==='ground'?2:3)&&state===ls&&!turned(was))return
+  // Only the view turned: the same distances as before, so nothing melts earlier or later than it did.
+  if(Math.hypot(x-lx,z-lz)<(kind==='ground'?2:3)&&state===ls){if(!turned(was))return;x=lx;z=lz}
   lx=x;lz=z;ls=state;Object.assign(was,view);const cast=view.shadows&&kind!=='ground';for(const l of layers)l.n=0;card?.start()
   for(const c of grid){
    if(Math.hypot(c.x-x,c.z-z)>far+CELL*.71)continue

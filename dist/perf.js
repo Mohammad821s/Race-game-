@@ -127,11 +127,12 @@ export function tallyEnd(){
 
 export function measure(want){all=on=want;depth=0}
 
-// Estimated GPU memory of everything in the given scenes: every texture once, with its smaller copies.
-export function textureMemory(roots,targets=[]){
+// Estimated GPU memory of everything in the given scenes: every texture once, with its smaller copies. held says whether one is on
+// the graphics card now; what is only waiting in the game does not count.
+export function textureMemory(roots,targets=[],held=()=>true){
  const seen=new Set();let plain=0,packed=0,buffers=0,n=0
  const add=t=>{
-  if(!t?.isTexture||seen.has(t))return;seen.add(t)
+  if(!t?.isTexture||seen.has(t))return;seen.add(t);if(!t.isRenderTargetTexture&&!held(t))return
   if(t.isCompressedTexture){for(const m of t.mipmaps||[])packed+=m.data?.byteLength||0;n++;return}
   const i=t.image||t.source?.data;if(!i)return
   const w=i.width||i.videoWidth||0,h=i.height||0,size={1015:4,1016:2}[t.type]||1,per={1028:1,1030:2}[t.format]||4
@@ -166,7 +167,7 @@ export function report({canvas,game,scenes,browser,failure}){
   performance:s.length?{frames:count,seconds:Math.round(raced/1000),fps:r1(s.length*1000/total),low1:r1(1000/worst),p50:r1(at(s,.5)),p95:r1(at(s,.95)),p99:r1(at(s,.99)),longest:r1(longest),over33ms:slow,minutes}:null,
   auto:{changes:tierChanges.length,list:tierChanges.slice(-12)},load:{...notes,...loads},
   cost:{drawCalls:tallied?Math.round(callSum/tallied):null,triangles:tallied?Math.round(triangleSum/tallied):null,mostDrawCalls:mostCalls||null,mostTriangles:mostTriangles||null,geometries:info?.memory.geometries??null,textures:info?.memory.textures??null,programs:info?.programs?.length??null,
-   textureMB:scenes?textureMemory(scenes().roots,scenes().targets):null,heapMB:heap?Math.round(heap.usedJSHeapSize/1048576):null,
+   textureMB:scenes?textureMemory(scenes().roots,scenes().targets,scenes().held):null,heapMB:heap?Math.round(heap.usedJSHeapSize/1048576):null,
    cpuMs:parts,gpuMs:gpuCount?Math.round(gpuSum/gpuCount*100)/100:null,gpuTimer:gl?!!gl.getExtension('EXT_disjoint_timer_query_webgl2'):false}
  }
 }

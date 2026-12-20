@@ -138,7 +138,7 @@ export function createBay(pm){
    many.frustumCulled=false;granite.push(m);scene.add(many)
   })
  }))
- let photo=null,closeup=null,mood='',light=null
+ let lightOf=null,photo=null,closeup=null,mood='',light=null
  late.push(new T.TextureLoader().loadAsync('tour/quarry_cloudy_low.webp').then(t=>{t.colorSpace=T.SRGBColorSpace;closeup=t}))
  const paintSky=(m,sun)=>{gradeSky(m,light,sun,photo);m.uniforms.closeMap.value=closeup;m.uniforms.hasClose.value=closeup?1:0}
  late.push(new HDRLoader().loadAsync('tour/quarry_cloudy.hdr').then(t=>{t.wrapS=T.RepeatWrapping;photo=t}),loadMoon())
@@ -155,10 +155,10 @@ export function createBay(pm){
    light={...base,bloom:m.bloom,lens:m.lens,exposure:m.exposure,sunColor:m.key[0],sun,moon:0,cloud:.3,
     grade:{...base.grade,grain:.008,ca:.0012,vig:.2},sky:{...m.sky,sunTint:base.sky.sunTint}}
    paintSky(dome.material,sun)
-   const old=scene.environment
+   const old=lightOf
    const probe=new T.Mesh(new T.SphereGeometry(60,48,24),skyMaterial(true))
    paintSky(probe.material,sun);probe.material.uniforms.discGain.value*=.1
-   scene.environment=studioEnvironment(pm,{sky:probe,power:m.studio}).texture;scene.environmentIntensity=m.env
+   lightOf=studioEnvironment(pm,{sky:probe,power:m.studio});scene.environment=lightOf.texture;scene.environmentIntensity=m.env
    old?.dispose();probe.geometry.dispose();probe.material.dispose()
    hemi.color.set(m.hemi[0]);hemi.groundColor.set(m.hemi[1]);hemi.intensity=m.hemi[2]
    for(const [l,[tone,power]] of [[key,m.key],[fill,m.fill],[front,m.front]]){l.color.set(tone);l.intensity=power}
@@ -172,6 +172,14 @@ export function createBay(pm){
    for(const f of foliage)f.color.setScalar(m.palm)
   },
   // While a race runs the sky photo leaves the GPU. Three.js uploads it again on the next garage frame.
-  rest(){photo?.dispose();closeup?.dispose()}
+  // all: the phones' tiers, where everything else of the garage leaves too (some 60 MB).
+  rest(all,gone=()=>{}){
+   photo?.dispose();closeup?.dispose()
+   if(!all)return
+   const off=t=>{if(t?.isTexture&&!t.isRenderTargetTexture){t.dispose();gone(t)}}
+   const walk=o=>{if(o===platform)return;for(const m of [].concat(o.material||[])){for(const k in m)off(m[k]);for(const k in m.uniforms||{})off(m.uniforms[k]?.value)}o.children.forEach(walk)}
+   walk(scene)
+   lightOf?.dispose();lightOf=scene.environment=null;mood=''
+  }
  }
 }

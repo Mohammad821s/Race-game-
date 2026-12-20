@@ -34,7 +34,7 @@ export function openGlb(file){
  return {json,bin}
 }
 // swap: Map of image number to {data,mime}. Every other byte range is copied as it is.
-function writeGlb(file,{json,bin},swap){
+export function writeGlb(file,{json,bin},swap){
  const own=new Map([...swap].map(([i,q])=>[json.images[i].bufferView,q])),ranges=[]
  json.bufferViews.forEach((v,i)=>{const e=v.extensions?.EXT_meshopt_compression
   if(e&&(e.buffer??0)===0)ranges.push([e,own.get(i)]);if((v.buffer??0)===0&&!(e&&json.buffers[v.buffer]?.extensions?.EXT_meshopt_compression?.fallback))ranges.push([v,own.get(i)])})

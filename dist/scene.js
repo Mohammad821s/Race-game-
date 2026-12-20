@@ -28,6 +28,7 @@ import {RenderPass} from './post/postprocessing/RenderPass.js'
 import {UnrealBloomPass} from './post/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from './post/postprocessing/OutputPass.js'
 import {HDRLoader} from './HDRLoader.js'
+import {widen} from './lean.js'
 import {createSea} from './sea.js'
 import {profiles,distanceScale} from './quality.js'
 import {D,applyDistances,photoDistances,measureView,look as lookAhead} from './distances.js'
@@ -150,8 +151,8 @@ export function graphics(el){
  let parked=null,headlights=[]
  // Real night-city light (Shanghai Bund, Poly Haven, CC0) for reflections in the city at night.
  let nightCity=null
- const lightNight=()=>new HDRLoader().load('tour/night_city.hdr',t=>{nightCity=pm.fromEquirectangular(t).texture;t.dispose()})
- lightNight()
+ // Only the marina shows it, so it comes with the first race there.
+ const lightNight=()=>new HDRLoader().loadAsync('tour/night_city.hdr').then(t=>{nightCity=pm.fromEquirectangular(t).texture;t.dispose()}).catch(e=>console.warn('night city',e))
  // centre: where the car stands on screen, 0 to 1. free: the share of the width left for it.
  function showroom(car,angle,w,h,{x=.5,y=.5,free=1,tier=2}={}){
   bay??=createBay(pm)
@@ -281,6 +282,7 @@ export function graphics(el){
   const coast=isCoastal(course.theme)
   activeQuality=null
   let S=scene=new T.Scene()
+  S.userData.small=tier<2
   S.updateMatrixWorld=function(force){arrange(this,force)}
   // Scenery that streams in after the start warms itself up as it arrives.
   S.userData.warm=o=>warm(o)
@@ -443,7 +445,10 @@ export function graphics(el){
   ghost?.dispose();ghost=createGhost(car.obj,lighter(profile)?outline:null);scene.add(ghost.group)
  }
  function lineup(all,startTier=profiles[1]){
-  bay?.rest()
+  const small=profiles.indexOf(startTier)<2
+  bay?.rest(small,t=>warmed.delete(t))
+  // High and Ultra never race on a track that was built for the lower tiers, nor the other way round.
+  if(scene&&scene.userData.small!==small)clearTrack()
   if(!scene)setup(Math.max(0,profiles.indexOf(startTier)))
   // Shadows and mirrors are part of every shader too, so they stand before the first one is built.
   sun.castShadow=startTier.shadows>0;targets=aimed(startTier,all[0].solo);built.clear();for(const t of targets)built.add(sun.castShadow+' '+!!t);moving=null
@@ -539,13 +544,15 @@ export function graphics(el){
  }
  // Everything a race needs, done behind the loading ring before the countdown:
  // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
+ // The panorama the road's mirror shows in clear weather, 5.6 MB.
+ const mirrorSky=()=>forecast.name==='Clear'&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
  async function prepare(all,profile,step=()=>{}){
   randomWeather()
   step(1,null)
-  // Wait for the mirror's panorama too, whatever the tier: Auto can move up to a mirror mid-race.
-  const oldSky=forecast.name==='Clear'&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
+  // Performance has no mirror: its panorama only comes when the quality goes up in the race (applyQuality).
+  const oldSky=profile.reflection>0?mirrorSky():null,cityLight=course.theme==='marina'&&!nightCity?lightNight():null
   outline=all[0].solo&&profiles.indexOf(profile)<2?await ghostShape(cars[all[0].id][0]).catch(()=>null):null
-  await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix),oldSky]),new Promise(r=>setTimeout(r,8000))])
+  await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix),oldSky,cityLight]),new Promise(r=>setTimeout(r,8000))])
   step(1,1);step(2,null);stage('raceStart','sky')
   lineup(all,profile)
   const S=scene,loads=S.userData.loads||[]
@@ -573,8 +580,10 @@ export function graphics(el){
   if(sea)await Promise.race([sea.ready,new Promise(r=>setTimeout(r,6000))])
   stage('raceStart','sea')
   check(S)
-  const player=all[0]
+  const player=all[0],small=scene.userData.small
   C.position.set(player.x,3,player.z+7);C.lookAt(player.x,.9,player.z-7)
+  // The painted sky is only a stand-in, or the mirror's sky over the marina at night. Hidden, it stays off the card (12 MB).
+  if(small&&dome.visible&&(day||course.theme!=='marina'||!profile.reflection))warmed.add(skybox.material.map)
   const cover=uncover(scene)
   scene.traverse(o=>{
    const mats=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]
@@ -602,11 +611,13 @@ export function graphics(el){
   if(!gone||lost)return
   revive=false;clearTrack();warmed=new WeakSet()
   env.dispose();const room=new RoomEnvironment();env=pm.fromScene(room,.03);room.dispose()
-  for(const t of skyLight.values())t.dispose();skyLight.clear();lightNight()
+  for(const t of skyLight.values())t.dispose();skyLight.clear();nightCity=null
   bay=null;parked=null
  }
  function applyQuality(profile,shared=profile,photo=false){
   if(!profile||profile===activeQuality)return
+  if(photo||profiles.indexOf(profile)>1)widen(scene)
+  if(activeQuality&&profile.reflection>0)mirrorSky()
   activeQuality=profile
   // Phones drop the second scene pass only in rain, when drops and spray need the time.
   // Without the mirror the shader draws a cheap reflection of sky, towers, palms and lamps.
@@ -931,6 +942,7 @@ export function graphics(el){
   // Builds the shaders of the sharper tier before the first picture, so the screen does not freeze on it.
   async ready(){
    applyQuality(PHOTO,PHOTO,true)
+   await Promise.race([Promise.all([widen(scene),mirrorSky()]),new Promise(r=>setTimeout(r,8000))])
    try{await Promise.race([into(buffer,()=>R.compileAsync(scene,C)),new Promise(r=>setTimeout(r,5000))])}catch(e){console.warn('photo',e)}
   },
   light:()=>shoot?.now,mood:photoMood,
@@ -1026,5 +1038,5 @@ export function graphics(el){
  const effects={hit:o=>screen?.hit(o),smash:()=>screen?.smash(),broken:()=>!!screen?.broken(),clear:()=>screen?.clear()}
  return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,recover,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info,
   // Everything that holds graphics memory, for the performance report.
-  holdings:()=>({roots:[scene,bay?.scene],targets:[wet?.getRenderTarget(),composer?.renderTarget1,composer?.renderTarget2,sun?.shadow.map,...(scene?.userData.impostorTargets||[])]})}
+  holdings:()=>({held:t=>!!R.properties.get(t).__webglTexture,roots:[scene,bay?.scene],targets:[wet?.getRenderTarget(),composer?.renderTarget1,composer?.renderTarget2,sun?.shadow.map,...(scene?.userData.impostorTargets||[])]})}
 }
