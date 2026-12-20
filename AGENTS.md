@@ -181,7 +181,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 Live: **v16.38 · faster on phones** (2026-12-20).
 
-**Performance** (v16.38, owner's order, Claude alone): the same picture for a half to a third of the processor time, 60 % less texture memory, and no more freeze when Auto
+**Performance** (v16.38, owner's order, Claude alone): the same picture for 34-55 % (Balanced) or 53-64 % (Performance) of the old processor time, 60 % less texture memory, and no more freeze when Auto
 changes the tier. Settings, Performance: a report testers copy and send. New setting Steady 30 FPS (off). **Read `docs/performance.md` before touching drawing, models,
 pictures or quality tiers**: how to measure, baseline, rules, budgets, what was refused. Open for the owner: the option list there (W14, packed leaves, lower sharpness).
 Undo: `checkpoint-before-perf`, `backup/before-perf`, or revert single commits.
