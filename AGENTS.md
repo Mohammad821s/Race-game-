@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.37 · trackday speed** (2026-12-18).
+- Live: **v16.38 · faster on phones** (2026-12-20).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -83,6 +83,8 @@ MIT libraries. Music (`dist/music/`) is Mohammad's own, made with Gemini. Fonts:
   - `distances.js` - THE distance table (car levels, pictures, draw distances) times quality tier times render distance; `impostor.js` - lit far pictures;
     `fleet-lod/` - two lighter models per car; `tour/*.far` - light mountains
   - `photo.js` - Photo Mode: drone, controls, saving; `darkroom.js` - its picture (blur, exposure, filters); `obstacles.js` - what the drone cannot fly through
+  - `perf.js`, `perfpanel.js` - the report for testers; `packed.js` - THE loader for models with packed pictures (KTX2); `three.module.min.js` is
+    patched by `scripts/three-patch.mjs`
   - `raster.js`, `software.js` - fallback for devices without WebGL 2
   - `lamps.js` - head, tail and rain lights; `lampmap.js`, `lampmap.webp` - GENERATED lamp shapes (`scripts/lampmap`)
   - `fx.js` - tyre marks per tyre, smoke (`smoke.webp`); `exhaust.js`, `exhausts.js` - exhaust flames and pops (tips per car)
@@ -90,7 +92,8 @@ MIT libraries. Music (`dist/music/`) is Mohammad's own, made with Gemini. Fonts:
   - `credits.html` - attribution page
 - `scripts/build-worker.mjs` - generates `dist/sw.js` (run through `npm run build`)
 - `scripts/car-lods.mjs`, `scripts/rock-lods.mjs` - generate the light cars and mountains
-- `scripts/car-build.mjs`, `measure-car.mjs`, `car-check.mjs`, `car-proof/` - build, measure, check and photograph a car: `docs/adding-a-car.md`
+- `scripts/car-build.mjs`, `measure-car.mjs`, `car-check.mjs`, `car-proof/` - build, measure, check and photograph a car: `docs/adding-a-car.md` (with the weight budget)
+- `scripts/perf.mjs`, `perf/` - bench and picture comparison; `pack-textures.mjs`, `car-weight.mjs`, `car-finish.mjs` (pack, light models, check in one)
 - `verify.mjs`, `physics.mjs`, `assist.mjs`, `laps.mjs`, `drift.mjs`, `hands.mjs`, `impact.mjs` - model and behaviour checks (`node verify.mjs` etc.)
 - `DESIGN.md` - design system, keep it true when the interface changes
 - `docs/reference-motion.md` - burnout, donut and drift measured from real footage, game against footage; `docs/img` - overlays
@@ -176,13 +179,14 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.37 · trackday speed** (2026-12-18).
+Live: **v16.38 · faster on phones** (2026-12-20).
 
-**Trackday V10** (v16.35, owner's order, Claude alone): new model for `kralzfiller-gtr` (same id, so saved garages keep working), with every
-per-car part. Numbers against its nearest cars: `docs/adding-a-car.md`. Built by `scripts/trackday.mjs`. Top speed 600, 714 with nitro (owner, v16.37; never lower it). Tyre marks and smoke of ALL cars now start
-at their measured wheels (`tyresOf` in `fx.js`, looks only). Undo: first the v16.37 and v16.36 commits, then
-`git revert --no-edit 2ba73b4 9251911 7209a18`; before it: tags
-`checkpoint-before-car-swap` (main `03b5a0f`) and `checkpoint-before-car-swap-pages`, branch `backup/before-car-swap`.
+**Performance** (v16.38, owner's order, Claude alone): the same picture for a half to a third of the processor time, 60 % less texture memory, and no more freeze when Auto
+changes the tier. Settings, Performance: a report testers copy and send. New setting Steady 30 FPS (off). **Read `docs/performance.md` before touching drawing, models,
+pictures or quality tiers**: how to measure, baseline, rules, budgets, what was refused. Open for the owner: the option list there (W14, packed leaves, lower sharpness).
+Undo: `checkpoint-before-perf`, `backup/before-perf`, or revert single commits.
+
+**Trackday V10** (v16.35, `kralzfiller-gtr`): top speed 600, 714 with nitro (owner, v16.37; never lower it). Undo steps: "Moved from AGENTS.md (v16.38)" in `CHANGELOG.md`.
 **Koenigsegg One Pro** (v16.36, for `koenigsegg-one`, same id): cabin, steering wheel and Cockpit camera at last. Built by `scripts/one-pro.mjs`. Licence: the page label
 says CC BY 4.0, its text "exclusively for personal use" and "any commercial utilization is strictly forbidden". Published on the owner's explicit order;
 the author was NOT asked. If the author objects, or the game ever earns money: take it out with `git revert --no-edit <the v16.36 commit>` and publish.
@@ -214,7 +218,7 @@ Scenery the drone must not enter goes into `obstacles.js` through `userData`.
 - Front road wheels do not steer.
 
 Open:
-- Never checked by an AI: real GPU speed, real phone, physical controllers, audio by ear. The music and app update rings were not seen running.
+- Never checked by an AI: a real phone, a mobile graphics chip, a hot phone, physical controllers, audio by ear. The music and app update rings were not seen running.
 - `verify.mjs` fails on the Ferrari SF90 XX geometry (known, older than these releases). On 2026-12-18 it stops earlier, at "Invalid Bolide tyre",
   already on the checkpoint before the driver hands work.
 - v16.34 to v16.36 were seen only in headless Edge on the PC: no phone, no two players, no device at speed. Gaps to the footage: `docs/hand-motion.md`.
@@ -226,7 +230,7 @@ Open:
 - Owner's decision: `dist/credits.html` ends with a leftover Cloudflare challenge script. Not touched.
 
 Open ideas (none started): hood and bumper camera, GTAO for Ultra, dawn look,
-real-GPU performance pass, harder-than-Impossible level, APK/TWA wrapper, prize tuning.
+harder-than-Impossible level, APK/TWA wrapper, prize tuning.
 
 ## Tried and removed
 

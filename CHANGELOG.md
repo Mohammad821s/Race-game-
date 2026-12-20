@@ -5,6 +5,16 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-20 v16.38 release, owner's order ("raise frame rate on weak phones without visible loss"): performance, one commit per step, Claude alone. Numbers, baseline,
+  rules and the refused options: `docs/performance.md`.
+  - Settings, Performance: live report with one Copy button, overlay with frame rate and frame time (`rushPerfOverlay`). Nothing is sent.
+  - Pictures packed for the graphics card (KTX2, same pixels): 1371 → 297 MB over the game, 735 → 321 MB in a race. Files 60 → 96 MB.
+  - Balanced start grid 2,347 → 846 draw calls, 6.3 → 4.6 million triangles, script time at a processor slowed four times 109 → 37 ms; road 47 → 18 ms.
+  - Shaders are built for the lights, shadows and mirrors that are really there: the first frame on Performance 5.6 s → .13 s, a tier change in a race 11.5 s → .18 s.
+  - Auto tries up to three steps of 5 % less sharpness before a lower tier. New setting Steady 30 FPS (`rushSteady`, off).
+  - Budgets for cars in `scripts/car-weight.mjs`, enforced by `car-check.mjs`; `car-finish.mjs` does every step after a build. Sixteen older cars are over and may not grow.
+  - Checks: 817 pictures against v16.37, physics, assist, laps, drift, hands, impact, car check. `verify.mjs` stops at the old "Invalid Bolide tyre", like before.
+    Not tested: real phones, mobile graphics chips, heat, sound by ear.
 - 2026-12-18 v16.37 release, owner's order: the Trackday V10 gets the old Kralzfiller's top speed back, 600 km/h and 714 with nitro (600 x 1.19). v16.35 had set 510.
   One number in `cars.js`; weight, grip, drift and sound stay. Checks: `npm test`, top speed measured in `circuit.js`.
 - 2026-12-18 v16.36 release, owner's order ("publish One Pro"): new Koenigsegg, "Koenigsegg One Pro" by Allay Design, instead of the One:1 shell. Claude alone.
@@ -287,6 +297,14 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 - Earlier: mountains, roads, textures, FFT ocean, Sketchfab models, gamepad, nitro, rolling wheels,
   Ultra graphics, prize scaling, loading rings, random rivals and colours.
 
+### Moved from AGENTS.md (v16.38)
+
+**Trackday V10** (v16.35, owner's order, Claude alone): new model for `kralzfiller-gtr` (same id, so saved garages keep working), with every
+per-car part. Numbers against its nearest cars: `docs/adding-a-car.md`. Built by `scripts/trackday.mjs`. Top speed 600, 714 with nitro (owner, v16.37; never
+lower it). Tyre marks and smoke of ALL cars now start at their measured wheels (`tyresOf` in `fx.js`, looks only). Undo: first the v16.37 and v16.36 commits,
+then `git revert --no-edit 2ba73b4 9251911 7209a18`; before it: tags `checkpoint-before-car-swap` (main `03b5a0f`) and
+`checkpoint-before-car-swap-pages`, branch `backup/before-car-swap`.
+
 ### Moved from AGENTS.md (v16.35)
 
 Live: **v16.34 · hands and impacts** (2026-12-18).
@@ -323,7 +341,7 @@ One:1), solo and split, no mirrors. Evidence: `docs/hands/`.
 ## Notes moved from AGENTS.md (2026-12-17)
 
 Saved settings (moved 2026-12-18, still true at v16.33):
-Saved settings (localStorage): rushDistance (Short/Normal/Far/Max, default Normal, mobile capped at Far), `rushTour`, `marinaLight`, `marinaGarage` ({id,paints,finishVersion:3}, paints by name from `paints.js`), `rushDriver` ('m'|'f'),
+Saved settings (localStorage): `rushPerfOverlay` and `rushSteady` ('on'|'off', both off unless chosen, v16.38), rushDistance (Short/Normal/Far/Max, default Normal, mobile capped at Far), `rushTour`, `marinaLight`, `marinaGarage` ({id,paints,finishVersion:3}, paints by name from `paints.js`), `rushDriver` ('m'|'f'),
 `marinaQuality`, `marinaShowFps`, `marinaAssist`, `marinaCamera` ('normal'|'immersive'|'cockpit'), `rushAudio` (JSON volumes, mute, track), `rushCash`, `rushShake` ('on'|'off'), `rushDriftTest` ('on'|'off'). Since v16.34: `rushHands` ('on'|'off', default on), `rushImpact` ('off'|'low'|'medium'|'high', default medium, or off with reduced motion or `rushShake` off).
 Lap records: IndexedDB `baghdad-rush`, stores `laps` (seconds) and `paths` (Float32Array), key `track name|car id|dry or wet`.
 
@@ -817,6 +835,8 @@ Earlier, v16.16 · marina sky:
 
 ## Tried and removed
 
+- v16.38 (details in `docs/performance.md`): leaves in packed pictures (their edges move by a pixel), simpler far towers from 1.5 pixels (lit windows jump), sharper
+  mipmaps in packed pictures (far roads and facades looked crisper than before), all glass of a car in one mesh (tint of side windows changed).
 - polish-3 garage. Removed `garage.css`, `studio.css`, `soundtrack.css`, `split.css`, unused `garage.js`, and the old controller.svg and keyboard.svg icons.
   Moon and sun at height .2 hid behind the top bar, lowered. Left half of the terrace mirror was missing: an off-centre lens needs its horizontal offset negated
   in `Reflector.js`, an oblique near plane change was the wrong guess. Open Props and Motion were allowed but not needed.

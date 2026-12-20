@@ -4,9 +4,11 @@ Read `AGENTS.md` in this folder first and follow it completely, including Rule 0
 after every step. `AGENTS.md` is the full handoff; if this file disagrees with it, `AGENTS.md` wins.
 When a release or a working rule changes, update this file too.
 
-## Current state (2026-12-18)
+## Current state (2026-12-20)
 
-- Live: v16.37 · trackday speed - https://mohammad821s.github.io/Race-game-/
+- Live: v16.38 · faster on phones - https://mohammad821s.github.io/Race-game-/
+- v16.38: performance. Read `docs/performance.md` before touching drawing, models, pictures or quality tiers: same picture (`scripts/perf.mjs diff`), car budgets
+  (`scripts/car-weight.mjs`), new models through `scripts/car-finish.mjs` and `packed.js`. Tester report in Settings, Performance. Undo: tag `checkpoint-before-perf`, branch `backup/before-perf`.
 - v16.37: Trackday V10 back to the old top speed, 600 km/h and 714 with nitro (owner's order).
 - v16.35: new Kralzfiller Trackday V10 (same id `kralzfiller-gtr`). Permanent rule for every car: `docs/adding-a-car.md`, check `node scripts/car-check.mjs`. Undo: see `AGENTS.md`; tag `checkpoint-before-car-swap`, branch `backup/before-car-swap`.
 - v16.36: new Koenigsegg One Pro (same id `koenigsegg-one`), published on the owner's explicit order although its licence text contradicts its label; the author was not asked. Undo: `git revert` of the v16.36 commit.
