@@ -4,6 +4,7 @@ import { Water } from './Water.js'
 import { GLTFLoader } from './GLTFLoader.js'
 import { MeshoptDecoder } from './meshopt_decoder.module.js'
 import { D } from './distances.js'
+import { begin, end } from './perf.js'
 import { bakeLit, cardField, meltSet, meltAt, partsOf } from './impostor.js'
 
 // Boats (Sketchfab, CC BY): name, length in metres, how many.
@@ -109,7 +110,8 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
     // Performance tier: refresh the reflection every fourth frame only.
     if (MIRROR[tier] === 0 && frame % 4 && !still) return
     S.userData.mirroring = true
-    try { mirror.call(water, r, s, c, ...rest) } finally { S.userData.mirroring = false }
+    begin('reflection')
+    try { mirror.call(water, r, s, c, ...rest) } finally { S.userData.mirroring = false; end() }
   }
   group.add(water)
 

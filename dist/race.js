@@ -24,6 +24,8 @@ import {marina,canvas,lighting,day} from './art.js'
 import {recordKey,bestLap,recordsReady,lapWatch} from './ghost.js'
 import {length,points,rebuildCircuit,grid,simulate,order,recover,clamp,wrap} from './circuit.js'
 import {createMotor,transmission} from './motor.js'
+import * as perf from './perf.js'
+import {perfPanel} from './perfpanel.js'
 const $=id=>document.getElementById(id)
 const air=wind($('streaks'))
 let view=0, cameraDrag=null, rearPointer=null
@@ -129,9 +131,17 @@ function settingsPanels(){
  for(const b of tabs)b.onclick=()=>open(b.dataset.tab)
  open('sound')
  $('aboutBuild').textContent=$('build').textContent
+ showPerf=perfPanel($('setPerformance'),$('settingsPanel'),perfSource)
  appControls($('settingsApp'))
 }
-let cameraPick
+let cameraPick,showPerf=()=>{}
+// What the performance report says about the game. Read only when it is asked for.
+const perfSource={canvas:el,scenes:display.holdings,game:()=>{
+ const p=currentProfile(),[w]=resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu),light=document.querySelector('#light [aria-pressed="true"]')
+ return {version:$('build').textContent,quality,tier:p.label,scale:Math.round(w/innerWidth*100)/100,distance:renderDistance(),
+  car:cars[id].slice(1,3).join(' '),track:course.name,mode:state==='local'?'split screen':state==='garage'?'garage':'race, '+drivers+' cars',
+  weather:forecast?.name??'not chosen yet',time:light?.id??'',camera:cameraMode}
+}}
 let drawnView=0
 function drawRace(dt,film,drivers=all){
  drawnView=film?0:view
@@ -275,7 +285,7 @@ function rivalPaint(i){
 }
 async function choose(n){
  if(starting||state!=='garage')return
- const token=++seq
+ const token=++seq,asked=performance.now()
  id=roster.includes(n)?n:roster[0];angle=2.37;turnIn=performance.now()
  if(active){active.obj.removeFromParent();active.release();active=null}
  const [,make,name,top,tier]=cars[id]
@@ -303,6 +313,7 @@ async function choose(n){
   active=car;finishColor();if(!gpu)el.style.opacity=1;turnIn=performance.now();$('start').disabled=false;idle($('start'),'Start race')
   await opened
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+  if(token===seq){perf.noteOnce('firstFrame',performance.now());perf.note('car',performance.now()-asked)}
  }catch(e){console.error(e);if(token===seq){$('start').disabled=false;idle($('start'),'Retry')}}
  finally{if(token===seq){clearTimeout(reveal);holder.hidden=true;holder.classList.remove('shown')}}
 }
@@ -436,7 +447,7 @@ async function rerun(button,text){
 }
 // Picks the field, loads each rival in its own colour, then readies the track and the GPU.
 async function prepareRace(button){
- const rivals=drivers-1,total=rivals+1
+ const rivals=drivers-1,total=rivals+1,asked=performance.now()
  busy(button,'Rivals 0 / '+rivals,0)
  for(const b of all.slice(1)){b.car?.obj.removeFromParent();b.car?.release()}
  display.clearCars?.()
@@ -450,7 +461,7 @@ async function prepareRace(button){
  // The ring on the button is the only sign of loading: the garage stays as it is.
  busy(button,'Preparing track',.5)
  await display.prepare(all,currentProfile(),(part,p)=>busy(button,'Preparing track',part===3?null:.5+(part-1+(p??0))*.2))
- busy(button,'Ready',1)
+ busy(button,'Ready',1);perf.note('race',performance.now()-asked)
 }
 $('back').onclick=()=>{
  motor?.stop();watch.stop();updateRecord();drift.reset();driftFx.clear(true)
@@ -817,10 +828,11 @@ function frame(ms){
  }
  if(state==='local'){
   const dt=Math.max(0,Math.min(.18,(ms-last)/1000));last=ms
-  tickLocal(dt);if(fpsCounter.parentElement?.classList.contains('racing'))sampleFps(ms);return
+  tickLocal(dt);if(fpsCounter.parentElement?.classList.contains('racing')){sampleFps(ms);perf.frame(ms);showPerf(ms)}else perf.rest();return
  }
  poll()
  const dt=Math.min(.18,Math.max(0,(ms-last)/1000));last=ms
+ if(state!=='run')perf.rest()
  if(state==='garage'){
   // Off phones the garage always gets the race's bloom, sun flare and grade: it draws one frame per change.
   // A short turn onto its mark when a car arrives. Otherwise the garage only draws when something changes.
@@ -850,26 +862,33 @@ function frame(ms){
   last=ms;return
  }
  if(gpuLost){gpuLost=false;gpuPopup();last=ms;return}
+ if(state==='run')perf.frame(ms)
+ showPerf(ms)
  const k=input()
  if(state==='count'){delay-=dt;if(delay<=0)state='run'}
  else{
   accum+=dt
+  perf.begin('physics')
   while(accum>=1/120){clock+=1/120;simulate(all,k,1/120,clock);watch.step(all[0],clock);driftFx.event(drift.step(all[0]),cars[id][4]);record(all,clock);accum-=1/120;if(all[0].time)break}
+  perf.end()
  }
- if(state==='run'&&quality==='Auto'&&clock>1)auto.sample(dt)
+ if(state==='run'&&quality==='Auto'&&clock>1){const was=auto.level,now=auto.sample(dt);if(now!==was)perf.tierChanged(profiles[was].label,profiles[now].label)}
  const p=all[0];chase(p,dt)
  p.ghost=p.time?null:watch.pose(clock)
  const rear=Boolean(pad.rear||keys.KeyC||rearPointer!==null)
  const side=(Number(!!keys.KeyE)-Number(!!keys.KeyQ))*Math.PI/2
  view=orbitView(view,cameraDrag?.angle??(side||pad.look||0),rear,dt)
  rearButton.classList.toggle('held',rear)
+ perf.begin('hud')
  const steer=grip?wheel:p.steer
  $('wheel').style.transform='rotate('+steer*94+'deg)'
  if(ms>=nextHud){nextHud=ms+40;hud();draftMeter($('draftMeter'),p)}
  // A failure in the 2D overlay must never stop the 3D picture from drawing.
  try{air(p,dt,currentProfile().trails,view)}catch(e){console.warn('trails',e)}
  driftFx.update(dt,drift.live)
+ perf.end()
  drawRace(dt)
+ perf.begin('audio')
  sampleFps(ms)
  if(ms>=nextAudio||p.time){
   nextAudio=ms+30
@@ -893,6 +912,7 @@ function frame(ms){
    motor.play(e.sample,e.gain*g,e.rate,e.i?pan:0,e.cut)
   }
  }else display.takeEvents?.()
+ perf.end()
  if(p.time)showFinish()
 }
 choose(id);requestAnimationFrame(frame)

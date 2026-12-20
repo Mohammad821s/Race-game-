@@ -33,6 +33,7 @@ import {D,applyDistances,photoDistances} from './distances.js'
 import {createDarkroom} from './darkroom.js'
 import {obstacles} from './obstacles.js'
 import {createLamps,shineOn,headlight} from './lamps.js'
+import {begin,end,watch,gpuBegin,gpuEnd,tallyStart,tallyEnd} from './perf.js'
 const basic=(color,opt)=>new T.MeshBasicMaterial({color,...opt})
 function tex(c){let m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;return m}
 const blob=canvas(128,128)
@@ -44,7 +45,9 @@ function plane(group,width,height,x,y,z,color,opacity){
 }
 export function graphics(el){
  const R=new T.WebGLRenderer({canvas:el,alpha:true,antialias:true,powerPreference:'high-performance'})
- useRenderer(R)
+ useRenderer(R);watch(R)
+ const cast=R.shadowMap.render
+ R.shadowMap.render=(lights,S,camera)=>{begin('shadows');cast.call(R.shadowMap,lights,S,camera);end()}
  // When the GPU runs out of memory or resets, the browser drops the WebGL context:
  // the picture freezes. Keep it restorable and let the game pause meanwhile.
  let lost=false
@@ -84,7 +87,7 @@ export function graphics(el){
  let seaPending=null,sea=null,fx,weather,scene,rigs=[],yaw=0,skybox,sun,decor,rim,hemi,postLight,wetMat,wet,drawReflection,activeQuality
  function draw(S,w,h){
   if(el.width!==w||el.height!==h)R.setSize(w,h,false)
-  C.aspect=w/h;C.updateProjectionMatrix();R.render(S,C)
+  C.aspect=w/h;C.updateProjectionMatrix();begin('draw');R.render(S,C);end()
  }
  // Night races go through a half-resolution bloom so neon, tail lights and flames glow.
  // On High and Ultra every race goes through the full look: bloom, sun flare and a colour grade.
@@ -106,6 +109,8 @@ export function graphics(el){
    composer=new EffectComposer(R,new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples:4}));composer.setPixelRatio(1)
    renderPass=new RenderPass(S,C);bloom=new UnrealBloomPass(new T.Vector2(w/2,h/2),.55,.4,1.7)
    lens=lensPass();grade=gradePass()
+   const pass=renderPass.render
+   renderPass.render=function(...args){begin('draw');pass.apply(this,args);end()}
    composer.addPass(renderPass);composer.addPass(bloom);composer.addPass(lens);composer.addPass(new OutputPass());composer.addPass(grade)
   }
   renderPass.scene=S
@@ -114,7 +119,7 @@ export function graphics(el){
   bloom.strength=strength;bloom.radius=radius;bloom.threshold=threshold
   lens.enabled=grade.enabled=!!look
   if(look)tune(look,lens,grade,w,h)
-  composer.render()
+  begin('post');composer.render();end()
  }
  // The sky photo and the light that matches it.
  let film,rain,fade=0,baseLook,legacySky
@@ -283,6 +288,9 @@ export function graphics(el){
   // The sea's mirror pass must not trigger the road's own mirror again.
   drawReflection=function(...args){
    if(S.userData.mirroring)return
+   begin('reflection');try{mirrorRoad.apply(this,args)}finally{end()}
+  }
+  function mirrorRoad(...args){
    if(forecast.name!=='Clear'||!dome.visible)return wetDraw.apply(this,args)
    // In clear weather the mirror sees the v16.10 panorama and grade, so the road keeps its old shine.
    const u=dome.material.uniforms,old=baseLook.sky,keep={}
@@ -633,16 +641,18 @@ export function graphics(el){
     if(b.sm&&wheel.userData.front===undefined){wheel.getWorldPosition(spot);r.group.worldToLocal(spot);wheel.userData.front=spot.z<0}
     wheel.rotateX(-(b.sm?wheel.userData.front?b.wf:b.wr:b.v)*dt/(wheel.userData.radius||.34))
    }
-   if(level===0&&(side===null||side===b.i))steerCar(r,b,dt)
+   if(level===0&&(side===null||side===b.i)){begin('drivers');steerCar(r,b,dt);end()}
    if(r.driver)r.driver.rotation.z=b.steer*.025
    lit.push({b,...r.lamps.set({brake:!!b.brake,night:!day,rain:forecast.rain,t:lampTime+b.i*.13,haze:scene.fog.density})})
   }
-  shineOn(lit,x,z,!day)
+  begin('lights');shineOn(lit,x,z,!day)
   for(const l of headlights)l.aim(l.b,!day&&!!rigs[l.b.i]?.lamps.own.head)
+  end()
  }
  function drive(all,dt,w,h,replay,profile,view=0,side=null){
   if(stopped!==null){behind=performance.now()/1000-stopped;stopped=null}
   const now=drawn=seconds()
+  if(side!==1)tallyStart();gpuBegin()
   applyQuality(profile,side===null?profile:profiles[Math.max(...all.map(b=>profiles.indexOf(b.profile)))])
   const scale=distanceScale()
   applyDistances(profiles.indexOf(profile))
@@ -693,16 +703,18 @@ export function graphics(el){
    // The sea is built on the first frame, sized to the device's quality tier.
    sea=createSea(scene,R,{tier:Math.max(0,profiles.indexOf(profile)),night:seaPending.night,summer:seaPending.summer});seaPending=null
   }
-  sea?.update(now,dt,C)
+  begin('ocean');sea?.update(now,dt,C);end()
+  begin('particles')
   fx?.setScale(h,C.fov)
   if(side!==1)fx?.update(all,dt,now,player,D.effects)
-  rain(C,waveTime.value,profiles.indexOf(profile),scale)
-  breeze(now);weather(x,z,now)
+  rain(C,waveTime.value,profiles.indexOf(profile),scale);end()
+  begin('scenery');breeze(now);weather(x,z,now);end()
   if(!wetMat.uniforms.reflected.value){
    const near=buildings.filter(b=>Math.hypot(b.x-x,b.z-z)<420&&(b.x-x)*s-(b.z-z)*c>-20).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))
    wetMat.uniforms.blocks.value.forEach((v,i)=>{const b=near[i];b?v.set(b.x,b.z,b.w,b.height):v.set(0,0,0,0)})
   }
   fillLight()
+  begin('particles')
   if(fx){
    // Split runs the simulation once, with both cars, and gives each view its own wake window.
    const tier=Math.max(0,profiles.indexOf(profile)),texels=wakeFor(tier)
@@ -711,6 +723,7 @@ export function graphics(el){
    fx.viewWater(replay?{}:player,h,C.fov)
    if(wetFrame)wake(side??0,texels)?.update(wetFrame.rolled,wetFrame.drops,player,Math.min(dt,.066))
   }
+  end()
   // High and Ultra grade Marina nights with more contrast, so the road needs less dimming there.
   film.update(waveTime.value,profiles.indexOf(profile),dome.material.uniforms.gain.value,forecast.rain?wakes[side??0]:null,light)
   wetMat.uniforms.match.value=Math.min(1,nightTone*(profiles.indexOf(profile)>=2?1.2:1))
@@ -724,13 +737,14 @@ export function graphics(el){
   // In the cockpit the camera is inside the helmet: fold the head away for this picture only.
   const head=inCar?rig.body.bone[rig.body.t.head]:null
   if(head)head.scale.setScalar(1e-3)
-  if(side!==null){C.aspect=w/h;C.updateProjectionMatrix();R.render(scene,C)}
+  if(side!==null){C.aspect=w/h;C.updateProjectionMatrix();begin('draw');R.render(scene,C);end()}
   else{
    if(tier>=2&&dome.visible)glowDraw(scene,w,h,look)
    else if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
   }
   if(head)head.scale.setScalar(1)
-  if(side===null)screen?.render(dt,w,h)
+  if(side===null){begin('post');screen?.render(dt,w,h);end()}
+  gpuEnd();if(side!==0)tallyEnd()
  }
  // ---- Photo Mode -------------------------------------------------------------
  // The race stands still and a drone looks at it. Everything that follows the player's car in a race (levels of detail,
@@ -861,5 +875,7 @@ export function graphics(el){
   car.obj.removeFromParent()
  }
  const effects={hit:o=>screen?.hit(o),smash:()=>screen?.smash(),broken:()=>!!screen?.broken(),clear:()=>screen?.clear()}
- return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info}
+ return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info,
+  // Everything that holds graphics memory, for the performance report.
+  holdings:()=>({roots:[scene,bay?.scene],targets:[wet?.getRenderTarget(),composer?.renderTarget1,composer?.renderTarget2,sun?.shadow.map,...(scene?.userData.impostorTargets||[])]})}
 }
