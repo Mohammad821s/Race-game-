@@ -51,11 +51,11 @@ export function graphics(el){
  R.shadowMap.render=(lights,S,camera)=>{begin('shadows');if(shaping)camera.layers.enable(0);camera.layers.enable(SHADOW_LAYER);try{cast.call(R.shadowMap,lights,S,camera)}finally{camera.layers.disable(SHADOW_LAYER);end()}}
  // When the GPU runs out of memory or resets, the browser drops the WebGL context:
  // the picture freezes. Keep it restorable and let the game pause meanwhile.
- let lost=false
+ let lost=false,revive=false
  // Mobile GPUs stall for seconds when a big texture or a new shader is first needed
  // mid-race: the picture freezes while the race carries on. Upload textures and
  // compile shaders up front, before anything comes into view.
- const warmed=new WeakSet()
+ let warmed=new WeakSet()
  // A shader built for the screen is not the one the bloom buffer or the road mirror needs, so build for what the race
  // will really draw into.
  const buffer=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});let targets=[null]
@@ -84,11 +84,11 @@ export function graphics(el){
   try{for(const target of targets)into(target,()=>R.compile(root,cam||C,scene))}catch(e){console.warn('warm',e)}
   cover()
  }
- el.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;console.warn('WebGL context lost')})
+ el.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=revive=true;console.warn('WebGL context lost')})
  el.addEventListener('webglcontextrestored',()=>{lost=false;screen?.restored();try{for(const bake of scene?.userData.rebake||[])bake()}catch(e){console.warn('rebake',e)};console.warn('WebGL context restored')})
  R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.85
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
- const room=new RoomEnvironment(),pm=new T.PMREMGenerator(R),env=pm.fromScene(room,.03);room.dispose()
+ const room=new RoomEnvironment(),pm=new T.PMREMGenerator(R);let env=pm.fromScene(room,.03);room.dispose()
  const C=new T.PerspectiveCamera(20,1,.12,1400)
  C.layers.enable(GHOST_LAYER)
  let ghost=null,screen=null
@@ -150,7 +150,8 @@ export function graphics(el){
  let parked=null,headlights=[]
  // Real night-city light (Shanghai Bund, Poly Haven, CC0) for reflections in the city at night.
  let nightCity=null
- new HDRLoader().load('tour/night_city.hdr',t=>{nightCity=pm.fromEquirectangular(t).texture;t.dispose()})
+ const lightNight=()=>new HDRLoader().load('tour/night_city.hdr',t=>{nightCity=pm.fromEquirectangular(t).texture;t.dispose()})
+ lightNight()
  // centre: where the car stands on screen, 0 to 1. free: the share of the width left for it.
  function showroom(car,angle,w,h,{x=.5,y=.5,free=1,tier=2}={}){
   bay??=createBay(pm)
@@ -551,19 +552,19 @@ export function graphics(el){
    if(placed>=loads.length&&n===loads.length)break
    const now=performance.now();if(now-news>10000||now-began>45000)break
   }
-  if(scene!==S||lost)return
+  check(S)
   if(placed<loads.length)problem(loads.length-placed+' of '+loads.length+' pieces of scenery not there at the start')
   step(2,1);step(3,null);stage('raceStart','scenery')
   // Let the rings paint once before the long shader build.
   await new Promise(r=>setTimeout(r,30))
-  if(scene!==S||lost)return
+  check(S)
   applyQuality(profile)
   if(seaPending&&seaPending.S===scene){
    sea=createSea(scene,R,{tier:Math.max(0,profiles.indexOf(profile)),night:seaPending.night,summer:seaPending.summer});seaPending=null
   }
   if(sea)await Promise.race([sea.ready,new Promise(r=>setTimeout(r,6000))])
   stage('raceStart','sea')
-  if(scene!==S||lost)return
+  check(S)
   const player=all[0]
   C.position.set(player.x,3,player.z+7);C.lookAt(player.x,.9,player.z-7)
   const cover=uncover(scene)
@@ -578,7 +579,23 @@ export function graphics(el){
    screen??=createScreen(R)
    await Promise.race([screen.warm().catch(e=>console.warn('screen',e)),new Promise(r=>setTimeout(r,5000))])
   }
-  stage('raceStart','effects');step(3,1)
+  check(S);stage('raceStart','effects');step(3,1)
+ }
+ // A race is never begun on graphics that went away while it was loading.
+ function check(S){
+  if(lost||R.getContext().isContextLost())throw Error('The graphics were reset while the race was loading (WebGL context lost)')
+  if(scene!==S)throw Error('The track was changed while it was loading')
+ }
+ // After a reset: waits until the device gives the graphics back, then everything that was drawn on the card itself (light from
+ // the sky, the garage, the track) is made again. Pictures from files go back by themselves.
+ async function recover(){
+  const began=performance.now();let gone=lost||R.getContext().isContextLost()||revive
+  while((lost||R.getContext().isContextLost())&&performance.now()-began<8000)await new Promise(r=>setTimeout(r,200))
+  if(!gone||lost)return
+  revive=false;clearTrack();warmed=new WeakSet()
+  env.dispose();const room=new RoomEnvironment();env=pm.fromScene(room,.03);room.dispose()
+  for(const t of skyLight.values())t.dispose();skyLight.clear();lightNight()
+  bay=null;parked=null
  }
  function applyQuality(profile,shared=profile,photo=false){
   if(!profile||profile===activeQuality)return
@@ -982,7 +999,7 @@ export function graphics(el){
   car.obj.removeFromParent()
  }
  const effects={hit:o=>screen?.hit(o),smash:()=>screen?.smash(),broken:()=>!!screen?.broken(),clear:()=>screen?.clear()}
- return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info,
+ return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,recover,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info,
   // Everything that holds graphics memory, for the performance report.
   holdings:()=>({roots:[scene,bay?.scene],targets:[wet?.getRenderTarget(),composer?.renderTarget1,composer?.renderTarget2,sun?.shadow.map,...(scene?.userData.impostorTargets||[])]})}
 }

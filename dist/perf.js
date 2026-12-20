@@ -83,6 +83,9 @@ export function unpacked(from,to){if(pictures.length<4000)pictures.push([from,to
 // How long at least one of these was busy, in seconds.
 const busy=(list,from,to)=>{let sum=0,end=from;for(const [a,b] of list.map(([a,b])=>[Math.max(a,from),Math.min(b,to)]).filter(([a,b])=>b>a).sort((x,y)=>x[0]-y[0])){if(b>end){sum+=b-Math.max(a,end);end=b}}return r1(sum/1000)}
 const stages={}
+// The parts of getting a race ready, in order: the first one that is not done is where it stands.
+const STEPS=['rivals','sky','line-up','scenery','sea','shaders and pictures','effects']
+export const stepNow=name=>{const s=stages[name];return s?STEPS.find(k=>!(k in s.parts))??'first picture':'first picture'}
 export const loading=name=>{stages[name]={from:performance.now(),last:performance.now(),parts:{}}}
 export function stage(name,part){const s=stages[name];if(!s)return;const t=performance.now();s.parts[part]=r1((s.parts[part]||0)+(t-s.last)/1000);s.last=t}
 export function loaded(name,from=stages[name]?.from??0){
@@ -152,14 +155,14 @@ function device(canvas){
   webgl:gl?gl.getParameter(gl.VERSION):'none',packed}
 }
 // game(): what the game knows about itself (race.js). scenes(): {roots, targets} for the memory estimate (scene.js).
-export function report({canvas,game,scenes}){
+export function report({canvas,game,scenes,browser,failure}){
  const s=sorted(times,count),total=s.reduce((a,b)=>a+b,0),slowest=s.slice(-Math.max(1,Math.ceil(s.length*.01))),n=Math.min(120,Math.ceil(raced/60000))
  const worst=slowest.reduce((a,b)=>a+b,0)/slowest.length
  const minutes=[];for(let i=Math.max(0,n-10);i<n;i++)if(minuteTime[i])minutes.push({minute:i+1,fps:r1(minuteFrames[i]*1000/minuteTime[i])})
  const info=renderer?.info,heap=performance.memory
  const parts=measured?Object.fromEntries(PARTS.map((k,i)=>[k,Math.round(sums[i]/measured*100)/100]).filter(([,v])=>v>0)):null
  return {
-  device:device(canvas),game:race||game(),now:game(),enough:raced>=60000,problems:[...wrong],
+  device:device(canvas),browser:browser?.()??null,startError:failure?.()??null,game:race||game(),now:game(),enough:raced>=60000,problems:[...wrong],
   performance:s.length?{frames:count,seconds:Math.round(raced/1000),fps:r1(s.length*1000/total),low1:r1(1000/worst),p50:r1(at(s,.5)),p95:r1(at(s,.95)),p99:r1(at(s,.99)),longest:r1(longest),over33ms:slow,minutes}:null,
   auto:{changes:tierChanges.length,list:tierChanges.slice(-12)},load:{...notes,...loads},
   cost:{drawCalls:tallied?Math.round(callSum/tallied):null,triangles:tallied?Math.round(triangleSum/tallied):null,mostDrawCalls:mostCalls||null,mostTriangles:mostTriangles||null,geometries:info?.memory.geometries??null,textures:info?.memory.textures??null,programs:info?.programs?.length??null,
@@ -167,6 +170,10 @@ export function report({canvas,game,scenes}){
    cpuMs:parts,gpuMs:gpuCount?Math.round(gpuSum/gpuCount*100)/100:null,gpuTimer:gl?!!gl.getExtension('EXT_disjoint_timer_query_webgl2'):false}
  }
 }
+export const browserText=b=>'Browser: '+b.name
+export const inAppText=b=>b.inApp?'yes ('+b.inApp+')':'no'
+export const rendererText=(b,d)=>b.webgl2?d.webgl:'painted garage only, no WebGL 2'
+export const errorText=f=>f?f.message+'; step: '+f.step+'; '+f.time+'; tried '+f.tries+'x; '+f.quality+', '+f.track+', '+f.version:'none'
 export const ADVICE='Drive a race for at least 60 seconds first, then open this page and copy.'
 export const gpuText=c=>c.gpuMs?c.gpuMs+' ms':c.gpuTimer?'not measured yet':'not available on this phone'
 const none='none (no race driven yet)'
@@ -179,6 +186,8 @@ export function asText(r){
  const g=r.game,p=r.performance,c=r.cost,d=r.device,out=['BAGHDAD RUSH PERFORMANCE REPORT',r.now.version]
  if(!r.enough)out.push('NOT A RACE REPORT: only '+(p?.seconds??0)+' s of racing. '+ADVICE)
  out.push('Phone/PC: '+d.gpu+', '+(d.memoryGB??'unknown')+' GB, '+(d.cores??'unknown')+' cores, screen '+d.screen+' x'+d.pixelRatio+', canvas '+d.canvas)
+ if(r.browser)out.push(browserText(r.browser)+', renderer '+rendererText(r.browser,d),'In-app browser: '+inAppText(r.browser))
+ out.push('Last race that did not start: '+errorText(r.startError))
  out.push((p?'Race: ':'Set to: ')+g.quality+(g.quality==='Auto'?' ('+g.tier+', changed '+r.auto.changes+'x)':'')+(g.steady30?', steady 30':'')+', scale '+g.scale+', distance '+g.distance+', '+g.car+', '+g.track+', '+g.mode+', '+g.weather+', '+g.time+', '+g.camera)
  out.push('Copied in: '+r.now.mode+(p?', after '+p.seconds+' s of racing':', no race driven yet'))
  out.push('Speed: '+(p?p.fps+' fps, 1% low '+p.low1+', frame '+p.p50+'/'+p.p95+'/'+p.p99+' ms (p50/p95/p99), longest '+p.longest+' ms, over 33 ms: '+p.over33ms+' of '+p.frames:none))

@@ -1,6 +1,6 @@
 // Settings, Performance: the live report for testers, the Copy button and the small overlay. The numbers come from perf.js.
 import {field,toggle,icon} from './controls.js'
-import {measure,report,asText,overlayText,clearFrames,describe,loadText,gpuText,ADVICE} from './perf.js'
+import {measure,report,asText,overlayText,clearFrames,describe,loadText,gpuText,browserText,inAppText,rendererText,errorText,ADVICE} from './perf.js'
 // source: what perf.report needs. stage: where the overlay sits.
 export function perfPanel(panel,dialog,source){
  const $=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
@@ -45,6 +45,8 @@ export function perfPanel(panel,dialog,source){
   put('Quality',g.quality+(g.quality==='Auto'?', now '+g.tier+', changed '+r.auto.changes+' times':'')+', picture '+d.canvas+', distance '+g.distance)
   put(p?'Race':'Set to',[g.car,g.track,g.mode,g.weather,g.time,g.camera].join(', '))
   put('Device',d.gpu+', '+x(d.memoryGB)+' GB, '+x(d.cores)+' cores, screen '+d.screen+' x'+d.pixelRatio)
+  if(r.browser){put('Browser',r.browser.name);put('In-app browser',inAppText(r.browser));put('Renderer',rendererText(r.browser,d))}
+  put('Last start error',errorText(r.startError))
   put('First picture',loadText(r.load.garage)??'–')
   put('Last race load',loadText(r.load.raceStart)??'–')
   put('One race frame',c.drawCalls?c.drawCalls+' draws, '+c.triangles+' triangles':'Drive first')
