@@ -296,7 +296,7 @@ export function graphics(el){
    // In clear weather the mirror sees the v16.10 panorama and grade, so the road keeps its old shine.
    const u=dome.material.uniforms,old=baseLook.sky,keep={}
    for(const k of ['map','skyBlend','haze','gain','clampTop','discGain'])keep[k]=u[k].value
-   if(!day&&course.theme==='marina'){dome.visible=false;skybox.visible=true}
+   if(!day&&course.theme==='marina'){dome.visible=false;skybox.visible=true;skybox.updateMatrixWorld(true)}
    else{
     if(legacySky?.image){u.map.value=legacySky;u.skyBlend.value=0}
     u.haze.value=0;u.gain.value=old.gain;u.clampTop.value=old.clampTop;u.discGain.value=old.discGain

@@ -308,6 +308,7 @@ export function prepare(root,i){
    }
   }
   for(let {o,m,p} of paints){if(hex)applyPaint(p,paint);o.material=hex?p:m}},release(){
+  this.restore?.();this.restore=null
   const mats=new Set(),textures=new Set()
   for(const part of [obj,...(this.lods||[])])part.traverse(o=>{if(o.isMesh){o.geometry.dispose();mats.add(o.material)}})
   paints.concat(inserts).forEach(({m,p})=>{mats.add(m);mats.add(p)})
@@ -319,72 +320,141 @@ export function prepare(root,i){
   for(const obj of wheels)batchCar({obj,wheels:[]},{permanent:true})
  }
  if(fragmented)batchCar(car,{permanent:true,filter:o=>/Wheel1A_3D|CallipersCalliper/.test(o.material.name)})
+ // Nothing inside the car moves but these. Placing every other piece anew each frame would cost time for nothing.
+ obj.updateMatrixWorld(true)
+ root.traverse(o=>{if(o!==helm&&!wheels.includes(o))o.matrixAutoUpdate=false})
+ for(const p of [...wheels,helm])p?.traverse(o=>{if(o!==p)o.matrixAutoUpdate=false})
+ inner.matrixAutoUpdate=false
  return car
 }
 
-// Combine static surfaces sharing material and vertex layout. Garage batches only
-// join wheels and brakes on the two fragmented models, leaving paint editable.
+// Combine static surfaces into as few meshes as possible. In a race: everything opaque of the body, of each wheel and of the
+// steering wheel, by material; and all plain materials (no pictures) that differ only in colour, roughness and metal become
+// one, with the three values kept per part. The sources wait outside the graph and come back for the garage.
+// Garage batches (permanent) only join wheels and brakes on the two fragmented models, leaving paint editable.
+const PARTS=64,plainOwn=new Set(['uuid','id','name','version','color','roughness','metalness','userData','_listeners','onBeforeCompile','customProgramCacheKey','_alphaTest'])
+// Two plain materials with the same key look the same but for colour, roughness and metal. Null: not a plain one.
+function plainKey(m){
+ if(!m.isMeshStandardMaterial||m.onBeforeCompile!==T.Material.prototype.onBeforeCompile||m.customProgramCacheKey!==T.Material.prototype.customProgramCacheKey)return null
+ const out=[m.type]
+ for(const k of Object.keys(m)){
+  if(plainOwn.has(k))continue
+  const v=m[k];if(v?.isTexture)return null
+  out.push(k+'='+(v&&typeof v==='object'?JSON.stringify(v.toArray?.()??v):v))
+ }
+ return out.sort().join()
+}
+// One material for up to 64 plain ones. The numbers arrive exactly as they were: nothing is rounded or blended between parts.
+function partsMaterial(list){
+ const m=list[0].clone(),tone=new Float32Array(PARTS*3),skin=new Float32Array(PARTS*2)
+ list.forEach((q,i)=>{q.color.toArray(tone,i*3);skin[i*2]=q.roughness;skin[i*2+1]=q.metalness})
+ m.name='parts';m.color.setRGB(1,1,1);m.roughness=m.metalness=1
+ m.customProgramCacheKey=()=>'car-parts'
+ m.onBeforeCompile=sh=>{
+  sh.uniforms.partTone={value:tone};sh.uniforms.partSkin={value:skin}
+  sh.vertexShader=`attribute vec4 part;uniform vec3 partTone[${PARTS}];uniform vec2 partSkin[${PARTS}];flat varying vec3 vPartTone;flat varying vec2 vPartSkin;\n`+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vPartTone=partTone[int(part.x)];vPartSkin=partSkin[int(part.x)];')
+  sh.fragmentShader='flat varying vec3 vPartTone;flat varying vec2 vPartSkin;\n'+sh.fragmentShader
+   .replace('#include <color_fragment>','diffuseColor.rgb=vPartTone;\n#include <color_fragment>')
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=vPartSkin.x;')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=vPartSkin.y;')
+ }
+ return m
+}
 export function batchCar(car,{permanent=false,filter=()=>true}={}){
  if(car.keepMeshes)return
- const {obj,wheels}=car
- const groups=new Map(),normalMatrix=new T.Matrix3(),v=new T.Vector3()
+ const {obj}=car,pivots=permanent?[]:[...car.wheels,car.helm].filter(Boolean),normalMatrix=new T.Matrix3(),v=new T.Vector3()
+ const unseen=[]
  obj.updateWorldMatrix(true,true)
- const inverse=obj.matrixWorld.clone().invert()
+ const spaces=new Map([obj,...pivots].map(o=>[o,{inverse:o.matrixWorld.clone().invert(),groups:new Map()}]))
+ // Glass is drawn back to front, then in the order it was made: only neighbours in that order go together. Stickers (see-through
+ // only where their picture is) hide nothing behind them, so they go together like everything else.
+ const clear=[]
  obj.traverse(o=>{
-  if(!o.isMesh||o.isSkinnedMesh||!o.geometry.attributes.normal||o.material.transparent||!filter(o))return
+  if(!o.isMesh||o.isSkinnedMesh||!o.geometry.attributes.normal||permanent&&o.material.transparent||!o.material.visible||!filter(o))return
   if(permanent&&o.children.length)return
-  for(let ancestor=o;ancestor;ancestor=ancestor.parent)if(ancestor===car.helm||wheels.includes(ancestor))return
-  const layout=Object.entries(o.geometry.attributes).map(([name,attr])=>name+':'+attr.itemSize).sort().join(',')
-  const key=o.material.uuid+':'+layout
-  if(!groups.has(key))groups.set(key,[])
-  groups.get(key).push(o)
- })
- const combined=new T.Group(),sources=[]
- for(const list of groups.values()){
-  if(list.length<2)continue
-  const material=list[0].material
-  const count=list.reduce((sum,o)=>sum+o.geometry.attributes.position.count,0)
-  const indexCount=list.reduce((sum,o)=>sum+(o.geometry.index?.count??o.geometry.attributes.position.count),0)
-  const index=new Uint32Array(indexCount),geometry=new T.BufferGeometry()
-  for(const [name,attr] of Object.entries(list[0].geometry.attributes)){
-   geometry.setAttribute(name,new T.BufferAttribute(new Float32Array(count*attr.itemSize),attr.itemSize))
+  let home=obj
+  for(let ancestor=o;ancestor;ancestor=ancestor.parent){
+   if(!ancestor.visible&&!permanent)return
+   if(ancestor===car.helm||car.wheels.includes(ancestor)){if(permanent)return;home=ancestor;break}
   }
-  let vertex=0,face=0
-  for(const mesh of list){
-   const matrix=inverse.clone().multiply(mesh.matrixWorld)
-   const mirrored=matrix.determinant()<0
-   normalMatrix.getNormalMatrix(matrix)
-   const source=mesh.geometry
-   for(const [name,attr] of Object.entries(source.attributes)){
-    const dest=geometry.attributes[name]
-    for(let i=0;i<attr.count;i++){
-     const offset=(vertex+i)*attr.itemSize
-     if(name==='position'){
-      v.fromBufferAttribute(attr,i).applyMatrix4(matrix).toArray(dest.array,offset)
-     }else if(name==='normal'){
-      v.fromBufferAttribute(attr,i).applyNormalMatrix(normalMatrix).toArray(dest.array,offset)
-     }else if(name==='tangent'){
-      v.fromBufferAttribute(attr,i).transformDirection(matrix).toArray(dest.array,offset)
-      dest.array[offset+3]=attr.getW(i)*(mirrored?-1:1)
-     }else{
-      for(let k=0;k<attr.itemSize;k++)dest.array[offset+k]=attr.getComponent(i,k)
+  // Glass so thin that it changes no pixel is not drawn at all in a race.
+  if(o.material.transparent&&o.material.opacity<1/512&&!(o.material.transmission>0)){unseen.push(o);return}
+  if(o.material.transparent&&o.material.opacity<1){clear.push([o,home]);return}
+  const {groups}=spaces.get(home),plain=permanent?null:plainKey(o.material)
+  const layout=plain?o.material.vertexColors?'color:'+o.geometry.attributes.color?.itemSize:'':Object.entries(o.geometry.attributes).map(([name,attr])=>name+':'+attr.itemSize).sort().join(',')
+  let key=(plain??o.material.uuid)+':'+layout+(o.castShadow?'':'-')+(o.renderOrder||''),g=groups.get(key)
+  // More than 64 plain materials go on in a second mesh.
+  while(g&&g.plain&&!g.materials.has(o.material)&&g.materials.size>=PARTS){key+='+';g=groups.get(key)}
+  if(!g)groups.set(key,g={plain:!!plain,materials:new Map(),list:[]})
+  if(!g.materials.has(o.material))g.materials.set(o.material,g.materials.size)
+  g.list.push(o)
+ })
+ clear.sort((a,b)=>a[0].id-b[0].id)
+ let run=null,runs=0
+ for(const [o,home] of clear){
+  const {groups,inverse}=spaces.get(home),names=Object.entries(o.geometry.attributes).map(([name,attr])=>name+':'+attr.itemSize).sort().join()
+  const e=inverse.clone().multiply(o.matrixWorld).elements,here=Math.hypot(e[12],e[13],e[14])<1e-4
+  const key=[o.material.uuid,names,o.castShadow,o.renderOrder].join()
+  if(run&&here&&run.here&&run.key===key&&run.home===home)run.list.push(o)
+  else groups.set('glass'+runs++,run={plain:false,materials:new Map([[o.material,0]]),list:[o],key,home,here,glass:true})
+ }
+ const made=[],sources=[...unseen]
+ for(const [home,{inverse,groups}] of spaces){
+  const combined=new T.Group();combined.matrixAutoUpdate=false
+  for(const {plain,materials,list,glass} of groups.values()){
+   if(list.length<2){
+    if(!glass||!runs)continue
+    // A pane of its own keeps its place in the order.
+    const [o]=list,pane=new T.Mesh(o.geometry,o.material);pane.matrix.multiplyMatrices(inverse,o.matrixWorld);pane.matrixAutoUpdate=false
+    pane.castShadow=o.castShadow;pane.receiveShadow=o.receiveShadow;pane.renderOrder=o.renderOrder;pane.userData.shared=true;combined.add(pane);sources.push(o);continue
+   }
+   // Where two surfaces share one place the later one wins, so the order stays the one three.js draws in: by material.
+   list.sort((a,b)=>a.material.id-b.material.id||a.id-b.id)
+   const shared=plain&&materials.size>1,material=shared?partsMaterial([...materials.keys()]):list[0].material
+   const count=list.reduce((sum,o)=>sum+o.geometry.attributes.position.count,0)
+   const indexCount=list.reduce((sum,o)=>sum+(o.geometry.index?.count??o.geometry.attributes.position.count),0)
+   const index=new (count>65535?Uint32Array:Uint16Array)(indexCount),geometry=new T.BufferGeometry()
+   // A plain material reads no texture coordinates or tangents.
+   const names=Object.keys(list[0].geometry.attributes).filter(name=>!plain||name==='position'||name==='normal'||name==='color'&&material.vertexColors)
+   for(const name of names){const {itemSize}=list[0].geometry.attributes[name];geometry.setAttribute(name,new T.BufferAttribute(new Float32Array(count*itemSize),itemSize))}
+   if(shared)geometry.setAttribute('part',new T.BufferAttribute(new Uint8Array(count*4),4))
+   let vertex=0,face=0
+   for(const mesh of list){
+    const matrix=inverse.clone().multiply(mesh.matrixWorld)
+    const mirrored=matrix.determinant()<0
+    normalMatrix.getNormalMatrix(matrix)
+    const source=mesh.geometry
+    for(const name of names){
+     const attr=source.attributes[name],dest=geometry.attributes[name]
+     for(let i=0;i<attr.count;i++){
+      const offset=(vertex+i)*attr.itemSize
+      if(name==='position'){
+       v.fromBufferAttribute(attr,i).applyMatrix4(matrix).toArray(dest.array,offset)
+      }else if(name==='normal'){
+       v.fromBufferAttribute(attr,i).applyNormalMatrix(normalMatrix).toArray(dest.array,offset)
+      }else if(name==='tangent'){
+       v.fromBufferAttribute(attr,i).transformDirection(matrix).toArray(dest.array,offset)
+       dest.array[offset+3]=attr.getW(i)*(mirrored?-1:1)
+      }else{
+       for(let k=0;k<attr.itemSize;k++)dest.array[offset+k]=attr.getComponent(i,k)
+      }
      }
     }
+    if(shared){const own=materials.get(mesh.material),{array}=geometry.attributes.part;for(let i=0;i<source.attributes.position.count;i++)array[(vertex+i)*4]=own}
+    for(let i=0;i<(source.index?.count??source.attributes.position.count);i++){
+     const corner=mirrored?i+2-2*(i%3):i
+     index[face++]=vertex+(source.index?source.index.getX(corner):corner)
+    }
+    vertex+=source.attributes.position.count
+    sources.push(mesh)
    }
-   for(let i=0;i<(source.index?.count??source.attributes.position.count);i++){
-    const corner=mirrored?i+2-2*(i%3):i
-    index[face++]=vertex+(source.index?source.index.getX(corner):corner)
-   }
-   vertex+=source.attributes.position.count
-   sources.push(mesh)
-   mesh.visible=false
+   geometry.setIndex(new T.BufferAttribute(index,1))
+   const mesh=new T.Mesh(geometry,material)
+   mesh.castShadow=list[0].castShadow;mesh.receiveShadow=true;mesh.renderOrder=list[0].renderOrder;mesh.userData.parts=shared;mesh.matrixAutoUpdate=false
+   combined.add(mesh)
   }
-  geometry.setIndex(new T.BufferAttribute(index,1))
-  const mesh=new T.Mesh(geometry,material)
-  mesh.castShadow=mesh.receiveShadow=true
-  combined.add(mesh)
+  if(combined.children.length){home.add(combined);made.push(combined)}
  }
- obj.add(combined)
  if(permanent){
   const obsolete=new Set(sources.map(mesh=>mesh.geometry))
   for(const mesh of sources){
@@ -399,10 +469,16 @@ export function batchCar(car,{permanent=false,filter=()=>true}={}){
   obj.traverse(o=>{if(o.isMesh)obsolete.delete(o.geometry)})
   for(const geometry of obsolete)geometry.dispose()
  }else{
+  // One with parts of its own stays and is only hidden.
+  const away=sources.map(mesh=>[mesh,mesh.children.length?null:mesh.parent])
+  for(const [mesh,parent] of away)if(parent)parent.remove(mesh);else mesh.visible=false
   car.restore=()=>{
-   combined.removeFromParent()
-   combined.children.forEach(o=>o.geometry.dispose())
-   for(const mesh of sources)mesh.visible=true
+   car.restore=null
+   for(const combined of made){
+    combined.removeFromParent()
+    for(const o of combined.children){if(!o.userData.shared)o.geometry.dispose();if(o.userData.parts)o.material.dispose()}
+   }
+   for(const [mesh,parent] of away)if(parent)parent.add(mesh);else mesh.visible=true
   }
  }
 }
