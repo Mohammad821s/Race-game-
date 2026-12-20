@@ -59,9 +59,10 @@ export function graphics(el){
  // A shader built for the screen is not the one the bloom buffer or the road mirror needs, so build for what the race
  // will really draw into.
  const buffer=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});let targets=[null]
- function aim(profile,solo){
+ function aimed(profile,solo){
   const bloomed=solo&&(profiles.indexOf(profile)>=2||!day&&profile.reflection>0)
-  targets=bloomed?[buffer]:profile.reflection>0?[null,buffer]:[null]
+  // The road's mirror, and the sea's, which every tier has.
+  return bloomed?[buffer]:profile.reflection>0&&!(mobileWeather&&forecast.rain)||sea||seaPending?[null,buffer]:[null]
  }
  const into=(target,run)=>{const was=R.getRenderTarget();R.setRenderTarget(target);try{return run()}finally{R.setRenderTarget(was)}}
  // Shows what is hidden, for a shader build. Not the lamps that are out: how many lights shine is part of every shader, and a
@@ -436,6 +437,8 @@ export function graphics(el){
  function lineup(all,startTier=profiles[1]){
   bay?.rest()
   if(!scene)setup(Math.max(0,profiles.indexOf(startTier)))
+  // Shadows and mirrors are part of every shader too, so they stand before the first one is built.
+  sun.castShadow=startTier.shadows>0;targets=aimed(startTier,all[0].solo);built.clear();for(const t of targets)built.add(sun.castShadow+' '+!!t);moving=null
   fade=0
   clearCars()
   // Made before the mood, which puts them out by day: a light that is off costs nothing.
@@ -479,8 +482,45 @@ export function graphics(el){
  // The shaders of the shadows are only built when something casts one for the first time, and three.js cannot be asked for
  // them. So everything casts once behind the loading ring, one triangle each, seen by a camera that sees nothing else.
  const blind=new T.PerspectiveCamera();blind.layers.set(31)
+ // Another tier means other shaders for everything in sight: with or without shadows, for the screen or for the bloom. Built in
+ // one go that stands still for seconds, just when Auto wants to help a slow phone. So the race goes on in the old tier while
+ // the new shaders are built, a few each frame, and the tier changes when the last one is ready.
+ const built=new Set();let moving=null
+ function settled(profile,solo){
+  // Also straight away after Photo Mode, which has a tier of its own.
+  if(!activeQuality||profile===activeQuality||lost||!profiles.includes(activeQuality)){moving=null;return profile}
+  if(moving?.profile!==profile||moving.scene!==scene){
+   const cast=profile.shadows>0,want=aimed(profile,solo),list=[],seen=new Set()
+   const fresh=want.filter(t=>!built.has(cast+' '+!!t))
+   if(fresh.length)scene.traverse(o=>{
+    if(!o.material||!(o.isMesh||o.isPoints||o.isLine||o.isSprite))return
+    const a=o.geometry?.attributes||{},key=[].concat(o.material).map(m=>m.id)+' '+[o.isInstancedMesh,o.isBatchedMesh,o.isSkinnedMesh,!!o.instanceColor,!!a.color,!!a.tangent,!!a.normal,!!a.uv,!!a.uv1,!!a.uv2,o.receiveShadow]
+    if(!seen.has(key)){seen.add(key);list.push(o)}
+   })
+   moving={profile,scene,cast,want,work:fresh.flatMap(target=>list.map(o=>[target,o])),next:0,had:new Set(R.info.programs),programs:null}
+  }
+  const m=moving,began=performance.now()
+  if(m.next<m.work.length){
+   const was=sun.castShadow;sun.castShadow=m.cast
+   try{for(let n=0;n<10&&m.next<m.work.length&&performance.now()-began<4;n++){const [target,o]=m.work[m.next++];if(o.parent)into(target,()=>R.compile({traverse:f=>f(o),traverseVisible(){}},C,scene))}}
+   catch(e){console.warn('tier',e)}finally{sun.castShadow=was}
+   return activeQuality
+  }
+  // Built. Now each one is finished, which is a wait for the graphics driver of its own.
+  m.programs??=R.info.programs.filter(p=>!m.had.has(p))
+  for(let n=0;n<4&&m.programs.length&&performance.now()-began<4;n++){
+   const p=m.programs.at(-1);if(!p.isReady())return activeQuality
+   p.getUniforms();p.getAttributes();m.programs.pop()
+  }
+  if(m.programs.length)return activeQuality
+  if(m.cast&&!sun.castShadow&&!built.has('shapes')){sun.castShadow=true;warmShadows();return activeQuality}
+  for(const t of m.want)built.add(m.cast+' '+!!t)
+  targets=m.want;moving=null
+  return profile
+ }
  function warmShadows(){
   if(!sun.castShadow||lost)return
+  built.add('shapes')
   const draw=R.renderBufferDirect,bit={start:0,count:3,materialIndex:0},culled=[],lamps=[]
   // The number of lights is part of every shader, so all of them shine here too.
   scene.traverse(o=>{if(o.isLight){lamps.push([o,o.layers.mask]);o.layers.enable(31)}if(o.castShadow&&o.frustumCulled){o.frustumCulled=false;culled.push(o)}})
@@ -498,7 +538,6 @@ export function graphics(el){
   const oldSky=forecast.name==='Clear'&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
   await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix),oldSky]),new Promise(r=>setTimeout(r,8000))])
   step(1,1);step(2,null)
-  aim(profile,all[0].solo)
   lineup(all,profile)
   const S=scene,loads=S.userData.loads||[]
   let placed=0
@@ -523,6 +562,7 @@ export function graphics(el){
    for(const m of mats)for(const k in m){const t=m[k];if(t?.isTexture&&!warmed.has(t)&&(t.image||t.isRenderTargetTexture)){try{R.initTexture(t)}catch{}warmed.add(t)}}
   })
   try{for(const target of targets)await into(target,()=>R.compileAsync?R.compileAsync(scene,C):R.compile(scene,C))}catch(e){console.warn('prepare',e)}
+  for(const p of R.info.programs)if(p.isReady()){p.getUniforms();p.getAttributes()}
   warmShadows();cover()
   if(all[0].solo){
    screen??=createScreen(R)
@@ -708,6 +748,7 @@ export function graphics(el){
   if(stopped!==null){behind=performance.now()/1000-stopped;stopped=null}
   const now=drawn=seconds()
   if(side!==1)tallyStart();gpuBegin()
+  if(side===null)profile=settled(profile,!!all[0].solo)
   applyQuality(profile,side===null?profile:profiles[Math.max(...all.map(b=>profiles.indexOf(b.profile)))])
   const scale=distanceScale()
   applyDistances(profiles.indexOf(profile))
