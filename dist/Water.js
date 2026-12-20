@@ -234,6 +234,56 @@ class Water extends Mesh {
 
 		scope.material = material;
 
+		// Baghdad Rush: the corners of the water that is on the screen, in the world, and how near it can be. Null: none of it.
+		// Undefined: a shape this does not know.
+		const corner = new Vector4(), pool = Array.from( { length: 40 }, () => ( { at: new Vector4(), clip: new Vector4() } ) );
+		const found = { points: [], count: 0, near: 1 }, middle = new Vector3(), worldToClip = new Matrix4(), lists = [ [], [] ];
+		function cover( camera, normal ) {
+
+			const { width, height } = geometry.parameters || {};
+			if ( ! width || normal.y < 0.999 ) return undefined;
+			worldToClip.multiplyMatrices( camera.projectionMatrix, camera.matrixWorldInverse );
+			let used = 0, [ from, to ] = lists, n = 4;
+			for ( let i = 0; i < 4; i ++ ) {
+
+				const p = from[ i ] = pool[ used ++ ];
+				p.at.set( ( i === 1 || i === 2 ? 0.5 : - 0.5 ) * width, ( i > 1 ? 0.5 : - 0.5 ) * height, 0, 1 ).applyMatrix4( scope.matrixWorld );
+				p.clip.copy( p.at ).applyMatrix4( worldToClip );
+
+			}
+
+			// Cut the rectangle at the six sides of the view.
+			for ( let side = 0; side < 6; side ++ ) {
+
+				const k = [ 'x', 'y', 'z' ][ side >> 1 ], sign = side & 1 ? 1 : - 1;
+				let m = 0;
+				for ( let i = 0; i < n; i ++ ) {
+
+					const a = from[ i ], b = from[ ( i + 1 ) % n ], da = a.clip.w + sign * a.clip[ k ], db = b.clip.w + sign * b.clip[ k ];
+					if ( da >= 0 ) to[ m ++ ] = a;
+					if ( da >= 0 !== db >= 0 ) {
+
+						const p = pool[ used ++ ], t = da / ( da - db );
+						p.at.lerpVectors( a.at, b.at, t ); p.clip.lerpVectors( a.clip, b.clip, t );
+						to[ m ++ ] = p;
+
+					}
+
+				}
+
+				if ( m < 3 ) return null;
+				[ from, to ] = [ to, from ]; n = m;
+
+			}
+
+			found.count = n;
+			for ( let i = 0; i < n; i ++ ) found.points[ i ] = from[ i ].at;
+			middle.setFromMatrixPosition( scope.matrixWorld );
+			found.near = Math.max( 0.5, Math.hypot( Math.max( 0, Math.abs( cameraWorldPosition.x - middle.x ) - width / 2 ), cameraWorldPosition.y - middle.y, Math.max( 0, Math.abs( cameraWorldPosition.z - middle.z ) - height / 2 ) ) );
+			return found;
+
+		}
+
 		scope.onBeforeRender = function ( renderer, scene, camera ) {
 
 			mirrorWorldPosition.setFromMatrixPosition( scope.matrixWorld );
@@ -248,7 +298,7 @@ class Water extends Mesh {
 
 			// Avoid rendering when mirror is facing away
 
-			if ( view.dot( normal ) > 0 ) return;
+			if ( view.dot( normal ) > 0 ) return false;
 
 			view.reflect( normal ).negate();
 			view.add( mirrorWorldPosition );
@@ -273,6 +323,10 @@ class Water extends Mesh {
 
 			mirrorCamera.updateMatrixWorld();
 			mirrorCamera.projectionMatrix.copy( camera.projectionMatrix );
+
+			// Baghdad Rush: no water on the screen, no mirror.
+			const part = cover( camera, normal );
+			if ( part === null ) return false;
 
 			// Update the texture matrix
 			textureMatrix.set(
@@ -308,6 +362,38 @@ class Water extends Mesh {
 			projectionMatrix.elements[ 14 ] = clipPlane.w;
 
 			eye.setFromMatrixPosition( camera.matrixWorld );
+
+			// Baghdad Rush: draw only the part of the mirror that the water on the screen can read, at the very same pixels.
+			const { width, height } = renderTarget;
+			let x0 = 0, y0 = 0, x1 = width, y1 = height;
+			if ( part !== undefined ) {
+
+				const bend = ( 0.001 + 1 / part.near ) * material.uniforms[ 'distortionScale' ].value;
+				let u0 = 1, v0 = 1, u1 = 0, v1 = 0;
+				for ( let i = 0; i < part.count; i ++ ) {
+
+					corner.copy( part.points[ i ] ).applyMatrix4( textureMatrix );
+					const u = corner.x / corner.w, v = corner.y / corner.w;
+					u0 = Math.min( u0, u ); u1 = Math.max( u1, u ); v0 = Math.min( v0, v ); v1 = Math.max( v1, v );
+
+				}
+
+				x0 = Math.max( 0, Math.floor( ( u0 - bend ) * width ) - 2 ); x1 = Math.min( width, Math.ceil( ( u1 + bend ) * width ) + 2 );
+				y0 = Math.max( 0, Math.floor( ( v0 - bend ) * height ) - 2 ); y1 = Math.min( height, Math.ceil( ( v1 + bend ) * height ) + 2 );
+				if ( x1 <= x0 || y1 <= y0 ) return false;
+				const w = x1 - x0, h = y1 - y0, e = projectionMatrix.elements;
+				for ( let i = 0; i < 16; i += 4 ) {
+
+					e[ i ] = e[ i ] * width / w + e[ i + 3 ] * ( ( width - 2 * x0 ) / w - 1 );
+					e[ i + 1 ] = e[ i + 1 ] * height / h + e[ i + 3 ] * ( ( height - 2 * y0 ) / h - 1 );
+
+				}
+
+			}
+
+			renderTarget.viewport.set( x0, y0, x1 - x0, y1 - y0 );
+			renderTarget.scissor.copy( renderTarget.viewport );
+			renderTarget.scissorTest = true;
 
 			// Render
 
