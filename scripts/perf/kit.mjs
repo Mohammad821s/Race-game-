@@ -95,6 +95,8 @@ export async function open(browser,server,{device='phone',query=CLEAR,track=0,li
  await page.addInitScript(s=>{for(const k in s)localStorage[k]=s[k]},{rushTour:JSON.stringify({track,level,count}),marinaLight:light,marinaQuality:quality,rushDistance:distance,marinaShowFps:'off',marinaGarage:JSON.stringify({id:car,paints,finishVersion:3}),rushDriver:driver,marinaCamera:camera,...extra})
  await page.goto('http://localhost:'+server.address().port+'/?'+query)
  await page.waitForFunction(()=>window.__race&&window.__race.active&&!document.getElementById('start').disabled)
+ // On a busy PC the page may not have given the picture its size yet.
+ await page.waitForFunction(()=>window.__race.display.dbg.R.domElement.width>50)
  return {page,ctx,log,close:()=>ctx.close()}
 }
 // Stops the garage loop and takes the clock over.

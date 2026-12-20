@@ -2,8 +2,7 @@
 // call, and each building outside the view is skipped. Near model, then a light one. Measured: a flat picture gains
 // nothing here, because it would be a draw call more.
 import * as T from 'three'
-import {GLTFLoader} from './GLTFLoader.js'
-import {MeshoptDecoder} from './meshopt_decoder.module.js'
+import {models} from './packed.js'
 import {D} from './distances.js'
 import {day,sunset} from './mode.js'
 import {forecast} from './weather.js'
@@ -90,7 +89,7 @@ const files=new Map()
 let book=null
 export const houseBook=()=>book||=fetch('city/houses.json').then(r=>r.json())
 const fetchHouse=name=>{
- if(!files.has(name))files.set(name,new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('city/'+name+'.glb').then(({scene})=>{
+ if(!files.has(name))files.set(name,models().loadAsync('city/'+name+'.glb').then(({scene})=>{
   scene.updateMatrixWorld(true);const out={}
   scene.traverse(o=>{if(!o.isMesh)return
    // One layout for all, or they cannot share a batch.

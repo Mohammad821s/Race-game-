@@ -6,6 +6,7 @@
 // The Mercedes W14 is CC BY-NC-ND: no derived version of it may be made. Never add it here.
 import fs from 'node:fs'
 import sharp from 'sharp'
+import {pixels} from './pack-textures.mjs'
 import * as T from 'three'
 import {Document,Logger,NodeIO} from '@gltf-transform/core'
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions'
@@ -38,7 +39,8 @@ async function images(id){
  for(const m of doc.getRoot().listMaterials()){
   const read=async(t,space)=>{
    if(!t)return null
-   const {data,info}=await sharp(Buffer.from(t.getImage())).resize(256,256,{fit:'fill'}).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+   const b=Buffer.from(t.getImage()),packed=t.getMimeType()==='image/ktx2'&&await pixels(b)
+   const {data,info}=await (packed?sharp(packed.data,{raw:{width:packed.width,height:packed.height,channels:4}}):sharp(b)).resize(256,256,{fit:'fill'}).ensureAlpha().raw().toBuffer({resolveWithObject:true})
    const px=new Float32Array(data.length),c=new T.Color()
    for(let i=0;i<data.length;i+=4){c.setRGB(data[i]/255,data[i+1]/255,data[i+2]/255,space);px[i]=c.r;px[i+1]=c.g;px[i+2]=c.b;px[i+3]=data[i+3]/255}
    return {px,w:info.width,h:info.height}

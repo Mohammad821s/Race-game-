@@ -6,8 +6,11 @@ import {cars} from './dist/cars.js'
 import {GLTFLoader} from './dist/GLTFLoader.js'
 import {MeshoptDecoder} from './dist/meshopt_decoder.module.js'
 import fs from 'node:fs'
+import * as T from 'three'
 globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1,height:1})
-let loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+// The packed pictures are not looked at here: a grey stands in.
+const grey={load(u,done){const t=new T.Texture();t.mipmaps=[{data:new Uint8Array(4).fill(128),width:1,height:1}];t.image={width:1,height:1};queueMicrotask(()=>done(t));return t},detectSupport(){return this}}
+let loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(grey)
 for(let [i,[id]] of cars.entries()){
  const root=(await loader.parseAsync(Uint8Array.from(fs.readFileSync('dist/fleet/'+id+'.glb')).buffer,'')).scene
  const fragmented=['bugatti-tourbillon','ferrari-sf90-xx'].includes(id)

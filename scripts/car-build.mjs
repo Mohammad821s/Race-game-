@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {createRequire} from 'node:module'
 import {fileURLToPath,pathToFileURL} from 'node:url'
+import {packFile} from './pack-textures.mjs'
 const TOOLS=process.env.CAR_TOOLS||'D:/Projects/_lod-tools'
 const need=createRequire(path.join(TOOLS,'x.js')),load=async p=>import(pathToFileURL(need.resolve(p)).href)
 const {NodeIO}=await load('@gltf-transform/core'),{ALL_EXTENSIONS,KHRTextureBasisu}=await load('@gltf-transform/extensions')
@@ -77,7 +78,7 @@ export async function lighten(doc,size,rule){
  }
  for(const m of doc.getRoot().listMeshes())if(!m.listPrimitives().length){m.listParents().filter(n=>n.propertyType==='Node').forEach(n=>n.dispose());m.dispose()}
 }
-// Ultra: GPU-compressed (KTX2, encoder: ktx2-encoder, MIT). Standard: WebP.
+// Ultra: GPU-compressed (KTX2, encoder: ktx2-encoder, MIT). Standard: WebP here, then packed by save().
 export async function textures(doc,{size,ktx2,sizes={}}){
  const list=doc.getRoot().listTextures(),used=new Map()
  for(const m of doc.getRoot().listMaterials())for(const k of ['BaseColor','Emissive','Normal','MetallicRoughness','Occlusion']){const t=m[`get${k}Texture`]();if(t)used.set(t,k)}
@@ -97,5 +98,7 @@ export async function save(doc,dir,id){
  const root=doc.getRoot(),tris=count(root);let verts=0;for(const m of root.listMeshes())for(const p of m.listPrimitives())verts+=p.getAttribute('POSITION').getCount()
  await doc.transform(F.meshopt({encoder:MeshoptEncoder,level:'high'}))
  const b=await io.writeBinary(doc);fs.writeFileSync(path.join(DIST,dir,id+'.glb'),b)
+ // The standard model's pictures, packed the way every car's are.
+ if(dir==='fleet')await packFile('fleet/'+id+'.glb')
  console.log(dir.padEnd(9),id,'triangles',Math.round(tris),'vertices',verts,'meshes',root.listMeshes().length,'materials',root.listMaterials().length,'textures',root.listTextures().length,'KB',Math.round(b.length/1024))
 }

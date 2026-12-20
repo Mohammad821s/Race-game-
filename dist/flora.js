@@ -1,8 +1,7 @@
 // Plants: one draw call per species and level. Near model, light model, lit picture, each melting into the next.
 // Models are made by scripts/plants from scans (sources in credits.html): a trunk and leaf cards in one geometry.
 import * as T from 'three'
-import {GLTFLoader} from './GLTFLoader.js'
-import {MeshoptDecoder} from './meshopt_decoder.module.js'
+import {models} from './packed.js'
 import {D} from './distances.js'
 import {bakeLit,cardField,SOFT,DITHER,THROUGH} from './impostor.js'
 import {forecast} from './weather.js'
@@ -70,7 +69,7 @@ function shade(map){
 // Loaded plants stay for the next race: the files are small and the tracks share them.
 const files=new Map()
 export function plant(name){
- if(!files.has(name))files.set(name,new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('flora/'+name+'.glb').then(({scene})=>{
+ if(!files.has(name))files.set(name,models().loadAsync('flora/'+name+'.glb').then(({scene})=>{
   scene.updateMatrixWorld(true);const out={name,levels:{}}
   scene.traverse(o=>{
    if(!o.isMesh)return

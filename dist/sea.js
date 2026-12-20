@@ -1,8 +1,7 @@
 import * as T from 'three'
 import { Ocean } from './fftocean.js'
 import { Water } from './Water.js'
-import { GLTFLoader } from './GLTFLoader.js'
-import { MeshoptDecoder } from './meshopt_decoder.module.js'
+import { models } from './packed.js'
 import { D } from './distances.js'
 import { begin, end } from './perf.js'
 import { bakeLit, cardField, meltSet, meltAt, partsOf } from './impostor.js'
@@ -118,7 +117,7 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
   // ---- boats: full models up close, lit pictures further out -------------
   let seed = 911
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-  const boats = [], fields = [], loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const boats = [], fields = [], loader = models()
   const ready = Promise.allSettled(BOATS.map(([name, len, count]) =>
     loader.loadAsync('tour/' + name + '.glb').then(({ scene }) => {
       if (!group.parent) return
