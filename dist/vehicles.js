@@ -360,16 +360,47 @@ function partsMaterial(list){
  }
  return m
 }
+// Shapes on this layer are drawn into the shadow map only (scene.js turns it on for that pass).
+export const SHADOW_LAYER=2
+// One plain shape per space that throws the shadow of everything in it: the same triangles, without a draw per part.
+function shadowShapes(car,spaces){
+ const made=[],silent=[],lists=new Map(),v=new T.Vector3()
+ const home=o=>{let at=car.obj;for(let a=o;a;a=a.parent){if(!a.visible)return null;if(a===car.obj)break;if(at===car.obj&&spaces.has(a))at=a}return at}
+ car.obj.traverse(o=>{
+  const m=o.material
+  if(!o.isMesh||!o.castShadow||o.isSkinnedMesh||Array.isArray(m)||!m.visible||m.alphaTest||m.alphaMap||m.displacementMap||o.customDepthMaterial||o.morphTargetInfluences)return
+  const at=home(o);if(!at)return
+  const key=m.shadowSide??[T.BackSide,T.FrontSide,T.DoubleSide][m.side];let sides=lists.get(at);if(!sides)lists.set(at,sides=new Map())
+  if(!sides.has(key))sides.set(key,[]);sides.get(key).push(o)
+ })
+ for(const [at,sides] of lists)for(const [side,list] of sides){
+  if(list.length<2)continue
+  let count=0,size=0;for(const {geometry:g} of list){count+=g.attributes.position.count;size+=g.index?.count??g.attributes.position.count}
+  const place=new Float32Array(count*3),index=new (count>65535?Uint32Array:Uint16Array)(size);let n=0,k=0
+  for(const o of list){
+   const matrix=spaces.get(at).inverse.clone().multiply(o.matrixWorld),{attributes:{position:p},index:i}=o.geometry,flip=matrix.determinant()<0
+   for(let j=0;j<p.count;j++)v.fromBufferAttribute(p,j).applyMatrix4(matrix).toArray(place,(n+j)*3)
+   for(let j=0,c=i?.count??p.count;j<c;j++){const q=flip?j+2-2*(j%3):j;index[k++]=n+(i?i.getX(q):q)}
+   n+=p.count;silent.push(o);o.castShadow=false
+  }
+  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(place,3));geometry.setIndex(new T.BufferAttribute(index,1))
+  const shape=new T.Mesh(geometry,new T.MeshBasicMaterial({shadowSide:side}));shape.castShadow=true;shape.layers.set(SHADOW_LAYER);shape.matrixAutoUpdate=false;shape.name='shadow'
+  at.add(shape);made.push(shape)
+ }
+ return ()=>{for(const o of silent)o.castShadow=true;for(const o of made){o.removeFromParent();o.geometry.dispose();o.material.dispose()}}
+}
 export function batchCar(car,{permanent=false,filter=()=>true}={}){
  if(car.keepMeshes)return
  const {obj}=car,pivots=permanent?[]:[...car.wheels,car.helm].filter(Boolean),normalMatrix=new T.Matrix3(),v=new T.Vector3()
  const unseen=[]
  obj.updateWorldMatrix(true,true)
  const spaces=new Map([obj,...pivots].map(o=>[o,{inverse:o.matrixWorld.clone().invert(),groups:new Map()}]))
+ const loud=permanent?null:shadowShapes(car,spaces)
  // Glass is drawn back to front, then in the order it was made: only neighbours in that order go together. Stickers (see-through
  // only where their picture is) hide nothing behind them, so they go together like everything else.
  const clear=[]
  obj.traverse(o=>{
+  if(o.name==='shadow'&&!o.layers.isEnabled(0))return
   if(!o.isMesh||o.isSkinnedMesh||!o.geometry.attributes.normal||permanent&&o.material.transparent||!o.material.visible||!filter(o))return
   if(permanent&&o.children.length)return
   let home=obj
@@ -479,6 +510,7 @@ export function batchCar(car,{permanent=false,filter=()=>true}={}){
     for(const o of combined.children){if(!o.userData.shared)o.geometry.dispose();if(o.userData.parts)o.material.dispose()}
    }
    for(const [mesh,parent] of away)if(parent)parent.add(mesh);else mesh.visible=true
+   loud()
   }
  }
 }

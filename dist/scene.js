@@ -6,7 +6,7 @@ import {createWake} from './wake.js'
 import {precipitation} from './rain.js'
 import {forecast,weatherLook,randomWeather,mobileWeather} from './weather.js'
 import * as T from 'three'
-import {batchCar} from './vehicles.js'
+import {batchCar,SHADOW_LAYER} from './vehicles.js'
 import {useRenderer} from './packed.js'
 import {Reflector} from './Reflector.js'
 import {RoomEnvironment} from './RoomEnvironment.js'
@@ -48,7 +48,7 @@ export function graphics(el){
  const R=new T.WebGLRenderer({canvas:el,alpha:true,antialias:true,powerPreference:'high-performance'})
  useRenderer(R);watch(R)
  const cast=R.shadowMap.render
- R.shadowMap.render=(lights,S,camera)=>{begin('shadows');cast.call(R.shadowMap,lights,S,camera);end()}
+ R.shadowMap.render=(lights,S,camera)=>{begin('shadows');camera.layers.enable(SHADOW_LAYER);try{cast.call(R.shadowMap,lights,S,camera)}finally{camera.layers.disable(SHADOW_LAYER);end()}}
  // When the GPU runs out of memory or resets, the browser drops the WebGL context:
  // the picture freezes. Keep it restorable and let the game pause meanwhile.
  let lost=false
