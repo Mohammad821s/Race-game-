@@ -36,15 +36,17 @@ if(process.argv[1]&&pathToFileURL(path.resolve(process.argv[1])).href===import.m
    if(Math.max(m.width,m.height)<512||Math.min(m.width,m.height)<32)continue
    // The rocks are a few metres of stone drawn forty metres wide: their grain needs every pixel. Only how rough they are does not show.
    if(/boulder/.test(f)&&(process.env.ROCK==='B'?q.uses.has('colour'):q.uses.has('colour')||q.uses.has('normal')))continue
+   // The steel of the grandstand stands right beside the road: only how rough it is comes small.
+   if(/sk_stand/.test(f)&&!q.uses.has('surface'))continue
    // A plant keeps its bark in the place for glowing pictures (flora.js).
    swap.set(q.i,{data:await half(bytes,q.mime,q.uses.has('colour')||q.uses.has('glow'))})
   }
   const to=DIST+'lean/'+f;fs.mkdirSync(path.dirname(to),{recursive:true});writeGlb(to,glb,swap)
   const p=fs.statSync(DIST+f).size,q=fs.statSync(to).size;a+=p;b+=q;console.log(f.padEnd(40),swap.size+' pictures',Math.round(p/1024)+' -> '+Math.round(q/1024)+' KB')
  }
- // The land of each track (four square pictures in a column), and the advertising on the barriers.
- for(const f of [...fs.readdirSync(DIST+'ground').map(f=>'ground/'+f),'sponsor.png']){
-  const bytes=fs.readFileSync(DIST+f),to=DIST+'lean/'+f.replace('.png','.webp');fs.mkdirSync(path.dirname(to),{recursive:true})
+ // The land of each track (four square pictures in a column). The advertising on the barriers stays whole: the car passes within a metre of it.
+ for(const f of fs.readdirSync(DIST+'ground').map(f=>'ground/'+f)){
+  const bytes=fs.readFileSync(DIST+f),to=DIST+'lean/'+f;fs.mkdirSync(path.dirname(to),{recursive:true})
   fs.writeFileSync(to,await half(bytes,'image/webp',true));const q=fs.statSync(to).size;a+=bytes.length;b+=q;console.log(f.padEnd(40),Math.round(bytes.length/1024)+' -> '+Math.round(q/1024)+' KB')
  }
  console.log(Math.round(a/1024)+' -> '+Math.round(b/1024)+' KB')

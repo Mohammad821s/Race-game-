@@ -487,7 +487,7 @@ let lined=null
 // The next race while the player is in the garage or reads the results: its rivals and weather are drawn, its files come down quietly.
 let drawn=null
 const raceKey=()=>[id,course.name,difficulty,drivers].join()
-const sceneFiles=()=>{const p=currentProfile();return trackFiles(course,profiles.indexOf(p)<2)}
+const sceneFiles=drivers=>trackFiles(course,profiles.indexOf(currentProfile())<2,drivers)
 // The cars next to this one come before the rivals, and no more than three rivals: another car or track draws others.
 async function fetchRace(on){
  if(!gpu||thrifty()||carQuality())return
@@ -509,7 +509,7 @@ async function prepareRace(button){
  display.clearCars?.()
  const slots=lined||(drawn?.key===raceKey()?drawn.slots:grid(id));lined=slots;drawn=null;slots[0].car=active;slots[0].solo=true
  // Sky and scenery come down next to the rivals, not after them.
- fetchFiles([...(thrifty()?[]:skyFiles(nextWeather(),currentProfile().reflection>0)),...sceneFiles()],{many:6,priority:'auto'})
+ fetchFiles([...(thrifty()?[]:skyFiles(nextWeather(),currentProfile().reflection>0)),...sceneFiles(false)],{many:6,priority:'auto'})
  let done=0
  const came=await Promise.allSettled(slots.slice(1).map(async b=>{
   b.car=await loadRacer(b.id);b.car.paint(rivalPaint(b.id))

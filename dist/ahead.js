@@ -4,10 +4,11 @@ import {raceFiles} from './racefiles.js'
 import {events} from './tour.js'
 const asked=new Set(),line=()=>navigator.connection
 export const thrifty=()=>!!line()?.saveData||/2g|3g/.test(line()?.effectiveType||'')
-// What a track needs, largest first. small: the tiers with half-size pictures (lean.js).
-export function trackFiles(track,small){
- const list=raceFiles[events.indexOf(track)]||[]
- return small?list:list.filter(f=>f!=='lean/sponsor.webp').map(f=>f.replace(/^lean\//,''))
+// What a track needs, largest first. The drivers come last: no race waits for them. small: the tiers with half-size pictures (lean.js).
+export function trackFiles(track,small,drivers=true){
+ let list=raceFiles[events.indexOf(track)]||[]
+ if(!drivers)list=list.filter(f=>!f.includes('/driver_'))
+ return small?list:list.map(f=>f.replace(/^lean\//,''))
 }
 export const skyFiles=(weather,mirror)=>[weather.file,weather.mix&&weather.second,mirror&&weather.name==='Clear'&&'sunflowers_puresky'].filter(Boolean).map(n=>'tour/'+n+'.hdr')
 export const carFiles=ids=>[...new Set(ids)].flatMap(id=>['fleet/'+id+'.glb','fleet-lod/'+id+'.glb'])

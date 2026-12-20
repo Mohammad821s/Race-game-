@@ -1,4 +1,4 @@
-// Performance and Balanced read the pictures of plants, rocks, land and barriers at half their width and height (dist/lean, made by
+// Performance and Balanced read the pictures of plants, rocks and land at half their width and height (dist/lean, made by
 // scripts/lean-textures.mjs). On those canvases the biggest copy of a picture is hardly ever drawn, and it is three quarters of its
 // memory. High, Ultra and Photo Mode use the full files: a track built with the small ones gets the full ones when one of them starts.
 import {models} from './packed.js'
