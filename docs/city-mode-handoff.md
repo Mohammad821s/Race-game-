@@ -1,7 +1,7 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
 Status: **in progress, owner said "continue" on 2026-12-20. Now: priority A-F, then Astra to 8/10.**
-Last update: 2026-12-21, Fable 5.2. Nothing published yet.
+Last update: 2026-12-21 (round 4 sent), Fable 5.2. Nothing published yet.
 
 ## Goal
 Shibuya Crossing area (south 35.6561, west 139.6939, north 35.6629, east 139.7072) as the HOME of the
@@ -26,17 +26,22 @@ ready for left-hand traffic). Do not start phase 2.
 - A boot into Shibuya, Garage button, garage lists the race tracks, "Back to city" on every track,
   old tracks unchanged. **Done in scratch**, tested (boot 2.5 s on the PC; `tools/boot.mjs`).
   `?garage` opens the garage as before; so does a browser without the graphics or a failed load.
-- B GTA-style rotating minimap from OSM. **Code done** (`zone/minimap.js`); waits for the road
-  network export (`net`, `rail`, `green`, `waterp` in zone.json).
-- C real street widths + measured table, D topology audit with before/after: **running** (subagent,
-  output in `D:/Projects/_tokyo/report/roads/`).
+- B GTA-style rotating minimap from OSM. **Done in scratch** (`zone/minimap.js`; road classes,
+  buildings, rail, green, rivers, zone edge, garage marker G; marker sits at the crossing for now).
+- C real street widths, D topology audit: **done in scratch** (`tools/zone.py`, `roadaudit.py`,
+  `roadmeasure.py`; report in `D:/Projects/_tokyo/report/roads/`). Kerb to kerb before/after:
+  Center Gai 4.0/7.3, Dogenzaka 6.8/10.0, Koen-dori 6.8/9.9, Meiji-dori half 6.8/9.2, Miyamasuzaka
+  6.8/10.0, Route 246 half 8.9/11.2 m. Audit problems 453 -> 182 (left: OSM buildings drawn into
+  streets, tunnel mouths not modelled, sidewalk lines near kerbs). Real figures found for 3 streets only.
 - E road = the race tracks' own mirror road. **Done in scratch**: same material and mirror
-  (`waterfilm.js` got one varying, 0 on circuits), laid on the hills by `zone/tokyo.js`; the mirror
-  plane rides at the car's height.
-- F Astra's list: curved glass corner with one picture and bigger tenant boards **done**; shopfront
-  kit **running** (subagent); stop lines, arrows, zone edge, slope **open**.
-- Then: Astra; then terrain in physics, bridges, collision, 250 cap, chunk loading, split screen,
-  proof that nothing old changed.
+  (`waterfilm.js` got one varying, 0 on circuits), all asphalt in one mesh; the mirror plane rides
+  at the car's height.
+- F Astra's list: curved glass corner, tenant boards, lit shopfront kit (`kit/`), outer ring of
+  blocks on the hills, stop lines on the left and lane arrows: **done in scratch**.
+- Terrain now baked from Copernicus GLO-30 (`data/glo30/dem_glo30.npy`); GSI grid no longer read.
+- **Astra round 4 sent** (`D:/Projects/_refs/tokyo/review/step1-round4/`). Repeat until 8/10.
+- Then: terrain in physics, bridges, collision, 250 cap, chunk loading, split screen,
+  proof that nothing old changed, KTX2, credits, port to this repo, publish.
 
 ## Decisions
 - Elevation: GSI terms are NOT clear for a derived grid inside a game (credit-only is stated for
@@ -49,16 +54,16 @@ ready for left-hand traffic). Do not start phase 2.
   Copernicus programme by law or by delegation do not incur any liability for any use of the
   Copernicus WorldDEM-30". GLO-30 is a surface model (roofs): ground = morphological opening
   210 m + blur (`data/glo30/make.py`); against GSI 3.7 m RMS, Dogenzaka climb 20.9 m (GSI 19.4).
-  Swap of `dem.npy` in `zone.py` still to do. GSI data must not ship.
+  Installed in `zone.py`. GSI data must not ship.
 - toktx approved by the owner but not on this PC; the repo's own `ktx2-encoder` (Basis, already
   used by `scripts/pack-textures.mjs`) makes the same KTX2. Array textures: one KTX2 per layer,
   joined at load. Not built yet.
 - The 6 CC BY-SA reference photos stay, comparison only.
 
 ## Measurements (Step 0, Performance tier, phone profile: 844x390, dpr 2.5, CPU 6x slower)
-Tokyo 10.8-12.0 ms frame, 165 draws, 0.3 M triangles, 67 MB textures, load 6.3 s. Dusk Marina
-(heaviest) 17.2 ms, 167 draws, 0.7 M, 338 MB, 9.9 s. Desktop GPU; no real phone yet. To be measured
-again with the mirror road. High tier zone textures 327 MB uncompressed.
+Tokyo with mirror road and new roads 11.3-13.2 ms frame, 170 draws, 0.34 M triangles, 67 MB
+textures, load 3.3 s. Dusk Marina (heaviest) 17.2 ms, 167 draws, 0.7 M, 338 MB, 9.9 s. Desktop GPU; no
+real phone yet. High tier zone textures 327 MB uncompressed.
 
 ## Astra
 Step 0: 3 rounds, 24 shots, scores 4, 5, 6. Open list (round 3): glass corner; lanes too wide, no
