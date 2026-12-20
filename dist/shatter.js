@@ -213,7 +213,7 @@ export function createScreen(R){
   // One hidden draw builds both shaders and sends the photo to the GPU.
   const tiny=new T.WebGLRenderTarget(4,4)
   shared.view.value=s.photo.value
-  quietly(()=>{R.setRenderTarget(tiny);R.render(scene,camera)})
+  quietly(()=>{R.setRenderTarget(tiny);R.render(scene,camera);R.setRenderTarget(null);R.compile(scene,camera)})
   top.setSize(4,4,false);top.render(pieces,camera)
   shared.view.value=copy;tiny.dispose()
  })

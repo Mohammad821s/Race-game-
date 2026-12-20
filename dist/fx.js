@@ -29,17 +29,18 @@ function skidLayer(scene){
   // Rubber is laid unevenly: a fine tread grain breaks up the stripe.
   fragmentShader:'uniform vec3 tint;varying float vA;varying vec2 vP;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}void main(){float g=.72+.28*h(floor(vP*18.));gl_FragColor=vec4(tint,vA*g);}'
  })
- const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=2;scene.add(mesh)
- let next=0
+ const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=2;mesh.visible=false;scene.add(mesh)
+ // Only the marks laid so far are drawn, and none once the last has faded.
+ let next=0,laid=0,latest=-1e9
  function quad(a,b,w,o){
   const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w,k=next*4
   pos.set([a.x-nx,.03,a.z-nz,a.x+nx,.03,a.z+nz,b.x-nx,.03,b.z-nz,b.x+nx,.03,b.z+nz],k*3)
   alpha.set([o,o,o,o],k);born.fill(now.value,k,k+4)
   g.attributes.position.addUpdateRange(k*3,12);g.attributes.alpha.addUpdateRange(k,4);g.attributes.born.addUpdateRange(k,4)
   g.attributes.position.needsUpdate=g.attributes.alpha.needsUpdate=g.attributes.born.needsUpdate=true
-  next=(next+1)%MARKS
+  next=(next+1)%MARKS;laid=Math.max(laid,k/4+1);latest=now.value;g.setDrawRange(0,laid*6);mesh.visible=true
  }
- return {mesh,quad,time(t){now.value=t},clear(){alpha.fill(0);g.attributes.alpha.needsUpdate=true}}
+ return {mesh,quad,time(t){now.value=t;if(t-latest>30)mesh.visible=false},clear(){alpha.fill(0);g.attributes.alpha.needsUpdate=true;laid=next=0;latest=-1e9;mesh.visible=false}}
 }
 
 // Tyre smoke: thin puffs from the four Kenney smoke sprites (CC0) that leave each spinning tyre,
@@ -69,11 +70,12 @@ function smokeLayer(scene){
   float a=t.a*vL;if(a<.004)discard;
   gl_FragColor=vec4(shade*(.78+.3*t.r),a);}`
  })
- const pts=new T.Points(g,m);pts.frustumCulled=false;pts.renderOrder=3;scene.add(pts)
- let next=0
+ const pts=new T.Points(g,m);pts.frustumCulled=false;pts.renderOrder=3;pts.visible=false;scene.add(pts)
+ // reach: puffs up to here may be alive. Nothing is drawn or sent to the graphics card beyond it, or while there is no smoke.
+ let next=0,reach=0
  // x, z: tyre contact; vx, vz: start velocity; strength 0-1.
  function emit(x,z,vx,vz,strength,big){
-  const i=next;next=(next+1)%SMOKE
+  const i=next;next=(next+1)%SMOKE;reach=Math.max(reach,i+1)
   pos.set([x+(Math.random()-.5)*.25,.18+Math.random()*.2,z+(Math.random()-.5)*.25],i*3)
   vel.set([vx+(Math.random()-.5)*.8,.25+Math.random()*.5+.4*big,vz+(Math.random()-.5)*.8],i*3)
   look.set([Math.floor(Math.random()*4),Math.random()*6.283],i*2)
@@ -81,7 +83,8 @@ function smokeLayer(scene){
   power[i]=.16+.2*strength;size[i]=start[i];life[i]=power[i]
  }
  function step(dt){
-  for(let i=0;i<SMOKE;i++){
+  let alive=0
+  for(let i=0;i<reach;i++){
    if(life[i]<=0)continue
    age[i]+=dt
    const t=age[i]/span[i]
@@ -89,11 +92,17 @@ function smokeLayer(scene){
    pos[i*3]+=vel[i*3]*dt;pos[i*3+1]+=vel[i*3+1]*dt;pos[i*3+2]+=vel[i*3+2]*dt
    const drag=Math.exp(-dt*1.8);vel[i*3]*=drag;vel[i*3+2]*=drag;vel[i*3+1]*=Math.exp(-dt*.6)
    size[i]=start[i]+grow[i]*Math.sqrt(t)
-   life[i]=power[i]*Math.min(1,t*6)*(1-t)*(1-t)
+   life[i]=power[i]*Math.min(1,t*6)*(1-t)*(1-t);alive=i+1
   }
-  g.attributes.position.needsUpdate=g.attributes.size.needsUpdate=g.attributes.life.needsUpdate=g.attributes.look.needsUpdate=true
+  reach=alive
  }
- return {pts,emit,step,clear(){life.fill(0);g.attributes.life.needsUpdate=true},dispose(){map.dispose()}}
+ // After the new puffs of this frame: what the graphics card needs of them.
+ function send(){
+  pts.visible=reach>0;if(!reach)return
+  g.setDrawRange(0,reach)
+  for(const k of ['position','size','life','look']){const a=g.attributes[k];a.clearUpdateRanges();a.addUpdateRange(0,reach*a.itemSize);a.needsUpdate=true}
+ }
+ return {pts,emit,step,send,clear(){life.fill(0);reach=0;pts.visible=false},dispose(){map.dispose()}}
 }
 
 import {createLightTrails} from './lighttrails.js'
@@ -168,6 +177,7 @@ export function createFx(scene,day){
     }else s[side]=null
    }
   }
+  smoke.send()
   exhaust.update(all,dt,time,player,Math.min(reach,mobileWeather?35:60),!mode.day)
   // The brightest burst also lights the road behind its car.
   const pop=mode.day?null:exhaust.brightest()
@@ -185,7 +195,7 @@ export function createFx(scene,day){
   return {rolled,drops:spray.landed()}
  }
  return {
-  streakBatch:streaks.batch,
+  streakBatch:streaks.batch,hidden:[skid.mesh,smoke.pts],
   attach,update,water,
   // Photo Mode's time of day. Returns the old tone, to put back.
   shade(tone){const c=smoke.pts.material.uniforms.shade.value,old=c.getHex();c.set(tone);return old},

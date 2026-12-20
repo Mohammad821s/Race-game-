@@ -438,6 +438,8 @@ export function graphics(el){
   // while the grid is still loading.
   for(const r of rigs)warm(r.group)
   warm(fx.streakBatch)
+  // Smoke and tyre marks are hidden until there are any, but their shaders are ready.
+  for(const o of fx.hidden)warm(o)
   // Drivers: you in the chosen suit, rivals alternating men and women in their own colours.
   const current=rigs
   let you='m';try{you=localStorage.rushDriver==='f'?'f':'m'}catch{}
