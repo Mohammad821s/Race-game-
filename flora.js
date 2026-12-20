@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {models} from './packed.js'
 import {D} from './distances.js'
+import {problem} from './perf.js'
 import {bakeLit,cardField,SOFT,DITHER,THROUGH} from './impostor.js'
 import {forecast} from './weather.js'
 import {GHOST_LAYER} from './ghostcar.js'
@@ -84,7 +85,7 @@ export function plant(name){
   out.map.anisotropy=4;out.map.needsUpdate=true
   if(out.bark){out.bark.wrapS=out.bark.wrapT=T.RepeatWrapping;out.bark.anisotropy=4}
   return out
- }).catch(e=>{files.delete(name);console.warn('plant missing',name,e);throw e}))
+ }).catch(e=>{files.delete(name);problem('plant '+name+': '+String(e?.message||e).slice(0,120));console.warn('plant missing',name,e);throw e}))
  return files.get(name)
 }
 const CELL=40

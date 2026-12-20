@@ -1,3 +1,4 @@
+import { problem } from "./perf.js";
 import {D,table} from './distances.js'
 import {bakeLit,cardField,meltSet,meltAt} from './impostor.js'
 import { blossoms } from "./petals.js";
@@ -297,7 +298,7 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
           if (solid) inst.instanceMatrix.needsUpdate = true;
         }
       });
-    }).catch((e) => console.warn("scenery", name, e)));
+    }).catch((e) => { console.warn("scenery", name, e); problem("scenery " + name + ": " + String(e?.message || e).slice(0, 120)); }));
   const update = (...args) => {
     for (const fn of updates) fn(...args);
   };

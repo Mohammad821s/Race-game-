@@ -9,7 +9,7 @@ import {photoMode} from './photo.js'
 import {drivers,course,difficulty,prize} from './tour.js'
 import {finishes} from './finishes.js'
 import {choices,kinds,swatch,paintOf,readPaint,defaultPaint,isLivery} from './paints.js'
-import {appControls} from './app.js'
+import {appControls,startUpdates,keepFiles} from './app.js'
 import {icon,field,segmented,toggle,ring} from './controls.js'
 import {distanceOptions,renderDistance,setRenderDistance,profiles,resolution,adaptiveQuality} from './quality.js'
 import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
@@ -325,12 +325,13 @@ async function choose(n){
   active=car;finishColor();if(!gpu)el.style.opacity=1;turnIn=performance.now();$('start').disabled=false;idle($('start'),'Start race')
   await opened
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
-  if(token===seq){perf.noteOnce('firstFrame',performance.now());perf.note('car',performance.now()-asked)
+  if(token===seq){if(!firstShown){firstShown=true;perf.noteOnce('firstFrame',performance.now());perf.loaded('garage',0);startUpdates();setTimeout(keepFiles,4000)};perf.note('car',performance.now()-asked)
    // The cars on either side come down quietly once this one stands.
    setTimeout(async()=>{for(const d of [1,-1])if(token===seq&&state==='garage'&&!starting)await fetchAhead(step(d))},1500)}
  }catch(e){console.error(e);if(token===seq){$('start').disabled=false;idle($('start'),'Retry')}}
  finally{if(token===seq){clearTimeout(reveal);holder.hidden=true;holder.classList.remove('shown')}}
 }
+let firstShown=false
 // The terrace fades in once, when all of it has arrived. After that it never leaves the screen.
 let terrace=false
 if(gpu)el.style.opacity=0
@@ -461,7 +462,7 @@ async function rerun(button,text){
 }
 // Picks the field, loads each rival in its own colour, then readies the track and the GPU.
 async function prepareRace(button){
- const rivals=drivers-1,total=rivals+1,asked=performance.now()
+ const rivals=drivers-1,total=rivals+1,asked=performance.now();perf.loading('raceStart')
  busy(button,'Rivals 0 / '+rivals,0)
  for(const b of all.slice(1)){b.car?.obj.removeFromParent();b.car?.release()}
  display.clearCars?.()
@@ -471,11 +472,11 @@ async function prepareRace(button){
   b.car=await loadRacer(b.id);b.car.paint(rivalPaint(b.id))
   done++;busy(button,'Rivals '+done+' / '+rivals,done/total/2)
  }))
- all=slots
+ all=slots;perf.stage('raceStart','rivals')
  // The ring on the button is the only sign of loading: the garage stays as it is.
  busy(button,'Preparing track',.5)
  await display.prepare(all,currentProfile(),(part,p)=>busy(button,'Preparing track',part===3?null:.5+(part-1+(p??0))*.2))
- busy(button,'Ready',1);perf.note('race',performance.now()-asked)
+ busy(button,'Ready',1);perf.note('race',performance.now()-asked);perf.loaded('raceStart');setTimeout(keepFiles,20000)
 }
 $('back').onclick=()=>{
  motor?.stop();watch.stop();updateRecord();drift.reset();driftFx.clear(true)

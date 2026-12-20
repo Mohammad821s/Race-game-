@@ -35,7 +35,12 @@ function watch(worker){
  complete()
 }
 
-const ready=supported?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(value=>{
+// The app's own download waits until the garage stands (race.js), so it does not slow the first picture down.
+let start
+const started=new Promise(r=>{start=r})
+export const startUpdates=start
+setTimeout(start,30000)
+const ready=supported?started.then(()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})).then(value=>{
  registration=value
  registration.addEventListener('updatefound',()=>watch(registration.installing))
  watch(registration.installing)
@@ -45,6 +50,16 @@ const ready=supported?navigator.serviceWorker.register('./sw.js',{updateViaCache
  status='App updates are unavailable in this browser.'
  render()
 }):Promise.resolve()
+
+// Files the page loaded without the service worker, handed over once it runs.
+const given=new Set()
+export async function keepFiles(){
+ if(!supported)return
+ const worker=(await navigator.serviceWorker.ready).active,base=new URL('./',location.href).href
+ const files=performance.getEntriesByType('resource').filter(e=>!e.workerStart&&e.name.startsWith(base)).map(e=>decodeURIComponent(e.name.slice(base.length).split('?')[0])).filter(f=>f&&!given.has(f))
+ for(const f of files)given.add(f)
+ if(files.length)worker.postMessage({type:'KEEP',files:[...new Set(files)]})
+}
 
 window.addEventListener('beforeinstallprompt',event=>{
  event.preventDefault()
@@ -63,6 +78,7 @@ if(supported)navigator.serviceWorker.addEventListener('controllerchange',()=>{
 
 async function check(){
  if(checking||applying)return
+ start()
  const reg=await ready
  if(!reg)return
  if(reg.waiting&&navigator.serviceWorker.controller){
