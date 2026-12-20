@@ -2,6 +2,8 @@
 // A car that misses an entry fails, unless the reason stands in "allowed" below. Adding a line there is the owner's decision.
 import fs from 'node:fs'
 import {fileURLToPath,pathToFileURL} from 'node:url'
+import {weigh,over} from './car-weight.mjs'
+import {unpacked} from './pack-textures.mjs'
 globalThis.self??=globalThis;globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}})
 const DIST=new URL('../dist/',import.meta.url),load=f=>import(new URL(f,DIST)),text=f=>fs.readFileSync(new URL(f,DIST),'utf8'),has=f=>fs.existsSync(new URL(f,DIST))
 
@@ -28,13 +30,14 @@ const source={
 }
 
 const T=await import(pathToFileURL(fileURLToPath(new URL('three.module.min.js',DIST))).href).catch(()=>import('three'))
-const [{cars,tiers},{axles,fingerprint},{helms},{seats},{exhausts},{lampmap},{paintOf,defaultPaint,isLivery,choices},{finishes},{voiceOf,ENGINE},{prepare},{GLTFLoader},{MeshoptDecoder}]=await Promise.all(
+const [{cars,tiers},{axles,fingerprint},{helms},{seats},{exhausts},{lampmap},{paintOf,defaultPaint,isLivery,choices},{finishes},{voiceOf,ENGINE},{prepare,batchCar},{GLTFLoader},{MeshoptDecoder}]=await Promise.all(
  ['cars.js','axles.js','helms.js','seats.js','exhausts.js','lampmap.js','paints.js','finishes.js','motor.js','vehicles.js','GLTFLoader.js','meshopt_decoder.module.js'].map(load))
 await MeshoptDecoder.ready
 const credits=text('credits.html'),feel=text('cars.js'),motor=text('motor.js'),blank={load(u,done){const t=new T.Texture({width:1,height:1});queueMicrotask(()=>done(t));return t},detectSupport(){return this}}
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(blank)
 const num=v=>typeof v==='number'&&Number.isFinite(v),vec=v=>Array.isArray(v)&&v.length>=3&&v.every(num)
 let bad=0,excused=0
+const plain=unpacked()
 const ids=cars.map(c=>c[0])
 if(new Set(ids).size!==ids.length){bad++;console.log('FAIL a car id stands twice in cars.js')}
 for(const [i,[id,brand,name,top,tier,length,paint]] of cars.entries()){
@@ -50,6 +53,8 @@ for(const [i,[id,brand,name,top,tier,length,paint]] of cars.entries()){
   need('wheels',keys===4,`axles.js: no measured wheels for ${dir}/${id}.glb (run scripts/measure-car.mjs)`)
   need('wheel',!!car.helm,`helms.js: no steering wheel for ${dir}/${id}.glb`)
   need('paint',!paint||car.paints.length>0,`cars.js: the paint material is not in ${dir}/${id}.glb`)
+  if(dir==='fleet')for(const what of over(id,weigh(fs.readFileSync(new URL(`fleet/${id}.glb`,DIST)),car,batchCar)))need('weight',false,what+' (scripts/car-weight.mjs, docs/adding-a-car.md)')
+  for(const p of plain.filter(p=>p.startsWith(`${dir}/${id}.glb`)))need('pictures',false,p+' is not packed (run scripts/car-finish.mjs)')
   for(const w of car.wheels)need('wheels',Math.abs(w.position.y-w.userData.radius)<.03,`axles.js: a wheel of ${dir}/${id}.glb stands ${((w.position.y-w.userData.radius)*1000).toFixed(0)} mm off the road`)
  }
  need('models',has(`fleet-lod/${id}.glb`),`fleet-lod/${id}.glb (run scripts/car-lods.mjs)`)

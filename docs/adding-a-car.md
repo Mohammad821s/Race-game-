@@ -11,7 +11,21 @@ Stop and tell the owner when one fails. He decides.
    that takes back what the label gives (example: label CC BY 4.0, text "exclusively for personal use") is *unclear*: prepare the car, do not
    publish it, ask. Parts that look taken from a commercial game are reported too.
 2. **Interior.** Seats, dashboard and a real steering wheel, glass you can see through: the Cockpit camera must work. No interior, no car.
-3. **Weight.** After the build, in the range of the others: standard 1 to 3 MB, Ultra 1.5 to 5 MB (heaviest 11), far models about 0.2 MB.
+3. **Weight.** The budget below. `car-check.mjs` refuses a car that is over it. Ultra 1.5 to 5 MB (heaviest 11), far models about 0.2 MB.
+
+### The budget of a car (2026-12-20, `scripts/car-weight.mjs`)
+
+| Standard model (`fleet/`) | Budget | A light car | Typical |
+|---|---|---|---|
+| triangles | 200,000 | 40,000 | 100,000 to 195,000 |
+| draw calls in a race, all levels near | 60 | 5 | 17 to 41 |
+| materials | 48 | 1 | 12 to 44 |
+| pictures in graphics memory, with mipmaps | 12 MB | 0 | 0 to 10 MB |
+| file | 5 MB | 1.1 MB | 1.4 to 4.6 MB |
+
+The limits come from the cars that look right and run well. `node scripts/car-weight.mjs` prints the table of all cars. Sixteen cars from before the
+budget are heavier and stand with their own weight in `heavier`: they may not grow. **A new car never gets a line there**: make it lighter (join
+materials, smaller hidden parts, pictures no larger than they are seen) or ask the owner.
 
 Download only through `.github/workflows/sketchfab.yml` (result on the `inbox` branch). The token stays a repo secret. Files stay out of the repo.
 
@@ -19,8 +33,8 @@ Download only through `.github/workflows/sketchfab.yml` (result on the `inbox` b
 
 Tools outside the repo, folder in `CAR_TOOLS`: gltf-transform, sharp, meshoptimizer, ktx2-encoder, playwright-core. Not the KTX-Software `toktx` program.
 
-1. Build script `scripts/<car>.mjs` with the helpers of `scripts/car-build.mjs` (example: `scripts/trackday.mjs`). It writes `fleet/` (WebP) and
-   `fleet-hq/` (KTX2) with nodes `wheel0..3`, `helm`, `body` and one mesh per material. Wheels on the ground, nothing hidden shipped.
+1. Build script `scripts/<car>.mjs` with the helpers of `scripts/car-build.mjs` (example: `scripts/trackday.mjs`). It writes `fleet/` and
+   `fleet-hq/` (both KTX2 with mipmaps, `save()` packs the standard model with `scripts/pack-textures.mjs`) with nodes `wheel0..3`, `helm`, `body` and one mesh per material. Wheels on the ground, nothing hidden shipped.
 2. `cars.js`: the line in `cars` (id, brand, name, speed, class, length, paint materials, flip) and `feel` (weight, grip, drift). **A replaced car keeps
    its id and its place in the list**: the garage, colours and lap records are saved by them. New cars go at the end.
 3. `node scripts/measure-car.mjs <id> write` fills `axles.js` and `helms.js`. They are keyed by a fingerprint of the geometry: rebuild the model
@@ -30,7 +44,7 @@ Tools outside the repo, folder in `CAR_TOOLS`: gltf-transform, sharp, meshoptimi
 6. `scripts/lampmap/lamps.json` (boxes) and `lamptable.mjs` (which material is a lamp), then `node scripts/lampmap/lampbuild.mjs`. It packs all cars
    again: the other cars' patches must come out unchanged.
 7. `paints.js`: `signatures`, and `factoryFirst` when the car starts in its own finish. `finishes.js` when the factory finish must stay untouched.
-8. `node --import ./scripts/with-tools.mjs scripts/car-lods.mjs <id>` last, after every model change.
+8. `node scripts/car-finish.mjs <id>` last, after every model change: packs the pictures, builds the two far models, runs the check. `all` does every car.
 9. `credits.html` (link, author, licence, what we changed), the id in `scripts/car-check.mjs`, "Sources by feature" in `CHANGELOG.md`.
 10. `npm run build` (writes `sw.js`, never by hand).
 
@@ -68,6 +82,7 @@ game has no such lamp.
 ## 4. Checks
 
 `node scripts/car-check.mjs`, `physics`, `assist`, `laps`, `drift`, `hands` (bones 0.000 %, grip 0.0 mm), `impact`. Then
+`node scripts/perf.mjs cars <folder> --only <id>` before and after any change to an existing car and `perf.mjs diff` (`docs/performance.md`), and
 `node scripts/car-proof/proof.mjs <id> m <folder>` and once with `f`, in Ultra and with `Q=Medium`, and **look at every picture**: garage in three colours,
 day, sunset, night, rain, braking, Cockpit at five locks, flame at the tips, smoke at the tyres, nitro, crash. Compare load time and frame time with
 a car of the same class. Say what was not tested (phone, two players, sound by ear).
