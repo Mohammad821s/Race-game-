@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process'
 import {relative,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import { createHash } from 'node:crypto'
@@ -9,11 +10,13 @@ const files=(await readdir(dist,{recursive:true,withFileTypes:true}))
  .filter(file=>file.isFile()&&file.name!=='sw.js')
  .map(file=>relative(fileURLToPath(dist),join(file.parentPath,file.name)).split('\\').join('/'))
  .sort()
-// Git publishes text with plain line ends, whatever they are on this PC. The service worker compares the content, so it must be the published one.
-const published=b=>b.includes(0)||!b.includes('\r\n')?b:Buffer.from(b.toString('latin1').replaceAll('\r\n','\n'),'latin1')
+// The service worker compares the content, so these must be the sums of what git publishes: text with plain line ends, whatever they
+// are on this PC, but a file that was added with Windows line ends keeps them (three.quarks.js). scripts/published.mjs checks it.
+const asIs=new Set(execFileSync('git',['ls-files','--eol','-z','.'],{cwd:fileURLToPath(dist),encoding:'utf8'}).split('\0').filter(l=>/^i\/(crlf|mixed|-text)/.test(l)).map(l=>l.split('\t')[1]))
+const published=(file,b)=>asIs.has(file)||b.subarray(0,8000).includes(0)?b:Buffer.from(b.toString('latin1').replaceAll('\r\n','\n'),'latin1')
 const assets={}
 for(const file of files){
- assets[file]=createHash('sha256').update(published(await readFile(new URL(file,dist)))).digest('hex').slice(0,20)
+ assets[file]=createHash('sha256').update(published(file,await readFile(new URL(file,dist)))).digest('hex').slice(0,20)
 }
 const release=createHash('sha256').update(template).update(JSON.stringify(assets)).digest('hex').slice(0,16)
 const shell=files.filter(file=>file==='index.html'||/\.(js|css|webmanifest|ttf)$/.test(file)||file.startsWith('icons/')||
