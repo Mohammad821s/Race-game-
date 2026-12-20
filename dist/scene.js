@@ -273,6 +273,7 @@ export function graphics(el){
   S.updateMatrixWorld=function(force){arrange(this,force)}
   // Scenery that streams in after the start warms itself up as it arrives.
   S.userData.warm=o=>warm(o)
+  S.userData.mirrorCars=mirrorCars
   S.environment=env.texture;S.environmentIntensity=.91
   S.fog=new T.FogExp2(0x754678,.0042)
   hemi=new T.HemisphereLight(0xffdbf9,0x7376d0,1.36);S.add(hemi)
@@ -307,7 +308,7 @@ export function graphics(el){
   // The sea's mirror pass must not trigger the road's own mirror again.
   drawReflection=function(...args){
    if(S.userData.mirroring)return
-   begin('reflection');try{mirrorRoad.apply(this,args)}finally{end()}
+   begin('reflection');try{mirrorCars(wet.getRenderTarget().width,()=>mirrorRoad.apply(this,args))}finally{end()}
   }
   function mirrorRoad(...args){
    if(forecast.name!=='Clear'||!dome.visible)return wetDraw.apply(this,args)
@@ -621,6 +622,19 @@ export function graphics(el){
   if(figure)figure.visible=level===1||level===2&&!!r.seat?.open
   // Shadow and light pools on the road are under a pixel tall out there.
   for(const o of ground)o.visible=level<2
+ }
+ // A mirror is a smaller picture than the screen, so a car is worth its full model there from nearer only: light models start
+ // where the car stands as small in the mirror as it does on the screen at the usual distance.
+ const swapped=[]
+ function mirrorCars(width,draw){
+  const near=D.carLod1*Math.min(1,width/el.width)
+  if(!D.full)for(const r of rigs){
+   if(!r.group.visible||!r.car.lods||!r.car.obj.visible)continue
+   const p=r.group.position;if(Math.hypot(p.x-C.position.x,p.z-C.position.z)<near)continue
+   r.car.lods[0].rotation.z=r.car.obj.rotation.z;showLevel(r,1);swapped.push(r)
+   r.car.lods[0].updateWorldMatrix(false,true);r.figure?.updateWorldMatrix(false,true)
+  }
+  try{return draw()}finally{for(const r of swapped)showLevel(r,0);swapped.length=0}
  }
  // The scene's own clock. Photo Mode stops it, and the next race frame goes on from the same moment.
  let behind=0,stopped=null,drawn=0

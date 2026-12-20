@@ -111,7 +111,8 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
     if (MIRROR[tier] === 0 && frame % 4 && !still && mirrored) return
     S.userData.mirroring = true
     begin('reflection')
-    try { mirrored = mirror.call(water, r, s, c, ...rest) !== false } finally { S.userData.mirroring = false; end() }
+    const draw = () => mirror.call(water, r, s, c, ...rest) !== false
+    try { mirrored = S.userData.mirrorCars ? S.userData.mirrorCars(water.material.uniforms.mirrorSampler.value.renderTarget.width, draw) : draw() } finally { S.userData.mirroring = false; end() }
   }
   group.add(water)
 
