@@ -1,7 +1,7 @@
 // What grows and stands along the tracks, and where. This file: Dusk Marina, whose sea side stays low and open while
 // height and density go inland, and the part that puts every track's plan in the scene. The other tracks: country.js.
 import * as T from 'three'
-import {models} from './packed.js'
+import {scenic,later} from './lean.js'
 import {seed} from './art.js'
 import {course} from './tour.js'
 import {wrap,at,nearest,length,step,buildings} from './circuit.js'
@@ -183,7 +183,7 @@ function raisedBeds(S,list,stone,glow){
 }
 // Shore stones: the light cut of a scanned boulder (Poly Haven, CC0).
 async function stones(S,spots){
- const [{scene},cut]=await Promise.all([models().loadAsync('tour/namaqualand_boulder_03.glb'),fetch('tour/namaqualand_boulder_03.far').then(r=>r.arrayBuffer())])
+ const [{scene},cut]=await Promise.all([scenic(S,'tour/namaqualand_boulder_03.glb'),fetch('tour/namaqualand_boulder_03.far').then(r=>r.arrayBuffer())])
  if(S.userData.disposed||!spots.length)return
  scene.updateMatrixWorld(true);let o;scene.traverse(m=>{if(m.isMesh)o=m})
  const box=new T.Box3().setFromObject(scene),mid=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),put=new T.Object3D()
@@ -207,8 +207,9 @@ export function scenery(S,renderer,tier,detail,glow,taken){
    loads.push(field(S,renderer,n,k,spots,detail,!marina&&land(theme).snow).then(f=>updates.push(f)))
   }
  }
- const plan=marina?marinaPlan():null,ground=groundMaterial('ground/'+(marina?'city':land(theme).ground)+'.webp',plan?marinaMap(plan):{canvas:blank,x:0,z:0,w:1,h:1},style)
- ;(S.userData.impostorTargets||=[]).push(ground.userData.plan);loads.push(ground.userData.ready)
+ const plan=marina?marinaPlan():null,ground=groundMaterial('ground/'+(marina?'city':land(theme).ground)+'.webp',plan?marinaMap(plan):{canvas:blank,x:0,z:0,w:1,h:1},{...style,small:S.userData.small})
+ if(S.userData.small)later(S,ground.userData.widen)
+ ;(S.userData.impostorTargets||=[]).push(ground.userData.plan,{dispose:ground.userData.leave});loads.push(ground.userData.ready)
  if(marina){raisedBeds(S,plan.planters,new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide}),glow);loads.push(stones(S,plan.rocks));start(plan)}
  else loads.push(houseBook().then(book=>{if(S.userData.disposed)return;const plan=countryPlan(theme,taken,book);ground.userData.paint(countryMap(plan));start(plan)}))
  return {ground,update:(x,z)=>{for(const f of updates)f(x,z)}}

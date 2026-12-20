@@ -3,21 +3,21 @@
 import * as T from 'three'
 import {air} from './flora.js'
 
-const SIZE=1024,LAYERS=4,stacks=new Map()
-function stack(file){
+const LAYERS=4,stacks=new Map()
+function stack(file,SIZE=1024){
  if(stacks.has(file))return stacks.get(file)
  const data=new Uint8Array(SIZE*SIZE*4*LAYERS).fill(110),t=new T.DataArrayTexture(data,SIZE,SIZE,LAYERS)
  Object.assign(t,{colorSpace:T.SRGBColorSpace,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,anisotropy:8,needsUpdate:true})
- t.ready=new T.ImageLoader().loadAsync(file).then(image=>{
-  const c=document.createElement('canvas');c.width=SIZE;c.height=SIZE*LAYERS;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0)
+ t.ready=new T.ImageLoader().loadAsync(file).catch(e=>{if(SIZE<1024)return new T.ImageLoader().loadAsync(file.slice(5));throw e}).then(image=>{
+  const c=document.createElement('canvas');c.width=SIZE;c.height=SIZE*LAYERS;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0,SIZE,SIZE*LAYERS)
   data.set(g.getImageData(0,0,SIZE,SIZE*LAYERS).data);t.needsUpdate=true
  }).catch(e=>console.warn('ground',e))
  stacks.set(file,t);return t
 }
 // style: lawn, its tint; mown, how strong the mower's bands are; dry, how many dry patches; dive, land that meets the open sea.
 // plan: {canvas,x,z,w,h}, the painted map and the metres it covers. Red is lawn, green soil, blue paving, red with blue sand.
-export function groundMaterial(file,plan,{lawn=[1,1,1],mown=1,dry=.45,dive=false}={}){
- const pictures=stack(file),map=new T.CanvasTexture(plan.canvas)
+export function groundMaterial(file,plan,{lawn=[1,1,1],mown=1,dry=.45,dive=false,small=false}={}){
+ const pictures=small?stack('lean/'+file,512):stack(file),map=new T.CanvasTexture(plan.canvas)
  map.flipY=false;map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.anisotropy=4
  const m=new T.MeshStandardMaterial({roughness:1,metalness:0,side:T.DoubleSide})
  const uniforms={landMap:{value:map},landAt:{value:new T.Vector4(plan.x,plan.z,plan.w,plan.h)},landPics:{value:pictures},landWet:air.wet,landLawn:{value:new T.Vector3(...lawn)},landWear:{value:new T.Vector2(mown,dry)}}
@@ -50,6 +50,9 @@ export function groundMaterial(file,plan,{lawn=[1,1,1],mown=1,dry=.45,dive=false
     landRough=mix(mix(.82,.58,pave),.97,max(lawn,max(sand,soil)));landRough=mix(landRough,landRough*.55,landWet*(1.-.75*max(lawn,soil)));`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=landRough;')
  }
+ // High, Ultra and Photo Mode on a track that began with the half-size pictures (lean.js). Off the track they leave the graphics card.
+ m.userData.widen=()=>{const full=stack(file);return full.ready.then(()=>{pictures.dispose();uniforms.landPics.value=full})}
+ m.userData.leave=()=>uniforms.landPics.value.dispose()
  m.userData.ready=pictures.ready;m.userData.plan=map
  // A map that is painted later: a new picture of another size.
  m.userData.paint=p=>{map.dispose();map.image=p.canvas;map.needsUpdate=true;uniforms.landAt.value.set(p.x,p.z,p.w,p.h)}

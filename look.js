@@ -169,7 +169,7 @@ export function skyMaterial(close=false){
 export function gradeSky(material,look,dir,photo=hdr){
  const u=material.uniforms,s=look.sky
  u.secondMap.value=photo===hdr?other??hdr:photo;u.skyBlend.value=photo===hdr?blend:0
- u.haze.value=look.cloud??0;u.map.value=photo;u.hasMap.value=photo?1:0;u.moonMap.value=moonTex;u.hasMoon.value=moonTex?1:0
+ u.haze.value=look.cloud??0;u.map.value=photo;u.hasMap.value=photo?1:0;u.moonMap.value=s.night?moonTex:null;u.hasMoon.value=s.night&&moonTex?1:0
  for(const k of ['gain','clampTop','glowPow','disc','discGain','night','photoSun'])u[k].value=s[k]
  for(const k of ['zenith','horizon','glow','sunTint'])u[k].value.copy(s[k])
  u.sunDir.value.copy(look.moon?sunDirection({elevation:look.moon}):dir)

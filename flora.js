@@ -2,7 +2,8 @@
 // Models are made by scripts/plants from scans (sources in credits.html): a trunk and leaf cards in one geometry.
 import * as T from 'three'
 import {models} from './packed.js'
-import {D} from './distances.js'
+import {later,swap} from './lean.js'
+import {D,view,behind,turned} from './distances.js'
 import {problem} from './perf.js'
 import {bakeLit,cardField,SOFT,DITHER,THROUGH} from './impostor.js'
 import {forecast} from './weather.js'
@@ -45,7 +46,7 @@ const SNOW=`\n float lies=smoothstep(.72,1.3,vUp+1.5*(dot(leaf.rgb,vec3(.6))-.1)
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.91),lies*(vBark>.5?.4:.86));`
 export function plantMaterial(map,bark,height,snow=false){
  const m=new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,roughness:.74,metalness:0,alphaTest:.45,...SOFT})
- const uniforms={plantTime:air.time,plantWind:air.wind,plantWet:air.wet,plantHeight:{value:height},plantBark:{value:bark},plantAtlas:{value:map.image.width}}
+ const uniforms={plantTime:air.time,plantWind:air.wind,plantWet:air.wet,plantHeight:{value:height},plantBark:{value:bark},plantAtlas:{value:map.userData.atlas||map.image.width}}
  m.customProgramCacheKey=()=>'plant'+!!bark+!!snow
  m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,uniforms)
@@ -69,8 +70,10 @@ function shade(map){
 }
 // Loaded plants stay for the next race: the files are small and the tracks share them.
 const files=new Map()
-export function plant(name){
- if(!files.has(name))files.set(name,models().loadAsync('flora/'+name+'.glb').then(({scene})=>{
+// small: with half-size pictures (lean.js), a file of its own. The garage and High and Ultra always have the full one.
+export function plant(name,small=false){
+ const key=small?'lean '+name:name
+ if(!files.has(key))files.set(key,(small?models().loadAsync('lean/flora/'+name+'.glb').catch(()=>models().loadAsync('flora/'+name+'.glb')):models().loadAsync('flora/'+name+'.glb')).then(({scene})=>{
   scene.updateMatrixWorld(true);const out={name,levels:{}}
   scene.traverse(o=>{
    if(!o.isMesh)return
@@ -79,23 +82,26 @@ export function plant(name){
    const plain=(key,size)=>{const a=src.attributes[key],f=new Float32Array(a.count*size);for(let i=0;i<a.count;i++)for(let k=0;k<size;k++)f[i*size+k]=a.getComponent(i,k);return new T.BufferAttribute(f,size)}
    g.setAttribute('position',plain('position',3).applyMatrix4(o.matrixWorld));g.setAttribute('normal',src.attributes.normal);g.setAttribute('uv',plain('uv',2));g.setAttribute('color',src.attributes.color);g.setAttribute('mixin',src.attributes._mixin);g.setIndex(src.index)
    g.computeBoundingBox();out.levels[o.name]=g
-   const m=o.material;out.map=m.map;out.bark=m.emissiveMap
+   const m=o.material;out.map=m.map;out.bark=m.emissiveMap;out.map.userData.atlas=m.userData.atlas
   })
   out.height=out.levels.near.boundingBox.max.y
   out.map.anisotropy=4;out.map.needsUpdate=true
   if(out.bark){out.bark.wrapS=out.bark.wrapT=T.RepeatWrapping;out.bark.anisotropy=4}
   return out
- }).catch(e=>{files.delete(name);problem('plant '+name+': '+String(e?.message||e).slice(0,120));console.warn('plant missing',name,e);throw e}))
- return files.get(name)
+ }).catch(e=>{files.delete(key);problem('plant '+name+': '+String(e?.message||e).slice(0,120));console.warn('plant missing',name,e);throw e}))
+ return files.get(key)
 }
 const CELL=40
 // spots: {x,z,y,k (size),a (turn),tint:[r,g,b]}. kind: tree, bush or ground, a row group of distances.js.
 export async function field(S,renderer,name,kind,spots,detail,snow=false){
- const p=await plant(name)
+ const small=!!S.userData.small,p=await plant(name,small)
+ if(small)later(S,()=>plant(name).then(full=>{files.delete('lean '+name);if(!S.userData.disposed)swap([p.map,p.bark].filter(Boolean),[full.map,full.bark].filter(Boolean))}))
  if(S.userData.disposed||!spots.length)return ()=>{}
  const {near,mid}=p.levels,material=plantMaterial(p.map,p.bark,p.height,snow),depth=kind==='ground'?null:shade(p.map)
- const dummy=new T.Object3D(),colour=new T.Color(),cells=new Map()
+ const dummy=new T.Object3D(),colour=new T.Color(),cells=new Map(),size=p.levels.near.boundingBox,wide=Math.hypot(Math.max(-size.min.x,size.max.x),Math.max(-size.min.z,size.max.z))
+ let widest=0
  for(const s of spots){
+  s.reach=wide*s.k+1;widest=Math.max(widest,s.reach)
   dummy.position.set(s.x,s.y??0,s.z);dummy.rotation.set(s.lean??0,s.a,0);dummy.scale.set(s.k,s.k*(s.tall??1),s.k);dummy.updateMatrix()
   s.m=Float32Array.from(dummy.matrix.elements);s.tint=Float32Array.from(s.tint)
   const key=Math.floor(s.x/CELL)+','+Math.floor(s.z/CELL);if(!cells.has(key))cells.set(key,{x:(Math.floor(s.x/CELL)+.5)*CELL,z:(Math.floor(s.z/CELL)+.5)*CELL,list:[]});cells.get(key).list.push(s)
@@ -125,19 +131,23 @@ export async function field(S,renderer,name,kind,spots,detail,snow=false){
  }
  const put=(l,s,from,to)=>{const n=l.n++;l.mesh.instanceMatrix.array.set(s.m,n*16);l.mesh.instanceColor.array.set(s.tint,n*3);l.fade.array[n*2]=from;l.fade.array[n*2+1]=to}
  const ramp=(d,at,band)=>Math.min(1,Math.max(0,(d-at+band)/(2*band)))
- let lx=1e9,lz=1e9,ls=''
+ let lx=1e9,lz=1e9,ls='';const was={}
  return (x,z)=>{
   const far=D[kind+'Cull'],one=D[kind+'Mid'],two=D[kind+'Far'],state=far+','+one+','+two
-  if(Math.hypot(x-lx,z-lz)<(kind==='ground'?2:3)&&state===ls)return
-  lx=x;lz=z;ls=state;for(const l of layers)l.n=0;card?.start()
+  // Only the view turned: the same distances as before, so nothing melts earlier or later than it did.
+  if(Math.hypot(x-lx,z-lz)<(kind==='ground'?2:3)&&state===ls){if(!turned(was))return;x=lx;z=lz}
+  lx=x;lz=z;ls=state;Object.assign(was,view);const cast=view.shadows&&kind!=='ground';for(const l of layers)l.n=0;card?.start()
   for(const c of grid){
    if(Math.hypot(c.x-x,c.z-z)>far+CELL*.71)continue
+   const back=behind(c.x,c.z,CELL*.71+widest);if(back&&!cast)continue
    for(const s of c.list){
     const u=s.x-x,v=s.z-z,d=Math.sqrt(u*u+v*v);if(d>=far)continue
+    const gone=back||behind(s.x,s.z,s.reach);if(gone&&!cast)continue
     const here=1-ramp(d,far*.9,far*.1)
-    if(!b){const g=card?ramp(d,two,Math.min(14,two*.14)):0;if(here>0&&g<1)put(a,s,g,card?1:here);if(g>0)card.set(s.card,g,here);continue}
+    if(!b){const g=card?ramp(d,two,Math.min(14,two*.14)):0;if(here>0&&g<1)put(a,s,g,card?1:here);if(g>0&&!gone)card.set(s.card,g,here);continue}
     const g1=ramp(d,one,Math.min(8,one*.16)),g2=card?ramp(d,two,Math.min(14,two*.14)):0
     if(g1<1)put(a,s,g1,1)
+    if(gone)continue
     if(g1>0&&g2<1)put(b,s,g2,g1)
     if(g2>0)card.set(s.card,g2,here)
    }

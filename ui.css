@@ -324,3 +324,7 @@ body:has(#briefing:not([hidden])) #duel,body:has(#briefing:not([hidden])) header
 .perf-rows{display:grid;gap:0;margin:0}.perf-rows div{display:grid;grid-template-columns:8.5em 1fr;gap:var(--s3);padding:7px 0;border-top:1px solid var(--line)}
 .perf-rows dt{color:var(--text-3);font-size:var(--t-s)}.perf-rows dd{margin:0;font-size:var(--t-s);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media(max-width:560px){.perf-rows div{grid-template-columns:1fr;gap:0}}
+/* The notice of an in-app browser, missing 3D graphics or a race that did not start (startup.js). */
+.notice .win-body{display:grid;gap:var(--s3)}.notice p{margin:0}.notice .arabic{font:600 var(--t-m)/1.6 system-ui,'Noto Sans Arabic',Tahoma,sans-serif;text-align:right}
+.notice input{width:100%;box-sizing:border-box;min-height:var(--hit);padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--r-control);background:#050811a6;color:var(--text);font:var(--t-s) var(--body)}
+.notice-more,.notice-said{color:var(--text-2);font-size:var(--t-s);overflow-wrap:anywhere}.notice-said:empty{display:none}

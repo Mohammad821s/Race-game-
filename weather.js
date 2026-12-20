@@ -22,12 +22,16 @@ function generate(cloud,rain,wind,direction,fog,lightning){
   file:a.file,second:b.file,mix,gain:a.gain*(1-mix)+b.gain*mix,
   fog:Math.min(.006,Math.max(0,fog))}
 }
-export function randomWeather(){
+// The weather of the next race can be known before it starts, so that its sky is there in time (ahead.js).
+let next=null
+export const nextWeather=()=>next??=roll()
+export function randomWeather(){forecast=next??roll();next=null}
+function roll(){
  const query=new URLSearchParams(globalThis.location?.search)
  const value=(key,fallback)=>query.has(key)&&Number.isFinite(+query.get(key))?+query.get(key):fallback
  const cloud=clamp(value('cloud',Math.random()**.7))
  const rain=cloud<.55?0:clamp(value('rain',Math.random()<.18?0:Math.sqrt(Math.random())*clamp((cloud-.55)/.4)))
- forecast=generate(cloud,rain,value('wind',.04+.27*Math.random()+.64*rain),
+ return generate(cloud,rain,value('wind',.04+.27*Math.random()+.64*rain),
   value('direction',Math.random()*Math.PI*2),value('fog',cloud*.0013+rain*.0027+Math.random()*.0004*cloud),
   value('lightning',.5+Math.random()*.5))
 }

@@ -15,11 +15,13 @@ import {distanceOptions,renderDistance,setRenderDistance,profiles,resolution,ada
 import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
 import {handling,cars,tiers,acceleration} from './cars.js'
-import {mobileWeather,forecast} from './weather.js'
+import {mobileWeather,forecast,nextWeather} from './weather.js'
+import {thrifty,trackFiles,skyFiles,carFiles,fetchFiles} from './ahead.js'
 import {loadCar,loadRacer,fetchAhead,setCarQuality,carQuality} from './vehicles.js'
 import {graphics} from './scene.js'
 import {IMPACT_LEVELS} from './impact.js'
 import {software} from './software.js'
+import {inApp,browserName,context,keepFailure,lastFailure,browserNotice,failureNotice} from './startup.js'
 import {marina,canvas,lighting,day} from './art.js'
 import {recordKey,bestLap,recordsReady,lapWatch} from './ghost.js'
 import {length,points,rebuildCircuit,grid,simulate,order,recover,clamp,wrap} from './circuit.js'
@@ -30,8 +32,10 @@ const $=id=>document.getElementById(id)
 const air=wind($('streaks'))
 let view=0, cameraDrag=null, rearPointer=null
 const el=canvas(1,1);$('stage').append(el)
-let gpu=!!el.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})
+const gpu=!!context(el),app=inApp()
 const display=gpu?graphics(el):software(el)
+// Without 3D graphics the garage is only a painting and no race can start, so the button says what helps.
+const READY=gpu?'Start race':'Open in browser'
 // The software renderer cannot draw the 3D terrace, so it keeps the painted backdrop.
 document.body.classList.toggle('flat',!gpu)
 const auto=adaptiveQuality(gpu?(matchMedia('(pointer: coarse)').matches?1:2):0)
@@ -140,7 +144,7 @@ function settingsPanels(){
 }
 let cameraPick,showPerf=()=>{}
 // What the performance report says about the game. Read only when it is asked for.
-const perfSource={canvas:el,scenes:display.holdings,game:()=>{
+const perfSource={canvas:el,scenes:display.holdings,browser:()=>({name:browserName(),inApp:app,webgl2:gpu}),failure:lastFailure,game:()=>{
  const p=currentProfile(),[w]=resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu,sharp()),light=document.querySelector('#light [aria-pressed="true"]')
  return {version:$('build').textContent,quality,tier:p.label,steady30:steady,scale:Math.round(w/innerWidth*100)/100,distance:renderDistance(),
   car:cars[id].slice(1,3).join(' '),track:course.name,mode:state==='local'?'split screen':state==='garage'?'garage':'race, '+drivers+' cars',
@@ -252,7 +256,7 @@ lobby(()=>id, previous=>{
   updateMap()
  }
  if(!roster.includes(id))choose(roster[0])
- else updatePrize()
+ else{updatePrize();const now=seq;setTimeout(()=>{const idle=()=>now===seq&&state==='garage'&&!starting;if(active&&idle())fetchRace(idle)},1500)}
  ;($('start').disabled?$('setup'):$('start')).focus()
 },()=>state==='garage'&&!starting)
 updateMap()
@@ -322,12 +326,13 @@ async function choose(n){
   // Shaders are built before the car shows, so the ring keeps moving instead of freezing.
   ring(holder,null,true);await display.warm?.(car)
   if(token!==seq){car.release();return}
-  active=car;finishColor();if(!gpu)el.style.opacity=1;turnIn=performance.now();$('start').disabled=false;idle($('start'),'Start race')
+  active=car;finishColor();if(!gpu)el.style.opacity=1;turnIn=performance.now();$('start').disabled=false;idle($('start'),READY)
   await opened
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
   if(token===seq){if(!firstShown){firstShown=true;perf.noteOnce('firstFrame',performance.now());perf.loaded('garage',0);startUpdates();setTimeout(keepFiles,4000)};perf.note('car',performance.now()-asked)
-   // The cars on either side come down quietly once this one stands.
-   setTimeout(async()=>{for(const d of [1,-1])if(token===seq&&state==='garage'&&!starting)await fetchAhead(step(d))},1500)}
+   // Once this one stands, the files of the race and the cars on either side come down quietly.
+   const idle=()=>token===seq&&state==='garage'&&!starting
+   setTimeout(()=>{if(idle())fetchRace(idle)},1500)}
  }catch(e){console.error(e);if(token===seq){$('start').disabled=false;idle($('start'),'Retry')}}
  finally{if(token===seq){clearTimeout(reveal);holder.hidden=true;holder.classList.remove('shown')}}
 }
@@ -455,34 +460,73 @@ async function rerun(button,text){
  starting=true
  for(const b of $('overlay').querySelectorAll('button'))b.disabled=true
  try{
-  await prepareRace(button)
+  await readyRace(button)
   $('overlay').hidden=true;begin()
- }catch(e){console.error(e);idle(button,'Try again')}
+ }catch(e){
+  // The old race is gone and the new one is not there, so the garage is the only place that works.
+  idle(button,text);lined=null;$('back').onclick();raceFailed(e,()=>$('start').click())
+ }
  finally{starting=false;for(const b of $('overlay').querySelectorAll('button'))b.disabled=false;if(button.classList.contains('loading'))idle(button,text)}
+}
+// Once more by itself with the same settings and the same rivals: a dropped line or a graphics reset is often over a moment later.
+async function readyRace(button){
+ for(let go=1;;go++)try{return await prepareRace(button)}
+ catch(e){
+  failed(e,go)
+  if(go===2)throw e
+  busy(button,'Trying again',null)
+ }
+}
+// What went wrong, where and when. Stays on the device for the Performance report.
+function failed(e,tries){
+ console.error('race start',tries,e);e.kept=true
+ keepFailure({message:String(e?.message||e).slice(0,300),step:tries>1&&/are gone/.test(e?.message)?lastFailure().step:perf.stepNow('raceStart'),tries,time:new Date().toISOString().slice(0,19).replace('T',' ')+' UTC',quality,track:course.name,version:$('build').textContent})
+}
+function raceFailed(e,again){if(!e.kept)failed(e,1);failureNotice(lastFailure(),again)}
+let lined=null
+// The next race while the player is in the garage or reads the results: its rivals and weather are drawn, its files come down quietly.
+let drawn=null
+const raceKey=()=>[id,course.name,difficulty,drivers].join()
+const sceneFiles=drivers=>trackFiles(course,profiles.indexOf(currentProfile())<2,drivers)
+// The cars next to this one come before the rivals, and no more than three rivals: another car or track draws others.
+async function fetchRace(on){
+ if(!gpu||thrifty()||carQuality())return
+ if(drawn?.key!==raceKey())drawn={key:raceKey(),slots:grid(id)}
+ const key=drawn.key
+ const rivals=carFiles(drawn.slots.slice(1,4).map(b=>cars[b.id][0])),same=()=>on()&&key===raceKey()
+ await fetchFiles([...skyFiles(nextWeather(),currentProfile().reflection>0),...sceneFiles()],{on:same})
+ if(state==='garage')for(const d of [1,-1])if(same())await fetchAhead(step(d))
+ if(same())await fetchFiles(rivals,{on:same})
 }
 // Picks the field, loads each rival in its own colour, then readies the track and the GPU.
 async function prepareRace(button){
  const rivals=drivers-1,total=rivals+1,asked=performance.now();perf.loading('raceStart')
+ // After a graphics reset everything that lived on the card is made again first.
+ await display.recover?.()
+ if(display.lost?.())throw Error('The graphics of this device are gone (WebGL context lost)')
  busy(button,'Rivals 0 / '+rivals,0)
  for(const b of all.slice(1)){b.car?.obj.removeFromParent();b.car?.release()}
  display.clearCars?.()
- const slots=grid(id);slots[0].car=active;slots[0].solo=true
+ const slots=lined||(drawn?.key===raceKey()?drawn.slots:grid(id));lined=slots;drawn=null;slots[0].car=active;slots[0].solo=true
+ // Sky and scenery come down next to the rivals, not after them.
+ fetchFiles([...(thrifty()?[]:skyFiles(nextWeather(),currentProfile().reflection>0)),...sceneFiles(false)],{many:6,priority:'auto'})
  let done=0
- await Promise.all(slots.slice(1).map(async b=>{
+ const came=await Promise.allSettled(slots.slice(1).map(async b=>{
   b.car=await loadRacer(b.id);b.car.paint(rivalPaint(b.id))
   done++;busy(button,'Rivals '+done+' / '+rivals,done/total/2)
  }))
- all=slots;perf.stage('raceStart','rivals')
+ all=slots;const missing=came.find(r=>r.status==='rejected');if(missing)throw missing.reason
+ perf.stage('raceStart','rivals')
  // The ring on the button is the only sign of loading: the garage stays as it is.
  busy(button,'Preparing track',.5)
  await display.prepare(all,currentProfile(),(part,p)=>busy(button,'Preparing track',part===3?null:.5+(part-1+(p??0))*.2))
- busy(button,'Ready',1);perf.note('race',performance.now()-asked);perf.loaded('raceStart');setTimeout(keepFiles,20000)
+ lined=null;busy(button,'Ready',1);perf.note('race',performance.now()-asked);perf.loaded('raceStart');setTimeout(keepFiles,20000)
 }
 $('back').onclick=()=>{
  motor?.stop();watch.stop();updateRecord();drift.reset();driftFx.clear(true)
  $('overlay').hidden=true;state='garage';document.body.classList.remove('play');$('race').hidden=true;$('garage').hidden=false
  display.clearCars?.()
- for(let b of all.slice(1)){b.car.obj.removeFromParent();b.car.release()}
+ for(let b of all.slice(1)){b.car?.obj.removeFromParent();b.car?.release()}
  active.restore?.();active.restore=null;all=[];active.obj.rotation.z=0;
  resize();clear();music.setTheme('garage');$('start').focus()
 }
@@ -528,6 +572,7 @@ function begin(){
  last=performance.now();hud()
 }
 $('start').onclick=async()=>{
+ if(!gpu)return browserNotice(app,gpu)
  if(!active)return choose(id)
  if(starting)return
  starting=true;document.querySelector('.collection').inert=true;audio()
@@ -536,9 +581,15 @@ $('start').onclick=async()=>{
  state='loading'
  try{
   all=[]
-  await prepareRace($('start'))
-  begin();idle($('start'),'Start race')
- }catch(e){console.error(e);state='garage';dirty=true;idle($('start'),'Retry race')}
+  await readyRace($('start'))
+  begin();idle($('start'),READY)
+ }catch(e){
+  // Back to a garage that works: the rivals that came are let go, the player's car gets its own parts back.
+  document.body.classList.remove('play');$('garage').hidden=false
+  display.clearCars?.();for(const b of all.slice(1)){b.car?.obj.removeFromParent();b.car?.release()}
+  active.restore?.();active.restore=null;all=[];lined=null;state='garage';dirty=true;idle($('start'),'Retry race')
+  raceFailed(e,()=>$('start').click())
+ }
  finally{document.querySelector('.collection').inert=false;starting=false;$('start').disabled=false;$('garage').inert=false}
 }
 function reset(){if(state==='run'&&all[0].cool===0)recover(all[0],all)}
@@ -777,6 +828,7 @@ function end(){
  motor?.stop()
  document.body.classList.remove('cinema');$('film').hidden=true
  state='finish';clear()
+ fetchRace(()=>state==='finish'&&!starting)
  const sorted=order(all)
  const place=sorted.indexOf(all[0])+1,best=sorted[0].time
  dialog('finish',place===1?'Victory':['','','Second','Third'][place]||'Finished '+place+'th')
@@ -933,3 +985,4 @@ function frame(ms){
  if(p.time)showFinish()
 }
 choose(id);requestAnimationFrame(frame)
+if(!gpu||app)browserNotice(app,gpu)
