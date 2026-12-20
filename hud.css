@@ -128,3 +128,6 @@
  .touch #photoNote{bottom:auto;top:max(14px,env(safe-area-inset-top));left:calc(var(--pm) + 108px);transform:none;text-align:left;max-width:calc(100vw - 2*var(--pm) - 480px)}
  .touch #photoShare{left:calc(var(--pm) + 196px);bottom:calc(var(--pb) + 84px)}
 }
+/* Frame time overlay (perfpanel.js): one line at the bottom edge, only during a race */
+#perf-overlay{position:fixed;left:50%;bottom:max(3px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;padding:3px 8px;border-radius:5px;background:#0b0b19b3;color:#ebefff;font:700 12px/1.2 var(--body);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+body:not(.play) #perf-overlay,body.photo #perf-overlay,body.cinema #perf-overlay{display:none}

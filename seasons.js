@@ -4,8 +4,7 @@ import { blossoms } from "./petals.js";
 import { grandstands } from "./stands.js";
 import { surface } from "./texlib.js";
 import * as T from "three";
-import { GLTFLoader } from "./GLTFLoader.js";
-import { MeshoptDecoder } from "./meshopt_decoder.module.js";
+import { models } from "./packed.js";
 import { course } from "./tour.js";
 import { length, at, nearest } from "./circuit.js";
 import { seed } from "./art.js";
@@ -177,7 +176,7 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
   }
   for (const [name, items] of assets)
     // Each piece of scenery reports when it is in place, so a race can wait for it.
-    (S.userData.loads ||= []).push(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("tour/" + name + ".glb").then(async ({ scene }) => {
+    (S.userData.loads ||= []).push(models().loadAsync("tour/" + name + ".glb").then(async ({ scene }) => {
       const light = /boulder/.test(name) && await fetch("tour/" + name + ".far").then((r) => r.ok ? r.arrayBuffer() : null).catch(() => null);
       scene.updateMatrixWorld(true);
       const bounds = new T.Box3().setFromObject(scene),

@@ -314,3 +314,12 @@ body:has(#briefing:not([hidden])) #duel,body:has(#briefing:not([hidden])) header
 /* Software renderer: painted backdrop, car drawn beside the text. */
 .flat:not(.play) #stage{left:29%;width:70%;top:10%;height:70%}
 @media(orientation:portrait){.flat:not(.play) #stage{left:0;top:26%;width:100%;height:36%}}
+
+/* Performance report (perfpanel.js) */
+#setPerformance{display:grid;gap:var(--s3)}#setPerformance[hidden]{display:none}
+.perf-lead,.perf-note{margin:0;color:var(--text-2);font-size:var(--t-s)}.perf-note:empty{display:none}
+.perf-tools{display:flex;gap:var(--s2);flex-wrap:wrap}.perf-tools button{flex:1 1 auto}
+.perf-text{width:100%;box-sizing:border-box;padding:var(--s2);border:1px solid var(--line);border-radius:var(--r-control);background:#050811a6;color:var(--text);font:13px/1.4 var(--body)}
+.perf-rows{display:grid;gap:0;margin:0}.perf-rows div{display:grid;grid-template-columns:8.5em 1fr;gap:var(--s3);padding:7px 0;border-top:1px solid var(--line)}
+.perf-rows dt{color:var(--text-3);font-size:var(--t-s)}.perf-rows dd{margin:0;font-size:var(--t-s);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:560px){.perf-rows div{grid-template-columns:1fr;gap:0}}

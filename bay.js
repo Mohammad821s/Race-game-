@@ -1,8 +1,7 @@
 import * as T from 'three'
 import {Reflector} from './Reflector.js'
 import {HDRLoader} from './HDRLoader.js'
-import {GLTFLoader} from './GLTFLoader.js'
-import {MeshoptDecoder} from './meshopt_decoder.module.js'
+import {models} from './packed.js'
 import {cityReady,meshes} from './art.js'
 import {towerGlass} from './track.js'
 import {LOOKS,loadMoon,skyMaterial,gradeSky} from './look.js'
@@ -123,7 +122,7 @@ export function createBay(pm){
   many.frustumCulled=false;scene.add(many)
  })))
  const granite=[]
- for(const kind of [0,1])late.push(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('tour/namaqualand_boulder_0'+(3+kind)+'.glb').then(({scene:rock})=>{
+ for(const kind of [0,1])late.push(models().loadAsync('tour/namaqualand_boulder_0'+(3+kind)+'.glb').then(({scene:rock})=>{
   rock.updateMatrixWorld(true)
   const bounds=new T.Box3().setFromObject(rock),mid=bounds.getCenter(v(0,0,0)),size=bounds.getSize(v(0,0,0)),spots=RANGES.filter(r=>r[0]===kind)
   rock.traverse(node=>{

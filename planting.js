@@ -1,8 +1,7 @@
 // What grows and stands along the tracks, and where. This file: Dusk Marina, whose sea side stays low and open while
 // height and density go inland, and the part that puts every track's plan in the scene. The other tracks: country.js.
 import * as T from 'three'
-import {GLTFLoader} from './GLTFLoader.js'
-import {MeshoptDecoder} from './meshopt_decoder.module.js'
+import {models} from './packed.js'
 import {seed} from './art.js'
 import {course} from './tour.js'
 import {wrap,at,nearest,length,step,buildings} from './circuit.js'
@@ -184,7 +183,7 @@ function raisedBeds(S,list,stone,glow){
 }
 // Shore stones: the light cut of a scanned boulder (Poly Haven, CC0).
 async function stones(S,spots){
- const [{scene},cut]=await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('tour/namaqualand_boulder_03.glb'),fetch('tour/namaqualand_boulder_03.far').then(r=>r.arrayBuffer())])
+ const [{scene},cut]=await Promise.all([models().loadAsync('tour/namaqualand_boulder_03.glb'),fetch('tour/namaqualand_boulder_03.far').then(r=>r.arrayBuffer())])
  if(S.userData.disposed||!spots.length)return
  scene.updateMatrixWorld(true);let o;scene.traverse(m=>{if(m.isMesh)o=m})
  const box=new T.Box3().setFromObject(scene),mid=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3()),put=new T.Object3D()

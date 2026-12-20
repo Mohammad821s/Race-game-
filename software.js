@@ -2,8 +2,10 @@ import {course} from './tour.js'
 import {day,icons,decals,slices,stripe} from './art.js'
 import {barriers,panel,bottles} from './circuit.js'
 import {bottleReady} from './track.js'
+import {useRenderer} from './packed.js'
 const cans=[]
-bottleReady.then(model=>{
+// Only when this fallback really draws: it takes a second on a slow phone.
+const drawCans=()=>bottleReady.then(model=>{
  const obj=model.clone()
  obj.scale.setScalar(1.53);obj.position.y=.63;obj.updateMatrixWorld()
  const draw=bake(obj)
@@ -23,6 +25,7 @@ function sprite(car,angle,w,h,elev){
  return c
 }
 export function software(el){
+ useRenderer(null);drawCans()
  let g=el.getContext('2d'),yaw=0,asphalt
  function size(w,h){
   if(w!==el.width||h!==el.height){el.width=w;el.height=h}

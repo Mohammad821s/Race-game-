@@ -1,6 +1,12 @@
 // Software fallback for devices without WebGL 2. Rasterize the same full-detail mesh.
 import {day} from './mode.js'
 import * as T from 'three'
+// A packed picture, unpacked for this renderer (packed.js), as something a canvas can draw.
+function flat(map){
+ const p=map.mipmaps?.[0]?.data;if(!p)return map.image
+ const {width,height}=map.mipmaps[0],c=document.createElement('canvas');c.width=width;c.height=height
+ c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(p.buffer,p.byteOffset,width*height*4),width,height),0,0);return c
+}
 export function bake(obj){
  obj.updateMatrixWorld(true)
  let chunks=[],maps=new Map()
@@ -16,7 +22,7 @@ export function bake(obj){
   const map=o.material.map
   if(map&&map.image?.width>1&&!maps.has(map)){
    let c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true})
-   c.width=Math.min(1024,map.image.width);c.height=Math.min(1024,map.image.height);x.drawImage(map.image,0,0,c.width,c.height)
+   c.width=Math.min(1024,map.image.width);c.height=Math.min(1024,map.image.height);x.drawImage(flat(map),0,0,c.width,c.height)
    maps.set(map,x.getImageData(0,0,c.width,c.height))
   }
   chunks.push({data,screen,idx:g.index?.array||Array.from({length:p.count},(_,j)=>j),o})

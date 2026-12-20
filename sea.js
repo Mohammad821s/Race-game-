@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { Ocean } from './fftocean.js'
 import { Water } from './Water.js'
-import { GLTFLoader } from './GLTFLoader.js'
-import { MeshoptDecoder } from './meshopt_decoder.module.js'
+import { models } from './packed.js'
 import { D } from './distances.js'
+import { begin, end } from './perf.js'
 import { bakeLit, cardField, meltSet, meltAt, partsOf } from './impostor.js'
 
 // Boats (Sketchfab, CC BY): name, length in metres, how many.
@@ -104,19 +104,22 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
   }
   mood(night)
   const mirror = water.onBeforeRender
-  let frame = 0, still = false
+  let frame = 0, still = false, mirrored = false
   water.onBeforeRender = (r, s, c, ...rest) => {
     // Performance tier: refresh the reflection every fourth frame only.
-    if (MIRROR[tier] === 0 && frame % 4 && !still) return
+    // It is drawn at once when the water comes back into view.
+    if (MIRROR[tier] === 0 && frame % 4 && !still && mirrored) return
     S.userData.mirroring = true
-    try { mirror.call(water, r, s, c, ...rest) } finally { S.userData.mirroring = false }
+    begin('reflection')
+    const draw = () => mirror.call(water, r, s, c, ...rest) !== false
+    try { mirrored = S.userData.mirrorCars ? S.userData.mirrorCars(water.material.uniforms.mirrorSampler.value.renderTarget.width, draw) : draw() } finally { S.userData.mirroring = false; end() }
   }
   group.add(water)
 
   // ---- boats: full models up close, lit pictures further out -------------
   let seed = 911
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-  const boats = [], fields = [], loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const boats = [], fields = [], loader = models()
   const ready = Promise.allSettled(BOATS.map(([name, len, count]) =>
     loader.loadAsync('tour/' + name + '.glb').then(({ scene }) => {
       if (!group.parent) return
@@ -140,7 +143,17 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
       for (const o of [field.boats[0], ...field.card.meshes, ...field.melt.meshes]) S.userData.warm?.(o)
     })))
 
-  let simulated = 0
+  let simulated = 0, owed = 0
+  // Where the open sea can be, its waves included. Out of view the waves are not worked out, and the time is made up for later.
+  const reach = new T.Box3(new T.Vector3(far.position.x - farW / 2 - 30, -12, far.position.z - farL / 2 - 30), new T.Vector3(far.position.x + farW / 2 + 30, 14, far.position.z + farL / 2 + 30))
+  const frustum = new T.Frustum(), through = new T.Matrix4()
+  function seen(camera) {
+    camera.updateMatrixWorld()
+    // A little wider than the picture: the lens is set for good only when it is drawn.
+    const e = through.copy(camera.projectionMatrix).elements
+    for (const i of [0, 5, 8, 9]) e[i] *= 0.85
+    return frustum.setFromProjectionMatrix(through.multiply(camera.matrixWorldInverse)).intersectsBox(reach)
+  }
   return {
     group, ready, weather,
     // Photo Mode: another time of day, and a sharp mirror while it is open. Both are put back with what they return.
@@ -179,7 +192,9 @@ export function createSea(S, R, { tier = 1, night = false, summer = false }) {
       if (still) return
       // Low tier: run the wave simulation at half rate.
       if (tier === 0 && frame % 2) return
-      ocean.deltaTime = Math.min(0.1, dt * (tier === 0 ? 2 : 1))
+      owed += Math.min(0.1, dt * (tier === 0 ? 2 : 1))
+      if (simulated && !seen(camera)) return
+      ocean.deltaTime = owed; owed = 0
       ocean.render()
       ocean.changed = false
       simulated++

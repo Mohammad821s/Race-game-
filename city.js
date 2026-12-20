@@ -1,8 +1,9 @@
 // New buildings (sources in credits.html). All of them share one material and one batch, so a whole city is one draw
-// call, and each building outside the view is skipped. Near model, then a light one. Measured: a flat picture gains
-// nothing here, because it would be a draw call more.
+// call, and each building outside the view is skipped. Near model, then a light one, then up to three still lighter ones
+// (scripts/buildings/far.mjs), each only where it is less than half a pixel off. Measured: a flat picture gains nothing here,
+// because it would be a draw call more.
 import * as T from 'three'
-import {GLTFLoader} from './GLTFLoader.js'
+import {models} from './packed.js'
 import {MeshoptDecoder} from './meshopt_decoder.module.js'
 import {D} from './distances.js'
 import {day,sunset} from './mode.js'
@@ -90,7 +91,7 @@ const files=new Map()
 let book=null
 export const houseBook=()=>book||=fetch('city/houses.json').then(r=>r.json())
 const fetchHouse=name=>{
- if(!files.has(name))files.set(name,new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('city/'+name+'.glb').then(({scene})=>{
+ if(!files.has(name))files.set(name,models().loadAsync('city/'+name+'.glb').then(({scene})=>{
   scene.updateMatrixWorld(true);const out={}
   scene.traverse(o=>{if(!o.isMesh)return
    // One layout for all, or they cannot share a batch.
@@ -101,21 +102,37 @@ const fetchHouse=name=>{
   return out}))
  return files.get(name)
 }
+// The lighter levels of each building: [{index, shift in metres}], lightest last. Without the file the light model stays.
+let lighter=null
+const farther=()=>lighter||=Promise.all([fetch('city/far.json').then(r=>r.json()),fetch('city/far.bin').then(r=>r.arrayBuffer()),MeshoptDecoder.ready]).then(([list,bin])=>{
+ const out={};for(const name in list)out[name]=list[name].map(([at,bytes,count,shift])=>{const raw=new Uint8Array(count*2);MeshoptDecoder.decodeIndexBuffer(raw,count,2,new Uint8Array(bin,at,bytes));return {index:new Uint16Array(raw.buffer),shift}})
+ return out}).catch(e=>{console.warn('far buildings',e);return {}})
+// Only the corners a shorter triangle list still uses.
+function cut(g,index){
+ const at=new Map(),list=new Uint32Array(index.length);for(let i=0;i<index.length;i++){let k=at.get(index[i]);if(k===undefined)at.set(index[i],k=at.size);list[i]=k}
+ const out=new T.BufferGeometry()
+ for(const name in g.attributes){const a=g.attributes[name],data=new a.array.constructor(at.size*a.itemSize);for(const [from,to] of at)for(let k=0;k<a.itemSize;k++)data[to*a.itemSize+k]=a.array[from*a.itemSize+k];out.setAttribute(name,new T.BufferAttribute(data,a.itemSize,a.normalized))}
+ out.setIndex(new T.BufferAttribute(list,1));return out
+}
+// How far off a building may be, in pixels of the player's screen.
+const OFF=.5
 // spots: {name,x,z,a (turn),k (size),tall}
 export async function city(S,spots,{snow=false,size=1024}={}){
- const names=[...new Set(spots.map(s=>s.name))],models=new Map(await Promise.all(names.map(async n=>[n,await fetchHouse(n)]))),book=await houseBook(),pics=[...new Set(names.flatMap(n=>book[n].walls))],map=pictures(pics,size);await map.ready
+ const names=[...new Set(spots.map(s=>s.name))],models=new Map(await Promise.all(names.map(async n=>[n,await fetchHouse(n)]))),[book,far]=await Promise.all([houseBook(),farther()]),pics=[...new Set(names.flatMap(n=>book[n].walls))],map=pictures(pics,size);await map.ready
  if(S.userData.disposed||!spots.length)return ()=>{}
- let v=0,i=0;for(const m of models.values())for(const g of [m.near,m.light]){v+=g.attributes.position.count;i+=g.index.count}
+ // Cut from this track's copy below, so each keeps its own pictures.
+ const cuts=new Map([...models].map(([n,m])=>[n,(far[n]||[]).map(f=>({shift:f.shift,g:cut(m.light,f.index)}))]))
+ let v=0,i=0;for(const [n,m] of models)for(const g of [m.near,m.light,...cuts.get(n).map(c=>c.g)]){v+=g.attributes.position.count;i+=g.index.count}
  const mesh=new T.BatchedMesh(spots.length,v,i,cityMaterial(map,snow)),ids=new Map(),o=new T.Object3D(),tone=new T.Color()
  mesh.name='city';mesh.castShadow=mesh.receiveShadow=true;mesh.sortObjects=false;mesh.frustumCulled=false
  // A model knows its own pictures by number; here they get their place in this track's stack.
  const placed=(g,own)=>{const q=g.clone(),a=q.attributes.surface.array;for(let i=3;i<a.length;i+=4)a[i]=Math.round((own[Math.round(a[i]/255*16)-1]??0)*255/32);return q}
- for(const [n,m] of models){const own=book[n].walls.map(w=>pics.indexOf(w)+1);ids.set(n,{near:mesh.addGeometry(placed(m.near,own)),light:mesh.addGeometry(placed(m.light,own))})}
+ for(const [n,m] of models){const own=book[n].walls.map(w=>pics.indexOf(w)+1);ids.set(n,{near:mesh.addGeometry(placed(m.near,own)),light:mesh.addGeometry(placed(m.light,own)),far:cuts.get(n).map(c=>({shift:c.shift,id:mesh.addGeometry(placed(c.g,own))}))})}
  const all=spots.map((s,k)=>{
   const g=ids.get(s.name),id=mesh.addInstance(g.light),box=models.get(s.name).near.boundingBox,tall=s.k*(s.tall??1)
   o.position.set(s.x,s.y??-.15,s.z);o.rotation.set(0,s.a,0);o.scale.set(s.k,tall,s.k);o.updateMatrix();mesh.setMatrixAt(id,o.matrix)
   const t=s.tone??1;mesh.setColorAt(id,tone.setRGB(t,t*(s.warm??1),t*(s.warm??1)**2))
-  return {s,id,g,now:'light',shown:true,reach:Math.hypot(box.max.x-box.min.x,box.max.z-box.min.z)/2*s.k}
+  return {s,id,g,now:'light',shown:true,big:Math.max(s.k,tall),reach:Math.hypot(box.max.x-box.min.x,box.max.z-box.min.z)/2*s.k}
  })
  for(const n of names){const g=models.get(n).light,list=spots.filter(s=>s.name===n)
   ;(S.userData.solids||=[]).push({parts:[{geometry:g,matrix:new T.Matrix4()}],spots:list.map(s=>({x:s.x,y:s.y??-.15,z:s.z,angle:s.a,k:s.k,h:s.k*(s.tall??1)})),mid:{x:0,z:0},base:0,width:60})}
@@ -124,8 +141,11 @@ export async function city(S,spots,{snow=false,size=1024}={}){
   night.value=day?(sunset?.5:0):1;cloud.value=forecast.cloud**2
   day?sunset?hill.value.set(.78,.74,.82):hill.value.set(.5,.62,.78):hill.value.set(.3,.36,.62)
   for(const q of all){
-   const d=Math.hypot(x-q.s.x,z-q.s.z)-q.reach,want=d<D.houseLight*(q.now==='near'?1.06:1)?'near':'light',show=d<D.houseCull
-   if(want!==q.now){q.now=want;mesh.setGeometryIdAt(q.id,q.g[want])}
+   const d=Math.hypot(x-q.s.x,z-q.s.z)-q.reach,show=d<D.houseCull
+   let want=d<D.houseLight*(q.now==='near'?1.06:1)?'near':'light'
+   // The lightest one whose shift, as large as this building stands, stays under half a pixel from here.
+   if(want==='light')for(let k=q.g.far.length;k--;)if(q.g.far[k].shift*q.big*D.pixels<OFF*d*(q.now===k?1.04:1)){want=k;break}
+   if(want!==q.now){q.now=want;mesh.setGeometryIdAt(q.id,typeof want==='number'?q.g.far[want].id:q.g[want])}
    if(show!==q.shown){q.shown=show;mesh.setVisibleAt(q.id,show)}
   }
  }

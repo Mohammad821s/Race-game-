@@ -32,8 +32,10 @@ export const table={
  houseCull:{m:1500,label:'New buildings: gone from'},
  effects:{m:405,label:'Draw: light trails, smoke, tyre marks'}
 }
-// The distances in force for the view being drawn.
-export const D={}
+// The distances in force for the view being drawn. pixels: how many pixels one metre fills at one metre from the camera;
+// what is measured in pixels (city.js) grows sharper with the screen. Photo Mode has no limit.
+export const D={pixels:1e9}
+export function measureView(height,fov){D.pixels=height/(2*Math.tan(fov*Math.PI/360))}
 export function applyDistances(tier){
  const scale=tierScale[Math.max(0,tier)]*distanceScale()
  for(const k in table)D[k]=table[k].m*scale
@@ -44,7 +46,7 @@ export function applyDistances(tier){
 // so every distance grows with the zoom.
 export function photoDistances(zoom,reach){
  for(const k in table)D[k]=table[k].m*tierScale[3]*reach*zoom
- D.full=true
+ D.full=true;D.pixels=1e9
  return D
 }
 applyDistances(2)

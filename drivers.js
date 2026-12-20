@@ -8,13 +8,12 @@
 // their grips while the wheel carries them, let it slide through when it is thrown, and lift off, reach across and
 // take a new hold when it has carried them too far.
 import * as T from 'three'
-import {GLTFLoader} from './GLTFLoader.js'
-import {MeshoptDecoder} from './meshopt_decoder.module.js'
+import {models} from './packed.js'
 import {clone as cloneSkinned} from './SkeletonUtils.js'
 import {mergeGeometries} from './BufferGeometryUtils.js'
 import {seatOf} from './seats.js'
 
-const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+const loader=models()
 const load=url=>new Promise((ok,fail)=>loader.load(url,g=>ok(g.scene),undefined,fail))
 const v=(x,y,z)=>new T.Vector3(x,y,z),rad=Math.PI/180
 const ramp=(a,b,x)=>T.MathUtils.smoothstep(x,a,b)
@@ -530,7 +529,10 @@ const mean=new Map()
 function tone(m){
  if(!mean.has(m)){
   const context=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true}),c=m.color.clone()
-  try{context.drawImage(m.map.image,0,0,1,1);const [r,g,b]=context.getImageData(0,0,1,1).data;c.multiply(new T.Color().setRGB(r/255,g/255,b/255,T.SRGBColorSpace))}catch{}
+  // Packed pictures bring their mean tone along (scripts/pack-textures.mjs).
+  const own=m.userData.mean
+  if(own)c.multiply(new T.Color().setRGB(own[0]/255,own[1]/255,own[2]/255,T.SRGBColorSpace))
+  else try{context.drawImage(m.map.image,0,0,1,1);const [r,g,b]=context.getImageData(0,0,1,1).data;c.multiply(new T.Color().setRGB(r/255,g/255,b/255,T.SRGBColorSpace))}catch{}
   mean.set(m,c)
  }
  return mean.get(m).clone()

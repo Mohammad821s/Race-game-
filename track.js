@@ -1,12 +1,12 @@
 import {D} from './distances.js'
 import * as T from 'three'
-import {GLTFLoader} from './GLTFLoader.js'
+import {models} from './packed.js'
 import {at,barriers,panel,buildings,bottles} from './circuit.js'
 import {surface} from './texlib.js'
 import {tallHaze} from './city.js'
 import {catchBeams} from './lamps.js'
 import {day,decals,slices,meshes,cityReady,stripe} from './art.js'
-export const bottleReady=new GLTFLoader().loadAsync('nitro.glb').then(({scene})=>{
+export const bottleReady=models().loadAsync('nitro.glb').then(({scene})=>{
  const bounds=new T.Box3().setFromObject(scene)
  const size=bounds.getSize(new T.Vector3())
  const center=bounds.getCenter(new T.Vector3())
