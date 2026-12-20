@@ -249,10 +249,28 @@ export function graphics(el){
   scene.clear()
   scene=weather=decor=skybox=dome=sun=rim=hemi=postLight=wetMat=wet=drawReflection=null
  }
+ // Places everything in the scene like three.js does, but leaves out what is hidden (far models of near cars, near models of far
+ // cars, drivers nobody sees). What comes into view again is placed then.
+ const placing=T.Object3D.prototype.updateMatrixWorld
+ function arrange(o,force){
+  if(o.matrixAutoUpdate)o.updateMatrix()
+  if(o.matrixWorldNeedsUpdate||force){
+   if(o.parent===null)o.matrixWorld.copy(o.matrix);else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix)
+   o.matrixWorldNeedsUpdate=false;force=true
+  }
+  const list=o.children
+  for(let i=0;i<list.length;i++){
+   const c=list[i]
+   if(!c.visible){if(force)c.matrixWorldNeedsUpdate=true}
+   else if(c.updateMatrixWorld!==placing)c.updateMatrixWorld(force)
+   else arrange(c,force)
+  }
+ }
  function setup(tier){
   const coast=isCoastal(course.theme)
   activeQuality=null
   let S=scene=new T.Scene()
+  S.updateMatrixWorld=function(force){arrange(this,force)}
   // Scenery that streams in after the start warms itself up as it arrives.
   S.userData.warm=o=>warm(o)
   S.environment=env.texture;S.environmentIntensity=.91
