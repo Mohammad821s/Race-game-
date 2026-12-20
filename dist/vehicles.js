@@ -31,6 +31,14 @@ let hq=false
 export const setCarQuality=v=>{hq=!!v}
 export const carQuality=()=>hq
 export const hqBase=new URL('./fleet-hq/',import.meta.url).href
+// The file of a car the player may look at next, read ahead into the browser's own store, never unpacked. Not on a metered or
+// slow line, and not the 63 MB Mercedes.
+const ahead=new Set()
+export async function fetchAhead(i){
+ const id=cars[i][0],url='fleet/'+id+'.glb',line=navigator.connection
+ if(id===heavyCarId||hq||ahead.has(url)||line?.saveData||/2g|3g/.test(line?.effectiveType||''))return
+ ahead.add(url);await fetch(url,{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>ahead.delete(url))
+}
 // onProgress gets the downloaded share (0..1) when the size is known.
 export async function loadCar(i,onProgress,highQuality=hq){
  const id=cars[i][0]

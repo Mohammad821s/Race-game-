@@ -16,7 +16,7 @@ import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
 import {handling,cars,tiers,acceleration} from './cars.js'
 import {mobileWeather,forecast} from './weather.js'
-import {loadCar,loadRacer,setCarQuality,carQuality} from './vehicles.js'
+import {loadCar,loadRacer,fetchAhead,setCarQuality,carQuality} from './vehicles.js'
 import {graphics} from './scene.js'
 import {IMPACT_LEVELS} from './impact.js'
 import {software} from './software.js'
@@ -36,9 +36,9 @@ const display=gpu?graphics(el):software(el)
 document.body.classList.toggle('flat',!gpu)
 const auto=adaptiveQuality(gpu?(matchMedia('(pointer: coarse)').matches?1:2):0)
 let quality='Auto',nextHud=0,nextAudio=0,gpuLost=false
-let showFps=false,fpsStart=null,fpsFrames=0
+let showFps=false,steady=false,fpsStart=null,fpsFrames=0
 const fpsCounter=$('fps-counter'),fpsValue=$('fps-value')
-try{showFps=localStorage.marinaShowFps==='on'}catch{}
+try{showFps=localStorage.marinaShowFps==='on';steady=localStorage.rushSteady==='on'}catch{}
 fpsCounter.hidden=!showFps
 function resetFps(){
  fpsStart=null;fpsFrames=0
@@ -69,6 +69,7 @@ function setQuality(mode){
 function currentProfile(){
  return quality==='Auto'?profiles[auto.level]:profiles.find(p=>p.label===quality)
 }
+const sharp=()=>quality==='Auto'?auto.sharp:1
 // LB and RB on a controller
 function settingsTab(step){
  const tabs=[...$('settingsPanel').querySelectorAll('[data-tab]')]
@@ -96,6 +97,9 @@ function settingsPanels(){
  $('setGraphics').append(
   field('Quality',auto,quality_),
   field('Render distance','Longer views lower the frame rate',segmented('Render distance',distanceOptions.map(d=>[d,d]),renderDistance,setRenderDistance)),
+  field('Steady 30 FPS','For phones that run hot or cannot hold 60. The race itself is the same',toggle('Steady 30 FPS',()=>steady,on=>{
+   steady=on;auto.reset();resetFps();try{localStorage.rushSteady=on?'on':'off'}catch{}
+  })),
   field('Show FPS','A small counter during the race',toggle('Show FPS',()=>showFps,on=>{
    showFps=on;fpsCounter.hidden=!on;resetFps()
    try{localStorage.marinaShowFps=on?'on':'off'}catch{}
@@ -137,15 +141,15 @@ function settingsPanels(){
 let cameraPick,showPerf=()=>{}
 // What the performance report says about the game. Read only when it is asked for.
 const perfSource={canvas:el,scenes:display.holdings,game:()=>{
- const p=currentProfile(),[w]=resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu),light=document.querySelector('#light [aria-pressed="true"]')
- return {version:$('build').textContent,quality,tier:p.label,scale:Math.round(w/innerWidth*100)/100,distance:renderDistance(),
+ const p=currentProfile(),[w]=resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu,sharp()),light=document.querySelector('#light [aria-pressed="true"]')
+ return {version:$('build').textContent,quality,tier:p.label,steady30:steady,scale:Math.round(w/innerWidth*100)/100,distance:renderDistance(),
   car:cars[id].slice(1,3).join(' '),track:course.name,mode:state==='local'?'split screen':state==='garage'?'garage':'race, '+drivers+' cars',
   weather:forecast?.name??'not chosen yet',time:light?.id??'',camera:cameraMode}
 }}
 let drawnView=0
 function drawRace(dt,film,drivers=all){
  drawnView=film?0:view
- const p=currentProfile(),[w,h]=resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu)
+ const p=currentProfile(),[w,h]=resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu,sharp())
  display.drive(drivers,dt,w,h,film,p,film?0:view)
 }
 const carId=i=>cars[i][0]
@@ -313,7 +317,9 @@ async function choose(n){
   active=car;finishColor();if(!gpu)el.style.opacity=1;turnIn=performance.now();$('start').disabled=false;idle($('start'),'Start race')
   await opened
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
-  if(token===seq){perf.noteOnce('firstFrame',performance.now());perf.note('car',performance.now()-asked)}
+  if(token===seq){perf.noteOnce('firstFrame',performance.now());perf.note('car',performance.now()-asked)
+   // The cars on either side come down quietly once this one stands.
+   setTimeout(async()=>{for(const d of [1,-1])if(token===seq&&state==='garage'&&!starting)await fetchAhead(step(d))},1500)}
  }catch(e){console.error(e);if(token===seq){$('start').disabled=false;idle($('start'),'Retry')}}
  finally{if(token===seq){clearTimeout(reveal);holder.hidden=true;holder.classList.remove('shown')}}
 }
@@ -813,6 +819,8 @@ const tickLocal=localRace({
 })
 function frame(ms){
  requestAnimationFrame(frame)
+ // Steady 30: leave out the screen's refreshes in between. The race counts its own time, so nothing else changes.
+ if(steady&&ms-last<28&&ms>=last&&(state==='run'||state==='count'||state==='intro'||state==='film'))return
  if(state==='brief'){pollBrief();return}
  if(state==='intro'){
   if(document.hidden||display.lost?.()){motor?.weather(false);last=ms;return}
@@ -872,7 +880,7 @@ function frame(ms){
   while(accum>=1/120){clock+=1/120;simulate(all,k,1/120,clock);watch.step(all[0],clock);driftFx.event(drift.step(all[0]),cars[id][4]);record(all,clock);accum-=1/120;if(all[0].time)break}
   perf.end()
  }
- if(state==='run'&&quality==='Auto'&&clock>1){const was=auto.level,now=auto.sample(dt);if(now!==was)perf.tierChanged(profiles[was].label,profiles[now].label)}
+ if(state==='run'&&quality==='Auto'&&clock>1){const was=auto.level,now=auto.sample(dt,steady);if(now!==was)perf.tierChanged(profiles[was].label,profiles[now].label)}
  const p=all[0];chase(p,dt)
  p.ghost=p.time?null:watch.pose(clock)
  const rear=Boolean(pad.rear||keys.KeyC||rearPointer!==null)

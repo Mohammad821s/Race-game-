@@ -128,7 +128,7 @@ export function report({canvas,game,scenes}){
 export function asText(r){
  const g=r.game,p=r.performance,c=r.cost,d=r.device,out=['BAGHDAD RUSH PERFORMANCE REPORT',g.version]
  out.push('Phone/PC: '+d.gpu+', '+(d.memoryGB??'?')+' GB, '+(d.cores??'?')+' cores, screen '+d.screen+' x'+d.pixelRatio+', canvas '+d.canvas)
- out.push('Game: '+g.quality+(g.quality==='Auto'?' ('+g.tier+', changed '+r.auto.changes+'x)':'')+', scale '+g.scale+', distance '+g.distance+', '+g.car+', '+g.track+', '+g.mode+', '+g.weather+', '+g.time+', '+g.camera)
+ out.push('Game: '+g.quality+(g.quality==='Auto'?' ('+g.tier+', changed '+r.auto.changes+'x)':'')+(g.steady30?', steady 30':'')+', scale '+g.scale+', distance '+g.distance+', '+g.car+', '+g.track+', '+g.mode+', '+g.weather+', '+g.time+', '+g.camera)
  out.push(p?'Speed: '+p.fps+' fps, 1% low '+p.low1+', frame '+p.p50+'/'+p.p95+'/'+p.p99+' ms (p50/p95/p99), longest '+p.longest+' ms, over 33 ms: '+p.over33ms+' of '+p.frames:'Speed: no race driven yet')
  if(p?.minutes.length)out.push('Per minute: '+p.minutes.map(m=>m.fps).join(' '))
  out.push('Load: first picture '+(r.load.firstFrame??'?')+' ms, car '+(r.load.car??'?')+' ms, race '+(r.load.race??'?')+' ms')
