@@ -30,7 +30,7 @@ import {OutputPass} from './post/postprocessing/OutputPass.js'
 import {HDRLoader} from './HDRLoader.js'
 import {createSea} from './sea.js'
 import {profiles,distanceScale} from './quality.js'
-import {D,applyDistances,photoDistances} from './distances.js'
+import {D,applyDistances,photoDistances,measureView} from './distances.js'
 import {createDarkroom} from './darkroom.js'
 import {obstacles} from './obstacles.js'
 import {createLamps,shineOn,headlight} from './lamps.js'
@@ -743,6 +743,7 @@ export function graphics(el){
   fx?.setScale(h,C.fov)
   if(side!==1)fx?.update(all,dt,now,player,D.effects)
   rain(C,waveTime.value,profiles.indexOf(profile),scale);end()
+  measureView(h,C.fov)
   begin('scenery');breeze(now);weather(x,z,now);end()
   if(!wetMat.uniforms.reflected.value){
    const near=buildings.filter(b=>Math.hypot(b.x-x,b.z-z)<420&&(b.x-x)*s-(b.z-z)*c>-20).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))
