@@ -1,5 +1,5 @@
 import { problem } from "./perf.js";
-import {D,table} from './distances.js'
+import {D,table,view,behind} from './distances.js'
 import {bakeLit,cardField,meltSet,meltAt} from './impostor.js'
 import { blossoms } from "./petals.js";
 import { grandstands } from "./stands.js";
@@ -240,7 +240,7 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
         dummy.scale.set(k, h, k);
         dummy.updateMatrix();
         dummy.matrix.multiply(new T.Matrix4().makeTranslation(-mid.x, -bounds.min.y, -mid.z));
-        return { x: p.x, y, z: p.z, angle, k, h, matrices: parts.map((q) => dummy.matrix.clone().multiply(q.matrix)) };
+        return { x: p.x, y, z: p.z, angle, k, h, reach: 0.75 * width * Math.max(1, size.y / Math.max(size.x, size.z) * (tall || 1)), matrices: parts.map((q) => dummy.matrix.clone().multiply(q.matrix)) };
       });
       // What Photo Mode's drone may not fly through. Lamps and lanterns are too small to matter.
       if (!/^(Lamp01|lantern)$/.test(name))
@@ -278,6 +278,7 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
           const d = Math.hypot(x - s.x, z - s.z);
           if (d >= far) continue;
           const shown = field ? meltAt(d, swap) : 0;
+          if ((shown > 0.999 || !view.shadows) && behind(s.x, s.z, s.reach)) continue;
           if (shown === 0) {
             nearest = Math.min(nearest, d);
             for (let i = 0; i < parts.length; i++) parts[i].inst.setMatrixAt(solid, s.matrices[i]);

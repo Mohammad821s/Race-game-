@@ -50,3 +50,19 @@ export function photoDistances(zoom,reach){
  return D
 }
 applyDistances(2)
+// Performance and Balanced leave out what lies wholly behind the camera: not one pixel changes. Off in the flyover, the finish film,
+// split screen and Photo Mode. shadows: what throws a shadow stays, its shadow can fall into view.
+export const view={on:false,x:0,z:0,fx:0,fz:-1,shadows:false}
+const SLACK=6
+export function look(on,camera,fx,fz,shadows){
+ const l=Math.hypot(fx,fz);view.on=on&&l>.5;if(!view.on)return
+ view.x=camera.x;view.z=camera.z;view.fx=fx/l;view.fz=fz/l;view.shadows=shadows
+}
+// reach: how far the thing spreads from its middle. The edge leans 14 degrees back, so a list made for one moment stays right until
+// the camera has turned by 11 (turned()) or moved by three metres.
+export function behind(x,z,reach){
+ if(!view.on)return false
+ const u=x-view.x,v=z-view.z
+ return u*view.fx+v*view.fz<-reach-SLACK-.25*Math.abs(v*view.fx-u*view.fz)
+}
+export const turned=was=>was.on!==view.on||view.on&&(was.shadows!==view.shadows||was.fx*view.fx+was.fz*view.fz<.981)

@@ -75,6 +75,14 @@ export async function loadRacer(i,onProgress,highQuality){
  if(light)try{attachLods(car,light.scene)}catch(e){console.warn('light model',id,e);car.lods=null}
  return car
 }
+// The outside of a car in few triangles, for the ghost on phones. Nothing for the W14, which has no light models.
+let shape={id:'',mesh:null}
+export async function ghostShape(id){
+ if(shape.id===id)return shape.mesh
+ if(id===heavyCarId)return null
+ const {scene}=await loader.loadAsync('fleet-lod/'+id+'.glb');scene.updateMatrixWorld(true)
+ shape={id,mesh:scene.getObjectByName('lod1')};return shape.mesh
+}
 // The light models wear the car's own materials, found by name, so paint, livery and brake lights always match.
 function attachLods(car,scene){
  const worn=[],painted=new Map(car.paints.map(q=>[q.o,q]))
@@ -368,6 +376,30 @@ function partsMaterial(list){
  }
  return m
 }
+// The triangles that reach in front of z, after the whole list. Nothing when they are nearly all of it.
+function frontOf(place,index,z){
+ let n=0;const keep=new Uint8Array(index.length/3)
+ for(let i=0;i<keep.length;i++)if(Math.min(place[index[i*3]*3+2],place[index[i*3+1]*3+2],place[index[i*3+2]*3+2])<z){keep[i]=1;n+=3}
+ if(n>index.length*.93)return null
+ const out=new index.constructor(index.length+n);out.set(index);let at=index.length
+ for(let i=0;i<keep.length;i++)if(keep[i]){out[at++]=index[i*3];out[at++]=index[i*3+1];out[at++]=index[i*3+2]}
+ return {index:out,count:n}
+}
+// The same for a piece of the body that has its material to itself: its own corners, a list of triangles of its own.
+function alone(o,inverse,z){
+ const from=o.geometry,p=from.attributes.position,n=from.index?.count??p.count
+ if(n<9000||o.children.length)return null
+ const matrix=inverse.clone().multiply(o.matrixWorld),v=new T.Vector3(),place=new Float32Array(p.count*3),index=new (p.count>65535?Uint32Array:Uint16Array)(n)
+ for(let i=0;i<p.count;i++)v.fromBufferAttribute(p,i).applyMatrix4(matrix).toArray(place,i*3)
+ for(let i=0;i<n;i++)index[i]=from.index?from.index.getX(i):i
+ const front=frontOf(place,index,z);if(!front)return null
+ const geometry=new T.BufferGeometry();for(const k in from.attributes)geometry.setAttribute(k,from.attributes[k])
+ geometry.setIndex(new T.BufferAttribute(front.index,1));geometry.userData.full=n;geometry.setDrawRange(0,n)
+ geometry.boundingBox=from.boundingBox;geometry.boundingSphere=from.boundingSphere
+ const mesh=new T.Mesh(geometry,o.material);mesh.matrix.copy(matrix);mesh.matrixAutoUpdate=false
+ mesh.castShadow=o.castShadow;mesh.receiveShadow=o.receiveShadow;mesh.renderOrder=o.renderOrder
+ return {mesh,geometry,count:front.count}
+}
 // Shapes on this layer are drawn into the shadow map only (scene.js turns it on for that pass).
 export const SHADOW_LAYER=2
 // One plain shape per space that throws the shadow of everything in it: the same triangles, without a draw per part.
@@ -397,7 +429,10 @@ function shadowShapes(car,spaces){
  }
  return ()=>{for(const o of silent)o.castShadow=true;for(const o of made){o.removeFromParent();o.geometry.dispose();o.material.dispose()}}
 }
-export function batchCar(car,{permanent=false,filter=()=>true}={}){
+// ahead: for the player's own car, how far back (z) the Cockpit camera can be. Each big piece of the body gets a second, shorter
+// list of triangles without what lies behind that: from the seat, looking ahead, not one of them is in view.
+export function batchCar(car,{permanent=false,filter=()=>true,ahead=null}={}){
+ car.ahead=null
  if(car.keepMeshes)return
  const {obj}=car,pivots=permanent?[]:[...car.wheels,car.helm].filter(Boolean),normalMatrix=new T.Matrix3(),v=new T.Vector3()
  const unseen=[]
@@ -442,6 +477,8 @@ export function batchCar(car,{permanent=false,filter=()=>true}={}){
   const combined=new T.Group();combined.matrixAutoUpdate=false
   for(const {plain,materials,list,glass} of groups.values()){
    if(list.length<2){
+    const short=!glass&&ahead!==null&&home===obj?alone(list[0],inverse,ahead):null
+    if(short){combined.add(short.mesh);(car.ahead||=[]).push(short);sources.push(list[0]);continue}
     if(!glass||!runs)continue
     // A pane of its own keeps its place in the order.
     const [o]=list,pane=new T.Mesh(o.geometry,o.material);pane.matrix.multiplyMatrices(inverse,o.matrixWorld);pane.matrixAutoUpdate=false
@@ -487,7 +524,9 @@ export function batchCar(car,{permanent=false,filter=()=>true}={}){
     vertex+=source.attributes.position.count
     sources.push(mesh)
    }
-   geometry.setIndex(new T.BufferAttribute(index,1))
+   const front=ahead!==null&&home===obj?frontOf(geometry.attributes.position.array,index,ahead):null
+   geometry.setIndex(new T.BufferAttribute(front?front.index:index,1))
+   if(front){geometry.userData.full=index.length;geometry.setDrawRange(0,index.length);(car.ahead||=[]).push({geometry,count:front.count})}
    const mesh=new T.Mesh(geometry,material)
    mesh.castShadow=list[0].castShadow;mesh.receiveShadow=true;mesh.renderOrder=list[0].renderOrder;mesh.userData.parts=shared;mesh.matrixAutoUpdate=false
    combined.add(mesh)

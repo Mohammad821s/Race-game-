@@ -6,7 +6,7 @@ import {createWake} from './wake.js'
 import {precipitation} from './rain.js'
 import {forecast,weatherLook,randomWeather,mobileWeather} from './weather.js'
 import * as T from 'three'
-import {batchCar,SHADOW_LAYER} from './vehicles.js'
+import {batchCar,ghostShape,SHADOW_LAYER} from './vehicles.js'
 import {useRenderer} from './packed.js'
 import {Reflector} from './Reflector.js'
 import {RoomEnvironment} from './RoomEnvironment.js'
@@ -30,7 +30,7 @@ import {OutputPass} from './post/postprocessing/OutputPass.js'
 import {HDRLoader} from './HDRLoader.js'
 import {createSea} from './sea.js'
 import {profiles,distanceScale} from './quality.js'
-import {D,applyDistances,photoDistances,measureView} from './distances.js'
+import {D,applyDistances,photoDistances,measureView,look as lookAhead} from './distances.js'
 import {createDarkroom} from './darkroom.js'
 import {obstacles} from './obstacles.js'
 import {createLamps,shineOn,headlight} from './lamps.js'
@@ -111,7 +111,7 @@ export function graphics(el){
   u.sun.value.set(sunScreen.x*.5+.5,sunScreen.y*.5+.5);u.front.value=Number(view.dot(sunDir)>.05)
   u.power.value=look.lens;u.aspect.value=w/h;u.tint.value.set(...new T.Color(look.sunColor).toArray())
  }
- const sunScreen=new T.Vector3(),view=new T.Vector3(),spot=new T.Vector3()
+ const view3=new T.Vector3(),sunScreen=new T.Vector3(),view=new T.Vector3(),spot=new T.Vector3()
  function glowDraw(S,w,h,look=null){
   if(el.width!==w||el.height!==h)R.setSize(w,h,false)
   C.aspect=w/h;C.updateProjectionMatrix()
@@ -214,6 +214,7 @@ export function graphics(el){
    material.needsUpdate=true
   }
   wetFinish.clear()
+  onlyAhead(cutAway,false);cutAway=null
   activeQuality=null
   ghost?.dispose();ghost=null
   for(const {light} of headlights){light.target.removeFromParent();light.removeFromParent();light.dispose()}
@@ -297,7 +298,7 @@ export function graphics(el){
   dome=new T.Mesh(new T.SphereGeometry(650,64,32),skyMaterial());dome.renderOrder=-1;dome.frustumCulled=false;dome.visible=false;S.add(dome)
   const asphalt=new T.TextureLoader().load('asphalt_02_diff_1k.jpg')
   asphalt.wrapS=asphalt.wrapT=T.RepeatWrapping;asphalt.anisotropy=8
-  const grass=new T.Mesh(new T.PlaneGeometry(4000,4000,80,80));grass.rotation.x=-Math.PI/2;grass.position.y=-.18;grass.receiveShadow=true;S.add(grass)
+  const grass=new T.Mesh(tier<2&&!coast?new T.PlaneGeometry(4000,4000,10,10):new T.PlaneGeometry(4000,4000,80,80));grass.rotation.x=-Math.PI/2;grass.position.y=-.18;grass.receiveShadow=true;S.add(grass)
   function strip(l,r,y,mat,span=1,skip=0,selector=()=>true){
    let vertices=[],indices=[],uv=[],heading=[]
    for(let i=0;i<N;i+=span+skip){
@@ -435,6 +436,12 @@ export function graphics(el){
   }else{dome.visible=false;skybox.visible=true}
   film.sky(dome.material,{palms:isCoastal(course.theme),hedge:{spring:[0xf0b4cf,11],autumn:[0xc8682c,11],winter:[0xa9b9c6,10],desert:[0xb87745,9],italy:[0x77706a,10],uk:[0x6c7a52,9]}[course.theme],night:!day,lamp:postLight.color.clone().multiplyScalar(day?0:.5)})
  }
+ // Phones and the two lower tiers get the ghost from the light model: the full one is drawn twice and was the heaviest thing in a race.
+ let outline=null
+ const lighter=profile=>profiles.indexOf(profile)<2&&!!outline
+ function makeGhost(car,profile){
+  ghost?.dispose();ghost=createGhost(car.obj,lighter(profile)?outline:null);scene.add(ghost.group)
+ }
  function lineup(all,startTier=profiles[1]){
   bay?.rest()
   if(!scene)setup(Math.max(0,profiles.indexOf(startTier)))
@@ -450,7 +457,7 @@ export function graphics(el){
   rigs=all.map(b=>{
    let group=new T.Group();scene.add(group)
    b.car.obj.removeFromParent();b.car.obj.rotation.set(0,0,0)
-   if(!b.car.restore)batchCar(b.car)
+   if(!b.car.restore)batchCar(b.car,{ahead:b.i===0&&b.solo&&b.car.helm?b.car.helm.position.z+REACH:null})
    fillCar(b.car.obj)
    group.add(b.car.obj)
    for(const light of b.car.lods||[]){fillCar(light);group.add(light)}
@@ -459,7 +466,7 @@ export function graphics(el){
    return {group,car:b.car,id:cars[b.id][0],lamps,ground,level:[0,0]}
   })
   // Split screen has no ghost. It stays hidden until a saved lap gives it a place.
-  if(all[0].solo){ghost=createGhost(all[0].car.obj);scene.add(ghost.group)}
+  if(all[0].solo)makeGhost(all[0].car,startTier)
   fx??=createFx(scene,day)
   fx.reset()
   wake(0,0);wake(1,0)
@@ -537,6 +544,7 @@ export function graphics(el){
   step(1,null)
   // Wait for the mirror's panorama too, whatever the tier: Auto can move up to a mirror mid-race.
   const oldSky=forecast.name==='Clear'&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
+  outline=all[0].solo&&profiles.indexOf(profile)<2?await ghostShape(cars[all[0].id][0]).catch(()=>null):null
   await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix),oldSky]),new Promise(r=>setTimeout(r,8000))])
   step(1,1);step(2,null);stage('raceStart','sky')
   lineup(all,profile)
@@ -665,6 +673,14 @@ export function graphics(el){
   cab.fov+=((w<h?78:64)+8*f+zoom*5-cab.fov)*ease(3)
   C.fov=cab.fov
  }
+ // The player's own car without what is behind the seat, while the Cockpit camera looks ahead. Mirrors still see all of it.
+ const REACH=.68
+ let cutAway=null
+ function onlyAhead(car,on){
+  if(!car?.ahead||(cutAway===car)===on)return
+  for(const {geometry:g,count} of car.ahead)on?g.setDrawRange(g.userData.full,count):g.setDrawRange(0,g.userData.full)
+  cutAway=on?car:null
+ }
  let introTime=null
  function flyover(field,t){
   const player=field[0]
@@ -714,6 +730,7 @@ export function graphics(el){
  // where the car stands as small in the mirror as it does on the screen at the usual distance.
  const swapped=[]
  function mirrorCars(width,draw){
+  const cut=cutAway;if(cut)onlyAhead(cut,false)
   const near=D.carLod1*Math.min(1,width/el.width)
   if(!D.full)for(const r of rigs){
    if(!r.group.visible||!r.car.lods||!r.car.obj.visible)continue
@@ -721,7 +738,7 @@ export function graphics(el){
    r.car.lods[0].rotation.z=r.car.obj.rotation.z;showLevel(r,1);swapped.push(r)
    r.car.lods[0].updateWorldMatrix(false,true);r.figure?.updateWorldMatrix(false,true)
   }
-  try{return draw()}finally{for(const r of swapped)showLevel(r,0);swapped.length=0}
+  try{return draw()}finally{for(const r of swapped)showLevel(r,0);swapped.length=0;if(cut)onlyAhead(cut,true)}
  }
  // The scene's own clock. Photo Mode stops it, and the next race frame goes on from the same moment.
  let behind=0,stopped=null,drawn=0
@@ -832,6 +849,8 @@ export function graphics(el){
   if(side!==1)fx?.update(all,dt,now,player,D.effects)
   rain(C,waveTime.value,profiles.indexOf(profile),scale);end()
   measureView(h,C.fov)
+  C.getWorldDirection(view3)
+  lookAhead(profiles.indexOf(profile)<2&&side===null&&!replay&&introTime===null,C.position,view3.x,view3.z,profile.shadows>0)
   begin('scenery');breeze(now);weather(x,z,now);end()
   if(!wetMat.uniforms.reflected.value){
    const near=buildings.filter(b=>Math.hypot(b.x-x,b.z-z)<420&&(b.x-x)*s-(b.z-z)*c>-20).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))
@@ -858,6 +877,10 @@ export function graphics(el){
   showCars(all,x,z,dt,{player,side,replay,zoom})
   ghost?.place(replay?null:player.ghost,player)
   const tier=profiles.indexOf(profile)
+  if(ghost?.light&&tier>=2)makeGhost(player.car,profile)
+  // Ahead of the seat: the widest the picture reaches to a side, with the head's turn, stays short of a right angle.
+  const sideways=Math.atan(Math.tan(C.fov*Math.PI/360)*w/h)+Math.abs(view)+Math.abs(cab.look||0)+.12
+  onlyAhead(player.car,inCar&&side===null&&tier<2&&sideways<1.5&&rig.eye.z+.2<rig.car.helm.position.z+REACH)
   // In the cockpit the camera is inside the helmet: fold the head away for this picture only.
   const head=inCar?rig.body.bone[rig.body.t.head]:null
   if(head)head.scale.setScalar(1e-3)
@@ -917,6 +940,8 @@ export function graphics(el){
    const {all}=shoot,player=all[0],t=stopped,{x,y,z}=shot,tier=PHOTO_TIER,scale=distanceScale()
    applyQuality(PHOTO,PHOTO,true)
    const zoom=Math.max(1,Math.tan(27*Math.PI/180)/Math.tan(shot.fov*Math.PI/360))
+   lookAhead(false)
+   onlyAhead(player.car,false)
    photoDistances(Math.min(zoom,mobileWeather?2:4),mobileWeather?1.2:2)
    C.position.set(x,y,z);C.quaternion.setFromEuler(euler.set(shot.pitch,-shot.yaw,-shot.roll,'YXZ'))
    C.fov=shot.fov;C.far=2800;C.aspect=w/h;C.updateProjectionMatrix();C.updateMatrixWorld()

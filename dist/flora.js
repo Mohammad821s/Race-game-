@@ -2,7 +2,7 @@
 // Models are made by scripts/plants from scans (sources in credits.html): a trunk and leaf cards in one geometry.
 import * as T from 'three'
 import {models} from './packed.js'
-import {D} from './distances.js'
+import {D,view,behind,turned} from './distances.js'
 import {problem} from './perf.js'
 import {bakeLit,cardField,SOFT,DITHER,THROUGH} from './impostor.js'
 import {forecast} from './weather.js'
@@ -94,8 +94,10 @@ export async function field(S,renderer,name,kind,spots,detail,snow=false){
  const p=await plant(name)
  if(S.userData.disposed||!spots.length)return ()=>{}
  const {near,mid}=p.levels,material=plantMaterial(p.map,p.bark,p.height,snow),depth=kind==='ground'?null:shade(p.map)
- const dummy=new T.Object3D(),colour=new T.Color(),cells=new Map()
+ const dummy=new T.Object3D(),colour=new T.Color(),cells=new Map(),size=p.levels.near.boundingBox,wide=Math.hypot(Math.max(-size.min.x,size.max.x),Math.max(-size.min.z,size.max.z))
+ let widest=0
  for(const s of spots){
+  s.reach=wide*s.k+1;widest=Math.max(widest,s.reach)
   dummy.position.set(s.x,s.y??0,s.z);dummy.rotation.set(s.lean??0,s.a,0);dummy.scale.set(s.k,s.k*(s.tall??1),s.k);dummy.updateMatrix()
   s.m=Float32Array.from(dummy.matrix.elements);s.tint=Float32Array.from(s.tint)
   const key=Math.floor(s.x/CELL)+','+Math.floor(s.z/CELL);if(!cells.has(key))cells.set(key,{x:(Math.floor(s.x/CELL)+.5)*CELL,z:(Math.floor(s.z/CELL)+.5)*CELL,list:[]});cells.get(key).list.push(s)
@@ -125,19 +127,22 @@ export async function field(S,renderer,name,kind,spots,detail,snow=false){
  }
  const put=(l,s,from,to)=>{const n=l.n++;l.mesh.instanceMatrix.array.set(s.m,n*16);l.mesh.instanceColor.array.set(s.tint,n*3);l.fade.array[n*2]=from;l.fade.array[n*2+1]=to}
  const ramp=(d,at,band)=>Math.min(1,Math.max(0,(d-at+band)/(2*band)))
- let lx=1e9,lz=1e9,ls=''
+ let lx=1e9,lz=1e9,ls='';const was={}
  return (x,z)=>{
   const far=D[kind+'Cull'],one=D[kind+'Mid'],two=D[kind+'Far'],state=far+','+one+','+two
-  if(Math.hypot(x-lx,z-lz)<(kind==='ground'?2:3)&&state===ls)return
-  lx=x;lz=z;ls=state;for(const l of layers)l.n=0;card?.start()
+  if(Math.hypot(x-lx,z-lz)<(kind==='ground'?2:3)&&state===ls&&!turned(was))return
+  lx=x;lz=z;ls=state;Object.assign(was,view);const cast=view.shadows&&kind!=='ground';for(const l of layers)l.n=0;card?.start()
   for(const c of grid){
    if(Math.hypot(c.x-x,c.z-z)>far+CELL*.71)continue
+   const back=behind(c.x,c.z,CELL*.71+widest);if(back&&!cast)continue
    for(const s of c.list){
     const u=s.x-x,v=s.z-z,d=Math.sqrt(u*u+v*v);if(d>=far)continue
+    const gone=back||behind(s.x,s.z,s.reach);if(gone&&!cast)continue
     const here=1-ramp(d,far*.9,far*.1)
-    if(!b){const g=card?ramp(d,two,Math.min(14,two*.14)):0;if(here>0&&g<1)put(a,s,g,card?1:here);if(g>0)card.set(s.card,g,here);continue}
+    if(!b){const g=card?ramp(d,two,Math.min(14,two*.14)):0;if(here>0&&g<1)put(a,s,g,card?1:here);if(g>0&&!gone)card.set(s.card,g,here);continue}
     const g1=ramp(d,one,Math.min(8,one*.16)),g2=card?ramp(d,two,Math.min(14,two*.14)):0
     if(g1<1)put(a,s,g1,1)
+    if(gone)continue
     if(g1>0&&g2<1)put(b,s,g2,g1)
     if(g2>0)card.set(s.card,g2,here)
    }
