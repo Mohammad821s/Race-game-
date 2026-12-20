@@ -9,7 +9,7 @@ import {photoMode} from './photo.js'
 import {drivers,course,difficulty,prize} from './tour.js'
 import {finishes} from './finishes.js'
 import {choices,kinds,swatch,paintOf,readPaint,defaultPaint,isLivery} from './paints.js'
-import {appControls} from './app.js'
+import {appControls,startUpdates,keepFiles} from './app.js'
 import {icon,field,segmented,toggle,ring} from './controls.js'
 import {distanceOptions,renderDistance,setRenderDistance,profiles,resolution,adaptiveQuality} from './quality.js'
 import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
@@ -325,7 +325,7 @@ async function choose(n){
   active=car;finishColor();if(!gpu)el.style.opacity=1;turnIn=performance.now();$('start').disabled=false;idle($('start'),'Start race')
   await opened
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
-  if(token===seq){if(!firstShown){firstShown=true;perf.noteOnce('firstFrame',performance.now());perf.loaded('garage',0)};perf.note('car',performance.now()-asked)
+  if(token===seq){if(!firstShown){firstShown=true;perf.noteOnce('firstFrame',performance.now());perf.loaded('garage',0);startUpdates();setTimeout(keepFiles,4000)};perf.note('car',performance.now()-asked)
    // The cars on either side come down quietly once this one stands.
    setTimeout(async()=>{for(const d of [1,-1])if(token===seq&&state==='garage'&&!starting)await fetchAhead(step(d))},1500)}
  }catch(e){console.error(e);if(token===seq){$('start').disabled=false;idle($('start'),'Retry')}}
@@ -476,7 +476,7 @@ async function prepareRace(button){
  // The ring on the button is the only sign of loading: the garage stays as it is.
  busy(button,'Preparing track',.5)
  await display.prepare(all,currentProfile(),(part,p)=>busy(button,'Preparing track',part===3?null:.5+(part-1+(p??0))*.2))
- busy(button,'Ready',1);perf.note('race',performance.now()-asked);perf.loaded('raceStart')
+ busy(button,'Ready',1);perf.note('race',performance.now()-asked);perf.loaded('raceStart');setTimeout(keepFiles,20000)
 }
 $('back').onclick=()=>{
  motor?.stop();watch.stop();updateRecord();drift.reset();driftFx.clear(true)

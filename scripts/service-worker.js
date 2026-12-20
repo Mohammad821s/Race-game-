@@ -29,6 +29,10 @@ async function kept(assets,file){
 }
 const pause=s=>new Promise(r=>setTimeout(r,s*1000))
 
+// From the network. The browser asks the host whether its own copy is still the right one, so what the page has just loaded is not
+// downloaded a second time. The address is the page's own: the host ignores ?br= anyway.
+const download=(file,again)=>fetch(new URL(file==='index.html'?'./':file,scope),{cache:again?'reload':'no-cache',redirect:'error'})
+
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const assets=await caches.open(assetCache)
@@ -38,7 +42,7 @@ self.addEventListener('install',event=>{
     if(await kept(assets,file))return
     for(const wait of [0,5,20,45]){
      await pause(wait)
-     const response=await fetch(assetUrl(file),{cache:'reload',redirect:'error'})
+     const response=await download(file,wait)
      if(!response.ok)throw Error('Could not download '+file)
      if(await right(response,file))return assets.put(assetUrl(file),response)
     }
@@ -51,6 +55,15 @@ self.addEventListener('install',event=>{
 
 self.addEventListener('message',event=>{
  if(event.data?.type==='APPLY_UPDATE')event.waitUntil(self.skipWaiting())
+ // What the page loaded before this worker was there: kept too, or the next visit downloads it again.
+ if(event.data?.type==='KEEP')event.waitUntil((async()=>{
+  const assets=await caches.open(assetCache)
+  for(const file of event.data.files){
+   if(!Object.hasOwn(ASSETS,file)||file.endsWith('.html')||await kept(assets,file))continue
+   const response=await download(file).catch(()=>null)
+   if(response?.ok&&await right(response,file))await assets.put(assetUrl(file),response).catch(()=>{})
+  }
+ })())
 })
 
 self.addEventListener('activate',event=>{
@@ -78,7 +91,7 @@ self.addEventListener('fetch',event=>{
   const assets=await caches.open(assetCache)
   const cached=await kept(assets,file)
   if(cached)return cached
-  const response=await fetch(key,{redirect:'error'})
+  const response=await download(file)
   // Played at once, kept only when it is the right one.
   if(response.ok){const copy=response.clone();event.waitUntil((async()=>{
    // For the Performance report: this one came over the network.

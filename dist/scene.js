@@ -540,9 +540,17 @@ export function graphics(el){
   step(1,1);step(2,null);stage('raceStart','sky')
   lineup(all,profile)
   const S=scene,loads=S.userData.loads||[]
-  let placed=0;stage('raceStart','line-up')
-  for(const l of loads)l.then(()=>{if(scene===S)step(2,++placed/loads.length,placed+' / '+loads.length)},e=>problem('scenery: '+String(e?.message||e).slice(0,160)))
-  await Promise.race([Promise.allSettled(loads),new Promise(r=>setTimeout(r,15000))])
+  let placed=0,news=performance.now(),seen=0;stage('raceStart','line-up')
+  // The plants of a track are only asked for once its houses are known, so the list grows while it is being waited for. A slow line
+  // gets its time: the race goes ahead without the rest after ten seconds without anything new, or after 45 in all.
+  const done=()=>{news=performance.now();if(scene===S)step(2,++placed/loads.length,placed+' / '+loads.length)}
+  const follow=()=>{for(;seen<loads.length;seen++)loads[seen].then(done,e=>{done();problem('scenery: '+String(e?.message||e).slice(0,160))})}
+  for(const began=news;scene===S&&!lost;){
+   follow();const n=loads.length
+   await Promise.race([Promise.allSettled(loads),new Promise(r=>setTimeout(r,500))])
+   if(placed>=loads.length&&n===loads.length)break
+   const now=performance.now();if(now-news>10000||now-began>45000)break
+  }
   if(scene!==S||lost)return
   if(placed<loads.length)problem(loads.length-placed+' of '+loads.length+' pieces of scenery not there at the start')
   step(2,1);step(3,null);stage('raceStart','scenery')

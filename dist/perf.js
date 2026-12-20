@@ -90,7 +90,7 @@ export function loaded(name,from=stages[name]?.from??0){
  for(const e of performance.getEntriesByType('resource')){
   if(!e.name.startsWith(base)||e.responseEnd<from||e.startTime>to)continue
   const file=decodeURIComponent(e.name.slice(base.length).split('?')[0]),mb=(e.encodedBodySize||e.decodedBodySize||0)/1048576
-  if(navigator.serviceWorker?.controller?downloads.has(file):e.transferSize>0){net.push([e.startTime,e.responseEnd]);netMB+=mb}else{store.push(file);storeMB+=mb}
+  if(e.workerStart?downloads.has(file):e.transferSize>0){net.push([e.startTime,e.responseEnd]);netMB+=mb}else{store.push(file);storeMB+=mb}
  }
  loads[name]={seconds:r1((to-from)/1000),parts:stages[name]?.parts||{},downloaded:{files:net.length,MB:r1(netMB),seconds:busy(net,from,to)},stored:{files:store.length,MB:r1(storeMB)},unpackSeconds:busy(pictures,from,to)}
  delete stages[name]
