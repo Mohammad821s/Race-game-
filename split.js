@@ -100,8 +100,8 @@ export function localRace({garagePaint,fpsCounter,resetFps,display,enter,leave,a
   if(row==='quality'||row==='car')preview(s)
   if(i||!['series','track','light'].includes(row))return
   if(row==='light')light=cycle(['day','sunset','night'],light)
-  if(row==='track')track=cycle(events.filter(t=>t.formula===track.formula),track)
-  if(row==='series')track=events.find(t=>t.formula!==track.formula)
+  if(row==='track')track=cycle(events.filter(t=>t.formula===track.formula&&!t.free),track)
+  if(row==='series')track=events.find(t=>t.formula!==track.formula&&!t.free)
   for(const seat of seats){
    if(!seat)continue
    seat.ready=false

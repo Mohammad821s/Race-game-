@@ -22,7 +22,7 @@ export function award(id,place){
 export const fleet=f=>cars.map((_,i)=>i).filter(i=>(cars[i][4]===6)===f)
 export let roster=fleet(course.formula)
 
-function refreshGarageSummary(){
+export function refreshGarageSummary(){
  roster=fleet(course.formula)
  $('roster').querySelector('span').textContent=roster.length
  $('cash').textContent=usd(balance)
@@ -40,7 +40,7 @@ export function lobby(current, onApply, canOpen){
  const panel=$('tour')
  let race,level,count,displayedSeries
  function render(){
-  const list=events.filter(e=>e.formula===race.formula)
+  const list=events.filter(e=>e.formula===race.formula&&!e.free)
   panel.style.setProperty('--ink',race.color)
   for(let i of [0,1])$('series'+i).setAttribute('aria-pressed',+race.formula===i)
   const tracks=$('tracks')

@@ -76,6 +76,14 @@ export const LOOKS={
   bloom:[.22,.45,1.65],lens:.55,
   grade:{sat:1.14,contrast:1.1,shadow:c3(.97,1,1.04),high:c3(1.03,1.01,.97),vig:.28,grain:.012,ca:.0025}
  },
+ // Clean Paris daylight: a southern sun at 44 degrees, light air, a little warmer.
+ paris:{
+  elevation:44,azimuth:[.5,.866],sunColor:0xfff0d8,sunPower:3.7,hemiSky:0xf2eee6,hemiGround:0xb3a68e,hemi:1.4,
+  exposure:1.06,env:.84,fog:0xbccfe2,fogDensity:.0006,wet:1,
+  sky:{gain:1,clampTop:60,zenith:c3(.8,.95,1.2),horizon:c3(1.02,1.02,1.03),glow:c3(.55,.5,.42),glowPow:48,disc:.99955,discGain:60,sunTint:c3(1,.96,.9),night:0,photoSun:1},
+  bloom:[.16,.45,1.75],lens:.4,
+  grade:{sat:1.1,contrast:1.08,shadow:c3(1.02,1,.97),high:c3(1.02,1.01,.98),vig:.22,grain:.01,ca:.0015}
+ },
  sunset:{
   elevation:7,sunColor:0xffa660,sunPower:3.1,hemiSky:0xffc9a6,hemiGround:0x5d4a63,hemi:1.05,
   exposure:.9,env:1.1,fog:0xd99a7a,fogDensity:.0038,wet:.42,
@@ -94,7 +102,7 @@ export const LOOKS={
 
 // Sun direction for a look: the same side of the road as before, at the look's height.
 export function sunDirection(look){
- const flat=v3(-35,0,-68).normalize(),e=look.elevation*Math.PI/180
+ const flat=(look.azimuth?v3(look.azimuth[0],0,look.azimuth[1]):v3(-35,0,-68)).normalize(),e=look.elevation*Math.PI/180
  return flat.multiplyScalar(Math.cos(e)).setY(Math.sin(e)).normalize()
 }
 

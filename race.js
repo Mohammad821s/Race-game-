@@ -2,11 +2,12 @@ import {briefing,pollBrief} from './briefing.js'
 import {localRace} from './split.js'
 import {soundtrack} from './soundtrack.js'
 import {menuPad} from './menu-pad.js'
-import {lobby,award,roster,usd} from './lobby.js'
+import {lobby,award,roster,usd,refreshGarageSummary} from './lobby.js'
+import {cityHud} from './zone/minimap.js'
 import {GRADES,driftScore} from './drift.js'
 import {driftShow} from './driftshow.js'
 import {photoMode} from './photo.js'
-import {drivers,course,difficulty,prize} from './tour.js'
+import {drivers,course,difficulty,prize,enterCity,leaveCity} from './tour.js'
 import {finishes} from './finishes.js'
 import {choices,kinds,swatch,paintOf,readPaint,defaultPaint,isLivery} from './paints.js'
 import {appControls,startUpdates,keepFiles} from './app.js'
@@ -528,8 +529,31 @@ $('back').onclick=()=>{
  display.clearCars?.()
  for(let b of all.slice(1)){b.car?.obj.removeFromParent();b.car?.release()}
  active.restore?.();active.restore=null;all=[];active.obj.rotation.z=0;
+ if(course.free){leaveCity();swapCourse();refreshGarageSummary();updatePrize()}
+ document.body.classList.remove('city')
  resize();clear();music.setTheme('garage');$('start').focus()
 }
+function swapCourse(){display.clearTrack?.();rebuildCircuit();updateMap()}
+// The city is home: from the garage, from a paused or finished race, and by itself when the game opens.
+async function goCity(button=$('toCity')){
+ if(!gpu||starting)return
+ if(state!=='garage')$('back').onclick()
+ if(!active)return
+ const text=button.textContent
+ enterCity();swapCourse()
+ starting=true;document.querySelector('.collection').inert=true;audio()
+ $('start').disabled=true;$('garage').inert=true;state='loading'
+ try{all=[];await readyRace(button);begin();idle(button,text)}
+ catch(e){
+  document.body.classList.remove('play','city');$('garage').hidden=false
+  display.clearCars?.();active.restore?.();active.restore=null;all=[];lined=null;state='garage';dirty=true;idle(button,text)
+  leaveCity();swapCourse();refreshGarageSummary();raceFailed(e,()=>goCity())
+ }
+ finally{document.querySelector('.collection').inert=false;starting=false;$('start').disabled=false;$('garage').inert=false;$('cityLoad').hidden=true}
+}
+$('toCity').onclick=()=>goCity($('toCity'))
+$('cityBack').onclick=()=>{if(!starting&&(state==='pause'||state==='finish'))goCity($('toCity'))}
+$('toGarage').onclick=()=>{if(state==='run'&&course.free)$('back').onclick()}
 const watch=lapWatch()
 const drift=driftScore(),driftFx=driftShow({display,motor:()=>motor,shaken:()=>shaken})
 let introElapsed=0
@@ -567,7 +591,10 @@ function begin(){
  watch.start(recordKey(course.name,carId(id),forecast.rain>0))
  music.setTheme(course.theme)
  clear();document.body.classList.add('play');$('garage').hidden=true;$('race').hidden=true;state='brief';delay=3;clock=accum=0
+ document.body.classList.toggle('city',!!course.free)
  drawRace(0)
+ // The city has no grid, no briefing and no lights: the car just stands there, ready.
+ if(course.free){countdown();delay=0;state='run';return}
  briefing(all,music,false,startIntro)
  last=performance.now();hud()
 }
@@ -802,8 +829,8 @@ function hud(){
  $('boost').classList.toggle('empty',p.locked)
  ghostGap()
  const lapNews=watch.news(clock)
- $('notice').textContent=p.miss?'Returning to track':p.off?'Off road · Return to track':p.returned>0?'Back on track':p.wrong?'Wrong way':lapNews?(lapNews.old?'New best lap ':'Lap saved ')+time(lapNews.time):p.flash>0?'Nitro full':p.hit>.15?'Contact':p.burn>.5?'Burnout':p.drift&&Math.abs(p.v)>8?'Drift':''
- map($('map'),all)
+ $('notice').textContent=course.free?(p.flash>0?'Nitro full':p.hit>.15?'Contact':p.burn>.5?'Burnout':p.drift&&Math.abs(p.v)>8?'Drift':''):p.miss?'Returning to track':p.off?'Off road · Return to track':p.returned>0?'Back on track':p.wrong?'Wrong way':lapNews?(lapNews.old?'New best lap ':'Lap saved ')+time(lapNews.time):p.flash>0?'Nitro full':p.hit>.15?'Contact':p.burn>.5?'Burnout':p.drift&&Math.abs(p.v)>8?'Drift':''
+ if(course.free)cityHud($('map'),p,mobileWeather);else map($('map'),all)
 }
 let elapsed=0
 function showFinish(){
@@ -984,5 +1011,8 @@ function frame(ms){
  perf.end()
  if(p.time)showFinish()
 }
-choose(id);requestAnimationFrame(frame)
+// The game opens in the city. ?garage, a browser without the graphics, or a failed load open the garage as before.
+const home=gpu&&!app&&!new URLSearchParams(location.search).has('garage')
+if(home)$('cityLoad').hidden=false
+choose(id).then(()=>{if(home&&active&&state==='garage'&&!starting)return goCity();$('cityLoad').hidden=true},()=>{$('cityLoad').hidden=true});requestAnimationFrame(frame)
 if(!gpu||app)browserNotice(app,gpu)
