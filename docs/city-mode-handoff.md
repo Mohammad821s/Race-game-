@@ -1,6 +1,6 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
-Status: **in progress, owner said "continue" on 2026-12-20. Now: priority A-F, then Astra to 8/10.**
+Status: **in progress, owner said "continue" on 2026-12-20. A-F done, Astra 8/10. Now: streaming, KTX2, port, publish.**
 Last update: 2026-12-21 (round 4 sent), Fable 5.2. Nothing published yet.
 
 ## Goal
@@ -39,9 +39,21 @@ ready for left-hand traffic). Do not start phase 2.
 - F Astra's list: curved glass corner, tenant boards, lit shopfront kit (`kit/`), outer ring of
   blocks on the hills, stop lines on the left and lane arrows: **done in scratch**.
 - Terrain now baked from Copernicus GLO-30 (`data/glo30/dem_glo30.npy`); GSI grid no longer read.
-- **Astra round 4 sent** (`D:/Projects/_refs/tokyo/review/step1-round4/`). Repeat until 8/10.
-- Then: terrain in physics, bridges, collision, 250 cap, chunk loading, split screen,
-  proof that nothing old changed, KTX2, credits, port to this repo, publish.
+- **Astra: round 4 = 7/10, round 5 = 8/10 (target reached).** Open for 9: plaza furniture, warm
+  shop thresholds, doors apart from displays, Performance lane paint and deck shade, skyline variety.
+- Physics **done in scratch** (`circuit.js`, check `tools/phys.mjs`): slope gravity, 250 km/h cap
+  (nitro included), nothing solid lets a car through at 60/150/250 (buildings, piers, signals, lamps,
+  poles, vending, trees, bus stops, guard rails), no height steps. Bridges: no ramp reaches a viaduct
+  inside the zone (OSM), decks are scenery, driving under works; 3 river bridges are ground roads.
+- Split screen stays a race mode: the city is not in its track list (`split.js`).
+- Old tracks proof (`tools/ab.mjs`, `abdiff.py`, frozen clock): 6 of 8 tracks pixel-identical by
+  day, 3 checked in night rain identical; Dusk Marina and Azure Coast differ only in boat positions
+  (load order, also between two runs of the old build).
+- Credits section written in `dist/credits.html` (OSM, Copernicus, Poly Haven CC0, Noto Sans JP).
+- **Running**: chunk streaming by distance (subagent, `dist/zone/`). **Open**: KTX2, city budget in
+  the Performance report, port to this repo (drop `play.html`, `zone/paris.js`, `zone/build.js`,
+  `zone/facade_*`, `zone/*.glb`, `zone/rail.webp`, the `city.js` export, the `window.__cam` line
+  in `scene.js`), build, `npm test`, `npm run release`, publish, live upgrade test, final report.
 
 ## Decisions
 - Elevation: GSI terms are NOT clear for a derived grid inside a game (credit-only is stated for
@@ -64,11 +76,6 @@ ready for left-hand traffic). Do not start phase 2.
 Tokyo with mirror road and new roads 11.3-13.2 ms frame, 170 draws, 0.34 M triangles, 67 MB
 textures, load 3.3 s. Dusk Marina (heaviest) 17.2 ms, 167 draws, 0.7 M, 338 MB, 9.9 s. Desktop GPU; no
 real phone yet. High tier zone textures 327 MB uncompressed.
-
-## Astra
-Step 0: 3 rounds, 24 shots, scores 4, 5, 6. Open list (round 3): glass corner; lanes too wide, no
-stop bars or arrows, columns in the road; closed-looking shopfronts; small tenant strips; pale
-masts, long rails; wet road not mirroring screens; bare zone edge; slope reads late.
 
 ## Where things are
 - Scratch clone `D:/Projects/_tokyo/game` (branch `scratch/tokyo`, never pushed), based on v16.42.
