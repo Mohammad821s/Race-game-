@@ -209,7 +209,7 @@ A race also waits for its plants now. Before, also in v16.37, it only waited for
 v16.41 against v16.37: 512 pictures of the survey (eight tracks, eight places, day and night, four tiers), none past the limits. The old check of v16.38, before the files above went back: 817 pictures of the original against the finished version: all 112 of Dusk Marina in four tiers inside the limits. Of 306 car pictures 15 are past, of 399 on the other
 tracks 75. All of these were traced to two causes, and the worst were looked at side by side:
 
-- (Tracks 1, 5, 6 and 7: gone since v16.39. The cars are unchanged, so this still holds.) Grain of packed textures, at most .74 of 255 on average, worst patch 10.8: Cockpit of One Pro, AT04, MCL60, AMR23, Utopia, GT3 RS, RB19; rocks and walls on tracks 1 and 5; the Formula
+- (Tracks 1, 5, 6 and 7: gone since v16.39. The cars are unchanged, so this still holds.) Grain of packed textures, at most .74 of 255 on average, worst patch 10.8: Cockpit of One Pro, AT04, MCL60, AMR23, Utopia, GT3 RS, Jesko, and the cabin or wheel of RB19 and 499P; rocks and walls on tracks 1 and 5; the Formula
   car on 6 and 7. The packing there is the finest there is. Not visible side by side, but it is past the number, so it is written here.
 - The far models of four cars (Corvette C8, Vantage, Mustang, V12 Vision) through a long lens: two surfaces in one place flickered in the original; they are drawn in one order now.
 
