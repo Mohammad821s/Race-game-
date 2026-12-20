@@ -47,8 +47,8 @@ function plane(group,width,height,x,y,z,color,opacity){
 export function graphics(el){
  const R=new T.WebGLRenderer({canvas:el,alpha:true,antialias:true,powerPreference:'high-performance'})
  useRenderer(R);watch(R)
- const cast=R.shadowMap.render
- R.shadowMap.render=(lights,S,camera)=>{begin('shadows');camera.layers.enable(SHADOW_LAYER);try{cast.call(R.shadowMap,lights,S,camera)}finally{camera.layers.disable(SHADOW_LAYER);end()}}
+ const cast=R.shadowMap.render;let shaping=false
+ R.shadowMap.render=(lights,S,camera)=>{begin('shadows');if(shaping)camera.layers.enable(0);camera.layers.enable(SHADOW_LAYER);try{cast.call(R.shadowMap,lights,S,camera)}finally{camera.layers.disable(SHADOW_LAYER);end()}}
  // When the GPU runs out of memory or resets, the browser drops the WebGL context:
  // the picture freezes. Keep it restorable and let the game pause meanwhile.
  let lost=false
@@ -64,16 +64,24 @@ export function graphics(el){
   targets=bloomed?[buffer]:profile.reflection>0?[null,buffer]:[null]
  }
  const into=(target,run)=>{const was=R.getRenderTarget();R.setRenderTarget(target);try{return run()}finally{R.setRenderTarget(was)}}
+ // Shows what is hidden, for a shader build. Not the lamps that are out: how many lights shine is part of every shader, and a
+ // build with one too many is a build for nothing.
+ function uncover(root){
+  const hidden=[],out=[]
+  root.traverse(o=>{if(o.isLight&&o.visible){let a=o;while(a&&a.visible)a=a.parent;if(a)out.push(o)}})
+  root.traverse(o=>{if(!o.visible&&!o.isLight){hidden.push(o);o.visible=true}})
+  for(const o of out)o.visible=false
+  return ()=>{for(const o of hidden)o.visible=false;for(const o of out)o.visible=true}
+ }
  function warm(root,cam){
   if(!root||lost)return
-  const hidden=[]
+  const cover=uncover(root)
   root.traverse(o=>{
-   if(!o.visible){hidden.push(o);o.visible=true}
    const mats=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]
    for(const m of mats)for(const k in m){const t=m[k];if(t?.isTexture&&!warmed.has(t)&&(t.image||t.isRenderTargetTexture)){try{R.initTexture(t)}catch{}warmed.add(t)}}
   })
   try{for(const target of targets)into(target,()=>R.compile(root,cam||C,scene))}catch(e){console.warn('warm',e)}
-  for(const o of hidden)o.visible=false
+  cover()
  }
  el.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;console.warn('WebGL context lost')})
  el.addEventListener('webglcontextrestored',()=>{lost=false;screen?.restored();try{for(const bake of scene?.userData.rebake||[])bake()}catch(e){console.warn('rebake',e)};console.warn('WebGL context restored')})
@@ -468,6 +476,19 @@ export function graphics(el){
    for(const r of rigs)warm(r.group)
   }).catch(e=>console.warn('drivers',e))
  }
+ // The shaders of the shadows are only built when something casts one for the first time, and three.js cannot be asked for
+ // them. So everything casts once behind the loading ring, one triangle each, seen by a camera that sees nothing else.
+ const blind=new T.PerspectiveCamera();blind.layers.set(31)
+ function warmShadows(){
+  if(!sun.castShadow||lost)return
+  const draw=R.renderBufferDirect,bit={start:0,count:3,materialIndex:0},culled=[],lamps=[]
+  // The number of lights is part of every shader, so all of them shine here too.
+  scene.traverse(o=>{if(o.isLight){lamps.push([o,o.layers.mask]);o.layers.enable(31)}if(o.castShadow&&o.frustumCulled){o.frustumCulled=false;culled.push(o)}})
+  R.renderBufferDirect=(camera,S,geometry,material,o)=>draw.call(R,camera,S,geometry,material,o,bit)
+  shaping=true
+  try{into(buffer,()=>R.render(scene,blind))}catch(e){console.warn('shadows',e)}
+  finally{R.renderBufferDirect=draw;shaping=false;for(const [o,mask] of lamps)o.layers.mask=mask;blind.layers.set(31);for(const o of culled)o.frustumCulled=true}
+ }
  // Everything a race needs, done behind the loading ring before the countdown:
  // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
  async function prepare(all,profile,step=()=>{}){
@@ -496,14 +517,13 @@ export function graphics(el){
   if(scene!==S||lost)return
   const player=all[0]
   C.position.set(player.x,3,player.z+7);C.lookAt(player.x,.9,player.z-7)
-  const hidden=[]
+  const cover=uncover(scene)
   scene.traverse(o=>{
-   if(!o.visible){hidden.push(o);o.visible=true}
    const mats=o.material?(Array.isArray(o.material)?o.material:[o.material]):[]
    for(const m of mats)for(const k in m){const t=m[k];if(t?.isTexture&&!warmed.has(t)&&(t.image||t.isRenderTargetTexture)){try{R.initTexture(t)}catch{}warmed.add(t)}}
   })
   try{for(const target of targets)await into(target,()=>R.compileAsync?R.compileAsync(scene,C):R.compile(scene,C))}catch(e){console.warn('prepare',e)}
-  for(const o of hidden)o.visible=false
+  warmShadows();cover()
   if(all[0].solo){
    screen??=createScreen(R)
    await Promise.race([screen.warm().catch(e=>console.warn('screen',e)),new Promise(r=>setTimeout(r,5000))])
