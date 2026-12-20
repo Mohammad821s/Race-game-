@@ -5,6 +5,14 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-20 v16.39 release, owner's order (urgent: "most trees are gone" on their phone): the trees are back, on all eight tracks.
+  - Cause, reproduced: an old `flora.js` beside the new tree files of v16.38. The old script cannot read packed bark, so every plant with a trunk failed to load: 13 kinds on
+    Sakura Pass became 6, 14 % of the picture became .4 %. Flowers, grass and the petals stayed. GitHub's network keeps files up to ten minutes and ignores the `?br=` in the address; the
+    service worker stored what it got under the new name without a look, for good. Not seen on the owner's phone itself, only rebuilt here.
+  - `scripts/service-worker.js`: nothing is kept before its content is the one the release was built with; a wrong file kept by v16.38 is replaced. Check: `scripts/perf/update.mjs`.
+  - All 45 packed plant files, the three boulders, the palace and the grandstand are the files of v16.37 again (the last five were past the picture limits).
+  - New check `perf.mjs scenery`: plants, buildings, mountains and props on every track, day and night, four tiers, against `scripts/perf/scenery.json`. 64 of 64 stand;
+    512 pictures against v16.37, none past the limits.
 - 2026-12-20 v16.38 release, owner's order ("raise frame rate on weak phones without visible loss"): performance, one commit per step, Claude alone. Numbers, baseline,
   rules and the refused options: `docs/performance.md`.
   - Settings, Performance: live report with one Copy button, overlay with frame rate and frame time (`rushPerfOverlay`). Nothing is sent.

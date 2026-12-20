@@ -3,12 +3,16 @@
 //   node scripts/perf.mjs shots <folder> [--dist folder] [--tiers ..] [--tracks 0,1,..] pictures of every scene, same race, same seed
 //   node scripts/perf.mjs cars <folder> [--dist folder] [--only id,id] [--tiers Balanced] every car: garage twice, and close up in a race
 //   node scripts/perf.mjs diff <folder A> <folder B>      exits with 1 when anything is past the limits below
+//   node scripts/perf.mjs scenery <folder> [--dist folder] [--tracks ..] [--tiers ..] [--lights day,night] [--software] [--save]
+//        every track: plants, buildings, mountains, props still there? Exits with 1 when something is gone against scripts/perf/scenery.json.
+//        --software draws with the picture formats of phones (ASTC, ETC2). --save makes this run the one to compare with.
 //   node scripts/perf.mjs table <before.json> [after.json]
 // It is this PC's graphics card in headless Edge, NOT a phone. Draw calls, triangles and memory are exact and true everywhere; times
 // are for comparing two versions, at full speed and with the processor slowed 4 and 6 times. Phones: the report in Settings, Performance.
 import fs from 'node:fs'
 import path from 'node:path'
 import {pathToFileURL} from 'node:url'
+import {survey,losses,KINDS} from './perf/scenery.mjs'
 import {launch,serve,open,race,tick,hold,picture,garage,compare,DIST,CLEAR,STORM} from './perf/kit.mjs'
 const [,,job,...rest]=process.argv,args=[],opt={}
 for(let i=0;i<rest.length;i++)if(rest[i].startsWith('--'))opt[rest[i].slice(2)]=rest[i+1]&&!rest[i+1].startsWith('--')?rest[++i]:true;else args.push(rest[i])
@@ -100,6 +104,18 @@ if(job==='cars'){
   }catch(e){console.log('FAIL',id,e.message.slice(0,300))}
  }await browser.close()}
  await Promise.all(Array.from({length:+(opt.jobs||3)},work));server.close()
+}
+if(job==='scenery'){
+ fs.mkdirSync(args[0],{recursive:true});const server=await serve(dist),out={},jobs=[],file=new URL('./perf/scenery.json',import.meta.url),soft=!!opt.software
+ for(const track of String(opt.tracks||'0,1,2,3,4,5,6,7').split(',').map(Number))for(const quality of tiers)for(const light of (opt.lights||'day,night').split(','))jobs.push({track,quality,light,device,folder:args[0]})
+ const work=async()=>{const browser=await launch({software:soft});let j;while(j=jobs.shift()){const key=`${j.track} ${j.quality} ${j.light}`
+  for(let go=2;go--;)try{out[key]=await survey(browser,server,j);break}catch(e){console.log(key,'again:',e.message.slice(0,200));if(!go)out[key]={spots:[],planted:{},log:['did not run: '+e.message.slice(0,200)]}}
+  const s=out[key].spots,f=k=>k+' '+(s.reduce((n,q)=>n+q[k].px,0)/(s.length||1)).toFixed(1)+' % '+Math.round(s.reduce((n,q)=>n+q[k].calls,0)/(s.length||1))+'/'+Math.round(s.reduce((n,q)=>n+q[k].tris,0)/(s.length||1)/1000)+'k'
+  console.log(key.padEnd(22),KINDS.map(f).join('  '),out[key].log.join(' | ').slice(0,200))}await browser.close()}
+ await Promise.all(Array.from({length:+(opt.jobs||3)},work));server.close();fs.writeFileSync(path.join(args[0],'scenery.json'),JSON.stringify(out))
+ if(opt.save)fs.writeFileSync(file,JSON.stringify(Object.fromEntries(Object.entries(out).sort(([a],[b])=>a<b?-1:1).map(([k,{spots,planted}])=>[k,{spots,planted}]))).replaceAll('},"','},\n"'))
+ const was=JSON.parse(fs.readFileSync(opt.against||file)),list=losses(was,out),n=Object.keys(out).filter(k=>was[k]).length
+ console.log(list.length?'GONE OR THINNER\n'+list.join('\n'):`Everything stands: ${n} of ${Object.keys(out).length} compared`);process.exitCode=list.length||!n?1:0
 }
 if(job==='diff'){
  const [A,B]=args,names=fs.readdirSync(A).filter(f=>f.endsWith('.png')),heat=path.join(B,'heat'),list=[];fs.mkdirSync(heat,{recursive:true});let missing=0

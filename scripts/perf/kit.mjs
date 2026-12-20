@@ -13,7 +13,7 @@ export const DIST=fileURLToPath(new URL('../../dist/',import.meta.url))
 const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.wasm':'application/wasm','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.json':'application/json','.glb':'model/gltf-binary','.ktx2':'image/ktx2','.mp3':'audio/mpeg','.ogg':'audio/ogg'}
 
 // What the kit needs from the inside of the game. Every patch must hit, or the kit stops.
-const patches={
+export const patches={
  'race.js':[
   ['function frame(ms){',"function frame(ms){\n if(window.__hold){last=ms;return}"],
   [/requestAnimationFrame\(frame\)/g,'(window.__frame=frame,window.__hold||requestAnimationFrame(frame))'],
@@ -87,13 +87,14 @@ export const devices={
 export async function launch({software=false,vsync=false}={}){
  return chromium.launch({channel:'msedge',headless:true,args:[...(software?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist','--force_high_performance_gpu']),'--autoplay-policy=no-user-gesture-required','--enable-precise-memory-info','--js-flags=--expose-gc',...(vsync?[]:['--disable-gpu-vsync','--disable-frame-rate-limit'])]})
 }
-export async function open(browser,server,{device='phone',query=CLEAR,track=0,light='day',quality='Balanced',distance='Normal',count=6,car=0,driver='m',camera='normal',level=2,paints=[],extra={}}={}){
+export async function open(browser,server,{device='phone',query=CLEAR,track=0,light='day',quality='Balanced',distance='Normal',count=6,car=0,driver='m',camera='normal',level=2,paints=[],extra={},base='',prepare=null}={}){
  const ctx=await browser.newContext({...devices[device],serviceWorkers:'block'}),page=await ctx.newPage()
  page.setDefaultTimeout(240000)
  const log=[];page.on('console',m=>{if(['error','warning'].includes(m.type())){const t=m.text();if(!/404|sigmaRad|X3577|X4122|X4008|GPU stall/.test(t))log.push(m.type()+' '+t.slice(0,400))}});page.on('pageerror',e=>log.push('PAGEERROR '+e.message+'\n'+(e.stack||'').slice(0,600)))
  await page.addInitScript(inject)
  await page.addInitScript(s=>{for(const k in s)localStorage[k]=s[k]},{rushTour:JSON.stringify({track,level,count}),marinaLight:light,marinaQuality:quality,rushDistance:distance,marinaShowFps:'off',marinaGarage:JSON.stringify({id:car,paints,finishVersion:3}),rushDriver:driver,marinaCamera:camera,...extra})
- await page.goto('http://localhost:'+server.address().port+'/?'+query)
+ await prepare?.(page,ctx)
+ await page.goto((base||'http://localhost:'+server.address().port+'/')+'?'+query)
  await page.waitForFunction(()=>window.__race&&window.__race.active&&!document.getElementById('start').disabled)
  // On a busy PC the page may not have given the picture its size yet.
  await page.waitForFunction(()=>window.__race.display.dbg.R.domElement.width>50)

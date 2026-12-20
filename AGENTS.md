@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.38 · faster on phones** (2026-12-20).
+- Live: **v16.39 · trees are back** (2026-12-20).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -179,7 +179,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-Live: **v16.38 · faster on phones** (2026-12-20).
+Live: **v16.39 · trees are back** (2026-12-20): an old `flora.js` kept by the phone next to new tree files took the trees away. The service worker now checks every file.
 
 **Performance** (v16.38, owner's order, Claude alone): the same picture for 34-55 % (Balanced) or 53-64 % (Performance) of the old processor time, 60 % less texture memory, and no more freeze when Auto
 changes the tier. Settings, Performance: a report testers copy and send. New setting Steady 30 FPS (off). **Read `docs/performance.md` before touching drawing, models,

@@ -14,9 +14,13 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 const TOOLS=process.env.CAR_TOOLS||'D:/Projects/_lod-tools',DIST=fileURLToPath(new URL('../dist/',import.meta.url)),CACHE=path.join(TOOLS,'ktx-cache')
 const VERSION=8
 // Folders with models, and the ones that stay as they are, each with its reason.
-export const folders=['fleet','fleet-hq','flora','tour','.']
+// Not flora: its files went back to plain pictures in v16.39, so that an old flora.js left in a phone's store can still read them.
+export const folders=['fleet','fleet-hq','tour','.']
 export const kept={
- 'fleet/helm-f1.glb':'has no pictures'
+ 'fleet/helm-f1.glb':'has no pictures',
+ // v16.39: packed, the rock of the mountains was past the picture limits on Red Canyon and Glacier Peak, and the files five times as big.
+ 'tour/namaqualand_boulder_02.glb':'grain','tour/namaqualand_boulder_03.glb':'grain','tour/namaqualand_boulder_04.glb':'grain',
+ 'tour/arabian-palace.glb':'glint on the domes at night','tour/sk_stand.glb':'grain'
 }
 // Pictures the game's own code reads or repaints pixel by pixel.
 const read=[['bugatti-bolide',/_Wheel1A_/,'vehicles.js repaints the rims']]
