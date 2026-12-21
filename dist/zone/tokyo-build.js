@@ -63,6 +63,7 @@ export function zoneIndex(zone,{size=250}={}){
  const cells=new Map(),CH=zone.chunk,[ox,oz]=zone.origin,m=Math.max(1,Math.round(size/CH))
  const at=(i,j)=>{const a=Math.floor(i/m),b=Math.floor(j/m),k=a+','+b;let c=cells.get(k);if(!c)cells.set(k,c={key:k,x:ox+(a+.5)*m*CH,z:oz+(b+.5)*m*CH,top:0,b:[],g:[],kerb:[],paint:[],tact:[],roofs:[],deck:[],stair:[],track:[],pill:[],bents:[],boxes:[]});return c}
  const here=(x,z)=>at(Math.floor((x-ox)/CH),Math.floor((z-oz)/CH))
+ for(const e of entrances(zone)){const b=zone.buildings[e.index];(here(b.x,b.z).doors??=[]).push(e)}
  zone.buildings.forEach((b,n)=>{const c=here(b.x,b.z);c.b.push(n);c.top=Math.max(c.top,(b.yt??b.y??0)/100+b.h/100)})
  for(const k in zone.ground)if(k!=='asphalt')for(const key in zone.ground[k]){const [i,j]=key.split(',').map(Number);at(i,j).g.push(k,key)}
  zone.kerbs.forEach((r,n)=>{for(let i=0;i+1<r.length;i++)here((r[i][0]+r[i+1][0])/200,(r[i][1]+r[i+1][1])/200).kerb.push(n,i)})
@@ -133,7 +134,7 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null}={}){
  const H=H_(zone),up=[0,1,0],lights=[],cs=state(cell.key),keep=k=>!want||want[k]
  const ch={key:cell.key,x:cell.x,z:cell.z,top:0}
  for(const k of['walls','extra','ground','signs'])ch[k]=keep(k)?new Mesh:NOWHERE
- for(const e of entrances(zone))if(cell.b.some(i=>zone.buildings[i].id===e.buildingId))portal(ch,e,SIGN.H(e.board),lights,L)
+ if(detail)for(const e of cell.doors||[])portal(ch,e,e.board==null?null:SIGN.H(e.board),lights,L)
  for(const n of cell.b){building(ch,zone.buildings[n],cs,lights,detail);yield}
  // ---- ground, laid on the hills
  if(keep('ground')){
@@ -329,11 +330,11 @@ function building(ch,b,cs,lights,detail){
    if(centre<210&&floors>=3&&l>7){const nT=Math.min(floors-1,hot?8:5),wd=Math.min(6.4,l*.44),ht=wd/5.33;for(const fx of stack?(l>20?[1-wd/2/l-.03]:[]):l>15?[wd/2/l+.03,1-wd/2/l-.03]:[r()<.5?wd/2/l+.04:1-wd/2/l-.04])for(let q=0;q<nT;q++){const y0=yg+g+.3+q*FH[upper];if(y0+ht<top-.4&&(hot||r()<.7))flat(fx,wd,y0,y0+ht,SIGN.H(anyH()),.95)}}
    // The big blocks facing the crossing: a tall red panel, one large advert, a pair of boards on the roof.
    if(stack){const ad=seq("ad",3),f0=.2,f1=l>20?1-6.4/l-.08:.97,wd=Math.min((f1-f0)*l,18),y0=yg+Math.max(7.5,h*.3)
-    if(y0+wd/2<top)flat((f0+f1)/2,wd,y0,y0+wd/2,SIGN.B([2,8,10][ad]),1,.2)
+    if(y0+wd/2<top)flat((f0+f1)/2,wd,y0,y0+wd/2,{...SIGN.B(0),screen:1+(b.seed+i*7)%12},.94,.2)
     const ph=Math.min(12,top-yg-g-2);if(ph>6)flat(.09,ph/4,yg+g+.8,yg+g+.8+ph,SIGN.V([3,6,0][ad]),1,.22)
     const rw=Math.min(l*.4,9);[[3,6],[11,7],[0,4]][ad].forEach((bi,j)=>flat(.5+(j-.5)*(rw+.6)/l,rw,top+.15,top+.15+rw/2,SIGN.B(bi),1,-.35))
     continue}
-   if(h>17&&l>9&&r()<(hot?.85:centre<300?.16:.05)){const wd=Math.min(l*.8,hot?17:11),y0=yg+Math.max(7.5,h*.32);if(y0+wd/2<top)flat(.5,wd,y0,y0+wd/2,hot&&r()<.5?SIGN.B(8+seq('X',4)):SIGN.B(seq('B',8)),hot?1.0:1,.2)}
+   if(h>17&&l>9&&r()<(hot?.85:centre<300?.16:.05)){const wd=Math.min(l*.8,hot?17:11),y0=yg+Math.max(7.5,h*.32);if(y0+wd/2<top)flat(.5,wd,y0,y0+wd/2,{...SIGN.B(0),screen:1+(b.seed+i*7)%12},.94,.2)}
    if(h>11&&l>7&&r()<(hot?.7:centre<350?.2:.07)){const wd=Math.min(l*.8,11),s=SIGN.B(seq('B',8));flat(.5,wd,top+.9,top+.9+wd/2,s,1,-.35)
     const p=Pt(.5-wd/2/l,-.35),q=Pt(.5+wd/2/l,-.35);for(const e of[p,q,Pt(.5,-.35)])w.quad([e[0]-nz*.08,top,e[1]+nx*.08],[e[0]+nz*.08,top,e[1]-nx*.08],[e[0]+nz*.08,top+.9,e[1]-nx*.08],[e[0]-nz*.08,top+.9,e[1]+nx*.08],n,[[0,0],[.01,0],[.01,.2],[0,.2]],[.3,.3,.32],L.pier)}
   }

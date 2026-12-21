@@ -2,6 +2,7 @@
 
 Status: **v16.47 is live (his fourth order, below: `city-decks` and `city-faults`), published on the owner's word of 2026-12-21, with the street under Miyashita Park open.** No traffic or pedestrian code before his phone Performance report.
 Last update: 2026-12-22, Codex.
+- 2026-12-22 v16.47 local - Scramble approved for expansion. Owner permits original AI anime ads. Packed 12 in shared KTX2. Hold publication and traffic.
 
 - 2026-12-22 v16.47 local - city-buildings from e85ad9b, tag checkpoint-before-city-buildings. Old audit edits in stash pre-city-buildings. Scramble only until approval. No publishing.
 
@@ -14,6 +15,18 @@ Last update: 2026-12-22, Codex.
 - 2026-12-22 v16.47 local - Separated corner screen loops. Close views exposed reversed portal faces, corrected winding and added canopy lights. Map markers seen after correcting test URL. npm.cmd test passed.
 
 - 2026-12-22 v16.47 local - Paused for Scramble approval. docs/city-scramble/index.html and docs/city-buildings.md hold evidence, gaps and metrics. No Part B.
+
+- 2026-12-22 v16.47 local - 1583 paved approaches including 17 shallow kerbs. Baseline survey sheets viewed for 96 tiles both looks. KTX2 campaigns, facade and road light changes integrated.
+
+### City buildings, 22 December 2026
+
+Owner approved expanding the pilot, AI only for original anime campaigns. No publish, no Part B until approval, no traffic or pedestrian code before phone report. Screens and entrances in docs/city-tour/index.html. Resume from docs/city-buildings.md, docs/city-fronts.md and docs/city-survey.md. Keep the 17 flush kerb approaches in mind for future walking. City data unchanged. Do not run the old seven-door pilot test against new fronts.
+
+- 96 baseline and new tile sheets per look, 1,583 portals and 1,278 directional edge samples per look, automatic luma and geometry triage, contact sheets plus selected closeups checked visually. G05 sample 9 appeared blocked from 4.1 m, closer Photo Mode view confirmed door. Camera car in that closeup is the test vehicle.
+- npm.cmd test, 3D check, map controls, 452-road bot and npm.cmd run build passed. Desktop map opened in 76 ms. Local log and images under D:/Projects/_tokyo/report. Initial night performance runs overlapped survey capture and CPU tests. Keep the isolated comparisons separately.
+- Earlier pilot log above is historical. Owner approval supersedes its hold on expansion. The publication hold remains.
+
+- 2026-12-22 v16.47 local - Tokyo expansion local review ready. Build, suite, map, bot and paired medians passed. See docs/city-buildings.md for timing variance, phone and visual gaps. Hold publication and Part B.
 
 ## Owner's order of 2026-12-21, fourth: v16.46, Miyashita Park, 13 faults
 1. **v16.46 published** from `city-bridge` with the same release checks. His two photo-mode pictures were still wrong in it (checked first).

@@ -50,6 +50,8 @@ Licence rules:
 
 ## Sources (where everything came from)
 
+Tokyo anime atlas: OpenAI ImageGen, original ads approved by Mohammad on 2026-12-22, docs/city-credits.md.
+
 Every shipped asset, with link and licence, is in `dist/credits.html` (sound also in `dist/audio/CREDITS.md`); item by item: "Sources by
 feature" and "Sources list moved from AGENTS.md" in `CHANGELOG.md` (add new ones there). Search first: Sketchfab (most cars and buildings;
 downloads go through the workflow, the API token lives ONLY as the GitHub repo secret `SKETCHFAB_TOKEN`. Never put the token in chat, code,
@@ -181,13 +183,9 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-- 2026-12-22 v16.47 local - Paused for Scramble approval. docs/city-scramble/index.html and docs/city-buildings.md hold evidence, gaps and metrics. No Part B.
-- 2026-12-22 v16.47 local - Separated corner screen loops. Close views exposed reversed portal faces, corrected winding and added canopy lights. Map markers seen after correcting test URL. npm.cmd test passed.
-- 2026-12-22 v16.47 local - Scramble pilot uses shared KTX2 signs for animated wipes, existing glow map for night road and stops. No new art, waiting on artwork rule.
-- 2026-12-22 v16.47 local - Seven pilot entrances, ?entrances map, city-check coverage. Moved east and tower doors after road and obstruction failures. Reuses existing kit.
-- 2026-12-22 v16.47 local - Baseline views and priorities in docs/city-buildings.md. Port busy on first profile attempt, reran on 8182. Day/night 180/181 draws, 15.6/17.8 ms.
-- 2026-12-22 v16.47 local - city-buildings from e85ad9b, tag checkpoint-before-city-buildings. Old audit edits in stash pre-city-buildings. Scramble only until approval. No publishing.
-
+- 2026-12-22 v16.47 local - Tokyo expansion local review ready. Build, suite, map, bot and paired medians passed. See docs/city-buildings.md for timing variance, phone and visual gaps. Hold publication and Part B.
+- 2026-12-22 v16.47 local - 1583 paved approaches including 17 shallow kerbs. Baseline survey sheets viewed for 96 tiles both looks. KTX2 campaigns, facade and road light changes integrated.
+- 2026-12-22 v16.47 local - Scramble approved for expansion. Owner permits original AI anime ads. Packed 12 in shared KTX2. Hold publication and traffic.
 **v16.46** (published on his word): the Shuto Expressway 3 over Route 246 on real supports, to look at only; the source file of every city model in `sources/city/`. Undo: `git revert`, tag `checkpoint-v16.45`.
 **v16.47, live** (his word): Miyashita Park, railway and single decks, the street under the park, faults pass. Left: `docs/city-remaining.md`. Undo: tag `checkpoint-v16.46`.
 **v16.45** (city, the owner's second order; published on his word): streets, crossings, stop lines and pavements laid out again after the map (paint faults 141 -> 4),

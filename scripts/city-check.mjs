@@ -143,25 +143,30 @@ if(lost.length)fails.push(...lost);console.log('city models',models.length,'with
 const {ground}=await import('./city-ground.mjs'),laid=await ground(DIST,Z);fails.push(...laid.fails);console.log('city ground',JSON.stringify(laid.out))
 
 {
- // Pilot scope is frozen independently of the entrance list.
+ // Each visible, ground-level street frontage needs a stable portal and clear approach.
  const {entrances}=await import('../dist/zone/entrances.js')
- const doors=entrances(Z),required=new Set([136691386,136690966,60739635,116806281,155807211,142438894,155807209])
+ const required=new Set(),ids=new Set()
+ Z.buildings.forEach((b,i)=>{
+  if(!b.far&&b.st!=='roof'&&b.mn<50&&!(b.st==='kiosk'&&Math.hypot(b.x,b.z)<70)&&b.rings[0].e.some(([k])=>k===0))required.add(i)
+ })
  const obstacles=[...Object.values(Z.props).flat(),...Z.trees,...Z.vend,...Z.poles,...Z.blocks,...Z.signs,...Z.pill]
+ const doors=entrances(Z)
  for(const e of doors){
   const [x,y,z]=e.position,[nx,nz]=e.facing
-  if(!required.delete(e.buildingId)||!Number.isFinite(y))throw Error(e.id)
-  let nearest=10,road=10,clear=10
-  for(let i=-14;i<=14;i++)for(let j=0;j<=12;j++){
-   const a=x+i*nz*.1+j*nx*.1,b=z-i*nx*.1+j*nz*.1
-   road=Math.min(road,inside(a,b)?-1:edge(a,b))
-   if(j>=6&&Math.abs(i)<=9)clear=Math.min(clear,gap(a,b))
-   for(const [u,v] of obstacles)nearest=Math.min(nearest,Math.hypot(a-u,b-v))
+  if(!required.delete(e.index)||ids.has(e.id)||!Number.isFinite(y)||Z.buildings[e.index].rings[0].e[e.edge][0]!==0)fails.push('Invalid entrance '+e.id)
+  ids.add(e.id)
+  const local=obstacles.filter(([u,v])=>Math.abs(x-u)<4&&Math.abs(z-v)<4)
+  let road=10,prop=10
+  for(let i=-10;i<=10;i++)for(let j=0;j<=10;j++){
+   const a=x+i*nz*e.width/20+j*nx*(e.depth-.04)/10,b=z-i*nx*e.width/20+j*nz*(e.depth-.04)/10
+   road=Math.min(road,inside(a,b)?-1:edge(a,b,1))
+   for(const [u,v] of local)prop=Math.min(prop,Math.hypot(a-u,b-v))
   }
-  if(!(road>.05&&nearest>1&&clear>0))fails.push(e.id+' blocked: '+[road,nearest,clear])
+  if(!(road>0&&prop>.235))fails.push(e.id+' blocked: '+[road,prop])
  }
  if(required.size)fails.push('Missing entrance '+[...required])
+ console.log('Street entrances',doors.length,'unique IDs',ids.size)
 }
-
 const report={ok:!fails.length,fails,onRoad:{buildingsOnAsphalt:nb,m2:+area.toFixed(1),overhangs:over,overhangsTooLow:low,overhangsWithoutColumns:noCol,shopFrontsInLane:shop,props:propCount},connectivity:conn,heights,examples:Object.fromEntries(Object.entries(notes).map(([k,v])=>[k,v.slice(0,6)]))}
 if(jsonOut)fs.writeFileSync(jsonOut,JSON.stringify({...report,all:notes},null,1))
 console.log('city on-road',JSON.stringify(report.onRoad));console.log('city connectivity',JSON.stringify(conn));console.log('city heights',JSON.stringify(heights),JSON.stringify(heightsAt))

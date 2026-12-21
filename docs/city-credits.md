@@ -28,3 +28,16 @@ On the public branch `inbox` since 2026-12-21 beside the four above that are use
 |---|---|---|---|---|
 | subway entrance, small | Small Subway Entrance | Captain | CC BY 4.0 | https://sketchfab.com/3d-models/small-subway-entrance-13ac84e382a046de9ccf066c57d5c6e0 |
 | subway canopy | Downtown Berkeley BART | fuglee | CC BY 4.0 | https://sketchfab.com/3d-models/downtown-berkeley-bart-a7a9f13c75314c2d8b8b2a55bdc18614 |
+
+## Tokyo screen artwork
+
+Original fictional campaigns generated with OpenAI ImageGen on 2026-12-22 with owner approval. Shared 3 by 4 atlas in anime.0.ktx2 and anime_s.0.ktx2, 1536 by 1024 and 768 by 512. No reference imagery used.
+
+| Row | Left | Centre | Right |
+|---|---|---|---|
+| 1 | 星音 | 朝カフェ | 夜空便 |
+| 2 | 風の茶 | 夢色 | 夏の波 |
+| 3 | 月旅行 | 麺日和 | 光速 |
+| 4 | 春の歌 | 街風 | 花火 |
+
+In-game screens sample the same compressed atlas. The local packing tool is D:/Projects/_tokyo/tools/ads.mjs using Basis ETC1S. The generated source PNG remains in the local ImageGen output directory, file exec-bbecde0c-7097-4eac-893c-7ec0f107fc7e.png.
