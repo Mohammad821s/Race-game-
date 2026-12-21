@@ -60,7 +60,7 @@ const hills=new WeakMap(),H_=zone=>{let h=hills.get(zone);if(!h)hills.set(zone,h
 // ---- which chunk owns what: worked out once at load from the plain arrays (cheap), so one chunk can be built on its own
 export function zoneIndex(zone,{size=250}={}){
  const cells=new Map(),CH=zone.chunk,[ox,oz]=zone.origin,m=Math.max(1,Math.round(size/CH))
- const at=(i,j)=>{const a=Math.floor(i/m),b=Math.floor(j/m),k=a+','+b;let c=cells.get(k);if(!c)cells.set(k,c={key:k,x:ox+(a+.5)*m*CH,z:oz+(b+.5)*m*CH,top:0,b:[],g:[],kerb:[],paint:[],tact:[],via:[],pill:[],boxes:[]});return c}
+ const at=(i,j)=>{const a=Math.floor(i/m),b=Math.floor(j/m),k=a+','+b;let c=cells.get(k);if(!c)cells.set(k,c={key:k,x:ox+(a+.5)*m*CH,z:oz+(b+.5)*m*CH,top:0,b:[],g:[],kerb:[],paint:[],tact:[],via:[],pill:[],bents:[],boxes:[]});return c}
  const here=(x,z)=>at(Math.floor((x-ox)/CH),Math.floor((z-oz)/CH))
  zone.buildings.forEach((b,n)=>{const c=here(b.x,b.z);c.b.push(n);c.top=Math.max(c.top,(b.yt??b.y??0)/100+b.h/100)})
  for(const k in zone.ground)if(k!=='asphalt')for(const key in zone.ground[k]){const [i,j]=key.split(',').map(Number);at(i,j).g.push(k,key)}
@@ -68,6 +68,7 @@ export function zoneIndex(zone,{size=250}={}){
  zone.paint.forEach(([x,z],n)=>here(x/100,z/100).paint.push(n))
  ;(zone.tact||[]).forEach(([x,z],n)=>here(x,z).tact.push(n))
  ;(zone.via||[]).forEach((v,n)=>{const c=v.c;for(let i=0;i+1<c.length;i++){const o=here((c[i][0]+c[i+1][0])/2,(c[i][1]+c[i+1][1])/2);o.via.push(n,i);o.top=Math.max(o.top,c[i][2]+3,c[i+1][2]+3)}})
+ ;(zone.bents||[]).forEach(([x,z,top],n)=>{const o=here(x,z);o.bents.push(n);o.top=Math.max(o.top,top)})
  ;(zone.pill||[]).forEach(([x,z,top],n)=>{const o=here(x,z);o.pill.push(n);o.top=Math.max(o.top,top+1.4)})
  ;(zone.boxes||[]).forEach(([x,z,y,,,sy],n)=>{const o=here(x,z);o.boxes.push(n);o.top=Math.max(o.top,y+sy)})
  return {cells,size:m*CH}
@@ -152,7 +153,17 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null}={}){
    const box=(hu,hv,ya,yb,col)=>{const P=(u,v,y)=>[x+c*u+s*v,y,z+s*u-c*v],U=hu=>[[0,0],[hu*2/W,0],[hu*2/W,(yb-ya)/3],[0,(yb-ya)/3]]
     w.quad(P(hu,hv,ya),P(-hu,hv,ya),P(-hu,hv,yb),P(hu,hv,yb),[s,0,-c],U(hu),col,L.pier);w.quad(P(-hu,-hv,ya),P(hu,-hv,ya),P(hu,-hv,yb),P(-hu,-hv,yb),[-s,0,c],U(hu),col,L.pier)
     w.quad(P(hu,-hv,ya),P(hu,hv,ya),P(hu,hv,yb),P(hu,-hv,yb),[c,0,s],U(hv),col,L.pier);w.quad(P(-hu,hv,ya),P(-hu,-hv,ya),P(-hu,-hv,yb),P(-hu,hv,yb),[-c,0,-s],U(hv),col,L.pier)}
-   box(hx,hz,y0,top,[1,1,1]);if(!thin)box(hx*2.6,hz*1.1,top-.2,top+1.4,[.96,.96,.96])
+   box(hx,hz,y0,top,[1,1,1]);if(!thin&&k!=='bent')box(hx*2.6,hz*1.1,top-.2,top+1.4,[.96,.96,.96])
+  }
+  // Cross beams of the expressway: a hammerhead on one column, or a frame over the carriageway on two.  Middle, underside of the deck, bearing across, from, to, columns.
+  for(const n of cell.bents){
+   const [x,z,top,a,s0,s1,off,wd]=zone.bents[n],w=ch.walls,s=Math.sin(a),c=Math.cos(a),h=1.05,P=(u,v,y)=>[x+c*u+s*v,y,z+s*u-c*v],o=off[0]
+   const q=off.length>1?[[s0,1.9],[s1,1.9]]:[[s0,.9],[o-wd/2,2.5],[o+wd/2,2.5],[s1,.9]],U=(m,l)=>[[0,0],[m/W,0],[m/W,l/3],[0,l/3]]
+   for(let i=0;i+1<q.length;i++){const [u,d]=q[i],[t,e]=q[i+1],l=t-u,g=Math.hypot(l,e-d);if(l<.05)continue
+    w.quad(P(t,h,top-e),P(u,h,top-d),P(u,h,top),P(t,h,top),[s,0,-c],[[0,0],[l/W,0],[l/W,d/3],[0,e/3]],[1,1,1],L.pier);w.quad(P(u,-h,top-d),P(t,-h,top-e),P(t,-h,top),P(u,-h,top),[-s,0,c],[[0,0],[l/W,0],[l/W,e/3],[0,d/3]],[1,1,1],L.pier)
+    w.quad(P(t,-h,top-e),P(u,-h,top-d),P(u,h,top-d),P(t,h,top-e),[c*(d-e)/g*-1,-l/g,s*(d-e)/g*-1],U(l,2*h),[.72,.72,.74],L.pier)}
+   w.quad(P(s0,-h,top),P(s1,-h,top),P(s1,h,top),P(s0,h,top),[0,1,0],U(s1-s0,2*h),[.9,.9,.9],L.pier)
+   for(const [u,d,k]of[[s0,q[0][1],-1],[s1,q[q.length-1][1],1]])w.quad(P(u,-h*k,top-d),P(u,h*k,top-d),P(u,h*k,top),P(u,-h*k,top),[c*k,0,s*k],U(2*h,d),[1,1,1],L.pier)
   }
   // Plain boxes from the bake (road closures, tunnel mouths, shutters, bollards): centre, base height, bearing, size across / up / along, layer, tone.
   for(const n of cell.boxes){
