@@ -60,14 +60,21 @@ const hills=new WeakMap(),H_=zone=>{let h=hills.get(zone);if(!h)hills.set(zone,h
 // ---- which chunk owns what: worked out once at load from the plain arrays (cheap), so one chunk can be built on its own
 export function zoneIndex(zone,{size=250}={}){
  const cells=new Map(),CH=zone.chunk,[ox,oz]=zone.origin,m=Math.max(1,Math.round(size/CH))
- const at=(i,j)=>{const a=Math.floor(i/m),b=Math.floor(j/m),k=a+','+b;let c=cells.get(k);if(!c)cells.set(k,c={key:k,x:ox+(a+.5)*m*CH,z:oz+(b+.5)*m*CH,top:0,b:[],g:[],kerb:[],paint:[],tact:[],via:[],pill:[],bents:[],boxes:[]});return c}
+ const at=(i,j)=>{const a=Math.floor(i/m),b=Math.floor(j/m),k=a+','+b;let c=cells.get(k);if(!c)cells.set(k,c={key:k,x:ox+(a+.5)*m*CH,z:oz+(b+.5)*m*CH,top:0,b:[],g:[],kerb:[],paint:[],tact:[],roofs:[],deck:[],stair:[],track:[],pill:[],bents:[],boxes:[]});return c}
  const here=(x,z)=>at(Math.floor((x-ox)/CH),Math.floor((z-oz)/CH))
  zone.buildings.forEach((b,n)=>{const c=here(b.x,b.z);c.b.push(n);c.top=Math.max(c.top,(b.yt??b.y??0)/100+b.h/100)})
  for(const k in zone.ground)if(k!=='asphalt')for(const key in zone.ground[k]){const [i,j]=key.split(',').map(Number);at(i,j).g.push(k,key)}
  zone.kerbs.forEach((r,n)=>{for(let i=0;i+1<r.length;i++)here((r[i][0]+r[i+1][0])/200,(r[i][1]+r[i+1][1])/200).kerb.push(n,i)})
  zone.paint.forEach(([x,z],n)=>here(x/100,z/100).paint.push(n))
  ;(zone.tact||[]).forEach(([x,z],n)=>here(x,z).tact.push(n))
- ;(zone.via||[]).forEach((v,n)=>{const c=v.c;for(let i=0;i+1<c.length;i++){const o=here((c[i][0]+c[i+1][0])/2,(c[i][1]+c[i+1][1])/2);o.via.push(n,i);o.top=Math.max(o.top,c[i][2]+3,c[i+1][2]+3)}})
+ // decks: every triangle, edge and wall belongs to the square it lies in (deck, kind 0 top / 1 edge / 2 middle wall, which one)
+ ;(zone.decks||[]).forEach((d,n)=>{const v=d.v,put=(x,z,y,k,i)=>{const o=here(x/100,z/100);o.deck.push(n,k,i);o.top=Math.max(o.top,(y+d.par)/100+.3)}
+  for(let i=0;i<d.i.length;i+=3){const a=d.i[i]*3,b=d.i[i+1]*3,c=d.i[i+2]*3;put((v[a]+v[b]+v[c])/3,(v[a+1]+v[b+1]+v[c+1])/3,v[a+2],0,i)}
+  for(let i=0;i<d.e.length;i+=7)put((d.e[i]+d.e[i+3])/2,(d.e[i+1]+d.e[i+4])/2,d.e[i+2],1,i)
+  d.m.forEach((l,j)=>{for(let i=0;i+1<l.length;i++)put(l[i][0],l[i][1],l[i][2],2,j*1e5+i)})})
+ ;(zone.stairs||[]).forEach(([,c],n)=>{const o=here(c[0][0]/100,c[0][1]/100);o.stair.push(n);o.top=Math.max(o.top,Math.max(c[0][2],c[c.length-1][2])/100+1.3)})
+ ;(zone.tracks||[]).forEach((c,n)=>{for(let i=0;i+1<c.length;i++)here((c[i][0]+c[i+1][0])/200,(c[i][1]+c[i+1][1])/200).track.push(n,i)})
+ ;(zone.roofs||[]).forEach((r,n)=>{for(let i=0;i<r.i.length;i+=3)here(r.v[r.i[i]*2]/100,r.v[r.i[i]*2+1]/100).roofs.push(n,i)})
  ;(zone.bents||[]).forEach(([x,z,top],n)=>{const o=here(x,z);o.bents.push(n);o.top=Math.max(o.top,top)})
  ;(zone.pill||[]).forEach(([x,z,top],n)=>{const o=here(x,z);o.pill.push(n);o.top=Math.max(o.top,top+1.4)})
  ;(zone.boxes||[]).forEach(([x,z,y,,,sy],n)=>{const o=here(x,z);o.boxes.push(n);o.top=Math.max(o.top,y+sy)})
@@ -103,12 +110,20 @@ export function buildRing(zone,{detail=true,step=9}={}){
  for(const key in zone.ground.asphalt||{})finish(lay(zone.ground.asphalt[key],ring.road,0,GROUND.asphalt,H,step))
  return pack({key:'ring',x:0,z:0,top:ring.top},ring)
 }
+const FOLD=l=>l<2||l===GROUND.kerb||l===GROUND.pave
+// The same rule along one straight kerb: its face bends where the road beside it bends.
+function fold(H,Lm,ax,az,bx,bz,d=0){const l=Math.hypot(ax-bx,az-bz),x=(ax+bx)/2,z=(az+bz)/2
+ if(d<8&&(l>Lm||l>2.6&&Math.abs(H(x,z)-(H(ax,az)+H(bx,bz))/2)>(Lm>10?.03:.018)))return [...fold(H,Lm,ax,az,x,z,d+1).slice(0,-1),...fold(H,Lm,x,z,bx,bz,d+1)]
+ return [[ax,az],[bx,bz]]
+}
 function* lay(src,g,y,Lr,H,step){
- const V=src.v.map(v=>v/100),ix=[];yield* refine(V,src.i,step,ix,Lr<2?H:null)   // streets only: that is where the paint lies
+ const V=src.v.map(v=>v/100),ix=[];yield* refine(V,src.i,step,ix,FOLD(Lr)?H:null)   // the streets, where the paint lies, and what meets them at the kerb: all three bend at the same places, or a slit opens between them
  ;const base=g.p.length/3
  for(let q=0;q<V.length;q+=2){const x=V[q],z=V[q+1];g.v(x,y+H(x,z),z,0,1,0,x,z,[1,1,1],Lr)}
  for(const q of ix)g.i.push(base+q)
 }
+// What a tree stands on: a roof (its own height in the sixth place), or the ground.
+export const treeFoot=(t,H)=>t.length>5?t[5]:H(t[0],t[1])+.05
 const GY={asphalt:0,sett:0,pave:.13,gravel:.12,grass:.17,kerb:.135,flower:.2}
 // ---- one chunk on its own. A generator: it stops after every building or piece of ground, so the caller can spread it over frames.
 // want: which parts to keep (walls, extra, ground, signs); what is not wanted is still worked out, so every chunk comes out the same.
@@ -123,7 +138,8 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null}={}){
   for(let q=0;q<cell.g.length;q+=2){const k=cell.g[q];yield* lay(zone.ground[k][cell.g[q+1]],ch.ground,GY[k],GROUND[k],H,step);yield}
   for(let q=0;q<cell.kerb.length;q+=2){
    const r=zone.kerbs[cell.kerb[q]],i=cell.kerb[q+1],[x0,z0]=r[i],[x1,z1]=r[i+1],ax=x0/100,az=z0/100,bx=x1/100,bz=z1/100,l=Math.hypot(bx-ax,bz-az);if(l<.02)continue
-   const n=[-(bz-az)/l,0,(bx-ax)/l],ha=H(ax,az),hb=H(bx,bz);ch.ground.quad([ax,ha,az],[bx,hb,bz],[bx,hb+.136,bz],[ax,ha+.136,az],n,[[0,0],[l,0],[l,.14],[0,.14]],[.8,.8,.8],GROUND.kerb)
+   const n=[-(bz-az)/l,0,(bx-ax)/l],F=fold(H,step,ax,az,bx,bz)
+   for(let e=0;e+1<F.length;e++){const [px,pz]=F[e],[qx,qz]=F[e+1],ha=H(px,pz),hb=H(qx,qz),u=l*e/(F.length-1),t=l*(e+1)/(F.length-1);ch.ground.quad([px,ha-.06,pz],[qx,hb-.06,qz],[qx,hb+.136,qz],[px,ha+.136,pz],n,[[u,-.06],[t,-.06],[t,.14],[u,.14]],[.8,.8,.8],GROUND.kerb)}
    if(q%256===254)yield
   }
   yield
@@ -135,19 +151,10 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null}={}){
   for(const n of cell.tact){const [x,z,a,l,w]=zone.tact[n],s=Math.sin(a),c=Math.cos(a),h=l/2,k=w/2,q=(u,v)=>{const px=x+s*u+c*v,pz=z-c*u+s*v;return [px,H(px,pz)+.165,pz]};ch.ground.quad(q(-h,-k),q(-h,k),q(h,k),q(h,-k),up,[[x,z],[x+w,z],[x+w,z+l],[x,z+l]],[1,.74,.08],GROUND.paint)}
   yield
  }
- // ---- viaducts: deck, girders, parapets, and their piers
+ // ---- everything raised (decks.py): one surface per deck, barriers along its outer edge only, stairs, tracks, and their columns
+ if(keep('ground'))raisedGround(zone,cell,ch.ground)
  if(keep('walls')){
-  for(let q=0;q<cell.via.length;q+=2){
-   const v=zone.via[cell.via[q]],i=cell.via[q+1],c=v.c,hw=v.w/2,gd=v.k==='foot'?.7:v.k==='rail'?1.5:1.9,par=v.k==='road'?2.4:1.0,dark=[.5,.5,.52],steel=v.k==='foot'?[.95,.95,.97]:[1,1,1]
-   const [ax,az,ay]=c[i],[bx,bz,by]=c[i+1],l=Math.hypot(bx-ax,bz-az);if(l<.05)continue
-   const nx=(bz-az)/l,nz=-(bx-ax)/l,w=ch.walls,P=(x,z,o,y)=>[x+nx*o,y,z+nz*o],u=[[0,0],[l/W,0],[l/W,1],[0,1]]
-   w.quad(P(ax,az,-hw,ay),P(ax,az,hw,ay),P(bx,bz,hw,by),P(bx,bz,-hw,by),up,[[0,0],[v.w/W,0],[v.w/W,l/3],[0,l/3]],v.k==='rail'?[.55,.5,.45]:[.42,.42,.44],L.roofslab)
-   w.quad(P(ax,az,hw,ay-gd),P(ax,az,-hw,ay-gd),P(bx,bz,-hw,by-gd),P(bx,bz,hw,by-gd),[0,-1,0],[[0,0],[v.w/W,0],[v.w/W,l/3],[0,l/3]],dark,L.pier)
-   for(const s of[1,-1]){const N=[nx*s,0,nz*s],a0=P(ax,az,hw*s,0),b0=P(bx,bz,hw*s,0),f=s>0?[b0,a0,by,ay]:[a0,b0,ay,by],[p,q,py,qy]=f
-    w.quad([p[0],py-gd,p[2]],[q[0],qy-gd,q[2]],[q[0],qy,q[2]],[p[0],py,p[2]],N,u,steel,L.girder)
-    w.quad([p[0],py,p[2]],[q[0],qy,q[2]],[q[0],qy+par,q[2]],[p[0],py+par,p[2]],N,u,[1,1,1],v.k==='rail'?L.pier:L.barrier)
-    w.quad([q[0],qy,q[2]],[p[0],py,p[2]],[p[0],py+par,p[2]],[q[0],qy+par,q[2]],[-N[0],0,-N[2]],u,[.9,.9,.9],v.k==='rail'?L.pier:L.barrier)}
-  }
+  raised(zone,cell,ch.walls,H,detail);yield
   for(const n of cell.pill){
    const [x,z,top,wd,a,k]=zone.pill[n],w=ch.walls,y0=H(x,z)-1,s=Math.sin(a),c=Math.cos(a),thin=k==='foot'||k==='col',hx=thin?.35:wd/2,hz=thin?.35:.9
    const box=(hu,hv,ya,yb,col)=>{const P=(u,v,y)=>[x+c*u+s*v,y,z+s*u-c*v],U=hu=>[[0,0],[hu*2/W,0],[hu*2/W,(yb-ya)/3],[0,(yb-ya)/3]]
@@ -185,6 +192,49 @@ export function buildZone(zone,{size=250,detail=true,step=9}={}){
  for(const c of cells.values()){const o=finish(buildChunk(zone,c,{detail,step}));lights.push(...o.lights);delete o.lights;if(PARTS.some(k=>o[k]))chunks.push(o)}
  chunks.push(buildRing(zone,{detail,step}))
  return {chunks,lights}
+}
+// Tops that carry a ground surface: ballast under the tracks, paving on the footbridges, the park on a roof.
+function raisedGround(zone,cell,g){
+ const T=(q,l,f)=>{const k=g.p.length/3;for(const [x,y,z]of q)g.v(x,y,z,0,1,0,x,z,f,l);g.i.push(k,k+1,k+2)}
+ for(let q=0;q<cell.deck.length;q+=3){if(cell.deck[q+1])continue;const d=zone.decks[cell.deck[q]],i=cell.deck[q+2];if(d.k==='road')continue
+  T([0,1,2].map(j=>{const a=d.i[i+j]*3;return [d.v[a]/100,d.v[a+2]/100,d.v[a+1]/100]}),d.k==='foot'?GROUND.pave:GROUND.gravel,d.k==='foot'?[.95,.95,.97]:[.46,.49,.58])}
+ for(let q=0;q<cell.roofs.length;q+=2){const r=zone.roofs[cell.roofs[q]],i=cell.roofs[q+1];T([0,1,2].map(j=>{const a=r.i[i+j]*2;return [r.v[a]/100,r.y/100,r.v[a+1]/100]}),GROUND[r.k],[1,1,1])}
+}
+function raised(zone,cell,w,H,detail){
+ const up=[0,1,0],flip=q=>[q[1],q[0],q[3],q[2]],U=(l,h,s=3)=>[[0,0],[l/W,0],[l/W,h/s],[0,h/s]]
+ // a wall between two points, looking away from the deck: heights at a and at b
+ const face=(a,b,a0,a1,b0,b1,n,col,layer,back)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),N=back?[-n[0],0,-n[2]]:n,q=[[a[0],a0,a[1]],[b[0],b0,b[1]],[b[0],b1,b[1]],[a[0],a1,a[1]]],u=layer===L.pier?U(l,Math.max(a1-a0,b1-b0)):[[0,0],[l/W,0],[l/W,1],[0,1]];w.quad(...(back?q:flip(q)),N,u,col,layer)}
+ for(let q=0;q<cell.deck.length;q+=3){
+  const d=zone.decks[cell.deck[q]],k=cell.deck[q+1],i=cell.deck[q+2],gd=d.gd/100,par=d.par/100,skin=d.k==='rail'?L.pier:L.barrier
+  if(k===0){const V=[0,1,2].map(j=>{const a=d.i[i+j]*3;return [d.v[a]/100,d.v[a+2]/100,d.v[a+1]/100]}),b=w.p?.length/3
+   if(d.k==='road'){for(const v of V)w.v(v[0],v[1],v[2],0,1,0,v[0]/W,v[2]/3,[.42,.42,.44],L.roofslab);w.i.push(b,b+1,b+2)}
+   const c=w.p.length/3;for(const v of V)w.v(v[0],v[1]-gd,v[2],0,-1,0,v[0]/W,v[2]/3,[.5,.5,.52],L.pier);w.i.push(c,c+2,c+1)}
+  else if(k===1){const e=d.e,a=[e[i]/100,e[i+1]/100],b=[e[i+3]/100,e[i+4]/100],ya=e[i+2]/100,yb=e[i+5]/100,f=e[i+6],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.03)continue
+   const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l]
+   if(f===3){face(a,b,H(...a)-1,ya-.02,H(...b)-1,yb-.02,n,[.92,.92,.9],L.pier);continue}
+   if(f===2)face(a,b,H(...a)-1,ya,H(...b)-1,yb,n,[.95,.95,.92],L.pier)
+   else face(a,b,ya-gd,ya,yb-gd,yb,n,d.k==='foot'?[.95,.95,.97]:[1,1,1],L.girder)
+   if(f){face(a,b,ya,ya+par,yb,yb+par,n,[1,1,1],skin);face(a,b,ya,ya+par,yb,yb+par,n,[.9,.9,.9],skin,true)}}
+  else{const l=d.m[Math.floor(i/1e5)],a=l[i%1e5],b=l[i%1e5+1],p=[a[0]/100,a[1]/100],r=[b[0]/100,b[1]/100],s=Math.hypot(r[0]-p[0],r[1]-p[1])||1,n=[(r[1]-p[1])/s,0,-(r[0]-p[0])/s];face(p,r,a[2]/100,a[2]/100+.9,b[2]/100,b[2]/100+.9,n,[.9,.9,.9],L.pier);face(p,r,a[2]/100,a[2]/100+.9,b[2]/100,b[2]/100+.9,n,[.9,.9,.9],L.pier,true)}
+ }
+ for(const n of cell.stair){const [wd,c]=zone.stairs[n],h=wd/200
+  for(let i=0;i+1<c.length;i++){
+   const a=[c[i][0]/100,c[i][1]/100],b=[c[i+1][0]/100,c[i+1][1]/100],ya=c[i][2]/100,yb=c[i+1][2]/100,l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.03)continue
+   const nx=(b[1]-a[1])/l,nz=-(b[0]-a[0])/l,P=(f,o,y)=>[a[0]+(b[0]-a[0])*f+nx*o,y,a[1]+(b[1]-a[1])*f+nz*o],dy=yb-ya,m=detail?Math.max(1,Math.round(Math.abs(dy)/.17)):1,tr=[.8,.8,.8]
+   if(Math.abs(dy)<.1||!detail)w.quad(P(0,-h,ya),P(0,h,ya),P(1,h,yb),P(1,-h,yb),up,U(wd/100,l),tr,L.pier)
+   else for(let s=0;s<m;s++){const f=s/m,g=(s+1)/m,y=ya+dy*(dy>0?g:f),y0=ya+dy*(dy>0?f:g),e=dy>0?f:g,k=dy>0?-1:1
+    w.quad(P(f,-h,y),P(f,h,y),P(g,h,y),P(g,-h,y),up,U(wd/100,l/m),tr,L.pier)
+    w.quad(P(e,-h*k,y0),P(e,h*k,y0),P(e,h*k,y),P(e,-h*k,y),[(b[0]-a[0])/l*k,0,(b[1]-a[1])/l*k],U(wd/100,y-y0),[.55,.55,.56],L.pier)}
+   w.quad(P(0,h,ya-.42),P(0,-h,ya-.42),P(1,-h,yb-.42),P(1,h,yb-.42),[0,-1,0],U(wd/100,l),[.5,.5,.52],L.pier)
+   for(const s of[1,-1]){const p=P(0,h*s,0),q=P(1,h*s,0),A=[p[0],p[2]],B=[q[0],q[2]],N=[nx*s,0,nz*s],[u,v,yu,yv]=s>0?[A,B,ya,yb]:[B,A,yb,ya]
+    face(u,v,yu-.42,yu+.12,yv-.42,yv+.12,N,[.95,.95,.97],L.girder);face(u,v,yu+.12,yu+1.1,yv+.12,yv+1.1,N,[1,1,1],L.barrier);face(u,v,yu+.12,yu+1.1,yv+.12,yv+1.1,N,[.9,.9,.9],L.barrier,true)}
+  }}
+ // rails, and sleepers where there is power for them
+ for(let q=0;q<cell.track.length;q+=2){const c=zone.tracks[cell.track[q]],i=cell.track[q+1],a=c[i],b=c[i+1],ax=a[0]/100,az=a[1]/100,ya=a[2]/100,bx=b[0]/100,bz=b[1]/100,yb=b[2]/100,l=Math.hypot(bx-ax,bz-az);if(l<.05)continue
+  const nx=(bz-az)/l,nz=-(bx-ax)/l,P=(f,o,h)=>[ax+(bx-ax)*f+nx*o,ya+(yb-ya)*f+h,az+(bz-az)*f+nz*o],iron=[.46,.42,.4]
+  for(const o of[-.57,.57]){w.quad(P(0,o-.05,.2),P(0,o+.05,.2),P(1,o+.05,.2),P(1,o-.05,.2),up,U(.1,l),[.8,.8,.82],L.pier)
+   if(detail)for(const s of[1,-1]){const Q=[P(0,o+.05*s,.03),P(1,o+.05*s,.03),P(1,o+.05*s,.2),P(0,o+.05*s,.2)];w.quad(...(s>0?flip(Q):Q),[nx*s,0,nz*s],U(l,.17),iron,L.pier)}}
+  if(detail)for(let s=.35;s<l;s+=.8)w.quad(P((s-.12)/l,-1,.06),P((s-.12)/l,1,.06),P((s+.12)/l,1,.06),P((s+.12)/l,-1,.06),up,U(2,.24),[.74,.72,.68],L.pier)}
 }
 function building(ch,b,cs,lights,detail){
  const seq=cs.seq
