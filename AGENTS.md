@@ -185,7 +185,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 **City, the owner's second order of 2026-12-21, on branch `city-layout` (Claude). NOT pushed, NOT published: tell the owner first and wait.** Done: streets, crossings, stop
 lines and pavements laid out again after the map (paint faults 153 -> 6); full map over a paused game (tap the small map, or M; `zone/bigmap.js`); guard rails, bus shelters,
 subway entrances and bin from Sketchfab (CC BY, credited); four new shop fronts, a door in every shop; plan for traffic and people (`docs/city-traffic-plan.md`, design only).
-Tested: all `npm test` parts, driving bot 0 stuck / 0 collisions, physics, map on PC and phone profile, phone-profile frame 11.1 to 12.8 ms. Unchecked: a real phone, `npm run release`.
+Tested: all `npm test` parts, driving bot 0 stuck / 0 collisions, physics, map on PC and phone profile, phone-profile frame 11.1 to 12.8 ms. All parts of `npm run release` passed. Unchecked: a real phone.
 Waits for the owner: his Performance report on v16.44 (no traffic code before it), publishing, a second level for the Route 246 flyover. All details: top of `docs/city-mode-handoff.md`.
 
 **v16.44, live** (city repair A-G): streets set the height, one connected network, real street models, `scripts/city-check.mjs` in `npm test`. Undo: `git revert` of the v16.44

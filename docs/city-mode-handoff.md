@@ -43,7 +43,7 @@ What changed in the bake (`_tokyo/tools/zone.py`, new `streetpaint.py`) and in `
 `npm test` parts: all nine pass. The audit's old count "sidewalk over asphalt 34" held 14 footbridges and an underpass; its rule was
 corrected and both versions were counted again. Left on purpose: 6 paint items (two crossings that meet at a corner count as
 "short", the small refuge at -528,-135, one 3 m alley), the two widened spots are 9 m junction mouths.
-**Astra, second list (all 96 tiles, before the last repairs): 368 items before, about 290 then.** About a third were not faults: red
+**Astra, second list (all 96 tiles, before the last repairs): 368 items before, 284 then.** About a third were not faults: red
 vending machines taken for signals, stepped bars (right in Japan), widths where OSM has no lane count. The brief now says so. The
 third pass stopped at tile E12 (Codex usage limit), so **no total may be quoted from it**; a full pass on the final layout is still to come.
 Not solved, needs the owner's word: the flyover lanes of Route 246 at the station stay at street level (a second level).
@@ -54,6 +54,9 @@ Not solved, needs the owner's word: the flyover lanes of Route 246 at the statio
 parks, water, zone edge, garage, a few names, player with heading). Drawn once into a picture that is freed when the map closes, so driving
 costs nothing. Pinch, wheel, drag, back to car, close button, Escape. Test `tools/maptest.mjs phone|pc`: both pass, opens in 40 ms on the
 PC and 331 ms on the slowed phone profile, no errors.
+
+**Release checks on the branch (2026-12-21, commit 74e5e0e), run one by one, all passed:** published files (723 match `sw.js`),
+update path, race file list, start failures, scenery (64 of 64 views). Repeat them if a file in `dist` changes.
 
 ### Step 4. Last drawn furniture replaced, Astra's four notes (committed on the branch)
 - Models (all CC BY 4.0, read from the Sketchfab API; credits in `docs/city-credits.md` and `dist/credits.html`): guard rail and waste bin (gansaibow),
