@@ -183,9 +183,9 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 ## Current state
 
 **v16.46, live** (published on his word): the Shuto Expressway 3 over Route 246 on real supports, to look at only; the source file of every city model in `sources/city/`. Undo: `git revert`, tag `checkpoint-v16.45`.
-Open, his fourth order: Miyashita Park and the JR tracks are wrong (top of `docs/city-mode-handoff.md`).
+His fourth order: Miyashita Park, tracks, single decks done on local branch `city-decks`, waits for his yes; next `city-faults` (top of `docs/city-mode-handoff.md`).
 **v16.45** (city, the owner's second order; published on his word): streets, crossings, stop lines and pavements laid out again after the map (paint faults 141 -> 4),
-full map over a paused game (small map or M; `zone/bigmap.js`), last street furniture from Sketchfab (CC BY), a door in every shop. Unchecked: a real phone. Undo: `git revert` of the
+full map (`zone/bigmap.js`), last street furniture from Sketchfab, a door in every shop. Unchecked: a real phone. Undo: `git revert` of the
 v16.45 commits; local tags `checkpoint-v16.44`, `checkpoint-v16.44-pages`. **No traffic or pedestrian code before the owner's phone Performance report** (plan: `docs/city-traffic-plan.md`).
 All details: top of `docs/city-mode-handoff.md`.
 

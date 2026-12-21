@@ -6,7 +6,7 @@ import {field,plant} from '../flora.js'
 import {forecast} from '../weather.js'
 import {zoneData} from './data.js'
 import {pictures} from '../packed.js'
-import {zoneIndex,buildRing,buildChunk,terrain} from './tokyo-build.js'
+import {zoneIndex,buildRing,buildChunk,terrain,treeFoot} from './tokyo-build.js'
 import {GLTFLoader} from '../GLTFLoader.js'
 import {MeshoptDecoder} from '../meshopt_decoder.module.js'
 // A real street prop (a Sketchfab model, credits in credits.html; packed by tools/sfbake.mjs): the meshes "near" and "far" of one
@@ -87,7 +87,7 @@ function facadeMaterial(col,nor){
     float pure=smoothstep(.75,1.,zGlass)*(1.-shop);
     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.55+vec3(.02,.03,.04),pure*.6);
     float share=zLayer>12.5&&zLayer<13.5?.85:zLayer>9.5&&zLayer<10.5?.45:zLayer>7.5&&zLayer<9.5?.4:.36;
-    float lit=max(shop,step(1.-share,dice.z));vec3 lamp=mix(vec3(1.,.8,.52),vec3(.82,.92,1.),step(.45,dice.x));
+    float lit=max(shop,step(1.-share,dice.z))*(1.-step(13.5,zLayer)*step(zLayer,18.5));vec3 lamp=mix(vec3(1.,.8,.52),vec3(.82,.92,1.),step(.45,dice.x));
     zEmit=zNight*lit*smoothstep(.15,.5,zGlass)*mix(wall,vec3(.75),pure*.55)*lamp*(shop>.5?.85:.75*(.5+.8*dice.y))+shop*(1.-zNight)*wall*smoothstep(.15,.5,zGlass)*.08;diffuseColor.rgb*=1.-.3*shop*smoothstep(.15,.5,zGlass)*(1.-zNight);`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(zLayer>16.5&&zLayer<17.5?.5:.86,.07,zGlass);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(zLayer>16.5&&zLayer<17.5?.3:0.,.6,zGlass);')
@@ -185,8 +185,8 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const shine=list=>{stats.signs+=list.length;if(!night)return;for(const [x,z,r,gr,b,k] of list)dot(x,z,r,gr,b,.3+.1*k,3.5+k*1.3);glowDirty=glowDirty||1}
  // ---- trees: zelkova and ginkgo stand in as the game's oaks
  const groups={};let n=0
- for(const [x,z,genus,h0]of Z.trees){const r=Math.abs(Math.sin(++n*12.9898)*43758.5453)%1,r2=Math.abs(Math.sin(n*78.233)*43758.5453)%1,name='oak_big',h=Math.min(15,Math.max(6,h0||8+r*4)),k=h/12.07,b=.84+r2*.22
-  ;(groups[name]||=[]).push({x,z,y:H(x,z)+.05,k,tall:1,a:r*6.28,tint:[b*.95,b*1.04,b*.8],r})}
+ for(const t of Z.trees){const [x,z,,h0]=t,r=Math.abs(Math.sin(++n*12.9898)*43758.5453)%1,r2=Math.abs(Math.sin(n*78.233)*43758.5453)%1,name='oak_big',h=Math.min(15,Math.max(6,h0||8+r*4)),k=h/12.07,b=.84+r2*.22
+  ;(groups[name]||=[]).push({x,z,y:treeFoot(t,H),k,tall:1,a:r*6.28,tint:[b*.95,b*1.04,b*.8],r})}
  const share=[.6,.85,1,1][tier],updates=await Promise.all(Object.entries(groups).map(([name,l])=>field(S,R,name,'tree',l.filter(e=>e.r<share),detail)))
  // ---- street furniture
  const props=[]

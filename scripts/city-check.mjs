@@ -3,6 +3,9 @@
 //     drivable polygon, with heights: nothing stands in a lane, an overhang clears 4.5 m and stands on columns;
 //  2. connectivity: one network, a car fits everywhere (car width + 0.5 m), every dead end is closed, nothing is trapped;
 //  3. heights: streets do not tilt sideways, gradient capped, the Scramble is level;
+//  5. raised ways: barriers only on outer edges and never through another deck, room between crossing decks, headroom over streets, a support in
+//     reach of every point, stairs that end on the ground or on a deck;
+//  6. the ground as drawn (city-ground.mjs): no slit along any kerb, every tree on the ground or on a roof;
 //  4. models: source file in the repo, author, licence and link in both credit lists.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -103,6 +106,33 @@ if(g){const cross=[],grad=[];for(const [a,b,ow,w,pts] of g.e)for(let i=0;i+1<pts
  heights={points:cross.length,crossP95:+p95.toFixed(2),crossOver5:over5,gradientMax:+gmax.toFixed(2),scrambleRange:+(hi-lo).toFixed(3)}
  if(p95>LIMIT.crossP95)fails.push(`streets tilt sideways: 95 % of points within ${p95.toFixed(2)} % (limit ${LIMIT.crossP95})`);if(over5>LIMIT.crossOver5)fails.push(`${over5} points with more than 5 % cross-slope (limit ${LIMIT.crossOver5})`)
  if(gmax>LIMIT.gradientMax)fails.push(`gradient ${gmax.toFixed(1)} % (limit ${LIMIT.gradientMax})`);if(hi-lo>LIMIT.scrambleRange)fails.push(`the Scramble is not level: ${(hi-lo).toFixed(2)} m`)}
+// ================= 5. raised ways: decks, stairs, tracks (to look at only, in no graph)
+{const D=(Z.decks||[]).map((d,n)=>{const tri=[],g=new Map(),v=d.v
+  for(let i=0;i<d.i.length;i+=3){const p=[0,1,2].map(j=>{const a=d.i[i+j]*3;return [v[a]/100,v[a+1]/100,v[a+2]/100]});tri.push(p)
+   const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);for(let a=Math.floor(Math.min(...xs)/8);a<=Math.floor(Math.max(...xs)/8);a++)for(let b=Math.floor(Math.min(...zs)/8);b<=Math.floor(Math.max(...zs)/8);b++){const k=a+','+b;if(!g.has(k))g.set(k,[]);g.get(k).push(p)}}
+  const e=[];for(let i=0;i<d.e.length;i+=7)e.push([d.e[i]/100,d.e[i+1]/100,d.e[i+2]/100,d.e[i+3]/100,d.e[i+4]/100,d.e[i+5]/100,d.e[i+6]])
+  return {n,k:d.k,gd:d.gd/100,par:d.par/100,tri,e,g,at(x,z){for(const [a,b,c] of g.get(Math.floor(x/8)+','+Math.floor(z/8))||[]){const q=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]),s=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(z-c[1]))/q,u=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(z-c[1]))/q;if(s>-1e-3&&u>-1e-3&&s+u<1.001)return s*a[2]+u*b[2]+(1-s-u)*c[2]}return null}}})
+ // well inside a deck: the point and four points 0.3 m around it
+ const deep=(d,x,z)=>{const y=d.at(x,z);return y!==null&&[[.3,0],[-.3,0],[0,.3],[0,-.3]].every(([a,b])=>d.at(x+a,z+b)!==null)?y:null}
+ const cut={},hitAt=(m,x,z)=>{cut[m]=(cut[m]||0)+1;bad(m,'',x,z)},rail=(x,z,y,par,own,name)=>{for(const d of D){const t=deep(d,x,z);if(t===null)continue;if(d.n===own){hitAt('barrier inside its own deck',x,z);return}if(y<t+.1&&y+par>t-d.gd){hitAt('barrier through another deck',x,z);return}}}
+ let nr=0;for(const d of D)for(const [ax,az,ay,bx,bz,by,f] of d.e)if(f===1||f===2){const l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(l*2));for(let i=0;i<n;i++){const s=(i+.5)/n;nr++;rail(ax+(bx-ax)*s,az+(bz-az)*s,ay+(by-ay)*s,d.par,d.n)}}
+ const free=(x,z)=>inPlay(x,z,-140),sup=[...(Z.pill||[]).filter(p=>p[5]!=='col'),...(Z.bents||[])].map(p=>[p[0],p[1]]),stairEnd=[]
+ for(const [w,c] of Z.stairs||[]){const h=w/200
+  for(let i=0;i+1<c.length;i++){const [ax,az,ay]=c[i].map(v=>v/100),[bx,bz,by]=c[i+1].map(v=>v/100),l=Math.hypot(bx-ax,bz-az)||1,nx=(bz-az)/l,nz=-(bx-ax)/l,n=Math.max(1,Math.ceil(l*2))
+   for(let j=0;j<n;j++){const s=(j+.5)/n,x=ax+(bx-ax)*s,z=az+(bz-az)*s,y=ay+(by-ay)*s;for(const o of[-h,h]){nr++;rail(x+nx*o,z+nz*o,y,1.1,-1)}
+    for(const o of[-h+.2,0,h-.2])if(inside(x+nx*o,z+nz*o)&&edge(x+nx*o,z+nz*o,1)>.25&&y-.42-H(x+nx*o,z+nz*o)<LIMIT.overhang){hitAt('stair low over the street',x,z);break}}}
+  const a=c[0],b=c[c.length-1],lo=a[2]<b[2]?a:b;stairEnd.push([a[0]/100,a[1]/100],[b[0]/100,b[1]/100])
+  const x=lo[0]/100,z=lo[1]/100,y=lo[2]/100;if(Math.abs(y-H(x,z))>.6&&!D.some(d=>[-.4,0,.4].some(p=>[-.4,0,.4].some(q=>{const t=d.at(x+p,z+q);return t!==null&&Math.abs(t-y)<.6})))&&gap(x,z)>1.5)hitAt('stair that ends in the air',x,z)}
+ // room between decks, over the street, and a support within reach of every point
+ let clear=99,room=99,far={};const REACH={foot:26,metro:26,rail:26,road:42}
+ for(const d of D){const hold=[...sup.filter(([x,z])=>d.at(x,z)!==null||[...Array(8).keys()].some(i=>d.at(x+7*Math.cos(i*.785),z+7*Math.sin(i*.785))!==null)),...(d.k==='foot'?stairEnd:[]),...d.e.filter(e=>e[6]!==1).flatMap(e=>[[(e[0]+e[3])/2,(e[1]+e[4])/2]])]
+  const seen=new Set();for(const t of d.tri){const xs=t.map(q=>q[0]),zs=t.map(q=>q[1]);for(let x=Math.ceil(Math.min(...xs)/2)*2;x<=Math.max(...xs);x+=2)for(let z=Math.ceil(Math.min(...zs)/2)*2;z<=Math.max(...zs);z+=2){const k=x+','+z;if(seen.has(k))continue;const y=d.at(x,z);if(y===null)continue;seen.add(k);if(!free(x,z))continue
+   if(inside(x,z)){const c=y-d.gd-H(x,z);clear=Math.min(clear,c);if(c<LIMIT.overhang)hitAt('deck too low over the street',x,z)}
+   for(const o of D)if(o.n!==d.n){const u=deep(o,x,z);if(u===null||u>y)continue;const r=y-d.gd-u;room=Math.min(room,r);if(r<(o.k==='foot'?2.2:4))hitAt('no room between two decks',x,z)}
+   if(!inPlay(x,z))continue;let m=1e9;for(const h of hold)m=Math.min(m,Math.hypot(h[0]-x,h[1]-z));far[d.k]=Math.max(far[d.k]||0,m);if(m>REACH[d.k])hitAt('deck without a support in reach',x,z)}}}
+ point('deck columns',(Z.pill||[]).filter(p=>p[5]==='foot'),0,.35)
+ for(const [m,n] of Object.entries(cut))fails.push(`${m}: ${n} points`)
+ console.log('city decks',JSON.stringify({decks:D.length,stairs:(Z.stairs||[]).length,barrierPoints:nr,lowestOverStreet:+clear.toFixed(2),leastRoomBetween:+room.toFixed(2),farthestFromSupport:Object.fromEntries(Object.entries(far).map(([k,v])=>[k,+v.toFixed(1)])),faults:cut}))}
 // ================= 4. models: every tk_*.glb has its source file, a row in docs/city-credits.md and a line in the credits page
 const ROOT=path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/,'$1')),'..'),MD=fs.readFileSync(path.join(ROOT,'docs/city-credits.md'),'utf8').split('\n'),PAGE=fs.readFileSync(path.join(ROOT,'dist/credits.html'),'utf8')
 const models=fs.readdirSync(path.join(DIST,'zone')).filter(f=>/^tk_.*\.glb$/.test(f)),lost=[]
@@ -110,8 +140,9 @@ for(const f of models){const row=MD.find(l=>l.startsWith('|')&&l.includes('`'+f+
  const [,,,src,,author,licence,link]=row,uid=/[0-9a-f]{32}/.exec(link||'')?.[0];if(!fs.existsSync(path.join(ROOT,'sources/city',(src||'').replaceAll('`',''))))lost.push(f+': no source file '+src)
  if(!author||!/^CC (0|BY 4\.0)$/.test(licence||''))lost.push(f+': author or licence missing');if(!uid||!PAGE.includes(uid)||!PAGE.includes(author))lost.push(f+': not in the credits page')}
 if(lost.length)fails.push(...lost);console.log('city models',models.length,'with source file and credit',models.length-new Set(lost.map(l=>l.split(':')[0])).size)
+const {ground}=await import('./city-ground.mjs'),laid=await ground(DIST,Z);fails.push(...laid.fails);console.log('city ground',JSON.stringify(laid.out))
 const report={ok:!fails.length,fails,onRoad:{buildingsOnAsphalt:nb,m2:+area.toFixed(1),overhangs:over,overhangsTooLow:low,overhangsWithoutColumns:noCol,shopFrontsInLane:shop,props:propCount},connectivity:conn,heights,examples:Object.fromEntries(Object.entries(notes).map(([k,v])=>[k,v.slice(0,6)]))}
 if(jsonOut)fs.writeFileSync(jsonOut,JSON.stringify({...report,all:notes},null,1))
 console.log('city on-road',JSON.stringify(report.onRoad));console.log('city connectivity',JSON.stringify(conn));console.log('city heights',JSON.stringify(heights),JSON.stringify(heightsAt))
-if(fails.length){console.log('CITY CHECK FAILED\n - '+fails.join('\n - '));for(const [k,v] of Object.entries(notes))console.log(`   ${k}: ${v.slice(0,4).join('; ')}`);process.exit(1)}
+if(fails.length){console.log('CITY CHECK FAILED\n - '+fails.join('\n - '));for(const [k,v] of Object.entries(notes))console.log(`   ${k}: ${v.slice(0,+process.env.SHOW||4).join('; ')}`);process.exit(1)}
 console.log('city check passed')

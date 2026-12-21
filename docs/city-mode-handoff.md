@@ -10,6 +10,17 @@ Last update: 2026-12-21, Opus 5.5.
 3. **The place in his pictures**: x 101 to 139, z -257 to -289, west of Meiji-dori. It is not the expressway. It is the stair crossing between the two halves of **MIYASHITA PARK** and the four JR bridges beside it. Cause: OSM tags the building (relation 19370681,
    3 levels, about 330 m long) with `layer=-1`, so `zone.py` dropped it as underground; its roof park (way 116806278, `level=3`) was drawn as sand on the street (the wide tan strip); the other tan strip is the JR track bed, drawn at street level
    although OSM says `embankment`, `level=2`. Every footbridge way was its own deck, so barriers ran through each other. Rebuild: branch `city-decks`.
+   **Done on `city-decks`, committed, not pushed, waits for his yes.** Pictures from the real Photo Mode, before and after: `_tokyo/report/ph_before`, `ph_after`, `ph_night` (`tools/photoshot.mjs`).
+   - Building with its roof park at one height (grass, paths, pitch, 56 trees). The real street under it (OSM 1416014947 to 950 and 23179562, `layer=-1` but open) is now a street of the game: the ONLY addition to the driving graph (446 -> 451 roads).
+   - Railway: the tan strip is the JR embankment (`embankment`, level 2). Now one raised body with walls, ballast, rails and sleepers, on girder bridges over the streets. Ginza line viaduct with columns.
+   - Every raised way (`_tokyo/tools/decks.py`, drawn by `raised()` and `raisedGround()` in `tokyo-build.js`; keys `decks`, `stairs`, `tracks`, `roofs` in `zone.json`): touching ways of one level are ONE outline, barrier only on its outer edge, 18 decks, 32 stairs, columns off the
+     asphalt. The map's own `man_made=bridge` outlines are used where they exist. Left out because they lead nowhere at street level: ways 1154063721, 1374666421, 1374666424 (walk on the Ginza roof), stubs 1085257224, 1330873760, 765, 766, 783, Mark City ramps of level 5.
+   - Heights are ours (4.9 m or more over streets, 5.18 m or more between two decks); the map gives only the order. The Mark City yard bit (-166,143) stands between two buildings without a column of its own.
+   - **Slits along kerbs, the "thin black gaps" of Route 246**: not only there. The road was split finely on slopes, kerb and pavement were not, so a third of all kerb points were open by more than 3 cm (worst .78 m). Now all bend at the same places: widest .06 m. +2.8 MB of geometry on the phone tier.
+   - Barriers no longer glow like lit windows at night.
+   - Checks that keep it so: `scripts/city-check.mjs` part 5 (raised ways) and part 6 (`scripts/city-ground.mjs`: kerb slits on both detail levels, every tree on the ground or on a roof). Both were tried on a broken copy and failed as they should.
+   - Results: paint 4, audit 95, connectivity pass, city check pass, nine `npm test` parts pass, bot 451 streets both ways 50.2 km / 0 stuck / 0 collisions, physics 5 of 137 points under decks blocked (before 8 of 117). Phone profile, two runs each, middle frame v16.46 -> now:
+     Scramble 13.0, 13.0 -> 12.7, 12.8; Meiji four runs 14.1, 12.4, 12.6, 12.6 -> 16.4, 12.6, 12.6, 13.1 (the 16.4 did not come back); Dogenzaka 13.2, 13.2 -> 13.1, 13.0; Aoyama 11.8, 11.4 -> 12.2, 12.0; Route 246 12.0, 11.4 -> 11.7, 11.4 ms. Draw calls the same, triangles +3 to +7 %.
 4. The faults pass: branch `city-faults`, after 3.
 
 ## Owner's order of 2026-12-21, third (after v16.45): publish, Astra's rest, flyover, plan, logins, inbox
