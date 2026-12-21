@@ -1,5 +1,4 @@
 import {briefing,pollBrief} from './briefing.js'
-import {localRace} from './split.js'
 import {soundtrack} from './soundtrack.js'
 import {menuPad} from './menu-pad.js'
 import {lobby,award,roster,usd,refreshGarageSummary} from './lobby.js'
@@ -128,7 +127,7 @@ function settingsPanels(){
   field('Hand motion','The driver takes new holds on the wheel in tight turns. Off keeps both hands fixed',toggle('Hand motion',()=>handsMove,on=>{
    handsMove=on;display.hands?.(on);try{localStorage.rushHands=on?'on':'off'}catch{}
   })),
-  field('Drift test buttons','One button per grade during a solo race. They pay nothing',toggle('Drift test buttons',()=>!$('driftTest').hidden,on=>{
+  field('Drift test buttons','One button per grade during a race. They pay nothing',toggle('Drift test buttons',()=>!$('driftTest').hidden,on=>{
    $('driftTest').hidden=!on;try{localStorage.rushDriftTest=on?'on':'off'}catch{}
   })),
   field('Driver','Applies from the next race',segmented('Driver',[['m','Male'],['f','Female']],driver,d=>{try{localStorage.rushDriver=d}catch{}}))
@@ -149,7 +148,7 @@ let cameraPick,showPerf=()=>{}
 const perfSource={canvas:el,scenes:display.holdings,browser:()=>({name:browserName(),inApp:app,webgl2:gpu}),failure:lastFailure,game:()=>{
  const p=currentProfile(),[w]=resolution(innerWidth,innerHeight,devicePixelRatio,p,gpu,sharp()),light=document.querySelector('#light [aria-pressed="true"]')
  return {version:$('build').textContent,quality,tier:p.label,steady30:steady,scale:Math.round(w/innerWidth*100)/100,distance:renderDistance(),
-  car:cars[id].slice(1,3).join(' '),track:course.name,mode:state==='local'?'split screen':state==='garage'?'garage':'race, '+drivers+' cars',
+  car:cars[id].slice(1,3).join(' '),track:course.name,mode:state==='garage'?'garage':'race, '+drivers+' cars',
   weather:forecast?.name??'not chosen yet',time:light?.id??'',camera:cameraMode}
 }}
 let drawnView=0
@@ -234,9 +233,7 @@ function map(c,drivers){
  g.clearRect(0,0,w,h);g.lineJoin='round';g.drawImage(route.own,0,0)
  if(drivers)for(let p of [...drivers].reverse()){
   const pos=xy(p)
-  const local=c.classList.contains('localMap')
-  if(local&&Math.hypot(...xy(drivers[0]).map((n,i)=>n-xy(drivers[1])[i]))<20)pos[0]+=p.i?10:-10
-  g.save();g.translate(...pos);g.rotate(p.a);g.fillStyle=local?(p.i?'#55baff':'#ff625a'):p.i?'#ff744e':'#d4ff36';g.strokeStyle='#181322';g.lineWidth=3;g.beginPath()
+  g.save();g.translate(...pos);g.rotate(p.a);g.fillStyle=p.i?'#ff744e':'#d4ff36';g.strokeStyle='#181322';g.lineWidth=3;g.beginPath()
   if(p.i)g.arc(0,0,8,0,7);else{g.moveTo(0,-17);g.lineTo(13,13);g.lineTo(0,8);g.lineTo(-13,13);g.closePath()}
   g.fill();g.stroke();g.restore()
  }
@@ -421,7 +418,7 @@ function pause(){
 }
 $('pause').onclick=pause
 // Photo Mode. The race is not touched: no step, no clock, no sound. Leaving goes back to the state it came from.
-const canPhoto=()=>!!photo&&!!all[0]?.solo&&!starting
+const canPhoto=()=>!!photo&&!!all[0]&&!starting
 let photoFrom=null,asleep=[]
 const photo=display.photo?photoMode({display,track:()=>course.name,car:()=>all[0],exit:closePhoto,
  size:()=>resolution(innerWidth,innerHeight,devicePixelRatio,profiles[mobileWeather?2:3],gpu),
@@ -522,7 +519,7 @@ async function prepareRace(button){
  busy(button,'Rivals 0 / '+rivals,0)
  for(const b of all.slice(1)){b.car?.obj.removeFromParent();b.car?.release()}
  display.clearCars?.()
- const slots=lined||(drawn?.key===raceKey()?drawn.slots:grid(id));lined=slots;drawn=null;slots[0].car=active;slots[0].solo=true
+ const slots=lined||(drawn?.key===raceKey()?drawn.slots:grid(id));lined=slots;drawn=null;slots[0].car=active
  // Sky and scenery come down next to the rivals, not after them.
  fetchFiles([...(thrifty()?[]:skyFiles(nextWeather(),currentProfile().reflection>0)),...sceneFiles(false)],{many:6,priority:'auto'})
  let done=0
@@ -609,7 +606,7 @@ function begin(){
  drawRace(0)
  // The city has no grid, no briefing and no lights: the car just stands there, ready.
  if(course.free){countdown();delay=0;state='run';return}
- briefing(all,music,false,startIntro)
+ briefing(all,music,startIntro)
  last=performance.now();hud()
 }
 $('start').onclick=async()=>{
@@ -897,30 +894,6 @@ function gpuPopup(){
  row.querySelector('[data-quality="'+(quality==='Ultra'?'High':quality==='High'?'Balanced':'Performance')+'"]')?.focus()
 }
 $('gpuKeep').onclick=()=>{$('gpuPopup').hidden=true}
-const tickLocal=localRace({
- garagePaint:i=>paints[i],fpsCounter,resetFps,
- display,engine:index=>motor?.setCar(cars[index][0]),assist:()=>assist,map,updateMap,setLight,music,defaults:()=>({camera:cameraMode,quality:profiles.indexOf(currentProfile()),light:document.querySelector('#light [aria-pressed="true"]').id}),
- enter(){
-  if(state!=='garage'||starting||activeModal())return null
-  state='local';clear();audio()
-  document.body.classList.add('play')
-  el.style.opacity=1
-  return id
- },
- sound(on,field){
-  const [p,q]=field
-  motor?.(on&&!p.time,Math.abs(p.v)*3.6,p.throttle,p.boost,p.sm?{rev:p.rev,limit:p.limit}:null)
-  motor?.skid(on&&!p.time&&p.sm?p.spin:0,p.sm?slideAngle(p):0,Math.hypot(p.vx,p.vz),!!forecast.rain)
-  motor?.weather(on&&(!p.time||!q.time),p)
-  motor?.wind(on&&!p.time?p.airflow:0,on&&!q.time?q.airflow:0)
-  motor?.rivals(on&&!q.time?[{id:cars[q.id][0],kmh:Math.abs(q.v)*3.6,dist:3,pan:.6}]:[])
- },
- leave(){
-  state='garage';clear();motor?.stop();music.setTheme('garage')
-  document.body.classList.remove('play')
-  resize();$('splitStart').focus()
- }
-})
 function frame(ms){
  requestAnimationFrame(frame)
  // Steady 30: leave out the screen's refreshes in between. The race counts its own time, so nothing else changes.
@@ -937,10 +910,6 @@ function frame(ms){
   motor?.weather(true,all[0])
   drawRace(step)
   return
- }
- if(state==='local'){
-  const dt=Math.max(0,Math.min(.18,(ms-last)/1000));last=ms
-  tickLocal(dt);if(fpsCounter.parentElement?.classList.contains('racing')){sampleFps(ms);perf.frame(ms);showPerf(ms)}else perf.rest();return
  }
  poll()
  const dt=Math.min(.18,Math.max(0,(ms-last)/1000));last=ms

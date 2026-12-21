@@ -50,8 +50,8 @@ export function photoDistances(zoom,reach){
  return D
 }
 applyDistances(2)
-// Performance and Balanced leave out what lies wholly behind the camera: not one pixel changes. Off in the flyover, the finish film,
-// split screen and Photo Mode. shadows: what throws a shadow stays, its shadow can fall into view.
+// Performance and Balanced leave out what lies wholly behind the camera: not one pixel changes. Off in the flyover, the finish film
+// and Photo Mode. shadows: what throws a shadow stays, its shadow can fall into view.
 export const view={on:false,x:0,z:0,fx:0,fz:-1,shadows:false}
 const SLACK=6
 export function look(on,camera,fx,fz,shadows){

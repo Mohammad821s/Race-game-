@@ -405,7 +405,7 @@ Opus 5.5.
   (nitro included), nothing solid lets a car through at 60/150/250 (buildings, piers, signals, lamps,
   poles, vending, trees, bus stops, guard rails), no height steps. Bridges: no ramp reaches a viaduct
   inside the zone (OSM), decks are scenery, driving under works; 3 river bridges are ground roads.
-- Split screen stays a race mode: the city is not in its track list (`split.js`).
+- Split screen stayed a race mode without the city; removed from the game in v16.49.
 - Old tracks proof (`tools/ab.mjs`, `abdiff.py`, frozen clock): 6 of 8 tracks pixel-identical by
   day, 3 checked in night rain identical; Dusk Marina and Azure Coast differ only in boat positions
   (load order, also between two runs of the old build).
@@ -414,7 +414,7 @@ Opus 5.5.
   `D:/Projects/_tokyo/tools/ktx.mjs`, the repo's `ktx2-encoder`; toktx itself is not on this PC).
 - **Ported to this repo as v16.43** (scratch extras left out: `play.html`, Paris files, the
   `window.__cam` test hook). `npm test` passes; numbers in "City mode" of `docs/performance.md`.
-- Missing: driving on viaducts, two-player free roam, real phone numbers, Astra's list for 9.
+- Missing: driving on viaducts, real phone numbers, Astra's list for 9.
 - Phase 2 proposal (NOT started): left-hand traffic and pedestrians on the baked `net`, ramps by
   widening the zone to the expressway entrance, missions, furniture for the plaza.
 

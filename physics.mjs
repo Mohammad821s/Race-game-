@@ -86,20 +86,8 @@ for(const [level,expected] of [[1,.3],[2,.5],[3,1]]){
 }
 console.log('Drift, burnout, slipstream, impact and nitro rights passed')
 
-// Local players have separate controls, even on a tour configured for ten drivers.
-for(const index of [0,1]){
- const pair=grid(0,0)
- assert.equal(pair.length,2)
- const controls=[{turn:0},{turn:0}]
- controls[index]={gas:true,nitro:true,turn:0}
- for(let tick=1;tick<=60;tick++)simulate(pair,controls,1/120,tick/120)
- assert(pair[index].v>0&&pair[index].charge<1)
- assert.equal(Math.abs(pair[1-index].v),0)
- assert.equal(pair[1-index].charge,1)
-}
-console.log('Local input isolation passed')
 {
- const [first,second]=grid(0,0)
+ const [first,second]=grid(0)
  for(const driver of [first,second]){
   Object.assign(driver,{x:bottles[0].x,z:bottles[0].z,charge:.3})
   nitrous(driver,false,1/120)
@@ -107,11 +95,11 @@ console.log('Local input isolation passed')
  assert.equal(first.charge,1)
  assert(second.charge>.3&&second.charge<.4)
  assert.equal(second.picked[0],1)
- assert.equal(grid(0,0)[0].picked[0],0)
+ assert.equal(grid(0)[0].picked[0],0)
  if(first.pickups.length>1){
   Object.assign(first,at(length-.05,0),{gate:90,s:length-.05,valid:length-.05,v:30})
   first.vx=30*Math.sin(first.a);first.vz=-30*Math.cos(first.a)
-  simulate([first,second],[{turn:0},{turn:0}],1/120,1)
+  simulate([first,second],{turn:0},1/120,1)
   assert.equal(first.gate,91)
   assert.equal(first.picked[0],0)
   assert.equal(second.picked[0],1)
@@ -119,14 +107,14 @@ console.log('Local input isolation passed')
 }
 
 // Hold a fixed gap to isolate slipstream timing from steering and car choice.
-for(const seat of [0,1]){
- const pair=grid(0,0),follower=pair[seat],leader=pair[1-seat]
+{
+ const pair=grid(0).slice(0,2),[follower,leader]=pair
  const input={gas:true,assist:false,turn:0}
  function follow(gap){
   const pos=at(10),s=Math.sin(pos.a),c=Math.cos(pos.a)
   Object.assign(follower,pos,{v:35,vx:35*s,vz:-35*c})
   Object.assign(leader,pos,{x:pos.x+s*gap,z:pos.z-c*gap,v:35,vx:35*s,vz:-35*c})
-  simulate(pair,seat?[input,input]:input,1/120,1)
+  simulate(pair,input,1/120,1)
  }
  for(let i=0;i<239;i++)follow(8)
  assert(follower.draftCharge>.99&&!follower.draftBoost)
@@ -151,12 +139,12 @@ assert.equal(stormTest.lightning,1)
 assert(!stormTest.thunder)
 stormClock(stormTest,4)
 assert(stormTest.thunder)
-const wetField=grid(0,0)
-for(let i=1;i<=480;i++)simulate(wetField,[{gas:true},{gas:true}],1/120,i/120)
+const wetField=grid(0).slice(0,2)
+for(let i=1;i<=480;i++)simulate(wetField,{gas:true},1/120,i/120)
 assert(wetField.every(b=>Number.isFinite(b.v)&&b.water>=0&&b.water<=1))
 setWeather('clear')
 assert.equal(puddleDepth(3,5),0)
-console.log('Weather timing, grip and split simulation passed')
+console.log('Weather timing, grip and wet simulation passed')
 
 import {rebuildCircuit} from './dist/circuit.js'
 import {cars} from './dist/cars.js'

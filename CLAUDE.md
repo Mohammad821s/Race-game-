@@ -7,6 +7,7 @@ When a release or a working rule changes, update this file too.
 ## Current state (2026-12-21)
 
 - Live: v16.47 · Miyashita Park - https://mohammad821s.github.io/Race-game-/
+- v16.49: split screen removed completely on the owner's order (one player only). Undo: `git revert` of the v16.49 commit, tag `checkpoint-v16.48`.
 - v16.45: new street layout, full map, Sketchfab furniture, shop fronts. Traffic is only a plan (`docs/city-traffic-plan.md`): no code before the owner's phone report. Read the top of `docs/city-mode-handoff.md`. Undo: `git revert` of the v16.45 commits, tag `checkpoint-v16.44`.
 - v16.47: Miyashita Park, railway, every bridge a single deck, the real street under the park open, faults pass (left: `docs/city-remaining.md`). Undo: tag `checkpoint-v16.46`.
 - v16.46: expressway over Route 246 on supports (scenery only), source files of the city models in `sources/city/`. Undo: tag `checkpoint-v16.45`.
@@ -34,7 +35,7 @@ When a release or a working rule changes, update this file too.
 - v16.27: new McLaren Senna (`scripts/senna.mjs`).
 - v16.26: a saved seat per car and driver, turning steering wheels, measured road wheels, new Audi R8, night sky. Files: `seats.js`, `helms.js`, `axles.js`. Published by Claude on the owner's direct order.
 - v16.24 and v16.25: new plants, houses and land on all eight tracks, old plants deleted. How it works: "New scenery" in `AGENTS.md`.
-- Split screen is desktop only (hidden on phones). Split view checked in headless Edge on a real GPU. Two real players, physical controllers and audio by ear remain unchecked.
+- Physical controllers and audio by ear remain unchecked.
 - v16.21 adds lap records, ghost car, drift score and money, SSS screen break.
 - v16.23 adds Photo Mode (`photo.js`, `darkroom.js`, `obstacles.js`) and brings back the nitro flames, smoke and tyre marks that v16.22 lost. Published by Claude on the owner's direct order.
 - Published `distance-lod` as v16.22 with approved distances, light cars, lit far pictures and shader warm-up.

@@ -74,7 +74,7 @@ Tools outside the repo, folder in `CAR_TOOLS`: gltf-transform, sharp, meshoptimi
 
 These have no table of their own and follow from the ones above, so check them in pictures: Cockpit and Immersive cameras (`scene.js`, eyes from
 `seats.js`), impact limit (a quarter of the way from the eyes to the wheel), tyre marks, smoke, spray, wake (wheels), night trails (lamps), ghost car,
-shatter, Photo Mode, split screen, far pictures (`impostor.js`, `distances.js` has no line per car), shadows.
+shatter, Photo Mode, far pictures (`impostor.js`, `distances.js` has no line per car), shadows.
 
 Known exceptions stand with their reason in `allowed` in `scripts/car-check.mjs`. Adding one is the owner's decision. No car has reverse lights: the
 game has no such lamp.
@@ -85,7 +85,7 @@ game has no such lamp.
 `node scripts/perf.mjs cars <folder> --only <id>` before and after any change to an existing car and `perf.mjs diff` (`docs/performance.md`), and
 `node scripts/car-proof/proof.mjs <id> m <folder>` and once with `f`, in Ultra and with `Q=Medium`, and **look at every picture**: garage in three colours,
 day, sunset, night, rain, braking, Cockpit at five locks, flame at the tips, smoke at the tyres, nitro, crash. Compare load time and frame time with
-a car of the same class. Say what was not tested (phone, two players, sound by ear).
+a car of the same class. Say what was not tested (phone, sound by ear).
 
 ## 5. Side by side with the nearest car
 

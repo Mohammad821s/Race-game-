@@ -62,7 +62,7 @@ MIT libraries. Music (`dist/music/`) is Mohammad's own, made with Gemini. Fonts:
 
 - `dist/` - the whole game. Key modules:
   - `index.html` - UI, HUD, help text, build label `<small id="build">`
-  - `ui.css` - design system, garage and all windows (read `DESIGN.md`); `hud.css` - race HUD, film, split lanes
+  - `ui.css` - design system, garage and all windows (read `DESIGN.md`); `hud.css` - race HUD, film
   - `controls.js` - icon, field, segmented control, switch; `icons/ui.svg` - icon sprite
   - `bay.js` - the 3D terrace behind the garage car
   - `scene.js` - three.js scene, cameras, car rigs per frame
@@ -183,6 +183,7 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
+**v16.49** (branch `remove-split-screen`, owner's order 2026-12-22, being published): split screen is gone completely, the game is for one player. Everything else is the same. Notes: top of `CHANGELOG.md`. Undo: `git revert` of the v16.49 commit, tag `checkpoint-v16.48`.
 - v16.48 Tokyo nights is live (Pages e34c4a7). 1,583 entrances, city lighting and 12 original anime ads. Review and phone limitations in docs/city-buildings.md. Rollback base is checkpoint-before-city-buildings.
 **v16.46** (published on his word): the Shuto Expressway 3 over Route 246 on real supports, to look at only; the source file of every city model in `sources/city/`. Undo: `git revert`, tag `checkpoint-v16.45`.
 **v16.47** (his word): Miyashita Park, railway and single decks, the street under the park, faults pass. Left: `docs/city-remaining.md`. Undo: tag `checkpoint-v16.46`.
@@ -218,6 +219,7 @@ Open:
 
 Short list. Reasons and details are under the same title in `CHANGELOG.md`: read them before trying any of these again.
 
+- Split screen (v16.12 to v16.48): removed by the owner in v16.49. Do not bring it back unless he asks.
 - Packed (KTX2) pictures in plants, boulders, palace, grandstand (v16.38): trees gone on phones with one old script, grain on rock. Back to plain in v16.39.
 - Flat pictures for mountains, villas, grandstands, downtown Azure and Marina towers: wrong outline or no gain (`distance-lod`).
 - First-person (cockpit) camera, v17.0 to v17.2: removed by the owner, full of problems. He asked for it back once the arms were fixed: the

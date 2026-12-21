@@ -5,6 +5,14 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.49, branch `remove-split-screen`. Claude, the owner's order: split screen removed completely, nothing else changed.
+  - Gone: `split.js`, its garage button, lobby, lanes, styles and icon, and every two-player path: two views and two wakes in `scene.js`, second player in `grid()` and `simulate()` (`circuit.js`), two winds in `motor.js`, split parts of `briefing.js`, `chase.js`, the race map, `localCourse` in `tour.js`. The `solo` flag is gone: every race is solo.
+  - The wind sound keeps its centred panner on purpose: without it the wind could play louder than before.
+  - `physics.mjs`: the test of separate controls for two players is gone; pickups, slipstream and rain are now tested with the player and a rival.
+  - Checked: all nine `npm test` parts. 76 pictures of races on Dusk Marina, four tiers, day and rain night, v16.48 against this: none past the limits, worst mean .002 of 255. Played on desktop and phone size, old next to new: garage, briefing, flyover, race, pause, Photo Mode, finish film, results, garage, city; no errors.
+  - Better by the way: at 1280 px wide the Race setup button no longer covers the track name in the garage.
+  - Not checked: a real phone, a physical controller, sound by ear.
+  - Undo: `git revert` of the v16.49 commit, tag `checkpoint-v16.48`. Older notes below still describe split screen.
 - 2026-12-22 v16.48 Tokyo nights. Published the approved city entrances, lighting and animated billboards. Build and release checks passed, including 64 scenery comparisons. Pages e34c4a7.
 - 2026-12-22 v16.47 local - Tokyo expansion local review ready. Build, suite, map, bot and paired medians passed. See docs/city-buildings.md for timing variance, phone and visual gaps. Hold publication and Part B.
 - 2026-12-22 v16.47 local - 1583 paved approaches including 17 shallow kerbs. Baseline survey sheets viewed for 96 tiles both looks. KTX2 campaigns, facade and road light changes integrated.
