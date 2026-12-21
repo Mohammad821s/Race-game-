@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.49 published on the owner's order. Main merge f4064ac and Pages 7065546. The rebuild matched the tested files and the live label shows one player. All 725 hosted files matched the service worker manifest.
+
 - 2026-12-22 v16.49, branch `remove-split-screen`. Claude, the owner's order: split screen removed completely, nothing else changed.
   - Gone: `split.js`, its garage button, lobby, lanes, styles and icon, and every two-player path: two views and two wakes in `scene.js`, second player in `grid()` and `simulate()` (`circuit.js`), two winds in `motor.js`, split parts of `briefing.js`, `chase.js`, the race map, `localCourse` in `tour.js`. The `solo` flag is gone: every race is solo.
   - The wind sound keeps its centred panner on purpose: without it the wind could play louder than before.

@@ -4,9 +4,9 @@ Read `AGENTS.md` in this folder first and follow it completely, including Rule 0
 after every step. `AGENTS.md` is the full handoff; if this file disagrees with it, `AGENTS.md` wins.
 When a release or a working rule changes, update this file too.
 
-## Current state (2026-12-21)
+## Current state (2026-12-22)
 
-- Live: v16.47 · Miyashita Park - https://mohammad821s.github.io/Race-game-/
+- Live: v16.49 · one player - https://mohammad821s.github.io/Race-game-/
 - v16.49: split screen removed completely on the owner's order (one player only). Undo: `git revert` of the v16.49 commit, tag `checkpoint-v16.48`.
 - v16.45: new street layout, full map, Sketchfab furniture, shop fronts. Traffic is only a plan (`docs/city-traffic-plan.md`): no code before the owner's phone report. Read the top of `docs/city-mode-handoff.md`. Undo: `git revert` of the v16.45 commits, tag `checkpoint-v16.44`.
 - v16.47: Miyashita Park, railway, every bridge a single deck, the real street under the park open, faults pass (left: `docs/city-remaining.md`). Undo: tag `checkpoint-v16.46`.

@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.48 · Tokyo nights** (2026-12-22). Before it: v16.47 · Miyashita Park.
+- Live: **v16.49 · one player** (2026-12-22). Before it: v16.48 · Tokyo nights.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -183,8 +183,8 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-**v16.49** (branch `remove-split-screen`, owner's order 2026-12-22, being published): split screen is gone completely, the game is for one player. Everything else is the same. Notes: top of `CHANGELOG.md`. Undo: `git revert` of the v16.49 commit, tag `checkpoint-v16.48`.
-- v16.48 Tokyo nights is live (Pages e34c4a7). 1,583 entrances, city lighting and 12 original anime ads. Review and phone limitations in docs/city-buildings.md. Rollback base is checkpoint-before-city-buildings.
+**v16.49** (live on the owner's order 2026-12-22, Pages 7065546): split screen is gone completely, the game is for one player. Everything else is the same. Notes: top of `CHANGELOG.md`. Undo: `git revert` of the v16.49 commit, tag `checkpoint-v16.48`.
+- v16.48 Tokyo nights (Pages e34c4a7). 1,583 entrances, city lighting and 12 original anime ads. Review and phone limitations in docs/city-buildings.md. Rollback base is checkpoint-before-city-buildings.
 **v16.46** (published on his word): the Shuto Expressway 3 over Route 246 on real supports, to look at only; the source file of every city model in `sources/city/`. Undo: `git revert`, tag `checkpoint-v16.45`.
 **v16.47** (his word): Miyashita Park, railway and single decks, the street under the park, faults pass. Left: `docs/city-remaining.md`. Undo: tag `checkpoint-v16.46`.
 **v16.45** (city, the owner's second order; published on his word): streets, crossings, stop lines and pavements laid out again after the map (paint faults 141 -> 4),
