@@ -1,3 +1,4 @@
+import {entrances} from './entrances.js'
 // The full map of the zone. It opens over a paused game and is drawn only when something on it moves; while driving it does not exist.
 // Moving and zooming slide the picture the small map already has; when the fingers rest, the visible part is drawn once more, sharp.
 import {zoneData} from './data.js'
@@ -37,6 +38,15 @@ export function bigMap({small=()=>false,closed}){
   }
   g.save();g.translate(hx,hy);g.fillStyle='#d4ff36';g.strokeStyle='#10131a';g.lineWidth=2;g.beginPath();g.roundRect(-11,-11,22,22,5);g.fill();g.stroke();g.fillStyle='#10131a';g.font='900 15px system-ui,sans-serif';g.fillText('G',0,1);g.restore()
   g.save();g.translate(cx,cy);g.fillStyle='#d4ff3630';g.beginPath();g.arc(0,0,22,0,7);g.fill();g.rotate(car.a);g.fillStyle='#d4ff36';g.strokeStyle='#10131a';g.lineWidth=2.5;g.beginPath();g.moveTo(0,-15);g.lineTo(11,11);g.lineTo(0,6);g.lineTo(-11,11);g.closePath();g.fill();g.stroke();g.restore()
+  if(new URLSearchParams(location.search).has('entrances')){
+   g.fillStyle='#35ffdb';g.strokeStyle='#13182a';g.lineWidth=2
+   for(const {position:[a,,b],facing:[u,v],type} of entrances(Z)){
+    const px=X(a),py=Y(b)
+    g.beginPath();g.arc(px,py,4,0,Math.PI*2);g.fill();g.stroke()
+    g.beginPath();g.moveTo(px,py);g.lineTo(px+10*u,py+10*v);g.stroke()
+    if(s>2){g.font='bold 12px system-ui';g.strokeText(type,px,py-12);g.fillText(type,px,py-12)}
+   }
+  }
  }
  const at=e=>[e.clientX,e.clientY]
  cv.onpointerdown=e=>{if(e.button)return;cv.setPointerCapture(e.pointerId);fingers.set(e.pointerId,at(e))}

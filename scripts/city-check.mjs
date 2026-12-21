@@ -141,6 +141,27 @@ for(const f of models){const row=MD.find(l=>l.startsWith('|')&&l.includes('`'+f+
  if(!author||!/^CC (0|BY 4\.0)$/.test(licence||''))lost.push(f+': author or licence missing');if(!uid||!PAGE.includes(uid)||!PAGE.includes(author))lost.push(f+': not in the credits page')}
 if(lost.length)fails.push(...lost);console.log('city models',models.length,'with source file and credit',models.length-new Set(lost.map(l=>l.split(':')[0])).size)
 const {ground}=await import('./city-ground.mjs'),laid=await ground(DIST,Z);fails.push(...laid.fails);console.log('city ground',JSON.stringify(laid.out))
+
+{
+ // Pilot scope is frozen independently of the entrance list.
+ const {entrances}=await import('../dist/zone/entrances.js')
+ const doors=entrances(Z),required=new Set([136691386,136690966,60739635,116806281,155807211,142438894,155807209])
+ const obstacles=[...Object.values(Z.props).flat(),...Z.trees,...Z.vend,...Z.poles,...Z.blocks,...Z.signs,...Z.pill]
+ for(const e of doors){
+  const [x,y,z]=e.position,[nx,nz]=e.facing
+  if(!required.delete(e.buildingId)||!Number.isFinite(y))throw Error(e.id)
+  let nearest=10,road=10,clear=10
+  for(let i=-14;i<=14;i++)for(let j=0;j<=12;j++){
+   const a=x+i*nz*.1+j*nx*.1,b=z-i*nx*.1+j*nz*.1
+   road=Math.min(road,inside(a,b)?-1:edge(a,b))
+   if(j>=6&&Math.abs(i)<=9)clear=Math.min(clear,gap(a,b))
+   for(const [u,v] of obstacles)nearest=Math.min(nearest,Math.hypot(a-u,b-v))
+  }
+  if(!(road>.05&&nearest>1&&clear>0))fails.push(e.id+' blocked: '+[road,nearest,clear])
+ }
+ if(required.size)fails.push('Missing entrance '+[...required])
+}
+
 const report={ok:!fails.length,fails,onRoad:{buildingsOnAsphalt:nb,m2:+area.toFixed(1),overhangs:over,overhangsTooLow:low,overhangsWithoutColumns:noCol,shopFrontsInLane:shop,props:propCount},connectivity:conn,heights,examples:Object.fromEntries(Object.entries(notes).map(([k,v])=>[k,v.slice(0,6)]))}
 if(jsonOut)fs.writeFileSync(jsonOut,JSON.stringify({...report,all:notes},null,1))
 console.log('city on-road',JSON.stringify(report.onRoad));console.log('city connectivity',JSON.stringify(conn));console.log('city heights',JSON.stringify(heights),JSON.stringify(heightsAt))

@@ -1,7 +1,19 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
 Status: **v16.47 is live (his fourth order, below: `city-decks` and `city-faults`), published on the owner's word of 2026-12-21, with the street under Miyashita Park open.** No traffic or pedestrian code before his phone Performance report.
-Last update: 2026-12-21, Opus 5.5.
+Last update: 2026-12-22, Codex.
+
+- 2026-12-22 v16.47 local - city-buildings from e85ad9b, tag checkpoint-before-city-buildings. Old audit edits in stash pre-city-buildings. Scramble only until approval. No publishing.
+
+- 2026-12-22 v16.47 local - Baseline views and priorities in docs/city-buildings.md. Port busy on first profile attempt, reran on 8182. Day/night 180/181 draws, 15.6/17.8 ms.
+
+- 2026-12-22 v16.47 local - Seven pilot entrances, ?entrances map, city-check coverage. Moved east and tower doors after road and obstruction failures. Reuses existing kit.
+
+- 2026-12-22 v16.47 local - Scramble pilot uses shared KTX2 signs for animated wipes, existing glow map for night road and stops. No new art, waiting on artwork rule.
+
+- 2026-12-22 v16.47 local - Separated corner screen loops. Close views exposed reversed portal faces, corrected winding and added canopy lights. Map markers seen after correcting test URL. npm.cmd test passed.
+
+- 2026-12-22 v16.47 local - Paused for Scramble approval. docs/city-scramble/index.html and docs/city-buildings.md hold evidence, gaps and metrics. No Part B.
 
 ## Owner's order of 2026-12-21, fourth: v16.46, Miyashita Park, 13 faults
 1. **v16.46 published** from `city-bridge` with the same release checks. His two photo-mode pictures were still wrong in it (checked first).

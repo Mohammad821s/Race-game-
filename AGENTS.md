@@ -181,6 +181,12 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
+- 2026-12-22 v16.47 local - Paused for Scramble approval. docs/city-scramble/index.html and docs/city-buildings.md hold evidence, gaps and metrics. No Part B.
+- 2026-12-22 v16.47 local - Separated corner screen loops. Close views exposed reversed portal faces, corrected winding and added canopy lights. Map markers seen after correcting test URL. npm.cmd test passed.
+- 2026-12-22 v16.47 local - Scramble pilot uses shared KTX2 signs for animated wipes, existing glow map for night road and stops. No new art, waiting on artwork rule.
+- 2026-12-22 v16.47 local - Seven pilot entrances, ?entrances map, city-check coverage. Moved east and tower doors after road and obstruction failures. Reuses existing kit.
+- 2026-12-22 v16.47 local - Baseline views and priorities in docs/city-buildings.md. Port busy on first profile attempt, reran on 8182. Day/night 180/181 draws, 15.6/17.8 ms.
+- 2026-12-22 v16.47 local - city-buildings from e85ad9b, tag checkpoint-before-city-buildings. Old audit edits in stash pre-city-buildings. Scramble only until approval. No publishing.
 
 **v16.46** (published on his word): the Shuto Expressway 3 over Route 246 on real supports, to look at only; the source file of every city model in `sources/city/`. Undo: `git revert`, tag `checkpoint-v16.45`.
 **v16.47, live** (his word): Miyashita Park, railway and single decks, the street under the park, faults pass. Left: `docs/city-remaining.md`. Undo: tag `checkpoint-v16.46`.
@@ -204,30 +210,7 @@ pictures or quality tiers.** Open for the owner: lower sharpness, hide the W14 o
 **Koenigsegg One Pro** (v16.36, `scripts/one-pro.mjs`): its licence text contradicts its CC BY label; published on the owner's explicit order, the author was NOT asked. If the
 author objects, or the game ever earns money: `git revert` the v16.36 commit and publish.
 
-**Earlier on 2026-12-18** (full text: "Moved from AGENTS.md (v16.35)" in `CHANGELOG.md`, with checkpoints and undo steps):
-- v16.34 hands take new holds on round wheels ("Hand motion", `rushHands`), the view lunges in a crash (`impact.js`, "Impact camera",
-  `rushImpact`): `docs/hand-motion.md`. After any change to drivers, seats, helms or a car model run `node hands.mjs` and `node impact.mjs`.
-- v16.33 drifts (`slide.js`) only while gas and brake are held together. v16.32 arms never stretch; Cockpit camera, no mirrors.
-
-**New scenery** on all eight tracks, the garage, the cheap road reflection and the fallback: "New scenery files" in `CHANGELOG.md`.
-
-What is in the game now (full text: "Notes moved from AGENTS.md" in `CHANGELOG.md`):
-- Garage (`bay.js`) loads once and stays; only the car reloads. Loading shows as rings on what loads, no full-screen panel, no dimming (owner).
-- Windows: one design system, always centred (`DESIGN.md`). Never repaint the 7 Formula cars, the Ferrari 499P and the Porsche Mission R.
-- Weather (`weather.js`) is random per race. Test URL: `?cloud=1&rain=1&wind=.8&direction=1&fog=.004&lightning=1` (rain needs cloud .55+).
-- Race: briefing, skippable flyover (solo), countdown. Cameras Normal, Immersive and Cockpit (V).
-- Split screen: desktop with WebGL 2 only, no prize money. Without WebGL 2: painted backdrop and software renderer.
-
-The owner is very happy with physics and assets (v16.19): keep both.
-
-Photo Mode (v16.23), lap records, ghost car and drift score (v16.21): solo only. How they work: "Notes moved from AGENTS.md" in `CHANGELOG.md`.
-Scenery the drone must not enter goes into `obstacles.js` through `userData`.
-
-**Lights** (v16.28 to v16.31, `lamps.js`, `lighttrails.js`): "Notes moved from AGENTS.md" in `CHANGELOG.md`.
-
-**Drivers, steering, wheels and sky** (v16.26). Details under "Release notes" in `CHANGELOG.md`.
-- Change a seat in `seats.js`, a steering wheel in `helms.js`, a road wheel in `axles.js`.
-- Front road wheels do not steer.
+Earlier feature notes moved to CHANGELOG.md (city-buildings).
 
 Open:
 - Never checked by an AI: a real phone, a mobile graphics chip, a hot phone, physical controllers, audio by ear.

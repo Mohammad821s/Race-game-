@@ -4,6 +4,12 @@ History, moved out of `AGENTS.md` on 2026-12-17 so that file stays short. The te
 current state live in `AGENTS.md`. Older notes describe their own release and can be out of date: "this file" in them means `AGENTS.md`.
 
 ## Change log (newest first)
+- 2026-12-22 v16.47 local - Paused for Scramble approval. docs/city-scramble/index.html and docs/city-buildings.md hold evidence, gaps and metrics. No Part B.
+- 2026-12-22 v16.47 local - Separated corner screen loops. Close views exposed reversed portal faces, corrected winding and added canopy lights. Map markers seen after correcting test URL. npm.cmd test passed.
+- 2026-12-22 v16.47 local - Scramble pilot uses shared KTX2 signs for animated wipes, existing glow map for night road and stops. No new art, waiting on artwork rule.
+- 2026-12-22 v16.47 local - Seven pilot entrances, ?entrances map, city-check coverage. Moved east and tower doors after road and obstruction failures. Reuses existing kit.
+- 2026-12-22 v16.47 local - Baseline views and priorities in docs/city-buildings.md. Port busy on first profile attempt, reran on 8182. Day/night 180/181 draws, 15.6/17.8 ms.
+- 2026-12-22 v16.47 local - city-buildings from e85ad9b, tag checkpoint-before-city-buildings. Old audit edits in stash pre-city-buildings. Scramble only until approval. No publishing.
 
 - 2026-12-21 v16.47 release, city, the owner's fourth order, points 3 and 4, published on his word. Claude. Branches `city-decks` and `city-faults` (next two entries), with the street under Miyashita Park open to drive, as he was told. Not tested: a real phone. Undo: `git revert`, tag `checkpoint-v16.46`.
 - 2026-12-21 city, the owner's fourth order, point 4 (branch `city-faults`, not published). Claude; Astra 6.3 only listed. 8 of the 13 high notes fixed, 5 rejected with a reason; stripes reach the kerbs, bends follow the map's corner, solid lines beside Route 246, one alley more. Astra's list 105 -> 73, high 13 -> 6, paint check 4 -> 5, no width changed. Left over: `docs/city-remaining.md`.
@@ -1089,3 +1095,29 @@ Weather stage 1
 - castel_st_angelo_roof 1k Radiance HDR, Poly Haven CC0 https://polyhaven.com/a/castel_st_angelo_roof
 - Verified CC0 https://polyhaven.com/license
 - Existing Three.js HDRLoader and PMREM, MIT https://github.com/mrdoob/three.js/blob/r180/LICENSE
+
+## Earlier notes (city-buildings)
+**Earlier on 2026-12-18** (full text: "Moved from AGENTS.md (v16.35)" in `CHANGELOG.md`, with checkpoints and undo steps):
+- v16.34 hands take new holds on round wheels ("Hand motion", `rushHands`), the view lunges in a crash (`impact.js`, "Impact camera",
+  `rushImpact`): `docs/hand-motion.md`. After any change to drivers, seats, helms or a car model run `node hands.mjs` and `node impact.mjs`.
+- v16.33 drifts (`slide.js`) only while gas and brake are held together. v16.32 arms never stretch; Cockpit camera, no mirrors.
+
+**New scenery** on all eight tracks, the garage, the cheap road reflection and the fallback: "New scenery files" in `CHANGELOG.md`.
+
+What is in the game now (full text: "Notes moved from AGENTS.md" in `CHANGELOG.md`):
+- Garage (`bay.js`) loads once and stays; only the car reloads. Loading shows as rings on what loads, no full-screen panel, no dimming (owner).
+- Windows: one design system, always centred (`DESIGN.md`). Never repaint the 7 Formula cars, the Ferrari 499P and the Porsche Mission R.
+- Weather (`weather.js`) is random per race. Test URL: `?cloud=1&rain=1&wind=.8&direction=1&fog=.004&lightning=1` (rain needs cloud .55+).
+- Race: briefing, skippable flyover (solo), countdown. Cameras Normal, Immersive and Cockpit (V).
+- Split screen: desktop with WebGL 2 only, no prize money. Without WebGL 2: painted backdrop and software renderer.
+
+The owner is very happy with physics and assets (v16.19): keep both.
+
+Photo Mode (v16.23), lap records, ghost car and drift score (v16.21): solo only. How they work: "Notes moved from AGENTS.md" in `CHANGELOG.md`.
+Scenery the drone must not enter goes into `obstacles.js` through `userData`.
+
+**Lights** (v16.28 to v16.31, `lamps.js`, `lighttrails.js`): "Notes moved from AGENTS.md" in `CHANGELOG.md`.
+
+**Drivers, steering, wheels and sky** (v16.26). Details under "Release notes" in `CHANGELOG.md`.
+- Change a seat in `seats.js`, a steering wheel in `helms.js`, a road wheel in `axles.js`.
+- Front road wheels do not steer.
