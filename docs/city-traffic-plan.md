@@ -1,6 +1,7 @@
 # Plan: civilian traffic and pedestrians in the Tokyo zone (design only, no code)
 
-Status 2026-12-21: **not approved, not started.** It waits for the owner's phone Performance report on v16.44 and for his yes.
+Status 2026-12-21: **the owner has answered the three questions (section 6); not started.** No code before he has sent his phone Performance report.
+Left out of everything below: the expressway over Route 246 (second level, to look at only). It has no lanes, no graph, no walk line; its columns are obstacles in `collide.png`.
 Numbers marked (measured) come from the current map data or the phone-profile test; the rest are targets to be proven.
 
 ## 1. What the data we have is enough for, and what is missing
@@ -27,21 +28,20 @@ So: roads are ready, junction lanes, signal timing and side-street walk lines mu
 - **Signals and junctions:** stop at the stop line on red and yellow; right turns wait for a gap. A junction that has not cleared in 20 s
   lets one car through, so nothing locks up.
 - **Density by tier** (cars alive around the player; they appear and leave out of sight, at least 120 m away or round a corner):
-  Performance 10 and **can be switched off**, Balanced 18, High 35, Ultra 50. A setting "Traffic: Off / Light / Normal", Off by default on
-  Performance until the phone report says otherwise.
-- **Models:** 5 or 6 Sketchfab cars, CC0 or CC BY, no maker badges or real liveries: small box car, saloon, van, light truck, taxi without
-  a company name, city bus. Two levels: about 1,500 and 250 triangles, one shared picture sheet, paint colour per car. Drawn as instances.
+  **on by default at low density on every tier, Performance too** (owner): Performance 10, Balanced 18, High 35, Ultra 50 are the most, the start is half of that.
+  **Adaptive:** when the frame time stays above the budget of section 4, the number of cars drops by itself, out of sight; it comes back slowly. A setting turns traffic off.
+- **Models** (owner): only generic, unbranded cars, no logos or badges, CC0 or CC BY: Japanese taxi without a company name, kei car, van, small saloon; perhaps a light truck and a city bus. Two levels: about 1,500 and 250 triangles, one shared picture sheet, paint colour per car. Drawn as instances.
 - **Touching one:** only then does that car get a body in our physics (4 at most at once); it is pushed, stops, puts its hazard lights on and leaves
   after the player has gone. No damage model.
 - First look at Sketchfab (search only, nothing downloaded, licences to be read one by one): "Low-Poly Cars" (Troublesome., 2,814 faces),
   "Lowpoly car pack" (scailman, 4,774), "Free Pack - Car" (PolyOne Studio, 5,545), "Generic 80s european car" (Henry VIII, 1,596), "Isuzu Erga Mio bus"
-  (own.guest, 3,434) and "1984 Suzuki Kei Truck" (untitled.vvti, 7,897). The last two are real makes and would lose their badges, or be left out.
+  (own.guest, 3,434) and "1984 Suzuki Kei Truck" (untitled.vvti, 7,897). The last two are real makes: left out (owner: generic models only).
 
 ## 3. Pedestrians
 
 - They walk the baked pavement lines, cross only on crossings and only when their phase is green, and finish crossing if it changes.
   At a crossing without a signal they wait for a gap of 4 s.
-- They step away from the player's car when it mounts the pavement, and **cannot be hit**: they jump aside, no gore, no score.
+- **Not collidable at first** (owner): they step back or wait when a car comes, and traffic brakes for them. No ragdoll, no injury, no score.
 - **Hard cap by tier:** Performance 12 (can be off), Balanced 30, High 80, Ultra 150; most of them near the Scramble.
 - **Models:** 4 to 6 ready-made animated Sketchfab characters, CC0 or CC BY, no known figures, no AI-made ones. Walk and idle only.
 - **Drawing:** the walk is baked into a small texture (about 24 poses) and played on the graphics chip, so a hundred people are one draw call per
@@ -77,8 +77,8 @@ Phone profile today (844x390, CPU 6x slower, Performance; measured): 151 to 183 
 4. The real car models, instanced; phone test.
 5. Touching a car; then pedestrians the same way: boxes first, models after, phone test again.
 
-## 6. For the owner to decide
+## 6. Decided by the owner (2026-12-21)
 
-1. Traffic on Performance: off by default (proposed) or light?
-2. Pedestrians cannot be hit (proposed): agreed?
-3. Real-make cars without badges, or only invented shapes? Proposed: only shapes that are nobody's current model.
+1. Traffic is on by default at low density on every tier, Performance too, and adaptive: over the frame budget the density drops by itself. A setting turns it off.
+2. Pedestrians are not collidable at first: they step back or wait, cars brake for them. No ragdoll, no injury.
+3. Generic unbranded models only (Japanese taxis, kei cars, vans, small saloons), no logos or badges, CC0 or CC BY.

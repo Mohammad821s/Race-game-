@@ -1,7 +1,25 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
-Status: **v16.45 is live: the owner's second order of 2026-12-21 (layout, full map, last models), published on his word.** In work on branch `city-bridge`: the Route 246 flyover (his third order). No traffic code before his phone report.
+Status: **v16.45 is live: the owner's second order of 2026-12-21 (layout, full map, last models), published on his word.** His third order (same day) is done on branch `city-bridge`, **not pushed, not published: ask him first**. No traffic code before his phone report.
 Last update: 2026-12-21, Opus 5.5.
+
+## Owner's order of 2026-12-21, third (after v16.45): publish, Astra's rest, flyover, plan, logins, inbox
+- **Published** v16.45: `main` 60f05f3, `gh-pages` afeb3fe, live files 722 of 722. Local tags `checkpoint-v16.45`, `checkpoint-v16.45-pages`.
+- **Flyover, branch `city-bridge`.** Correction: the map and the photos hold NO road bridge of Route 246 itself; the note "flyover lanes of Route 246" below was a mistake of this file. What stands over the street is the
+  **Shuto Expressway 3** (its own ways, layer 3), and the lanes of Route 246 marked `tunnel` at x 100 to 150 only pass under the railway. The expressway was in the game, but with no column for 540 m, its two halves overlapping by .9 m, its height
+  following every bump of the hill. Now (`_tokyo/tools/expressway.py`, called by `zone.py`; try it alone with `ftry.py`, plan in `report/fly_plan.png`; drawn as `bents` in `tokyo-build.js`):
+  - one deck line: at least 9.0 m free over the street (12 to 18 m at the station), never steeper than 3 %, 5.6 m or more over the footbridges, no building reaches it. Heights are ours: no source gives the real ones;
+  - 37 supports in the play area, 26 to 36 m apart (74 m over the Meiji-dori junction, where no free ground exists): 32 single columns with a hammerhead, 5 frames over the carriageway. No column on asphalt, on a crossing or by a guard rail;
+    27 trees that stood in a column or reached the deck are gone. Columns stop a car (`pill`, kind `bent`).
+  - To look at only: not in `graph`, no walk line, not in the sidewalk check. `graph`, `ground`, `kerbs`, `paint`, `terrain` and signals are byte for byte those of v16.45.
+  - Checks: paint 4, audit 95, connectivity and city check pass, all nine `npm test` parts, bot 50.01 km / 0 stuck / 0 collisions, physics as before. Phone profile, two runs each, middle frame of v16.45 -> now:
+    Scramble 13.1, 13.0 -> 13.7, 12.8; Meiji 12.8, 12.0 -> 13.2, 12.4; Dogenzaka 13.0, 12.9 -> 13.2, 12.6; Aoyama 11.5, 11.3 -> 12.2, 12.0; Route 246 12.0, 11.5 -> 12.2, 11.8 ms; draw calls the same. Pictures: `report/fly1`, `fly2` (`tools/flyshot.mjs`).
+- **Astra, last pass complete on all 96 tiles of the published layout: 105 items (13 high).** The pass had stopped after 24 tiles, so 72 were left, not 24; done now. List: `layout/alist7.txt`. By kind: crossing shape 26, width 24, road course 12, lane paint missing 9, junction
+  shape 7, signals 7, islands 6, crossing missing 4, stray lane paint 4, stop line 3, other 3. Same groups as "What remains" below. Nothing was changed after it. Small faults seen by nobody before: thin black gaps along some kerbs of Route 246 (30,246; -120,318).
+- **Plan**: his answers are in `docs/city-traffic-plan.md`.
+- **Logins**: his rule is in `AGENTS.md`, "Working rules with the owner".
+- **`inbox`**: the workflow always replaces the whole branch with one new commit. Before the six models of 2026-12-21 it held the 24 street models of v16.44 (b48c21e). Nothing is lost: all seven older contents (136 files) are whole in this PC's git, checked
+  by hash, and now held by local tags `inbox-2026-12-*`. They are no longer on the public branch; not pushed back. The six are CC BY 4.0, four used, two not; all in `docs/city-credits.md`.
 
 ## Owner's order of 2026-12-21, second (after v16.44): layout, map, models, plan
 Rules: tell him before publishing; this file after every step; branch `city-layout` (from v16.44, `698c882`); rollback
@@ -63,7 +81,7 @@ after them stopped at 24 of 96 tiles (Codex limit), so the last complete list is
 - Real, extra paint the game does not have: red bus lane with lettering, white triangle at the Scramble, guide lines at the bus loop.
 - At the border of the play area: signals and stop lines at -327,365.
 The paint check had counted turn arrows before the NEXT junction's stop line as faults; corrected, and v16.44 counted again with it (153 -> 141).
-Not solved, needs the owner's word: the flyover lanes of Route 246 at the station stay at street level (a second level).
+("Flyover lanes of Route 246" stood here as unsolved; that was wrong, see the third order above.)
 
 ### Step 3. Full map (committed on the branch)
 `dist/zone/bigmap.js` (new), `minimap.js`, `race.js` (state `map`), `hud.css`, `index.html`; street names in `zone.json` (`names`, from

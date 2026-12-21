@@ -185,7 +185,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 **v16.45, live** (city, the owner's second order of 2026-12-21; published on his word): streets, crossings, stop lines and pavements laid out again after the map (paint faults 141 -> 4),
 full map over a paused game (small map or M; `zone/bigmap.js`), last street furniture from Sketchfab (CC BY), a door in every shop. Unchecked: a real phone. Undo: `git revert` of the
 v16.45 commits; local tags `checkpoint-v16.44`, `checkpoint-v16.44-pages`. **No traffic or pedestrian code before the owner's phone Performance report** (plan: `docs/city-traffic-plan.md`).
-In work, branch `city-bridge`: Route 246 flyover as a second level, to look at only. All details: top of `docs/city-mode-handoff.md`.
+Ready on branch `city-bridge`, **not pushed, ask him before publishing**: the expressway over Route 246 on real supports, to look at only (all checks pass). All details: top of `docs/city-mode-handoff.md`.
 
 **City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2 (traffic,
 people, missions) is NOT started. Bake tools and shots are outside the repo (`D:/Projects/_tokyo`). Rules, gaps, numbers, undo: `docs/city-mode-handoff.md`.

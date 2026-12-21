@@ -17,3 +17,12 @@ Every model below is used in the Tokyo zone (`dist/zone/tk_*.glb`, packed by `sf
 | waste bin | SM Convenience Trash Burn | gansaibow | CC BY 4.0 | https://sketchfab.com/3d-models/none-63aaa841d2f3414eb829fa9289307e47 | scaled to 1 m |
 | bus stop | Bus stop | FF_Stone | CC BY 4.0 | https://sketchfab.com/3d-models/none-4b266ddcf6054f288e20ea4f53f4f47a | scaled to 2.5 m, one picture for wood and steel, simplified |
 | subway entrance | Subway Entrance [Street Assets Vol. 01] | Alt | CC BY 4.0 | https://sketchfab.com/3d-models/none-35c02eee93ea4a2f80af8acb84351d8c | only the part above the ground, without the ticket machine, bollards and pavement; station name and logo replaced by a neutral sign |
+
+## Fetched, not used in the game
+
+On the public branch `inbox` since 2026-12-21 beside the four above that are used. Licence read again from the Sketchfab API on 2026-12-21.
+
+| what | title | author | licence | link |
+|---|---|---|---|---|
+| subway entrance, small | Small Subway Entrance | Captain | CC BY 4.0 | https://sketchfab.com/3d-models/small-subway-entrance-13ac84e382a046de9ccf066c57d5c6e0 |
+| subway canopy | Downtown Berkeley BART | fuglee | CC BY 4.0 | https://sketchfab.com/3d-models/downtown-berkeley-bart-a7a9f13c75314c2d8b8b2a55bdc18614 |
