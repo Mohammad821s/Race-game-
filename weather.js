@@ -1,4 +1,4 @@
-// Per-race settings shared by both views. Never mutate the time-of-day presets.
+// Per-race settings. Never mutate the time-of-day presets.
 export const skies={
  clear:{file:'kloofendal_43d_clear',cloud:0,rain:0,gain:1,fog:0},
  overcast:{file:'overcast_soil',cloud:.63,rain:0,gain:.46,fog:.001},
@@ -67,7 +67,7 @@ export function wetGrip(speed,depth,lane){
  return 1-forecast.rain*(.055+.04*rubber)-depth*(.055+.48*fast*fast)
 }
 
-// One simulation clock per field, including when the first split driver finishes.
+// One simulation clock per field.
 export function stormClock(b,time){
  if(!forecast.lightning)return
  b.nextBolt??=(7+Math.random()*8)/Math.sqrt(forecast.lightning)

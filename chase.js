@@ -20,7 +20,7 @@ export function draftMeter(el,p){
 }
 
 // Fixed trails with independent depth phases.
-export function wind(canvas,split=false){
+export function wind(canvas){
  const g=canvas.getContext('2d')
  // Enough trails for the highest quality setting (Ultra asks for 96).
  const rays=Array.from({length:128},(_,i)=>({
@@ -30,25 +30,22 @@ export function wind(canvas,split=false){
  }))
  let visible=false
  // Size the overlay once (and on resize), never in the middle of a boost.
- let width,height
  const fit=()=>{
-  width=innerWidth;height=innerHeight
   const scale=Math.min(devicePixelRatio,1.5,1500/Math.max(innerWidth,innerHeight))
-  canvas.width=Math.round(innerWidth*scale/(split?2:1));canvas.height=Math.round(innerHeight*scale)
+  canvas.width=Math.round(innerWidth*scale);canvas.height=Math.round(innerHeight*scale)
   g.strokeStyle='#bfefff';g.lineCap='round'
  }
- fit();if(!split)addEventListener('resize',fit)
+ fit();addEventListener('resize',fit)
  return (p,dt,limit=rays.length,view=0)=>{
   const flow=p.airflow??0
-  const z=Math.max(split?0:p.zoom??0,flow)*Math.max(0,Math.cos(view))**2
+  const z=Math.max(p.zoom??0,flow)*Math.max(0,Math.cos(view))**2
   if(z<.008){
    if(visible)g.clearRect(0,0,canvas.width,canvas.height)
    visible=false;return
   }
-  if(split&&(width!==innerWidth||height!==innerHeight))fit()
   visible=true
   limit=Math.min(Math.ceil(limit*(1+.5*flow)),rays.length)
-  const w=canvas.width,h=canvas.height,scale=w*(split?2:1)/Math.max(1,innerWidth)
+  const w=canvas.width,h=canvas.height,scale=w/Math.max(1,innerWidth)
   g.clearRect(0,0,w,h)
   const speed=Math.min(1,p.cameraSpeed/115)
   const cx=w*.5,cy=h*.39

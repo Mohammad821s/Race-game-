@@ -29,7 +29,6 @@ export function leaveCity(){if(course.free)course=picked}
 export let difficulty=levels[saved.level]?Number(saved.level):1
 export let drivers=Number.isInteger(saved.count)&&saved.count>=2&&saved.count<=10?saved.count:6
 
-export function localCourse(track){course=track}
 export function configureRace(track, level, count){
  if(!events.includes(track)||track.free||!levels[level]||!Number.isInteger(count)||count<2||count>10)return false
  course=track

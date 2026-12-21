@@ -118,12 +118,11 @@ export function wallContact(b,n){
   b.yaw-=side*Math.min(.38,speed*.027)
  }
 }
-export function grid(id,second=null){
- const duel=second!==null
+export function grid(id){
  const free=course.free
- const tier=cars[id][4],list=duel?[id,second]:[id]
+ const tier=cars[id][4],list=[id]
  const legal=cars.map((_,i)=>i).filter(i=>i!==id&&cars[i][0]!==heavyCarId&&(cars[i][4]===6)===(tier===6))
- while(!duel&&list.length<(free?1:drivers)){
+ while(list.length<(free?1:drivers)){
   const n=list.length
   // Rivals come from your class. Hard adds the odd faster car, Impossible puts two above you.
   const higher=tier<5&&(difficulty===3&&n<=2||difficulty===2&&Math.random()<.35)
@@ -140,13 +139,13 @@ export function grid(id,second=null){
  const order=Array.from({length:rivals},(_,i)=>i+1).sort(()=>Math.random()-.5)
  for(const i of order.slice(0,share))armed.add(i)
  // Grid slots stay in order for the rivals; you drop into a random slot each race.
- const mine=duel?0:Math.floor(Math.random()*list.length)
+ const mine=Math.floor(Math.random()*list.length)
  const slotOf=i=>i===0?mine:i<=mine?i-1:i
  // Each validated lap has one shared set, including for lapped racers.
  const pickups=Array.from({length:laps},()=>new Uint8Array(bottles.length))
  return list.map((id,i)=>{
   const k=slotOf(i),line=(k%2?1:-1)*3.5,start=-Math.floor(k/2)*8,feel=handling(id)
-  return {...at(start,line),gridSlot:k,i,id,line,charge:1,pickups,picked:pickups[0],flash:0,wait:0,locked:false,lane:line,w:.98,h:cars[id][5]/2,inv:1500/feel.mass,feel,canNitro:duel||armed.has(i),loose:0,drift:false,burn:0,slip:0,draft:0,draftCharge:0,draftBoost:0,throttle:false,mistake:0,mistakeKind:0,mistakeSide:1,vx:0,vz:0,yaw:0,v:0,time:0,s:start,valid:start,gate:1,off:false,wrong:false,miss:false,hit:0,cool:0,stuck:0,steer:0,passLane:null,avoidUntil:0}
+  return {...at(start,line),gridSlot:k,i,id,line,charge:1,pickups,picked:pickups[0],flash:0,wait:0,locked:false,lane:line,w:.98,h:cars[id][5]/2,inv:1500/feel.mass,feel,canNitro:armed.has(i),loose:0,drift:false,burn:0,slip:0,draft:0,draftCharge:0,draftBoost:0,throttle:false,mistake:0,mistakeKind:0,mistakeSide:1,vx:0,vz:0,yaw:0,v:0,time:0,s:start,valid:start,gate:1,off:false,wrong:false,miss:false,hit:0,cool:0,stuck:0,steer:0,passLane:null,avoidUntil:0}
  })
 }
 // Oriented footprints. Resolve the shallowest separating axis, then normal and friction impulses.
@@ -280,12 +279,11 @@ function slipstream(b,all){
 }
 export function simulate(all,keys,dt,clock){
  stormClock(all[0],clock)
- const local=Array.isArray(keys)
  const you=all.find(o=>!o.i)
  for(const b of all){
   if(b.time)continue
-  const ai=!!b.i&&!local
-  const input=ai?pilot(b,all):local?keys[b.i]:keys
+  const ai=!!b.i
+  const input=ai?pilot(b,all):keys
   const soft=!ai&&input.assist!==false
   const feel=b.feel||handling(b.id)
   const {gas,nitro}=input
@@ -409,7 +407,7 @@ export function simulate(all,keys,dt,clock){
   for(let o of all)if(o.i>b.i&&!o.time)collide(b,o)
  }
  for(const b of all)if(!b.time){
-  const ai=!!b.i&&!local
+  const ai=!!b.i
   if(course.free){if(zone.ready)contact(b);const g=ground(b.x,b.z);b.off=g===2;b.lane=0;b.s=b.valid=0;b.wrong=b.miss=false;continue}
   const n=nearest(b.x,b.z),prev=b.s
   wallContact(b,n)

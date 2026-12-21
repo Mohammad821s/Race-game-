@@ -63,8 +63,8 @@ export function graphics(el){
  // A shader built for the screen is not the one the bloom buffer or the road mirror needs, so build for what the race
  // will really draw into.
  const buffer=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});let targets=[null]
- function aimed(profile,solo){
-  const bloomed=solo&&(profiles.indexOf(profile)>=2||!day&&profile.reflection>0)
+ function aimed(profile){
+  const bloomed=profiles.indexOf(profile)>=2||!day&&profile.reflection>0
   // The road's mirror, and the sea's, which every tier has.
   return bloomed?[buffer]:profile.reflection>0&&!(mobileWeather&&forecast.rain)||sea||seaPending?[null,buffer]:[null]
  }
@@ -141,12 +141,12 @@ export function graphics(el){
  const light={ambient:new T.Color(),sun:new T.Color()},skyFill=new T.Color()
  let nightTone=1,wetFrame=null
  const farAir=new T.Color()
- // One wake field per view, made on the first wet race with a mirror-capable tier.
- const wakes=[null,null]
+ // The wake field, made on the first wet race with a mirror-capable tier.
+ let wakes=null
  const wakeFor=tier=>mobileWeather||tier<1?0:[0,256,320,384][tier]
- function wake(side,texels){
-  if(wakes[side]?.texels!==texels){wakes[side]?.dispose();wakes[side]=texels?createWake(R,texels):null}
-  return wakes[side]
+ function wake(texels){
+  if(wakes?.texels!==texels){wakes?.dispose();wakes=texels?createWake(R,texels):null}
+  return wakes
  }
  const imm={ready:false}
  const sunDir=new T.Vector3(0,1,0),skyLight=new Map()
@@ -244,7 +244,7 @@ export function graphics(el){
   scene.userData.disposed=true
   for(const t of scene.userData.impostorTargets||[])t.dispose()
   fx?.dispose();fx=null
-  wake(0,0);wake(1,0)
+  wake(0)
   const geometries=new Set(),materials=new Set(),textures=new Set()
   scene.traverse(object=>{
    if(object.isReflector)object.dispose()
@@ -478,18 +478,18 @@ export function graphics(el){
   if(scene&&scene.userData.small!==small)clearTrack()
   if(!scene)setup(Math.max(0,profiles.indexOf(startTier)))
   // Shadows and mirrors are part of every shader too, so they stand before the first one is built.
-  sun.castShadow=startTier.shadows>0;targets=aimed(startTier,all[0].solo);built.clear();for(const t of targets)built.add(sun.castShadow+' '+!!t);moving=null
+  sun.castShadow=startTier.shadows>0;targets=aimed(startTier);built.clear();for(const t of targets)built.add(sun.castShadow+' '+!!t);moving=null
   fade=0
   clearCars()
   // Made before the mood, which puts them out by day: a light that is off costs nothing.
-  headlights=all.slice(0,all[0].solo?1:2).map(b=>Object.assign(headlight(),{b}))
+  headlights=all.slice(0,1).map(b=>Object.assign(headlight(),{b}))
   for(const l of headlights)l.add(scene)
   setMood()
   yaw=all[0].a
   rigs=all.map(b=>{
    let group=new T.Group();scene.add(group)
    b.car.obj.removeFromParent();b.car.obj.rotation.set(0,0,0)
-   if(!b.car.restore)batchCar(b.car,{ahead:b.i===0&&b.solo&&b.car.helm?b.car.helm.position.z+REACH:null})
+   if(!b.car.restore)batchCar(b.car,{ahead:b.i===0&&b.car.helm?b.car.helm.position.z+REACH:null})
    fillCar(b.car.obj)
    group.add(b.car.obj)
    for(const light of b.car.lods||[]){fillCar(light);group.add(light)}
@@ -497,11 +497,11 @@ export function graphics(el){
    const lamps=createLamps(cars[b.id][0]);group.add(lamps.mesh)
    return {group,car:b.car,id:cars[b.id][0],lamps,ground,level:[0,0]}
   })
-  // Split screen has no ghost. It stays hidden until a saved lap gives it a place.
-  if(all[0].solo)makeGhost(all[0].car,startTier)
+  // The ghost stays hidden until a saved lap gives it a place.
+  makeGhost(all[0].car,startTier)
   fx??=createFx(scene,day)
   fx.reset()
-  wake(0,0);wake(1,0)
+  wake(0)
   if(forecast.rain)fx.wetReady(!wakeFor(Math.max(0,profiles.indexOf(startTier))))
   rigs.forEach((r,i)=>fx.attach(r,all[i]))
   // Every car's textures and shaders, and the light trails, go to the GPU now,
@@ -526,11 +526,11 @@ export function graphics(el){
  // one go that stands still for seconds, just when Auto wants to help a slow phone. So the race goes on in the old tier while
  // the new shaders are built, a few each frame, and the tier changes when the last one is ready.
  const built=new Set();let moving=null
- function settled(profile,solo){
+ function settled(profile){
   // Also straight away after Photo Mode, which has a tier of its own.
   if(!activeQuality||profile===activeQuality||lost||!profiles.includes(activeQuality)){moving=null;return profile}
   if(moving?.profile!==profile||moving.scene!==scene){
-   const cast=profile.shadows>0,want=aimed(profile,solo),list=[],seen=new Set()
+   const cast=profile.shadows>0,want=aimed(profile),list=[],seen=new Set()
    const fresh=want.filter(t=>!built.has(cast+' '+!!t))
    if(fresh.length)scene.traverse(o=>{
     if(!o.material||!(o.isMesh||o.isPoints||o.isLine||o.isSprite))return
@@ -578,7 +578,7 @@ export function graphics(el){
   step(1,null)
   // Performance has no mirror: its panorama only comes when the quality goes up in the race (applyQuality).
   const oldSky=profile.reflection>0?mirrorSky():null,cityLight=course.theme==='marina'&&!nightCity?lightNight():null
-  outline=all[0].solo&&profiles.indexOf(profile)<2?await ghostShape(cars[all[0].id][0]).catch(()=>null):null
+  outline=profiles.indexOf(profile)<2?await ghostShape(cars[all[0].id][0]).catch(()=>null):null
   await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix),oldSky,cityLight]),new Promise(r=>setTimeout(r,8000))])
   step(1,1);step(2,null);stage('raceStart','sky')
   lineup(all,profile)
@@ -619,10 +619,8 @@ export function graphics(el){
   try{for(const target of targets)await into(target,()=>R.compileAsync?R.compileAsync(scene,C):R.compile(scene,C))}catch(e){console.warn('prepare',e)}
   for(const p of R.info.programs)if(p.isReady()){p.getUniforms();p.getAttributes()}
   warmShadows();cover();stage('raceStart','shaders and pictures')
-  if(all[0].solo){
-   screen??=createScreen(R)
-   await Promise.race([screen.warm().catch(e=>console.warn('screen',e)),new Promise(r=>setTimeout(r,5000))])
-  }
+  screen??=createScreen(R)
+  await Promise.race([screen.warm().catch(e=>console.warn('screen',e)),new Promise(r=>setTimeout(r,5000))])
   check(S);stage('raceStart','effects');step(3,1)
  }
  // A race is never begun on graphics that went away while it was loading.
@@ -641,7 +639,7 @@ export function graphics(el){
   for(const t of skyLight.values())t.dispose();skyLight.clear();nightCity=null
   bay=null;parked=null
  }
- function applyQuality(profile,shared=profile,photo=false){
+ function applyQuality(profile,photo=false){
   if(!profile||profile===activeQuality)return
   if(photo||profiles.indexOf(profile)>1)widen(scene)
   if(activeQuality&&profile.reflection>0)mirrorSky()
@@ -651,11 +649,11 @@ export function graphics(el){
   const mirror=profile.reflection>0&&(photo||!(mobileWeather&&forecast.rain))
   wetMat.uniforms.reflected.value=Number(mirror)
   wet.onBeforeRender=mirror?drawReflection:()=>{}
-  if(mirror&&shared.reflection)wet.getRenderTarget().setSize(shared.reflection,shared.reflection/2)
+  if(mirror&&profile.reflection)wet.getRenderTarget().setSize(profile.reflection,profile.reflection/2)
   sun.castShadow=profile.shadows>0
-  if(shared.shadows&&sun.shadow.mapSize.x!==shared.shadows){
+  if(profile.shadows&&sun.shadow.mapSize.x!==profile.shadows){
    sun.shadow.map?.dispose();sun.shadow.map=null
-   sun.shadow.mapSize.setScalar(shared.shadows)
+   sun.shadow.mapSize.setScalar(profile.shadows)
   }
  }
  // Immersive camera: low and close behind the car. Distance, height, lens and look-ahead all
@@ -801,25 +799,25 @@ export function graphics(el){
   light.ambient.copy(sun.color).multiplyScalar(sun.intensity*sunDir.y).add(skyFill.copy(hemi.color).multiplyScalar(hemi.intensity)).multiplyScalar(day?.255:.075)
   light.sun.copy(sun.color).multiplyScalar(sun.intensity*(day?1.2:.5))
  }
- // Every car at the level of detail for a camera at x, z. slot: which view's levels these are.
- function showCars(all,x,z,dt,{player,side=null,replay=null,slot=side??0}){
+ // Every car at the level of detail for a camera at x, z. slot: whose levels these are, the race's (0) or Photo Mode's (1).
+ function showCars(all,x,z,dt,slot=0){
   const lit=[],lampTime=dt?seconds():stopped??0
   for(let b of all){
    let r=rigs[b.i],dist=Math.hypot(x-b.x,z-b.z)
    const level=r.level[slot]=carLevel(r,dist,r.level[slot])
-   r.group.visible=level<3&&(!b.time||(side===null?!b.i:b===player))
+   r.group.visible=level<3&&(!b.time||!b.i)
    if(!r.group.visible)continue
    showLevel(r,level)
    r.group.position.set(b.x,.04+(course.free?ride(b.x,b.z,b.a)+height(b.x,b.z):0),b.z);r.group.rotation.y=-b.a
    if(course.free){const s=Math.sin(b.a),c=Math.cos(b.a);r.group.rotation.order='YXZ';r.group.rotation.x=Math.atan2(height(b.x+s*1.4,b.z-c*1.4)-height(b.x-s*1.4,b.z+c*1.4),2.8);r.group.rotation.z=Math.atan2(height(b.x-c*.8,b.z-s*.8)-height(b.x+c*.8,b.z+s*.8),1.6)}
    b.car.obj.rotation.z=b.steer*.025
    if(level===1)b.car.lods[0].rotation.z=b.steer*.025
-   if(dt&&level===0&&(side===null||side===b.i))for(let wheel of b.car.wheels){
+   if(dt&&level===0)for(let wheel of b.car.wheels){
     // In a burnout, donut or drift each axle turns at its own speed (slide.js).
     if(b.sm&&wheel.userData.front===undefined){wheel.getWorldPosition(spot);r.group.worldToLocal(spot);wheel.userData.front=spot.z<0}
     wheel.rotateX(-(b.sm?wheel.userData.front?b.wf:b.wr:b.v)*dt/(wheel.userData.radius||.34))
    }
-   if(level===0&&(side===null||side===b.i)){begin('drivers');steerCar(r,b,dt);end()}
+   if(level===0){begin('drivers');steerCar(r,b,dt);end()}
    if(r.driver)r.driver.rotation.z=b.steer*.025
    lit.push({b,...r.lamps.set({brake:!!b.brake,night:!day,rain:forecast.rain,t:lampTime+b.i*.13,haze:scene.fog.density})})
   }
@@ -827,24 +825,22 @@ export function graphics(el){
   for(const l of headlights)l.aim(l.b,!day&&!!rigs[l.b.i]?.lamps.own.head)
   end()
  }
- function drive(all,dt,w,h,replay,profile,view=0,side=null){
+ function drive(all,dt,w,h,replay,profile,view=0){
   if(stopped!==null){behind=performance.now()/1000-stopped;stopped=null}
   const now=drawn=seconds()
-  if(side!==1)tallyStart();gpuBegin()
-  if(side===null)profile=settled(profile,!!all[0].solo)
-  applyQuality(profile,side===null?profile:profiles[Math.max(...all.map(b=>profiles.indexOf(b.profile)))])
+  tallyStart();gpuBegin()
+  profile=settled(profile)
+  applyQuality(profile)
   const scale=distanceScale()
   applyDistances(profiles.indexOf(profile))
   C.far=1400*scale
-  const player=all[side??0]
-  if(side!==null)yaw=player.localYaw??player.a
+  const player=all[0]
   yaw+=wrap(player.a-yaw)*(1-Math.exp(-dt*7))
-  if(side!==null)player.localYaw=yaw
   const heading=yaw+view
   const s=Math.sin(heading),c=Math.cos(heading),{x,z}=player
   const zoom=replay?0:player.zoom??0,back=(w/h<1?9:7.4)+zoom*1.04
-  const motion=side===null?imm:(player.motion??={ready:false}),cab=motion.cab??={ready:false}
-  const mode=side===null?camMode:player.camera,rig=rigs[player.i]
+  const cab=imm.cab??={ready:false}
+  const mode=camMode,rig=rigs[player.i]
   // Looking back from the seat would only show the seat, so the rear view stays the chase camera's.
   const inCar=mode==='cockpit'&&!replay&&introTime===null&&!!rig?.eye&&!!rig.body&&Math.abs(view)<2.3
   if(!inCar)cab.ready=false
@@ -852,11 +848,11 @@ export function graphics(el){
   // The view's own lunge in a crash: read from the car, never written back to it.
   const jolt=impact(player,dt,!replay&&introTime===null)
   if(inCar)cockpit(player,rig,view,zoom,dt,w,h,cab,jolt)
-  else if(mode==='immersive'&&!replay)immersive(player,heading,zoom,dt,w,h,motion)
+  else if(mode==='immersive'&&!replay)immersive(player,heading,zoom,dt,w,h,imm)
   else{
   C.position.set(x-s*back,3.04+zoom*.19+.35*Math.abs(Math.sin(view*.5)),z+c*back);C.lookAt(x+s*7,.91,z-c*7)
   C.fov=54+(player.cameraSpeed??0)*.085+zoom*3.35
-  motion.ready=false
+  imm.ready=false
   }
   if(!inCar&&!replay&&(jolt.x||jolt.z)){
    // Behind the car the camera carries on the way the car was going: close and low it is felt, from further up
@@ -875,7 +871,7 @@ export function graphics(el){
   if(introTime!==null)flyover(all,introTime)
   if(course.free&&all[0]){freeLift+=(height(all[0].x,all[0].z)-freeLift)*Math.min(1,dt*8);C.position.y+=freeLift;C.updateMatrixWorld();if(wet){wet.position.y=height(all[0].x,all[0].z);wet.updateMatrixWorld()}}
   if(dome.visible){
-   if(side!==1)fade=Math.min(1,fade+dt/1.25)
+   fade=Math.min(1,fade+dt/1.25)
    air(replay?0:all[0].lightning??0,scale)
   }
   waveTime.value=now%600
@@ -886,11 +882,11 @@ export function graphics(el){
   begin('ocean');sea?.update(now,dt,C);end()
   begin('particles')
   fx?.setScale(h,C.fov)
-  if(side!==1)fx?.update(all,dt,now,player,D.effects)
+  fx?.update(all,dt,now,player,D.effects)
   rain(C,waveTime.value,profiles.indexOf(profile),scale);end()
   measureView(h,C.fov)
   C.getWorldDirection(view3)
-  lookAhead(profiles.indexOf(profile)<2&&side===null&&!replay&&introTime===null,C.position,view3.x,view3.z,profile.shadows>0)
+  lookAhead(profiles.indexOf(profile)<2&&!replay&&introTime===null,C.position,view3.x,view3.z,profile.shadows>0)
   begin('scenery');breeze(now);weather(x,z,now);end()
   if(!wetMat.uniforms.reflected.value){
    const near=buildings.filter(b=>Math.hypot(b.x-x,b.z-z)<420&&(b.x-x)*s-(b.z-z)*c>-20).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))
@@ -899,39 +895,35 @@ export function graphics(el){
   fillLight()
   begin('particles')
   if(fx){
-   // Split runs the simulation once, with both cars, and gives each view its own wake window.
    const tier=Math.max(0,profiles.indexOf(profile)),texels=wakeFor(tier)
    light.rain=forecast.rain;light.night=day?0:1;light.dir=sunDir
-   if(side!==1)wetFrame=fx.water(all,dt,player,tier,light,!texels)
+   wetFrame=fx.water(all,dt,player,tier,light,!texels)
    fx.viewWater(replay?{}:player,h,C.fov)
-   if(wetFrame)wake(side??0,texels)?.update(wetFrame.rolled,wetFrame.drops,player,Math.min(dt,.066))
+   if(wetFrame)wake(texels)?.update(wetFrame.rolled,wetFrame.drops,player,Math.min(dt,.066))
   }
   end()
   // High and Ultra grade Marina nights with more contrast, so the road needs less dimming there.
-  film.update(waveTime.value,profiles.indexOf(profile),dome.material.uniforms.gain.value,forecast.rain?wakes[side??0]:null,light)
+  film.update(waveTime.value,profiles.indexOf(profile),dome.material.uniforms.gain.value,forecast.rain?wakes:null,light)
   wetMat.uniforms.match.value=Math.min(1,nightTone*(profiles.indexOf(profile)>=2?1.2:1))
   skybox.position.set(x,628,z)
   dome.position.set(x,0,z)
   sun.position.set(x+sunDir.x*112,sunDir.y*112,z+sunDir.z*112);sun.target.position.set(x,0,z);rim.position.set(x+6,7,z-3)
   decor(player,now)
-  showCars(all,x,z,dt,{player,side,replay,zoom})
+  showCars(all,x,z,dt)
   ghost?.place(replay?null:player.ghost,player)
   const tier=profiles.indexOf(profile)
   if(ghost?.light&&tier>=2)makeGhost(player.car,profile)
   // Ahead of the seat: the widest the picture reaches to a side, with the head's turn, stays short of a right angle.
   const sideways=Math.atan(Math.tan(C.fov*Math.PI/360)*w/h)+Math.abs(view)+Math.abs(cab.look||0)+.12
-  onlyAhead(player.car,inCar&&side===null&&tier<2&&sideways<1.5&&rig.eye.z+.2<rig.car.helm.position.z+REACH)
+  onlyAhead(player.car,inCar&&tier<2&&sideways<1.5&&rig.eye.z+.2<rig.car.helm.position.z+REACH)
   // In the cockpit the camera is inside the helmet: fold the head away for this picture only.
   const head=inCar?rig.body.bone[rig.body.t.head]:null
   if(head)head.scale.setScalar(1e-3)
-  if(side!==null){C.aspect=w/h;C.updateProjectionMatrix();begin('draw');R.render(scene,C);end()}
-  else{
-   if(tier>=2&&dome.visible)glowDraw(scene,w,h,look)
-   else if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
-  }
+  if(tier>=2&&dome.visible)glowDraw(scene,w,h,look)
+  else if(!day&&profile?.reflection>0)glowDraw(scene,w,h);else draw(scene,w,h)
   if(head)head.scale.setScalar(1)
-  if(side===null){begin('post');screen?.render(dt,w,h);end()}
-  gpuEnd();if(side!==0)tallyEnd()
+  begin('post');screen?.render(dt,w,h);end()
+  gpuEnd();tallyEnd()
  }
  // ---- Photo Mode -------------------------------------------------------------
  // The race stands still and a drone looks at it. Everything that follows the player's car in a race (levels of detail,
@@ -970,7 +962,7 @@ export function graphics(el){
   },
   // Builds the shaders of the sharper tier before the first picture, so the screen does not freeze on it.
   async ready(){
-   applyQuality(PHOTO,PHOTO,true)
+   applyQuality(PHOTO,true)
    await Promise.race([Promise.all([widen(scene),mirrorSky()]),new Promise(r=>setTimeout(r,8000))])
    try{await Promise.race([into(buffer,()=>R.compileAsync(scene,C)),new Promise(r=>setTimeout(r,5000))])}catch(e){console.warn('photo',e)}
   },
@@ -979,7 +971,7 @@ export function graphics(el){
   // shot: x, y, z, yaw, pitch, roll, fov, focus, power, exposure, filter, subject (metres to what the photo is about).
   render(shot,w,h,more={}){
    const {all}=shoot,player=all[0],t=stopped,{x,y,z}=shot,tier=PHOTO_TIER,scale=distanceScale()
-   applyQuality(PHOTO,PHOTO,true)
+   applyQuality(PHOTO,true)
    const zoom=Math.max(1,Math.tan(27*Math.PI/180)/Math.tan(shot.fov*Math.PI/360))
    lookAhead(false)
    onlyAhead(player.car,false)
@@ -994,7 +986,7 @@ export function graphics(el){
    breeze(t);weather(x,z,t,Math.max(0,y-9))
    fillLight()
    light.rain=forecast.rain;light.night=day?0:1;light.dir=sunDir
-   film.update(waveTime.value,tier,dome.material.uniforms.gain.value,forecast.rain?wakes[0]:null,light)
+   film.update(waveTime.value,tier,dome.material.uniforms.gain.value,forecast.rain?wakes:null,light)
    wetMat.uniforms.match.value=Math.min(1,nightTone*1.2)
    skybox.position.set(x,628,z);dome.position.set(x,Math.max(0,y-3),z)
    // Shadows cover the ground in front of the drone, or around the subject when the lens is long.
@@ -1003,7 +995,7 @@ export function graphics(el){
    shadowBox({across,down:across,far:away+across+40})
    sun.position.set(sx+sunDir.x*away,sunDir.y*away,sz+sunDir.z*away);sun.target.position.set(sx,0,sz);rim.position.set(player.x+6,7,player.z-3)
    decor({x,z,picked:player.picked},t)
-   showCars(all,x,z,0,{player,zoom:player.zoom??0,slot:2})
+   showCars(all,x,z,0,1)
    dark.render(scene,C,{near:C.near,far:C.far,focus:shot.focus,power:shot.power,exposure:shot.exposure,filter:shot.filter},{w,h,steps:mobileWeather?28:56,...more,look:dome.visible?look:null,
     tune:(lens,grade)=>{if(!dome.visible)return false;tune(look,lens,grade,...(more.view??[w,h]));return true}})
   },
@@ -1043,29 +1035,8 @@ export function graphics(el){
    shadowBox(SHADOW);dark?.dispose();dark=null;shoot=null
   }
  }
- function split(all,dt,w,h){
-  if(el.width!==w||el.height!==h)R.setSize(w,h,false)
-  const half=Math.floor(w/2)
-  R.setScissorTest(true)
-  try{
-   for(let i=0;i<2;i++){
-    const width=i?w-half:half
-    R.setViewport(i*half,0,width,h)
-    R.setScissor(i*half,0,width,h)
-    drive(all,dt,width,h,null,all[i].profile,all[i].view||0,i)
-   }
-  }finally{
-   R.setScissorTest(false)
-   R.setViewport(0,0,w,h)
-  }
- }
- function preview(car,canvas){
-  showroom(car,2.37,canvas.width,canvas.height,{free:.8,tier:0})
-  canvas.getContext('2d').drawImage(el,0,0)
-  car.obj.removeFromParent()
- }
  const effects={hit:o=>screen?.hit(o),smash:()=>screen?.smash(),broken:()=>!!screen?.broken(),clear:()=>screen?.clear()}
- return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},preview,split,camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,recover,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info,
+ return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,recover,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info,
   // Everything that holds graphics memory, for the performance report.
   holdings:()=>({held:t=>!!R.properties.get(t).__webglTexture,roots:[scene,bay?.scene],targets:[wet?.getRenderTarget(),composer?.renderTarget1,composer?.renderTarget2,sun?.shadow.map,...(scene?.userData.impostorTargets||[])]})}
 }
