@@ -48,6 +48,37 @@ vending machines taken for signals, stepped bars (right in Japan), widths where 
 third pass stopped at tile E12 (Codex usage limit), so **no total may be quoted from it**; a full pass on the final layout is still to come.
 Not solved, needs the owner's word: the flyover lanes of Route 246 at the station stay at street level (a second level).
 
+### Step 3. Full map (committed on the branch)
+`dist/zone/bigmap.js` (new), `minimap.js`, `race.js` (state `map`), `hud.css`, `index.html`; street names in `zone.json` (`names`, from
+`tools/names.py`). Tap the small map or press M: the game stands still, the whole zone from the baked data (roads by class, buildings, rail,
+parks, water, zone edge, garage, a few names, player with heading). Drawn once into a picture that is freed when the map closes, so driving
+costs nothing. Pinch, wheel, drag, back to car, close button, Escape. Test `tools/maptest.mjs phone|pc`: both pass, opens in 40 ms on the
+PC and 331 ms on the slowed phone profile, no errors.
+
+### Step 4. Last drawn furniture replaced, Astra's four notes (committed on the branch)
+- Models (all CC BY 4.0, read from the Sketchfab API; credits in `docs/city-credits.md` and `dist/credits.html`): guard rail and waste bin (gansaibow),
+  bus shelter (FF_Stone), subway entrance (Alt). Packed by `tools/sfmetro.mjs`, `sfsign.py`, `sfbake.mjs` (`IN=.../sf/in2/`) into `tk_guard`,
+  `tk_bin`, `tk_shelter`, `tk_metro.glb`. The entrance's Korean station name, logo and ticket machine are gone, the sign is a neutral one.
+  Not used: metro canopy (fuglee), small entrance (Captain); refused: a sign made with an AI tool, shelters with real adverts or logos.
+- The guard rail is 2,600-odd panels of 2 m along the old lines, up and down with the ground (`panels` in `tokyo.js`); front to the road.
+- `zone.py` looks for free pavement for each subway entrance (4.6 x 6.1 m): all 7 fit at full size within 4 m of the mapped place. Entrance and
+  shelter now stop a car over their whole footprint.
+- Book shelves: the generator (`kit/bake/bake.js`) got four new ground floors (cafe, noodle shop, bright shop, back wall) and the convenience
+  store shows goods, not book spines. 19 -> 23 layers. Boards follow the shop under them (`HS`), no two neighbours alike.
+- Cafe sign without a door: a short front showed only part of the picture. `start()` in `tokyo-build.js` now always shows the bay with the door.
+- Empty walls: ground floors on a yard side get the back wall (steel door, barred windows, meters, cooling units).
+- Short pillar head: all 77 footbridge posts ended 0.74 to 0.85 m under the deck. They now end inside it.
+- Checks on this bake: city check, connectivity and all nine `npm test` parts pass; paint check 6 (same six); bot 50.01 km, 446 streets both ways,
+  0 stuck, 0 collisions, 3 spots / 2 m off the asphalt; nothing drives through buildings, piers, signals, lamps, poles, vending machines,
+  trees, bus stops or rails at 60/150/250; car roll on the Scramble 0.04 degrees at most.
+- Phone profile (Performance), v16.44 and now in one sitting, median frame: Scramble 12.3 -> 12.8, Meiji 12.0 -> 12.4, Dogenzaka 12.0 -> 12.8, Aoyama
+  11.3 -> 11.1 ms; draw calls 153-176 -> 151-183; triangles 313-417 k -> 354-437 k; known textures 74.7 -> 80 MB.
+- Models are fetched with a short-lived branch whose copy of `sketchfab.yml` starts on push; the branch is deleted afterwards.
+- `node scripts/race-files.mjs` without `check` WRITES `dist/racefiles.js`; use `check` for a test.
+
+### Step 5. Plan for traffic and pedestrians
+`docs/city-traffic-plan.md`, design only. **No code before the owner's phone Performance report on v16.44 and his yes.**
+
 ## Owner's order of 2026-12-21 (after v16.43): fix the city before anything else
 Order: A road heights, B connectivity, C real street models, D things on the road, E driving blockers,
 F independent check (driving bot, audit without exceptions, Astra >= 8), G older items. Publish only

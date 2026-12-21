@@ -182,18 +182,19 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-**City repair after v16.43 (owner's order A-G, 2026-12-21, Claude): published as v16.44 on the owner's order "publish now" (undo: `git revert` of the v16.44 commit).** Streets set the height (cross-slope p95 1.15 %, Scramble level), one connected network with closed dead ends, real Sketchfab street models (`dist/zone/tk_*.glb`, CC BY 4.0, `docs/city-credits.md`), nothing on the asphalt, driving bot stuck 0 / collisions 0, Astra 8/10 (rounds 8 and 9). New check in `npm test`: `node scripts/city-check.mjs` (fails on anything in a lane, a broken network or tilted streets). The city road is exactly the circuits' road; by day and dry its mirror leaves houses out (`scene.js`). Tested: `npm test` passed, city check, bot, physics, phone-profile draw calls 169 -> 176. Unchecked: the owner's phone, `npm run release` (needs the commit), lower-priority road paint batch E3, bus stop / subway entrance / guard rail / bin models, shop displays per shop. Publishing waits for the owner's phone report and his word. Everything: `docs/city-mode-handoff.md`.
+**City, the owner's second order of 2026-12-21, on branch `city-layout` (Claude). NOT pushed, NOT published: tell the owner first and wait.** Done: streets, crossings, stop
+lines and pavements laid out again after the map (paint faults 153 -> 6); full map over a paused game (tap the small map, or M; `zone/bigmap.js`); guard rails, bus shelters,
+subway entrances and bin from Sketchfab (CC BY, credited); four new shop fronts, a door in every shop; plan for traffic and people (`docs/city-traffic-plan.md`, design only).
+Tested: all `npm test` parts, driving bot 0 stuck / 0 collisions, physics, map on PC and phone profile, phone-profile frame 11.1 to 12.8 ms. Unchecked: a real phone, `npm run release`.
+Waits for the owner: his Performance report on v16.44 (no traffic code before it), publishing, a second level for the Route 246 flyover. All details: top of `docs/city-mode-handoff.md`.
+
+**v16.44, live** (city repair A-G): streets set the height, one connected network, real street models, `scripts/city-check.mjs` in `npm test`. Undo: `git revert` of the v16.44
+commit; local tags `checkpoint-v16.44`, `checkpoint-v16.44-pages`. Full text: "Moved from AGENTS.md (after v16.44)" in `CHANGELOG.md`, with v16.42 and the One Pro.
 
 **City mode "Tokyo (beta)", v16.43** (open world, phase 1, Claude on the owner's order): the game opens driving in Shibuya; Garage button in the city, "Back to city" in the garage, pause and finish; `?garage` opens the garage as before. Built at load from baked OpenStreetMap data (`dist/zone/`: `zone.json`, `collide.png`, `tokyo.js`, `tokyo-build.js`, `collide.js`, `minimap.js`, KTX2 texture arrays), streamed by distance, the circuits' own mirror road, hills from Copernicus GLO-30, 250 km/h cap, rotating minimap. Bake tools, shots and Astra's review log live outside the repo (`D:/Projects/_tokyo`, `D:/Projects/_refs/tokyo`). Astra 6.3 judged the look: 8/10. Phase 2 (traffic, people, missions) is NOT started. State, rules, gaps and numbers: `docs/city-mode-handoff.md`, "City mode" in `docs/performance.md`. Undo: `git revert` of the v16.43 merge; tags `checkpoint-before-city`, `checkpoint-before-city-pages`.
 
-Live: **v16.43 · Tokyo (beta)** (2026-12-21). Before it: v16.42 · weak phones start and load.
-
-**v16.42** (owner's order after his first phone report, Adreno 619; details and numbers: "Weak phones" in `docs/performance.md`):
-- A race that cannot start says why, in Arabic and English (`startup.js`): in-app browsers, no WebGL 2, lost graphics, missing files. It tries once more by itself. The last failure is in the Performance report. Check: `scripts/perf/start.mjs`.
-- Performance and Balanced only: nothing behind the camera is drawn, light ghost car, half-size pictures (`lean.js`), no garage on the graphics card in a race. High and Ultra draw as before.
-- `ahead.js` fetches the next race in the garage. **A track asks for new files? Run `node scripts/race-files.mjs`. A plant, rock, ground or stand file changes? Run `node scripts/lean-textures.mjs`.**
-- Open for the owner: is it faster on his phone; a simpler cabin material on Performance (the own car is about 40 % of the Cockpit picture's cost on the PC).
-- Undo: tags `checkpoint-before-v16.42`, `checkpoint-before-v16.42-pages`.
+**v16.42**: weak phones start and load ("Weak phones" in `docs/performance.md`; a failed start says why, `startup.js`). **A track asks for new files? Run `node scripts/race-files.mjs` (it rewrites
+`dist/racefiles.js`; `check` only tests). A plant, rock, ground or stand file changes? Run `node scripts/lean-textures.mjs`.** Undo: tag `checkpoint-before-v16.42`.
 
 **Trees were gone on phones in v16.38** (old script beside new files; since v16.39 the service worker checks every file, plants are plain pictures). Not confirmed by the owner's phone yet. **Before every push run `npm run release`** (after the commit): published files, update path, scenery of all tracks. A wrong sum in `sw.js` stops all updates (v16.39 did).
 
@@ -201,9 +202,8 @@ Live: **v16.43 · Tokyo (beta)** (2026-12-21). Before it: v16.42 · weak phones 
 pictures or quality tiers.** Open for the owner: lower sharpness, hide the W14 on phones, 16 heavy cars. Undo: `checkpoint-before-perf`, `backup/before-perf`, or revert single commits.
 
 **Trackday V10** (v16.35, `kralzfiller-gtr`): top speed 600, 714 with nitro (owner, v16.37; never lower it). Undo steps: "Moved from AGENTS.md (v16.38)" in `CHANGELOG.md`.
-**Koenigsegg One Pro** (v16.36, for `koenigsegg-one`, same id): cabin, steering wheel and Cockpit camera at last. Built by `scripts/one-pro.mjs`. Licence: the page label
-says CC BY 4.0, its text "exclusively for personal use" and "any commercial utilization is strictly forbidden". Published on the owner's explicit order;
-the author was NOT asked. If the author objects, or the game ever earns money: take it out with `git revert --no-edit <the v16.36 commit>` and publish.
+**Koenigsegg One Pro** (v16.36, `scripts/one-pro.mjs`): its licence text contradicts its CC BY label; published on the owner's explicit order, the author was NOT asked. If the
+author objects, or the game ever earns money: `git revert` the v16.36 commit and publish.
 
 **Earlier on 2026-12-18** (full text: "Moved from AGENTS.md (v16.35)" in `CHANGELOG.md`, with checkpoints and undo steps):
 - v16.34 hands take new holds on round wheels ("Hand motion", `rushHands`), the view lunges in a crash (`impact.js`, "Impact camera",
