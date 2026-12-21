@@ -32,7 +32,7 @@ What changed in the bake (`_tokyo/tools/zone.py`, new `streetpaint.py`) and in `
 
 | Check | v16.44 | now |
 |---|---|---|
-| Paint check, same rules | 153 | 6 |
+| Paint check, same rules (one rule corrected, see below) | 141 | 4 |
 | Mapped sidewalk along on asphalt (E3, footbridges left out) | 19 places | 5 |
 | Carriageways overlapping (E3) | 7 | 0 |
 | Street wider than meant (E3) | 4 | 2 |
@@ -41,11 +41,28 @@ What changed in the bake (`_tokyo/tools/zone.py`, new `streetpaint.py`) and in `
 | Phone profile, frame at 4 spots | 11.2 to 12.7 ms | 11.2 to 13.2 ms (triangles +1 to +10 %) |
 
 `npm test` parts: all nine pass. The audit's old count "sidewalk over asphalt 34" held 14 footbridges and an underpass; its rule was
-corrected and both versions were counted again. Left on purpose: 6 paint items (two crossings that meet at a corner count as
-"short", the small refuge at -528,-135, one 3 m alley), the two widened spots are 9 m junction mouths.
+corrected and both versions were counted again. Left on purpose: 4 paint items (two crossings that meet at a corner count as
+"short"), the two widened spots are 9 m junction mouths.
 **Astra, second list (all 96 tiles, before the last repairs): 368 items before, 284 then.** About a third were not faults: red
 vending machines taken for signals, stepped bars (right in Japan), widths where OSM has no lane count. The brief now says so. The
-third pass stopped at tile E12 (Codex usage limit), so **no total may be quoted from it**; a full pass on the final layout is still to come.
+third pass stopped at tile E12 (Codex usage limit), so **no total may be quoted from it**.
+**Astra, full passes on the same 96 tiles after that: 144 items (24 high), then 113 (15 high), then 118 (17 high).** It is a detector that
+names some things in one run and not in the next, so 113 and 118 are the same level. Every high item was checked against the picture and the map;
+the real ones were repaired by rule in `streetpaint.py` and `zone.py`:
+- a signal or crossing at the far end of a street no longer blanks the lane lines at the near end; no stop line on the way OUT of a signalised junction, none in
+  the short link between two carriageways, one instead of two close behind one another; lines for stop signs on both sides of a small junction; arrows go as a whole;
+- the long Scramble diagonal is 9.6 m deep instead of 6.4 (photos r03, r04); the X crossings at -110,-318 and -108,2 have an open asphalt floor;
+- footpath ends no longer bite notches into the kerb (157 places), a zebra no longer pushes one into the pavement, the island at -528,-135 is a triangle as on the map.
+The last pass found two faults made by these repairs (zebra cut by the median at 339,272; stop line at 418,10). Both are repaired and checked by eye; the pass
+after them stopped at 24 of 96 tiles (Codex limit), so the last complete list is `layout/astra_6/` (text: `layout/alist6.txt`).
+**What remains of the 118, sorted by hand:**
+- Not faults: 29 widths (the map picture draws lanes x 3.5 m; the game takes the kerb from the mapped pavements, 11 m on Dogenzaka); crossings at 38,-298 and 138,-269 (they lie on
+  pavement, no street of the game there); paint hidden by the tile edge (152,-272; 157,-267); pavement gap joined at -163,146; one 1 m alley left out (-245,76).
+- Real, small, still open: zebras of 3 or 4 bars with about 1 m free at each kerb on narrow side streets; median breaks for some metres at 140,190; no dividers on short links
+  (365,147; 346,148); frontage lanes along Tamagawa-dori run into the main carriageway (-231,326; -261,339); small kerb kinks (-335,-187; -100,-133; 540,126; 298,144).
+- Real, extra paint the game does not have: red bus lane with lettering, white triangle at the Scramble, guide lines at the bus loop.
+- At the border of the play area: signals and stop lines at -327,365.
+The paint check had counted turn arrows before the NEXT junction's stop line as faults; corrected, and v16.44 counted again with it (153 -> 141).
 Not solved, needs the owner's word: the flyover lanes of Route 246 at the station stay at street level (a second level).
 
 ### Step 3. Full map (committed on the branch)
@@ -55,8 +72,10 @@ parks, water, zone edge, garage, a few names, player with heading). Drawn once i
 costs nothing. Pinch, wheel, drag, back to car, close button, Escape. Test `tools/maptest.mjs phone|pc`: both pass, opens in 40 ms on the
 PC and 331 ms on the slowed phone profile, no errors.
 
-**Release checks on the branch (2026-12-21, commit 74e5e0e), run one by one, all passed:** published files (723 match `sw.js`),
+**Release checks on the branch (2026-12-21, commit 81e061f), run one by one, all passed:** published files (723 match `sw.js`),
 update path, race file list, start failures, scenery (64 of 64 views). Repeat them if a file in `dist` changes.
+Phone profile again on the final layout, v16.44 and new one after the other, middle frame: Scramble 12.2 -> 12.8, Meiji 11.8 -> 12.0, Dogenzaka 12.0 -> 12.5, Aoyama 11.3 -> 11.0 ms;
+slowest 5 %: 15.0 -> 16.5, 13.9 -> 16.1, 14.0 -> 14.3, 13.2 -> 13.0 ms. Bot 50 km, 0 stuck, 0 collisions (`bot_final_v7.json`). `hands.mjs` alone takes 97 s: give it time.
 
 ### Step 4. Last drawn furniture replaced, Astra's four notes (committed on the branch)
 - Models (all CC BY 4.0, read from the Sketchfab API; credits in `docs/city-credits.md` and `dist/credits.html`): guard rail and waste bin (gansaibow),
