@@ -372,6 +372,18 @@ One:1), solo and split, no mirrors. Evidence: `docs/hands/`.
 
 ## Moved from AGENTS.md (after v16.44)
 
+**City mode "Tokyo (beta)", v16.43** (open world, phase 1, Claude on the owner's order): the game opens driving in Shibuya; Garage button in the city, "Back to city" in the garage, pause and finish; `?garage` opens the garage as before. Built at load from baked OpenStreetMap data (`dist/zone/`: `zone.json`, `collide.png`, `tokyo.js`, `tokyo-build.js`, `collide.js`, `minimap.js`, KTX2 texture arrays), streamed by distance, the circuits' own mirror road, hills from Copernicus GLO-30, 250 km/h cap, rotating minimap. Bake tools, shots and Astra's review log live outside the repo (`D:/Projects/_tokyo`, `D:/Projects/_refs/tokyo`). Astra 6.3 judged the look: 8/10. Phase 2 (traffic, people, missions) is NOT started. State, rules, gaps and numbers: `docs/city-mode-handoff.md`, "City mode" in `docs/performance.md`. Undo: `git revert` of the v16.43 merge; tags `checkpoint-before-city`, `checkpoint-before-city-pages`.
+
+- Never checked by an AI: a real phone, a mobile graphics chip, a hot phone, physical controllers, audio by ear. The music and app update rings were not seen running.
+- `verify.mjs` fails on the Ferrari SF90 XX geometry (known, older than these releases). On 2026-12-18 it stops earlier, at "Invalid Bolide tyre",
+  already on the checkpoint before the driver hands work.
+- A drift grade landing (`land()` in `driftshow.js`) costs one frame of about 80 ms in headless Edge (seen 2026-12-18, also before v16.33).
+- Gaps to the footage: "Not matching yet" in `CHANGELOG.md` (drift), `docs/hand-motion.md` (hands).
+- After a lost graphics context cars and palms stay dark until the next race.
+- Without WebGL 2 a race does not start (`display.prepare` is missing in `software.js`, then the car sprites). Older than v16.23, seen in v16.25.
+- Owner's decision: the LaFerrari in `fleet-hq` is CC BY-NC-SA 4.0, the one in `fleet` CC BY 4.0. Using the second in Ultra too would settle it.
+- Owner's decision: `dist/credits.html` ends with a leftover Cloudflare challenge script. Not touched.
+
 **City repair after v16.43 (owner's order A-G, 2026-12-21, Claude): published as v16.44 on the owner's order "publish now" (undo: `git revert` of the v16.44 commit).** Streets set the height (cross-slope p95 1.15 %, Scramble level), one connected network with closed dead ends, real Sketchfab street models (`dist/zone/tk_*.glb`, CC BY 4.0, `docs/city-credits.md`), nothing on the asphalt, driving bot stuck 0 / collisions 0, Astra 8/10 (rounds 8 and 9). New check in `npm test`: `node scripts/city-check.mjs` (fails on anything in a lane, a broken network or tilted streets). The city road is exactly the circuits' road; by day and dry its mirror leaves houses out (`scene.js`). Tested: `npm test` passed, city check, bot, physics, phone-profile draw calls 169 -> 176. Unchecked: the owner's phone, `npm run release` (needs the commit), lower-priority road paint batch E3, bus stop / subway entrance / guard rail / bin models, shop displays per shop. Publishing waits for the owner's phone report and his word. Everything: `docs/city-mode-handoff.md`.
 
 Live: **v16.43 · Tokyo (beta)** (2026-12-21). Before it: v16.42 · weak phones start and load.
