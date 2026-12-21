@@ -29,12 +29,13 @@ class Mesh{
 }
 const rand=s=>{s=(s*48271+11)%2147483647||7;return ()=>(s=(s*16807)%2147483647)/2147483647}
 const TINT=[[1,1,1],[1.04,1.02,.97],[.94,.95,.97],[1.05,.98,.9],[.88,.88,.9],[1.02,1.04,1.06],[.97,.93,.86],[.8,.8,.82],[.72,.7,.68],[.9,.84,.76],[.78,.82,.86],[.66,.66,.68]]
-// Splits every edge longer than L, the same way on both sides of it, so the ground can follow the hills without cracks.
+// Splits every edge longer than L (or one the hill bends away from: the paint lies 3 cm over the street and must not sink into it), the same way on both sides of it, so the ground can follow the hills without cracks.
 // One triangle at a time down to its smallest pieces (at most 8 splits deep), midpoints shared by edge: a generator that stops every few hundred triangles.
-function* refine(V,I,Lm,out){
+function* refine(V,I,Lm,out,H){
+ const tol=Lm>10?.03:.018
  const mid=new Map(),st=[];let last=0
  const m=(a,b)=>{const k=a<b?a*1e6+b:b*1e6+a;let i=mid.get(k);if(i===undefined){i=V.length/2;V.push((V[a*2]+V[b*2])/2,(V[a*2+1]+V[b*2+1])/2);mid.set(k,i)}return i}
- const long=(a,b)=>Math.hypot(V[a*2]-V[b*2],V[a*2+1]-V[b*2+1])>Lm
+ const long=(a,b)=>{const ax=V[a*2],az=V[a*2+1],bx=V[b*2],bz=V[b*2+1],l=Math.hypot(ax-bx,az-bz);return l>Lm||H&&l>2.6&&Math.abs(H((ax+bx)/2,(az+bz)/2)-(H(ax,az)+H(bx,bz))/2)>tol}
  for(let t=0;t<I.length;t+=3){
   st.push(I[t],I[t+1],I[t+2],0)
   while(st.length){const d=st.pop(),c=st.pop(),b=st.pop(),a=st.pop(),ab=d<8&&long(a,b),bc=d<8&&long(b,c),ca=d<8&&long(c,a),n=ab+bc+ca,e=d+1
@@ -89,7 +90,7 @@ export function buildRing(zone,{detail=true,step=9}={}){
   // its ground: a coarse sheet on the hills, tucked just under the zone's own ground
   const gs=detail?30:60,P=(x,z)=>[x,H(x,z)-.06,z]
   for(let x=bx0-OUT;x<bx1+OUT;x+=gs)for(let z=bz0-OUT;z<bz1+OUT;z+=gs){
-   if(x>=bx0+gs&&x+gs<=bx1-gs&&z>=bz0+gs&&z+gs<=bz1-gs)continue
+   if(x>=bx0-120&&x+gs<=bx1+120&&z>=bz0-120&&z+gs<=bz1+120)continue   // the zone's own ground reaches 150 m past its box: a coarse sheet under it comes up through the streets on a slope
    g.quad(P(x,z),P(x,z+gs),P(x+gs,z+gs),P(x+gs,z),up,[[x,z],[x,z+gs],[x+gs,z+gs],[x+gs,z]],[.62,.62,.64],GROUND.pave)
   }
  }
@@ -98,7 +99,8 @@ export function buildRing(zone,{detail=true,step=9}={}){
  return pack({key:'ring',x:0,z:0,top:ring.top},ring)
 }
 function* lay(src,g,y,Lr,H,step){
- const V=src.v.map(v=>v/100),ix=[];yield* refine(V,src.i,step,ix);const base=g.p.length/3
+ const V=src.v.map(v=>v/100),ix=[];yield* refine(V,src.i,step,ix,Lr<2?H:null)   // streets only: that is where the paint lies
+ ;const base=g.p.length/3
  for(let q=0;q<V.length;q+=2){const x=V[q],z=V[q+1];g.v(x,y+H(x,z),z,0,1,0,x,z,[1,1,1],Lr)}
  for(const q of ix)g.i.push(base+q)
 }
@@ -122,7 +124,8 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null}={}){
   yield
   for(const n of cell.paint){
    const [x,z,a,l,w]=zone.paint[n],X=x/100,Z=z/100,s=Math.sin(a/1000),c=Math.cos(a/1000),h=l/200,k=w/200,q=(u,v)=>{const px=X+s*u+c*v,pz=Z-c*u+s*v;return [px,H(px,pz)+.03,pz]}
-   ch.ground.quad(q(-h,-k),q(-h,k),q(h,k),q(h,-k),up,[[X,Z],[X+w/100,Z],[X+w/100,Z+l/100],[X,Z+l/100]],[1,1,1],GROUND.paint)
+   const N=h>1.3&&Math.abs(H(X,Z)-(q(-h,0)[1]+q(h,0)[1])/2+.03)>.008?Math.ceil(h/1.1):1   // a long bar follows the hill too
+   for(let i=0;i<N;i++){const u=-h+2*h*i/N,t=u+2*h/N,z0=Z+(u+h),z1=Z+(t+h);ch.ground.quad(q(u,-k),q(u,k),q(t,k),q(t,-k),up,[[X,z0],[X+w/100,z0],[X+w/100,z1],[X,z1]],[1,1,1],GROUND.paint)}
   }
   for(const n of cell.tact){const [x,z,a,l,w]=zone.tact[n],s=Math.sin(a),c=Math.cos(a),h=l/2,k=w/2,q=(u,v)=>{const px=x+s*u+c*v,pz=z-c*u+s*v;return [px,H(px,pz)+.165,pz]};ch.ground.quad(q(-h,-k),q(-h,k),q(h,k),q(h,-k),up,[[x,z],[x+w,z],[x+w,z+l],[x,z+l]],[1,.74,.08],GROUND.paint)}
   yield

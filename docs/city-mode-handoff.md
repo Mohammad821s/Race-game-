@@ -1,7 +1,52 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
-Status: **phase 1 is live as v16.43; the owner's fix list of 2026-12-21 (A to G below) is in work in the scratch clone, nothing of it published yet. Phase 2 waits for the owner.**
-Last update: 2026-12-21, Fable 5.2.
+Status: **v16.44 is live (A to G below). The owner's second order of 2026-12-21 (layout review, full map, last models, traffic plan) is in work on branch `city-layout`; nothing of it is pushed or published. He must be told before any publish.**
+Last update: 2026-12-21, Opus 5.5.
+
+## Owner's order of 2026-12-21, second (after v16.44): layout, map, models, plan
+Rules: tell him before publishing; this file after every step; branch `city-layout` (from v16.44, `698c882`); rollback
+tags `checkpoint-v16.44` and `checkpoint-v16.44-pages` (local only, not pushed). Astra is a detector, not a judge: lists, no
+scores. Work folder `D:/Projects/_tokyo/layout/` (`v1644/` = the published data, `tools/zone_v1644.py` = its bake script).
+
+### Step 1a-1c. Tiles, Astra's list, paint check: baseline of v16.44
+- `tools/top.mjs` renders the zone from straight above (96 tiles of 120 m, one every 100 m, High, cut 3.6 m above the street);
+  `tools/reftile.py` draws the same ground from OSM; `tools/astra.mjs` sends the pairs to Astra 6.3 (`codex exec`, JSON schema,
+  brief in `layout/astra_brief.md`, answers in `layout/astra_before/`).
+- `tools/paintcheck.py`: the geometric check of the paint. **v16.44: 153 problems** (`layout/paint_before.json`; first counted as 163, ten of those were mistakes of the check
+  itself: crossings cut by the zone edge, two mapped twins): crossing short of the kerb 35, lane paint between a crossing and its junction 29, loose dashes 22, yellow strips on the asphalt 22 of 22,
+  signals that serve nothing 21, crossings touching at an angle 9, not on the map 5, clustered signals 4, others 9.
+- Cause at the Scramble: stripes were also painted on paths that OSM marks `crossing:markings=no` or that only follow the
+  tactile paving, every piece got its own two yellow strips and two signals, and the south crossing (3 OSM ways) came in 3 pieces.
+
+### Step 1d-1e. Repaired (ported to `dist/zone/`, committed on the branch, not pushed)
+What changed in the bake (`_tokyo/tools/zone.py`, new `streetpaint.py`) and in `tokyo-build.js`:
+- Paint is laid out by junction and by crossing, no longer way by way: one band per crossing, kerb to kerb; stop line only on
+  the half that drives in, 2 m before the band, further back where a slanting band is in the way; none between a junction and the
+  crossing on its far side; lines for mapped stop signs; lane lines run through alley mouths and stop at junctions; a solid line
+  where two halves of a street have no room for an island; one signal pole per corner; yellow strips only on the pavement at the
+  Scramble. The Scramble has exactly its five real crossings.
+- Outline: mapped sidewalks are taken out of the asphalt, only junction corners are rounded, long wedges and medians stay islands
+  (a side street that joins one carriageway no longer opens the island), service streets are back, a 1 m alley is out.
+- `tokyo-build.js`: street triangles are split where the hill bends (bars had sunk into the slope); the coarse sheet outside
+  no longer comes up through streets near the border.
+
+| Check | v16.44 | now |
+|---|---|---|
+| Paint check, same rules | 153 | 6 |
+| Mapped sidewalk along on asphalt (E3, footbridges left out) | 19 places | 5 |
+| Carriageways overlapping (E3) | 7 | 0 |
+| Street wider than meant (E3) | 4 | 2 |
+| Connectivity | pass | pass |
+| Driving bot | - | 50 km, 446 streets both ways, 0 stuck, 0 collisions |
+| Phone profile, frame at 4 spots | 11.2 to 12.7 ms | 11.2 to 13.2 ms (triangles +1 to +10 %) |
+
+`npm test` parts: all nine pass. The audit's old count "sidewalk over asphalt 34" held 14 footbridges and an underpass; its rule was
+corrected and both versions were counted again. Left on purpose: 6 paint items (two crossings that meet at a corner count as
+"short", the small refuge at -528,-135, one 3 m alley), the two widened spots are 9 m junction mouths.
+**Astra, second list (all 96 tiles, before the last repairs): 368 items before, about 290 then.** About a third were not faults: red
+vending machines taken for signals, stepped bars (right in Japan), widths where OSM has no lane count. The brief now says so. The
+third pass stopped at tile E12 (Codex usage limit), so **no total may be quoted from it**; a full pass on the final layout is still to come.
+Not solved, needs the owner's word: the flyover lanes of Route 246 at the station stay at street level (a second level).
 
 ## Owner's order of 2026-12-21 (after v16.43): fix the city before anything else
 Order: A road heights, B connectivity, C real street models, D things on the road, E driving blockers,
