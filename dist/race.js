@@ -4,6 +4,7 @@ import {soundtrack} from './soundtrack.js'
 import {menuPad} from './menu-pad.js'
 import {lobby,award,roster,usd,refreshGarageSummary} from './lobby.js'
 import {cityHud} from './zone/minimap.js'
+import {bigMap} from './zone/bigmap.js'
 import {GRADES,driftScore} from './drift.js'
 import {driftShow} from './driftshow.js'
 import {photoMode} from './photo.js'
@@ -448,6 +449,19 @@ function closePhoto(){
  auto.reset();resetFps();last=performance.now()
 }
 $('photo').onclick=openPhoto
+// The full map of the city: a tap on the small one, or M. The game stands still behind it and goes on from the same moment.
+let cityMapBox=null
+function openMap(){
+ if(!course.free||!['run','count'].includes(state)||activeModal()||display.lost?.()||gpuLost||!$('gpuPopup').hidden)return
+ motor?.weather(false);motor?.(false,0,false,false);clear();state='map'
+ cityMapBox??=bigMap({small:()=>mobileWeather,closed(){
+  if(state!=='map')return
+  keys={};pad={};auto.reset();resetFps();last=performance.now();state=delay>0?'count':'run'
+ }})
+ cityMapBox.open(all[0])
+}
+{let from=null;const small=$('map');small.onpointerdown=e=>{from=course.free&&!e.button?{x:e.clientX,y:e.clientY,t:e.timeStamp}:null}
+ small.onpointerup=e=>{if(from&&Math.hypot(e.clientX-from.x,e.clientY-from.y)<14&&e.timeStamp-from.t<600){e.preventDefault();openMap()}from=null}}
 function resume(){
  if(starting)return
  if(state==='finish')return rerun($('resume'),'Race again')
@@ -726,7 +740,8 @@ function poll() {
  if (state === 'photo') photo.pad(controller, pressed, tap, navigate)
  else if (modal===$('tour') && tap(3)) $('apply').click()
  else if (modal===$('settingsPanel') && (tap(4) || tap(5))) settingsTab(tap(5) ? 1 : -1)
- else if (modal && tap(1)) modal.close()
+ else if (modal && (tap(1) || state === 'map' && (tap(9) || tap(8)))) modal.close()
+ else if (state === 'map') cityMapBox.pad(controller, pressed)
  else if (driving) {
   if (tap(9)) pause()
   else if (tap(8)) openPhoto()
@@ -783,6 +798,7 @@ window.onkeydown = event => {
  if (code === 'KeyP' && photo) openPhoto()
  else if (code === 'KeyP' || code === 'Escape') pause()
  if (code === 'KeyR') reset()
+ if (code === 'KeyM') openMap()
  if (code === 'KeyV') setCamera(CAMERAS[(CAMERAS.indexOf(cameraMode)+1)%CAMERAS.length])
 }
 window.onkeyup = event => { if (state === 'photo') photo.key(event); keys[event.code] = false }
@@ -949,7 +965,7 @@ function frame(ms){
   return
  }
  if(state==='film')return playFinish(dt)
- if(state==='pause'||state==='finish'||state==='loading')return
+ if(state==='pause'||state==='map'||state==='finish'||state==='loading')return
  if(display.lost?.()||!$('gpuPopup').hidden){
   // Graphics dropped out: hold the race still while the screen is frozen, then ask
   // which setting to continue with.
