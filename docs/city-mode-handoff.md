@@ -20,11 +20,13 @@ Last update: 2026-12-22, Codex.
 
 ### City buildings, 22 December 2026
 
+Mohammad approved publishing the Tokyo expansion from 27ae401.
+
 Owner approved expanding the pilot, AI only for original anime campaigns. No publish, no Part B until approval, no traffic or pedestrian code before phone report. Screens and entrances in docs/city-tour/index.html. Resume from docs/city-buildings.md, docs/city-fronts.md and docs/city-survey.md. Keep the 17 flush kerb approaches in mind for future walking. City data unchanged. Do not run the old seven-door pilot test against new fronts.
 
 - 96 baseline and new tile sheets per look, 1,583 portals and 1,278 directional edge samples per look, automatic luma and geometry triage, contact sheets plus selected closeups checked visually. G05 sample 9 appeared blocked from 4.1 m, closer Photo Mode view confirmed door. Camera car in that closeup is the test vehicle.
 - npm.cmd test, 3D check, map controls, 452-road bot and npm.cmd run build passed. Desktop map opened in 76 ms. Local log and images under D:/Projects/_tokyo/report. Initial night performance runs overlapped survey capture and CPU tests. Keep the isolated comparisons separately.
-- Earlier pilot log above is historical. Owner approval supersedes its hold on expansion. The publication hold remains.
+- Earlier pilot log above is historical. Owner approval supersedes its hold on expansion. Mohammad authorized publication of the Tokyo expansion as v16.48.
 
 - 2026-12-22 v16.47 local - Tokyo expansion local review ready. Build, suite, map, bot and paired medians passed. See docs/city-buildings.md for timing variance, phone and visual gaps. Hold publication and Part B.
 

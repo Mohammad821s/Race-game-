@@ -183,9 +183,7 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-- 2026-12-22 v16.47 local - Tokyo expansion local review ready. Build, suite, map, bot and paired medians passed. See docs/city-buildings.md for timing variance, phone and visual gaps. Hold publication and Part B.
-- 2026-12-22 v16.47 local - 1583 paved approaches including 17 shallow kerbs. Baseline survey sheets viewed for 96 tiles both looks. KTX2 campaigns, facade and road light changes integrated.
-- 2026-12-22 v16.47 local - Scramble approved for expansion. Owner permits original AI anime ads. Packed 12 in shared KTX2. Hold publication and traffic.
+- v16.48 Tokyo nights approved for publication by Mohammad. 1,583 entrances, city lighting and 12 original anime ads. Review and phone limitations in docs/city-buildings.md. Rollback base is checkpoint-before-city-buildings.
 **v16.46** (published on his word): the Shuto Expressway 3 over Route 246 on real supports, to look at only; the source file of every city model in `sources/city/`. Undo: `git revert`, tag `checkpoint-v16.45`.
 **v16.47, live** (his word): Miyashita Park, railway and single decks, the street under the park, faults pass. Left: `docs/city-remaining.md`. Undo: tag `checkpoint-v16.46`.
 **v16.45** (city, the owner's second order; published on his word): streets, crossings, stop lines and pavements laid out again after the map (paint faults 141 -> 4),

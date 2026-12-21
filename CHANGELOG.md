@@ -4,6 +4,8 @@ History, moved out of `AGENTS.md` on 2026-12-17 so that file stays short. The te
 current state live in `AGENTS.md`. Older notes describe their own release and can be out of date: "this file" in them means `AGENTS.md`.
 
 ## Change log (newest first)
+
+- 2026-12-22 v16.48 Tokyo nights. Prepare the approved city entrances, lighting and animated billboards for release.
 - 2026-12-22 v16.47 local - Tokyo expansion local review ready. Build, suite, map, bot and paired medians passed. See docs/city-buildings.md for timing variance, phone and visual gaps. Hold publication and Part B.
 - 2026-12-22 v16.47 local - 1583 paved approaches including 17 shallow kerbs. Baseline survey sheets viewed for 96 tiles both looks. KTX2 campaigns, facade and road light changes integrated.
 - 2026-12-22 v16.47 local - Scramble approved for expansion. Owner permits original AI anime ads. Packed 12 in shared KTX2. Hold publication and traffic.
