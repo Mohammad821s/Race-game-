@@ -5,7 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
-- 2026-12-21 city, the owner's second order (branch `city-layout`, not published). Claude; Astra 6.3 only listed faults. Streets, crossings, stop lines and pavements laid out again (paint faults 141 to 4 by the corrected check, pavement on asphalt 19 places to 5), full map (`zone/bigmap.js`), last drawn furniture replaced by Sketchfab models (CC BY 4.0), four new shop fronts and a door in every shop, footbridge posts reach the deck (77 ended 0.8 m short), plan for traffic and pedestrians (`docs/city-traffic-plan.md`, no code). Why: what he saw in v16.44.
+- 2026-12-21 owner's rule: his saved GitHub login or any stored credential is only for publishing a version he approved; models only through the fetch workflow (now in `AGENTS.md`). Why: the session before had used the login for the GitHub API to start a model download, without his yes.
+- 2026-12-21 v16.45 release, city, the owner's second order, published on his word "publish now". Claude; Astra 6.3 only listed faults. Streets, crossings, stop lines and pavements laid out again (paint faults 141 to 4 by the corrected check, pavement on asphalt 19 places to 5), full map (`zone/bigmap.js`), last drawn furniture replaced by Sketchfab models (CC BY 4.0), four new shop fronts and a door in every shop, footbridge posts reach the deck (77 ended 0.8 m short), plan for traffic and pedestrians (`docs/city-traffic-plan.md`, no code). Why: what he saw in v16.44.
 - 2026-12-21 v16.44 release, Tokyo repair, owner's order A-G, published on his word "publish now". Claude. Roads set their own height (cross-slope p95 7.66 -> 1.15 %, Scramble level), one connected road network with 12 closed dead ends, real Sketchfab street models for signals, lamps, poles, vending machines, bench, bollard, signs and closure blocks (CC BY 4.0, credits in the game and `docs/city-credits.md`), no building or prop on the asphalt, 77 driving blockers fixed, crossing paint fixed, dry road has the tracks' exact sheen (houses left out of the dry day mirror), shade under viaducts. Checks: `npm test` (now with `scripts/city-check.mjs`), driving bot stuck 0 / collisions 0, Astra 8/10 (rounds 8, 9). Not done: 45 places where the asphalt is wider than the street, bus stop / subway entrance / rail / bin models, shop display variety, phone measurement. Details: `docs/city-mode-handoff.md`.
 - 2026-12-21 v16.43 release, city mode "Tokyo (beta)", phase 1, owner's order. Claude built, Astra 6.3 judged the look (5 rounds in all: 4, 5, 6, 7, 8 of 10). The game opens driving in Shibuya; Garage button, "Back to city", `?garage`. Roads from OSM widths and lanes (audit problems 453 to 182), the circuits' mirror road, Copernicus GLO-30 hills (GSI terms unclear, not shipped), slope gravity, 250 km/h cap, solid buildings, piers, poles, rails and furniture, rotating minimap, chunk streaming, KTX2 texture arrays, credits. Old tracks: 6 of 8 pixel-identical by day, the two coastal ones differ only in boat positions (load order). Not built: driving on viaducts (no ramp inside the zone), two-player free roam, a real phone measurement. Details: `docs/city-mode-handoff.md`, "City mode" in `docs/performance.md`.
 - 2026-12-20 city mode "Tokyo (beta)", Step 0 only (no release): Shibuya look check in a scratch clone, 3 Astra rounds (4, 5, 6 of 10), phone-profile cost below Dusk Marina. State: `docs/city-mode-handoff.md`. Waits for the owner.
@@ -369,6 +370,17 @@ tag you want in its two `commit-tree` lines.
 **Driver hands and Cockpit** (v16.32, another Claude session the same night; full block: "Notes moved from AGENTS.md" in `CHANGELOG.md`):
 arms never stretch, hands stay on the grips at any lock (`drivers.js` turns bones only, seats closer). Cockpit camera back for 33 cars (not
 One:1), solo and split, no mirrors. Evidence: `docs/hands/`.
+
+## Moved from AGENTS.md (after v16.45)
+
+**City, the owner's second order of 2026-12-21, on branch `city-layout` (Claude). NOT pushed, NOT published: tell the owner first and wait.** Done: streets, crossings, stop
+lines and pavements laid out again after the map (paint faults 141 -> 4); full map over a paused game (tap the small map, or M; `zone/bigmap.js`); guard rails, bus shelters,
+subway entrances and bin from Sketchfab (CC BY, credited); four new shop fronts, a door in every shop; plan for traffic and people (`docs/city-traffic-plan.md`, design only).
+Tested: `npm test`, driving bot 0 stuck / 0 collisions, physics, map on PC and phone profile, phone-profile frame 11.0 to 12.8 ms. `npm run release` passed. Unchecked: a real phone.
+Waits for the owner: his Performance report on v16.44 (no traffic code before it), publishing, a second level for the Route 246 flyover. All details: top of `docs/city-mode-handoff.md`.
+
+**v16.44, live** (city repair A-G): streets set the height, one connected network, real street models, `scripts/city-check.mjs` in `npm test`. Undo: `git revert` of the v16.44
+commit; local tags `checkpoint-v16.44`, `checkpoint-v16.44-pages`. More: "Moved from AGENTS.md (after v16.44)" in `CHANGELOG.md`.
 
 ## Moved from AGENTS.md (after v16.44)
 

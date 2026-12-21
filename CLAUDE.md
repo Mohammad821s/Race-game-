@@ -6,8 +6,9 @@ When a release or a working rule changes, update this file too.
 
 ## Current state (2026-12-21)
 
-- Live: v16.44 · Tokyo streets - https://mohammad821s.github.io/Race-game-/
-- Waiting on branch `city-layout`, not pushed, not published: new street layout, full map, Sketchfab furniture, shop fronts. **Tell the owner before publishing it.** Traffic is only a plan (`docs/city-traffic-plan.md`): no code before his phone report on v16.44. Read the top of `docs/city-mode-handoff.md`.
+- Live: v16.45 · Tokyo map - https://mohammad821s.github.io/Race-game-/
+- v16.45: new street layout, full map, Sketchfab furniture, shop fronts. Traffic is only a plan (`docs/city-traffic-plan.md`): no code before the owner's phone report. Read the top of `docs/city-mode-handoff.md`. Undo: `git revert` of the v16.45 commits, tag `checkpoint-v16.44`.
+- Never use the owner's saved GitHub login or any stored credential except to publish a version he approved; models only through the repo's fetch workflow. Anything else: ask him first.
 - v16.44: Tokyo repaired on the owner's order A-G: streets set the height, one connected network, real Sketchfab street models (CC BY, `docs/city-credits.md`), nothing on the asphalt, driving bot 0 stuck, Astra 8/10, `node scripts/city-check.mjs` is in `npm test`. Undo: `git revert` of the v16.44 commit. Open list: `docs/city-mode-handoff.md`.
 - v16.43: the game opens driving in Shibuya (city mode, phase 1; `dist/zone/`), garage and all tracks behind the Garage button, `?garage` opens the garage. Astra 6.3 judges the city's look (the one exception to "no Codex"). Phase 2 not started. Read `docs/city-mode-handoff.md` before city work. Undo: `git revert` of the v16.43 merge, tag `checkpoint-before-city`.
 - v16.42: a race that cannot start says why (`startup.js`), less to draw and half the texture memory on Performance and Balanced (`lean.js`, `distances.js`), race files fetched in the garage (`ahead.js`). "Weak phones" in `docs/performance.md`. Undo: tag `checkpoint-before-v16.42`.

@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.44 · Tokyo streets** (2026-12-21). Before it: v16.43 · Tokyo (beta), v16.42 · weak phones start and load.
+- Live: **v16.45 · Tokyo map** (2026-12-21). Before it: v16.44 · Tokyo streets, v16.43 · Tokyo (beta).
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -161,8 +161,8 @@ Real-GPU performance and real audio have never been measured here: say so instea
   continue the old plan, and ask what he wants. Only stop processes you started yourself.
 - Do exactly what was asked. Do not remove, rename or "improve" things that were not mentioned.
 - Never say something works unless you looked at it. If a car was not checked, say it was not checked.
-- The sandbox cannot reach most websites; npm and pip work. Sketchfab downloads go through the GitHub
-  Actions workflow `.github/workflows/sketchfab.yml`, which uses the Sketchfab secret.
+- **Stored logins (owner's rule, 2026-12-21):** never use his saved GitHub login or any stored credential for anything except publishing a version he approved. Model downloads
+  only through the repo's workflow `.github/workflows/sketchfab.yml` and its SKETCHFAB_TOKEN secret. Anything else that needs access: ask him first.
 - Do not run the downloaded KTX-Software `toktx` binary without his explicit approval.
 - Prefer small, reversible releases. Every release gets its own commit so we can go back.
 
@@ -182,14 +182,10 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-**City, the owner's second order of 2026-12-21, on branch `city-layout` (Claude). NOT pushed, NOT published: tell the owner first and wait.** Done: streets, crossings, stop
-lines and pavements laid out again after the map (paint faults 141 -> 4); full map over a paused game (tap the small map, or M; `zone/bigmap.js`); guard rails, bus shelters,
-subway entrances and bin from Sketchfab (CC BY, credited); four new shop fronts, a door in every shop; plan for traffic and people (`docs/city-traffic-plan.md`, design only).
-Tested: `npm test`, driving bot 0 stuck / 0 collisions, physics, map on PC and phone profile, phone-profile frame 11.0 to 12.8 ms. `npm run release` passed. Unchecked: a real phone.
-Waits for the owner: his Performance report on v16.44 (no traffic code before it), publishing, a second level for the Route 246 flyover. All details: top of `docs/city-mode-handoff.md`.
-
-**v16.44, live** (city repair A-G): streets set the height, one connected network, real street models, `scripts/city-check.mjs` in `npm test`. Undo: `git revert` of the v16.44
-commit; local tags `checkpoint-v16.44`, `checkpoint-v16.44-pages`. More: "Moved from AGENTS.md (after v16.44)" in `CHANGELOG.md`.
+**v16.45, live** (city, the owner's second order of 2026-12-21; published on his word): streets, crossings, stop lines and pavements laid out again after the map (paint faults 141 -> 4),
+full map over a paused game (small map or M; `zone/bigmap.js`), last street furniture from Sketchfab (CC BY), a door in every shop. Unchecked: a real phone. Undo: `git revert` of the
+v16.45 commits; local tags `checkpoint-v16.44`, `checkpoint-v16.44-pages`. **No traffic or pedestrian code before the owner's phone Performance report** (plan: `docs/city-traffic-plan.md`).
+In work, branch `city-bridge`: Route 246 flyover as a second level, to look at only. All details: top of `docs/city-mode-handoff.md`.
 
 **City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2 (traffic,
 people, missions) is NOT started. Bake tools and shots are outside the repo (`D:/Projects/_tokyo`). Rules, gaps, numbers, undo: `docs/city-mode-handoff.md`.

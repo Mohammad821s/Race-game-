@@ -1,6 +1,6 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
-Status: **v16.44 is live (A to G below). The owner's second order of 2026-12-21 (layout review, full map, last models, traffic plan) is in work on branch `city-layout`; nothing of it is pushed or published. He must be told before any publish.**
+Status: **v16.45 is live: the owner's second order of 2026-12-21 (layout, full map, last models), published on his word.** In work on branch `city-bridge`: the Route 246 flyover (his third order). No traffic code before his phone report.
 Last update: 2026-12-21, Opus 5.5.
 
 ## Owner's order of 2026-12-21, second (after v16.44): layout, map, models, plan
