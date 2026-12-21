@@ -162,7 +162,7 @@ export function createMotor(ctx){
   bus.gain.cancelScheduledValues(now)
   bus.gain.setValueAtTime(0,now)
   for(const s of bank)if(s.src){s.src.stop(now);s.src.disconnect();s.src=null}
-  tyres(0,0);skid(0,0,0,false);limiter(0);rivals([]);run.wind(0,0)
+  tyres(0,0);skid(0,0,0,false);limiter(0);rivals([]);run.wind(0)
   if(hiss)hiss.gain.setTargetAtTime(0,now,.05)
  }
  // drive (slide model only): {rev, limit}. rev is the engine speed from the driven wheels (0 to 1.04),
@@ -354,9 +354,10 @@ export function createMotor(ctx){
  }
  run.volume=value=>output.gain.setTargetAtTime(value,ctx.currentTime,.05)
  run.stop=stop
- // Reuse the recorded hiss with independent pitch, filtering and stereo position.
- const winds=[0,1].map(i=>{
+ // Reuse the recorded hiss with independent pitch and filtering.
+ const airflow=(()=>{
   const gain=ctx.createGain(),filter=ctx.createBiquadFilter()
+  // Left in the middle: a panner is a little quieter than a direct line, and the wind is mixed for it.
   const pan=ctx.createStereoPanner?.()
   gain.gain.value=0
   filter.connect(gain)
@@ -364,23 +365,22 @@ export function createMotor(ctx){
   else gain.connect(fxBus)
   let source,buffer
   shots.hiss.then(b=>buffer=b)
-  return (level,split)=>{
+  return level=>{
    if(!source){
     if(!buffer||!level)return
     source=ctx.createBufferSource()
     source.buffer=buffer;source.loop=true;source.connect(filter);source.start()
    }
    const now=ctx.currentTime
-   if(pan)pan.pan.setTargetAtTime(split?(i?.7:-.7):0,now,.04)
    filter.frequency.setTargetAtTime(700+4300*level,now,.07)
    source.playbackRate.setTargetAtTime(.55+.65*level,now,.07)
    gain.gain.setTargetAtTime(.32*level,now,.06)
   }
- })
- run.wind=(left=0,right)=>{winds[0](left,right!=null);winds[1](right??0,true)}
+ })()
+ run.wind=(level=0)=>airflow(level)
  run.finish=()=>{
   run.weather(false)
-  run.wind(0,0)
+  run.wind(0)
   if(!live)return
   live=false
   tyres(0,0);skid(0,0,0,false);limiter(0);nitrous(false)

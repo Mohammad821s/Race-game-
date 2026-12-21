@@ -41,7 +41,7 @@ The first report from a weak phone (Adreno 619, Chrome 159, Performance, canvas 
 | the same on Abbey GP: plain and drawn ones | 323 MB | 176 MB |
 
 **Where the triangles were.** Peak: near the start line the rival's full model (up to 278,000) and, once a lap record exists, the ghost car, which was the own car drawn twice more. Typical frame: own car 157,000, boulders 170,000 (many behind the camera),
-palace and kasbah 40,000, road 16,000, land 13,000. Now on the two lower tiers: whatever is wholly behind the camera is left out (`behind()` in `distances.js`; not in split screen, Photo Mode, flyover and finish film), the ghost is the light model,
+palace and kasbah 40,000, road 16,000, land 13,000. Now on the two lower tiers: whatever is wholly behind the camera is left out (`behind()` in `distances.js`; not in Photo Mode, flyover and finish film), the ghost is the light model,
 in Cockpit the own car ends behind the seat (`onlyAhead()` in `scene.js`; mirrors still see all of it).
 
 **Memory.** `lean.js`: plants and land at half width and height, made like the graphics card's own smaller copy. Rocks and grandstand only in how rough they are: their colour and grain did not pass the picture limits at half size. Barrier signs stay whole.

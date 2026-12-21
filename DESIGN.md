@@ -1,7 +1,7 @@
 # Baghdad Rush design system
 
-One system for the garage, every window and the split screen lobby. Code: `dist/ui.css` (tokens, components, garage, windows),
-`dist/hud.css` (race HUD, finish film, split lanes), `dist/controls.js` (icon, field, segmented control, switch),
+One system for the garage and every window. Code: `dist/ui.css` (tokens, components, garage, windows),
+`dist/hud.css` (race HUD, finish film), `dist/controls.js` (icon, field, segmented control, switch),
 `dist/icons/ui.svg` (icons), `dist/bay.js` (the 3D terrace behind the garage).
 
 ## Idea
