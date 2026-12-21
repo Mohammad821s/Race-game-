@@ -1,3 +1,5 @@
+export {terrain} from './entrances.js'
+import {terrain,entrances,portal} from './entrances.js'
 // Tokyo zone: turns the compact zone source into merged meshes, one set per chunk. Plain arrays only (page, worker or Node).
 export const L={konbini:0,izakaya:1,boutique:2,service:3,tileWhite:4,tileBrown:5,concrete:6,office:7,curtain:8,curtainB:9,apartment:10,blank:11,panel:12,karaoke:13,roofslab:14,mech:15,pier:16,girder:17,barrier:18,cafe:19,noodle:20,bright:21,backwall:22}
 export const GROUND={asphalt:0,sett:1,pave:2,gravel:3,grass:4,kerb:5,paint:6,flower:7}
@@ -21,7 +23,6 @@ const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charC
 const SHOPS=[0,19,1,21,2,20]
 const state=key=>{const h=hash(key),turn={};return {lastShop:-1,turn,seq:(k,n)=>{turn[k]=((turn[k]??((hash(k)^h)>>>0)%n-1)+1)%n;return (turn[k]*7+3)%n}}}
 // Heights arrive as millimetre steps from one grid point to the next (enc 'mm-delta'); undone once, into centimetres.
-export const terrain=t=>{if(t.enc==='mm-delta'){const q=new Float32Array(t.d.length);let a=0;for(let i=0;i<q.length;i++){a+=t.d[i];q[i]=a/10}t.d=q;t.enc=null}const {x,z,cell,w,h,d}=t;return (px,pz)=>{const X=Math.min(Math.max((px-x)/cell,0),w-1.001),Y=Math.min(Math.max((pz-z)/cell,0),h-1.001),i=X|0,j=Y|0,a=X-i,b=Y-j,k=j*w+i;return ((d[k]*(1-a)+d[k+1]*a)*(1-b)+(d[k+w]*(1-a)+d[k+w+1]*a)*b)/100}}
 class Mesh{
  constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[]}
  v(x,y,z,nx,ny,nz,u,v,c,layer){this.p.push(x,y,z);this.n.push(nx*127,ny*127,nz*127,0);this.u.push(u,v);this.c.push(c[0]*200,c[1]*200,c[2]*200,layer)}
@@ -62,6 +63,7 @@ export function zoneIndex(zone,{size=250}={}){
  const cells=new Map(),CH=zone.chunk,[ox,oz]=zone.origin,m=Math.max(1,Math.round(size/CH))
  const at=(i,j)=>{const a=Math.floor(i/m),b=Math.floor(j/m),k=a+','+b;let c=cells.get(k);if(!c)cells.set(k,c={key:k,x:ox+(a+.5)*m*CH,z:oz+(b+.5)*m*CH,top:0,b:[],g:[],kerb:[],paint:[],tact:[],roofs:[],deck:[],stair:[],track:[],pill:[],bents:[],boxes:[]});return c}
  const here=(x,z)=>at(Math.floor((x-ox)/CH),Math.floor((z-oz)/CH))
+ for(const e of entrances(zone)){const b=zone.buildings[e.index];(here(b.x,b.z).doors??=[]).push(e)}
  zone.buildings.forEach((b,n)=>{const c=here(b.x,b.z);c.b.push(n);c.top=Math.max(c.top,(b.yt??b.y??0)/100+b.h/100)})
  for(const k in zone.ground)if(k!=='asphalt')for(const key in zone.ground[k]){const [i,j]=key.split(',').map(Number);at(i,j).g.push(k,key)}
  zone.kerbs.forEach((r,n)=>{for(let i=0;i+1<r.length;i++)here((r[i][0]+r[i+1][0])/200,(r[i][1]+r[i+1][1])/200).kerb.push(n,i)})
@@ -132,6 +134,7 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null}={}){
  const H=H_(zone),up=[0,1,0],lights=[],cs=state(cell.key),keep=k=>!want||want[k]
  const ch={key:cell.key,x:cell.x,z:cell.z,top:0}
  for(const k of['walls','extra','ground','signs'])ch[k]=keep(k)?new Mesh:NOWHERE
+ if(detail)for(const e of cell.doors||[])portal(ch,e,e.board==null?null:SIGN.H(e.board),lights,L)
  for(const n of cell.b){building(ch,zone.buildings[n],cs,lights,detail);yield}
  // ---- ground, laid on the hills
  if(keep('ground')){
@@ -289,8 +292,30 @@ function building(ch,b,cs,lights,detail){
    if(k!==0||b.far||mn>.5||st==='kiosk'||!x)continue
    // ---- signs: all on the street side
    const S=ch.signs,Pt=(f,o)=>[A[0]+(B[0]-A[0])*f+nx*o,A[1]+(B[1]-A[1])*f+nz*o]
-   const face=(p,q,y0,y1,s,gain)=>{S.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y1,q[1]],[p[0],y1,p[1]],n,[[s.uv[0],s.uv[1]],[s.uv[2],s.uv[1]],[s.uv[2],s.uv[3]],[s.uv[0],s.uv[3]]],[gain,gain,gain],0);lights.push([(p[0]+q[0])/2+nx*1.5,(p[1]+q[1])/2+nz*1.5,...s.col,gain*Math.min(3,Math.hypot(q[0]-p[0],q[1]-p[1])*(y1-y0)*.25+.6)])}
+   const face=(p,q,y0,y1,s,gain)=>{S.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y1,q[1]],[p[0],y1,p[1]],n,[[s.uv[0],s.uv[1]],[s.uv[2],s.uv[1]],[s.uv[2],s.uv[3]],[s.uv[0],s.uv[3]]],[gain,gain,gain],s.screen||0);lights.push([(p[0]+q[0])/2+nx*1.5,(p[1]+q[1])/2+nz*1.5,...s.col,gain*Math.min(3,Math.hypot(q[0]-p[0],q[1]-p[1])*(y1-y0)*.25+.6)])}
    const flat=(f,wd,y0,y1,s,gain=.8,o=.14)=>{const d=wd/2/l;face(Pt(f+d,o),Pt(f-d,o),y0,y1,s,gain)}
+   // Distinct corner treatments. Skip the generic tenant layout on these faces.
+   const corner=({60739635:{1:2,2:3,3:4},116806281:{5:5,6:6,7:7},136690966:{0:8,6:9}})[b.id]?.[i]
+   if(corner){
+    const cyan=corner%2===0,ink=cyan?[.03,.78,1]:[1,.035,.26]
+    const strip=(lo,hi,y,t)=>{
+     const p=Pt(hi,.27),q=Pt(lo,.27)
+     S.quad([p[0],y,p[1]],[q[0],y,q[1]],[q[0],t,q[1]],[p[0],t,p[1]],n,[[0,0],[1,0],[1,1],[0,1]],ink,20)
+    }
+    const width=Math.min(l*.94,25),base=yg+6.6,cap=base+width*.5
+    flat(.5,width,base,cap,{...SIGN.B(0),screen:corner},.95,.21)
+    for(const y of [base-.2,cap+.08,yg+3.95,top-.4])strip(.01,.99,y,y+.12)
+    strip(.012,.012+.14/l,yg+4,top-.3)
+    const blades=Math.min(3,Math.floor((top-cap-.8)/5.8))
+    for(let j=0;j<blades;j++){
+     const y=cap+.5+j*5.8
+     flat(.13,1.4,y,y+5.6,SIGN.V((corner*3+j)%16),.94,.25)
+     flat(.63,Math.min(7,l*.55),y,y+Math.min(7,l*.55)/5.33,SIGN.H((corner+j*5)%16),.89,.25)
+    }
+    if(i!==6||b.id!==116806281)for(let j=0;j<Math.floor(l/5);j++)flat((j+.5)/Math.floor(l/5),4,yg+3.02,yg+3.77,SIGN.H((corner+j*3)%16),.78,.16)
+    lights.push([...Pt(.5,2),...ink,3])
+    continue
+   }
    if(isShop(shop))lights.push([...Pt(.5,2.2),...(shop===L.izakaya||shop===L.noodle||shop===L.cafe?[1,.7,.38]:[1,.95,.86]),Math.min(3,l*.22)])
    if(b.lm){if(l>8)flat(.5,l*.9,top-2.2,top-.5,SIGN.H(10),1.1,.2);continue}
    if(!commercial)continue
@@ -305,11 +330,11 @@ function building(ch,b,cs,lights,detail){
    if(centre<210&&floors>=3&&l>7){const nT=Math.min(floors-1,hot?8:5),wd=Math.min(6.4,l*.44),ht=wd/5.33;for(const fx of stack?(l>20?[1-wd/2/l-.03]:[]):l>15?[wd/2/l+.03,1-wd/2/l-.03]:[r()<.5?wd/2/l+.04:1-wd/2/l-.04])for(let q=0;q<nT;q++){const y0=yg+g+.3+q*FH[upper];if(y0+ht<top-.4&&(hot||r()<.7))flat(fx,wd,y0,y0+ht,SIGN.H(anyH()),.95)}}
    // The big blocks facing the crossing: a tall red panel, one large advert, a pair of boards on the roof.
    if(stack){const ad=seq("ad",3),f0=.2,f1=l>20?1-6.4/l-.08:.97,wd=Math.min((f1-f0)*l,18),y0=yg+Math.max(7.5,h*.3)
-    if(y0+wd/2<top)flat((f0+f1)/2,wd,y0,y0+wd/2,SIGN.B([2,8,10][ad]),1,.2)
+    if(y0+wd/2<top)flat((f0+f1)/2,wd,y0,y0+wd/2,{...SIGN.B(0),screen:1+(b.seed+i*7)%12},.94,.2)
     const ph=Math.min(12,top-yg-g-2);if(ph>6)flat(.09,ph/4,yg+g+.8,yg+g+.8+ph,SIGN.V([3,6,0][ad]),1,.22)
     const rw=Math.min(l*.4,9);[[3,6],[11,7],[0,4]][ad].forEach((bi,j)=>flat(.5+(j-.5)*(rw+.6)/l,rw,top+.15,top+.15+rw/2,SIGN.B(bi),1,-.35))
     continue}
-   if(h>17&&l>9&&r()<(hot?.85:centre<300?.16:.05)){const wd=Math.min(l*.8,hot?17:11),y0=yg+Math.max(7.5,h*.32);if(y0+wd/2<top)flat(.5,wd,y0,y0+wd/2,hot&&r()<.5?SIGN.B(8+seq('X',4)):SIGN.B(seq('B',8)),hot?1.0:1,.2)}
+   if(h>17&&l>9&&r()<(hot?.85:centre<300?.16:.05)){const wd=Math.min(l*.8,hot?17:11),y0=yg+Math.max(7.5,h*.32);if(y0+wd/2<top)flat(.5,wd,y0,y0+wd/2,{...SIGN.B(0),screen:1+(b.seed+i*7)%12},.94,.2)}
    if(h>11&&l>7&&r()<(hot?.7:centre<350?.2:.07)){const wd=Math.min(l*.8,11),s=SIGN.B(seq('B',8));flat(.5,wd,top+.9,top+.9+wd/2,s,1,-.35)
     const p=Pt(.5-wd/2/l,-.35),q=Pt(.5+wd/2/l,-.35);for(const e of[p,q,Pt(.5,-.35)])w.quad([e[0]-nz*.08,top,e[1]+nx*.08],[e[0]+nz*.08,top,e[1]-nx*.08],[e[0]+nz*.08,top+.9,e[1]-nx*.08],[e[0]-nz*.08,top+.9,e[1]+nx*.08],n,[[0,0],[.01,0],[.01,.2],[0,.2]],[.3,.3,.32],L.pier)}
   }
@@ -327,7 +352,7 @@ function building(ch,b,cs,lights,detail){
    const nx=(B[1]-A[1])/l,nz=-(B[0]-A[0])/l,f0=n?0:skip/l,f1=Math.min(1,f0+(wide-u)/l),o=.3
    const P=f=>[A[0]+(B[0]-A[0])*f+nx*o,A[1]+(B[1]-A[1])*f+nz*o],p=P(f1),q=P(f0),ua=1-(u+(f1-f0)*l)/wide,ub=1-u/wide
    const U=t=>sg.uv[0]+(sg.uv[2]-sg.uv[0])*t
-   S.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y1,q[1]],[p[0],y1,p[1]],[nx,0,nz],[[U(ua),sg.uv[1]],[U(ub),sg.uv[1]],[U(ub),sg.uv[3]],[U(ua),sg.uv[3]]],[1,1,1],0)
+   S.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y1,q[1]],[p[0],y1,p[1]],[nx,0,nz],[[U(ua),sg.uv[1]],[U(ub),sg.uv[1]],[U(ub),sg.uv[3]],[U(ua),sg.uv[3]]],[1,1,1],1)
    lights.push([(p[0]+q[0])/2+nx*1.5,(p[1]+q[1])/2+nz*1.5,...sg.col,Math.min(3,(f1-f0)*l*(y1-y0)*.05+.6)])
    u+=(f1-f0)*l
   }

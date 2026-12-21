@@ -86,9 +86,11 @@ function facadeMaterial(col,nor){
     zNor.xy+=(dice.xy-.5)*.05*step(.5,zGlass);
     float pure=smoothstep(.75,1.,zGlass)*(1.-shop);
     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.55+vec3(.02,.03,.04),pure*.6);
-    float share=zLayer>12.5&&zLayer<13.5?.85:zLayer>9.5&&zLayer<10.5?.45:zLayer>7.5&&zLayer<9.5?.4:.36;
-    float lit=max(shop,step(1.-share,dice.z))*(1.-step(13.5,zLayer)*step(zLayer,18.5));vec3 lamp=mix(vec3(1.,.8,.52),vec3(.82,.92,1.),step(.45,dice.x));
-    zEmit=zNight*lit*smoothstep(.15,.5,zGlass)*mix(wall,vec3(.75),pure*.55)*lamp*(shop>.5?.85:.75*(.5+.8*dice.y))+shop*(1.-zNight)*wall*smoothstep(.15,.5,zGlass)*.08;diffuseColor.rgb*=1.-.3*shop*smoothstep(.15,.5,zGlass)*(1.-zNight);`)
+    bool home=abs(zLayer-10.)<.5;
+    float share=home?.27:(zLayer==13.?.72:zLayer==7.?.34:.22);
+    float lit=max(shop,step(1.-share,dice.z))*(1.-step(13.5,zLayer)*step(zLayer,18.5));
+    vec3 lamp=home?vec3(1.,.61,.31):mix(vec3(1.,.67,.37),vec3(.53,.81,1.),step(.36,dice.x));
+    zEmit=zNight*lit*smoothstep(.15,.5,zGlass)*mix(wall,vec3(.75),pure*.55)*lamp*(shop>.5?1.5:.75*(.5+.8*dice.y))+shop*(1.-zNight)*wall*smoothstep(.15,.5,zGlass)*.08;diffuseColor.rgb*=1.-.3*shop*smoothstep(.15,.5,zGlass)*(1.-zNight);`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(zLayer>16.5&&zLayer<17.5?.5:.86,.07,zGlass);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(zLayer>16.5&&zLayer<17.5?.3:0.,.6,zGlass);')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=zEmit;')
@@ -124,7 +126,7 @@ function groundMaterial(col,nor){
     if(zNight>.01){vec2 gp=vPlace.xz,away=gp-cameraPosition.xz;float far_=length(away);away/=max(far_,.01);
      vec3 pool=glow(gp),streak=glow(gp+away*3.)*.34+glow(gp+away*7.)*.3+glow(gp+away*13.)*.22+glow(gp+away*22.)*.14;
      float graze=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.5),hard=gLayer<2.5||gLayer>5.5?1.:.3;
-     totalEmissiveRadiance+=zNight*(min(pool,vec3(.8))*diffuseColor.rgb*.24+streak*hard*(zWet*(.12+1.5*graze)+gPool*.5+.03*graze));}`)
+     totalEmissiveRadiance+=zNight*(min(pool,vec3(.8))*diffuseColor.rgb*.92+streak*hard*(zWet*(.12+1.5*graze)+gPool*.5+.03*graze));}`)
  }
  return m
 }
@@ -157,13 +159,36 @@ const BODY=['walls','ground'],DETAIL=['extra','signs']
 export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const low=q.has('small')||detail.phone||tier===0,w=low?1024:2048,s=low?'_s':'',size=Number(q.get('chunk')||250)
  const t0=performance.now(),Z=await zoneData(),t1=performance.now(),H=terrain(Z.terrain)
- const [fc,fn,gc,gn,atlas]=await Promise.all([strip(`tk_facade_col${s}`,w,w/4,23,true),strip(`tk_facade_nor${s}`,w,w/4,23),strip(`ground_col${s}`,w/2,w/2,8,true),strip(`ground_nor${s}`,w/2,w/2,8),pictures.loadAsync(`zone/signs${s}.0.ktx2`)])
+ const [fc,fn,gc,gn,atlas,anime]=await Promise.all([strip(`tk_facade_col${s}`,w,w/4,23,true),strip(`tk_facade_nor${s}`,w,w/4,23),strip(`ground_col${s}`,w/2,w/2,8,true),strip(`ground_nor${s}`,w/2,w/2,8),pictures.loadAsync(`zone/signs${s}.0.ktx2`),pictures.loadAsync(`zone/anime${s}.0.ktx2`)])
  const t2=performance.now(),opts={detail:true,step:low?14:9},index=zoneIndex(Z,{size}),ring=buildRing(Z,opts);stats.ring=performance.now()-t2
+ Object.assign(anime,{colorSpace:T.SRGBColorSpace,anisotropy:4});stats.texture+=sized(anime)
+ atlas.addEventListener('dispose',()=>anime.dispose())
  Object.assign(atlas,{colorSpace:T.SRGBColorSpace,anisotropy:8});stats.texture+=sized(atlas)
  U.zNight.value=night?1:0;U.signGain.value=night?1.25:.82
  const facade=facadeMaterial(fc,fn),land=groundMaterial(gc,gn)
  const signs=new T.MeshBasicMaterial({map:atlas});signs.customProgramCacheKey=()=>'tokyo-sign'
- signs.onBeforeCompile=sh=>{sh.uniforms.signGain=U.signGain;sh.vertexShader='attribute vec4 tone;varying float vGain;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vGain=tone.r*1.275;');sh.fragmentShader='uniform float signGain;varying float vGain;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=vGain*signGain;')}
+ const clock={value:0}
+ signs.onBeforeCompile=sh=>{
+  Object.assign(sh.uniforms,{signGain:U.signGain,screenTime:clock,ads:{value:anime}})
+  sh.vertexShader=`attribute vec4 tone;varying float vGain,vScreen;varying vec3 vInk;
+  `+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   vGain=tone.r*1.275;vScreen=tone.a*255.;vInk=tone.rgb*1.275;`)
+  sh.fragmentShader=`uniform sampler2D ads;uniform float signGain,screenTime;varying float vGain,vScreen;varying vec3 vInk;
+  `+sh.fragmentShader.replace('#include <map_fragment>',`
+   if(vScreen>19.){diffuseColor.rgb=vInk*1.4;}
+   else if(vScreen>.5){
+    // Two offset loops of the same KTX2 billboard strip, with a travelling wipe.
+    vec2 f=fract(vMapUv*vec2(4.,8.));
+    float phase=screenTime*.22+mod(floor(vScreen+.5)*5.,12.);
+    float t=fract(phase),wipe=smoothstep(.0,.12,t-.78*f.x-.08*f.y);
+    vec2 local=clamp((f-.5)*(.99-.045*t)+.5,.008,.992);
+    float k=mod(floor(phase),12.),j=mod(k+1.,12.);
+    vec2 a=vec2(mod(k,3.),3.-floor(k/3.)),b=vec2(mod(j,3.),3.-floor(j/3.));
+    vec3 ad=mix(texture2D(ads,(a+local)/vec2(3.,4.)).rgb,texture2D(ads,(b+clamp(f,.008,.992))/vec2(3.,4.)).rgb,wipe);
+    diffuseColor.rgb*=ad*vec3(.91,.96,1.)+.012;
+   }else diffuseColor*=texture2D(map,vMapUv);
+   diffuseColor.rgb*=(vScreen>19.?1.:vGain)*signGain;`)
+ }
  const look={walls:[facade,1],extra:[facade,1],ground:[land,0],signs:[signs,0]}
  const add=(o,k,pack)=>{const [m,cast]=look[k],a=o[k]=mesh(pack,m,'zone '+k);a.castShadow=!!cast;a.receiveShadow=k!=='signs';S.add(a);return a}
  // ---- the outer ring and every carriageway: built now, kept for good
@@ -177,9 +202,26 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const box=[Z.box[0]-60,Z.box[1]-60,Z.box[2]+60,Z.box[3]+60],GW=low?512:1024,mpp=(box[2]-box[0])/GW,GH=Math.ceil((box[3]-box[1])/mpp)
  const glow=document.createElement('canvas');glow.width=GW;glow.height=GH;const gx=glow.getContext('2d');gx.fillStyle='#000';gx.fillRect(0,0,GW,GH);gx.globalCompositeOperation='lighter'
  const dot=(x,z,r,gr,b,k,rad)=>{const px=(x-box[0])/mpp,py=(z-box[1])/mpp,R=rad/mpp,G=gx.createRadialGradient(px,py,0,px,py,R),f=v=>Math.round(Math.min(1,v*k)*255);G.addColorStop(0,`rgba(${f(r)},${f(gr)},${f(b)},.9)`);G.addColorStop(.45,`rgba(${f(r)},${f(gr)},${f(b)},.32)`);G.addColorStop(1,'rgba(0,0,0,0)');gx.fillStyle=G;gx.fillRect(px-R,py-R,R*2,R*2)}
- for(const [x,z,a] of Z.props.lamp||[])dot(x,z,1,.86,.62,.5,11)
+ for(const [x,z,a] of Z.props.lamp||[])dot(x,z,...(Math.sin(x+z)>0?[1,.78,.49]:[.58,.81,1]),.86,17)
  for(const [x,z] of Z.vend||[])dot(x,z,.9,.95,1,.4,4)
+ // Scramble. Pool centres follow the existing lamp and signal poles.
+ const near=([x,z])=>Math.hypot(x,z)<55
+ for(const [x,z] of Z.props.signal){
+  if(!near([x,z])){dot(x,z,.6,.85,1,.72,14);continue}
+  const cool=x*z<0
+  dot(x*.8,z*.8,...(cool?[.48,.75,1]:[1,.67,.38]),.87,19)
+ }
+ for(const [x,z] of [...Z.props.bus,...Z.props.metro])dot(x,z,.57,.94,1,.72,8)
+ dot(-4,0,1,.8,.56,.52,20)
  const glowTex=new T.CanvasTexture(glow);Object.assign(glowTex,{colorSpace:T.SRGBColorSpace,minFilter:T.LinearFilter,generateMipmaps:false,flipY:false});U.glowMap.value=glowTex;U.glowBox.value.set(box[0],box[1],1/(box[2]-box[0]),1/(GH*mpp));stats.texture+=GW*GH*4
+ if(night&&road){
+  const m=road.material
+  Object.assign(m.uniforms,{cityGlow:U.glowMap,cityBox:U.glowBox})
+  m.fragmentShader='uniform sampler2D cityGlow;uniform vec4 cityBox;\n'+m.fragmentShader.replace('float mirror=',`
+   pavement+=texture2D(cityGlow,(p-cityBox.xy)*cityBox.zw).rgb*tar*.31;
+   float mirror=`)
+  m.needsUpdate=true
+ }
  let glowDirty=0;stats.signs=0
  // Only the night reads this picture: by day sign light is counted, not drawn, and the picture is not sent again.
  const shine=list=>{stats.signs+=list.length;if(!night)return;for(const [x,z,r,gr,b,k] of list)dot(x,z,r,gr,b,.3+.1*k,3.5+k*1.3);glowDirty=glowDirty||1}
@@ -195,7 +237,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const putReal=async(name,spots,near,reach,{shadow=true,glow=[1,1],y=.13}={})=>{if(!spots?.length)return;const m=await real(name);for(const [,mat]of m.near)if(lit(mat))mat.emissiveIntensity=(mat.emissiveIntensity||1)*glow[night?1:0]
   props.push(stand(S,[m.near,m.far.length?m.far:m.near],spots.map(([x,z,r=0,k=1,h,slope,long])=>[x,z,r,h??H(x,z)+y,k,slope,long]),[near,reach],shadow));stats.real=(stats.real||0)+spots.length}
  const vendAt=i=>(Z.vend||[]).filter((_,j)=>j%2===i).map(([x,z,a,sd])=>[x,z,a+(sd>0?Math.PI/2:-Math.PI/2)])
- await Promise.all([putReal('lamp',Z.props.lamp,low?45:70,low?260:420,{glow:[0,1.5]}),putReal('signal',Z.props.signal,low?50:80,low?200:320),putReal('pole',Z.poles,low?40:60,low?170:300),
+ await Promise.all([putReal('lamp',Z.props.lamp,low?45:70,low?260:420,{glow:[0,1.5]}),putReal('signal',Z.props.signal,low?50:80,low?200:320,{glow:[1,2.2]}),putReal('pole',Z.poles,low?40:60,low?170:300),
   putReal('vend_a',vendAt(0),40,low?120:200,{shadow:false,glow:[.25,1.2]}),putReal('vend_b',vendAt(1),40,low?120:200,{shadow:false}),putReal('bench',Z.props.bench,30,80,{shadow:false}),putReal('bollard',Z.props.bollard,30,80,{shadow:false}),
   putReal('block',Z.blocks,40,low?160:240,{y:0}),putReal('sign_a',(Z.signs||[]).filter(q=>q[3]===0),45,low?120:180,{y:0,shadow:false}),putReal('sign_b',(Z.signs||[]).filter(q=>q[3]===1),45,low?120:180,{shadow:false}),
   putReal('shelter',Z.props.bus,35,low?160:240,{shadow:false}),putReal('metro',Z.props.metro,60,low?220:300,{glow:[.3,1.3]}),putReal('bin',Z.props.bin,30,70,{shadow:false}),putReal('guard',panels(Z.guard,H),low?22:35,low?150:240,{shadow:false})])
@@ -261,6 +303,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const ready=performance.now();let driving=false
  {const [sx,sz]=Z.spots.cross||[0,0],idle=()=>{if(driving||S.userData.disposed)return;pump(sx,sz,8);if(ST.pending)setTimeout(idle,0);else ST.idle=performance.now()-ready};setTimeout(idle,0)}
  return (x,z)=>{
+  clock.value=performance.now()*.001
   const scale=D.houseLight/190;U.zWet.value=T.MathUtils.smoothstep(forecast?.rain||0,0,.45)
   if(!driving){driving=true;ST.firstFrame={after:performance.now()-ready,built:ST.built,pending:ST.pending}}
   pump(x,z,budget)
