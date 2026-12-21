@@ -354,7 +354,10 @@ export function graphics(el){
     drawReflection=function(...args){
      if(S.userData.mirroring)return
      const tm=wetMat.uniforms.textureMatrix.value;was.copy(tm);streets.visible=false
-     try{run.apply(this,args)}finally{streets.visible=true}
+     // A dry road by day mirrors what a circuit mirrors: the sky and the cars. Houses return to the mirror in rain and at night.
+     const plain=day&&!forecast.rain?S.children.filter(o=>o.visible&&/^(zone |flora |oak_)/.test(o.name)):[]
+     for(const o of plain)o.visible=false
+     try{run.apply(this,args)}finally{streets.visible=true;for(const o of plain)o.visible=true}
      // The mirror thinks the road lies at its own height: taken out again, so every street point looks up its own reflection.
      if(!tm.equals(was))tm.multiply(lift.makeTranslation(0,0,-wet.position.y))
     }}
@@ -455,8 +458,8 @@ export function graphics(el){
    // Marina nights moved to the photo sky with a brighter exposure. The dry road keeps its
    // v16.10 tone there; the wet look takes over as rain builds.
    const wetNight=T.MathUtils.smoothstep(forecast.rain,0,.45)
-   // The city on a dry day: sunlit asphalt shines less than a circuit; with rain it is the circuits' own road again.
-   wetMat.uniforms.daylight.value=neonCity?look.wet*wetNight:look.wet*(course.free&&day?1.32-.32*T.MathUtils.smoothstep(forecast.rain,0,.3):1)
+   // The city road is the circuits own road, dry or wet; by day and dry its mirror only leaves the houses out (drawReflection above).
+   wetMat.uniforms.daylight.value=neonCity?look.wet*wetNight:look.wet
    nightTone=neonCity?T.MathUtils.lerp(.79/look.exposure,1,wetNight):1
    if(!day&&course.theme!=='marina')rim.intensity=150
   }else{dome.visible=false;skybox.visible=true}

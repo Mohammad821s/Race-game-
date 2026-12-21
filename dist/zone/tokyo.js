@@ -7,6 +7,17 @@ import {forecast} from '../weather.js'
 import {zoneData} from './data.js'
 import {pictures} from '../packed.js'
 import {zoneIndex,buildRing,buildChunk,terrain} from './tokyo-build.js'
+import {GLTFLoader} from '../GLTFLoader.js'
+import {MeshoptDecoder} from '../meshopt_decoder.module.js'
+// A real street prop (a Sketchfab model, credits in credits.html; packed by tools/sfbake.mjs): the meshes "near" and "far" of one
+// file share their materials, so a prop costs one draw per material and level.
+let realLoader
+async function real(name){realLoader||=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(pictures)
+ const {scene}=await realLoader.loadAsync(`zone/tk_${name}.glb`),out={near:[],far:[]};scene.updateMatrixWorld(true)
+ scene.traverse(o=>{if(!o.isMesh)return;let l=o;while(l&&l.name!=='near'&&l.name!=='far')l=l.parent;const g=o.geometry.clone(),q=g.attributes.position
+  if(!(q.array instanceof Float32Array)){const f=new Float32Array(q.count*3);for(let i=0;i<q.count;i++){f[i*3]=q.getX(i);f[i*3+1]=q.getY(i);f[i*3+2]=q.getZ(i)}g.setAttribute('position',new T.BufferAttribute(f,3))}   // packed as whole numbers: unpack before the part is moved to its place
+  out[l?l.name:'near'].push([g.applyMatrix4(o.matrixWorld),o.material])})
+ return out}
 export const stats={}
 const q=new URLSearchParams(location.search)
 // A strip of equal pictures, packed for the graphics card (KTX2, tools: ktx.mjs) and kept packed in memory.
@@ -133,15 +144,8 @@ const B=(w,h,d)=>new T.BoxGeometry(w,h,d),Y=(a,b,h,s=8)=>new T.CylinderGeometry(
 const STEEL='#8e969a',DARK='#22262a',CONC='#a7a59e'
 // Each thing: [lit solid, self-shining solid or null]. They face -z (towards the road) before the turn.
 const MADE={
- lamp:()=>[solid([[Y(.09,.13,8.6),STEEL,0,4.3],[B(.09,.09,2.3),STEEL,0,8.55,-1.1],[B(.34,.12,.8),'#c9cdd0',0,8.5,-2.1]]),solid([[B(.26,.03,.62),'#fff1cf',0,8.43,-2.1]])],
- signal:()=>[solid([[Y(.1,.13,6.2),STEEL,0,3.1],[B(.12,.12,6.4),STEEL,0,5.95,-3.2],[B(.4,.55,1.7),'#1d2023',0,5.5,-5.3,0,0,0],[B(.3,.9,.2),'#2a2d30',0,2.6,-.22]]),solid([[Y(.18,.18,.04,12),'#17e08c',-.22,5.5,-5.8,0,0,1.57],[Y(.18,.18,.04,12),'#4a3808',-.22,5.5,-5.3,0,0,1.57],[Y(.18,.18,.04,12),'#50090a',-.22,5.5,-4.8,0,0,1.57],[B(.03,.3,.14),'#d81f26',-.16,2.85,-.22]])],
- pole:()=>[solid([[Y(.13,.17,11),CONC,0,5.5],[B(1.9,.09,.09),STEEL,0,10.2],[B(1.5,.09,.09),STEEL,0,9.3],[Y(.24,.24,.7,10),'#70777b',.34,8.2],[B(.5,.34,.24),'#8b9296',-.3,6.7],[B(.09,2,.02),'#d8b020',0,1.6,-.15]]),null],
- vendA:()=>[solid([[B(1,1.83,.72),'#c81e24',0,.92,.3],[B(1.04,.1,.76),'#8f1418',0,.06,.3]]),solid([[B(.86,.95,.02),'#f2f6f8',0,1.24,-.07],...[0,1,2].flatMap(r=>[0,1,2,3,4,5].map(c=>[B(.09,.2,.03),['#d62a2a','#2a6fd6','#f0c020','#2aa84a','#f08020','#ffffff'][(c+r*2)%6],-.34+c*.136,.98+r*.27,-.08])),[B(.86,.22,.02),'#ffe9b0',0,.56,-.07]])],
- vendB:()=>[solid([[B(1,1.83,.72),'#e9ecee',0,.92,.3],[B(1.04,.1,.76),'#9aa0a4',0,.06,.3]]),solid([[B(.86,.95,.02),'#eef6ff',0,1.24,-.07],...[0,1,2].flatMap(r=>[0,1,2,3,4,5].map(c=>[B(.09,.2,.03),['#2a6fd6','#f0c020','#d62a2a','#ffffff','#2aa84a','#703ad0'][(c+r)%6],-.34+c*.136,.98+r*.27,-.08])),[B(.86,.22,.02),'#bfe3ff',0,.56,-.07]])],
- vendC:()=>[solid([[B(1,1.83,.72),'#1d4fb0',0,.92,.3],[B(1.04,.1,.76),'#14357a',0,.06,.3]]),solid([[B(.86,.95,.02),'#f4f4ee',0,1.24,-.07],...[0,1,2].flatMap(r=>[0,1,2,3,4,5].map(c=>[B(.09,.2,.03),['#f08020','#ffffff','#2aa84a','#d62a2a','#f0c020','#2a6fd6'][(c*2+r)%6],-.34+c*.136,.98+r*.27,-.08])),[B(.86,.22,.02),'#fff3c0',0,.56,-.07]])],
  bus:()=>[solid([[B(4,.1,1.6),'#5d666a',0,2.5],[B(.08,2.5,.08),'#5d666a',-1.9,1.25,.7],[B(.08,2.5,.08),'#5d666a',1.9,1.25,.7],[B(3.8,1.6,.04),'#9fb3b8',0,1.5,.75],[Y(.04,.04,2.6,6),'#e8e8e8',2.4,1.3,-.4],[Y(.3,.3,.05,14),'#f0f0ee',2.4,2.5,-.4,1.57]]),null],
  metro:()=>[solid([[B(.12,1.1,4.2),'#bfc4c7',-1.3,.6,2.2],[B(.12,1.1,4.2),'#bfc4c7',1.3,.6,2.2],[B(2.7,1.1,.12),'#bfc4c7',0,.6,4.3],[B(2.9,.12,4.6),'#8f979b',0,2.7,2.2],[B(.1,2.7,.1),'#8f979b',-1.35,1.35,.1],[B(.1,2.7,.1),'#8f979b',1.35,1.35,.1],[B(2.4,.02,4),'#1b1d1f',0,.14,2.2]]),solid([[B(2.6,.36,.05),'#eaf2ff',0,2.4,.02]])],
- bench:()=>[solid([[B(1.8,.06,.42),'#8a6a48',0,.44],[B(.08,.44,.4),DARK,-.8,.22],[B(.08,.44,.4),DARK,.8,.22]]),null],
  bin:()=>[solid([[B(.5,.9,.5),'#6c7478',0,.45]]),null],
 }
 function stand(S,levels,spots,reach,shadow=true){
@@ -203,12 +207,27 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const share=[.6,.85,1,1][tier],updates=await Promise.all(Object.entries(groups).map(([name,l])=>field(S,R,name,'tree',l.filter(e=>e.r<share),detail)))
  // ---- street furniture
  const made=propMaterial(),shineMat=glowMaterial(),props=[],put=(k,spots,reach,shadow=true)=>{if(!spots?.length)return;const [a,b]=MADE[k]();props.push(stand(S,[b?[[a,made],[b,shineMat]]:[[a,made]]],spots.map(([x,z,r=0])=>[x,z,r,H(x,z)+.13,1]),[reach],shadow))}
- put('lamp',Z.props.lamp,low?260:420);put('signal',Z.props.signal,low?200:320);put('pole',Z.poles,low?170:300);put('bus',Z.props.bus,160,false);put('metro',Z.props.metro,220);put('bench',Z.props.bench,80,false);put('bin',Z.props.bin,70,false)
- ;['vendA','vendB','vendC'].forEach((k,i)=>put(k,(Z.vend||[]).filter((_,j)=>j%3===i).map(([x,z,a,sd])=>[x,z,a+(sd>0?Math.PI/2:-Math.PI/2)]),low?120:200,false))
+ // real models: lamp, signal, utility pole, vending machines, bench, bollard, road-closed blocks, signs.  [near, far] metres
+ const lit=m=>m.emissiveMap||m.emissive.r+m.emissive.g+m.emissive.b>0
+ const putReal=async(name,spots,near,reach,{shadow=true,glow=[1,1],y=.13}={})=>{if(!spots?.length)return;const m=await real(name);for(const [,mat]of m.near)if(lit(mat))mat.emissiveIntensity=(mat.emissiveIntensity||1)*glow[night?1:0]
+  props.push(stand(S,[m.near,m.far.length?m.far:m.near],spots.map(([x,z,r=0])=>[x,z,r,H(x,z)+y,1]),[near,reach],shadow));stats.real=(stats.real||0)+spots.length}
+ const vendAt=i=>(Z.vend||[]).filter((_,j)=>j%2===i).map(([x,z,a,sd])=>[x,z,a+(sd>0?Math.PI/2:-Math.PI/2)])
+ await Promise.all([putReal('lamp',Z.props.lamp,low?45:70,low?260:420,{glow:[0,1.5]}),putReal('signal',Z.props.signal,low?50:80,low?200:320),putReal('pole',Z.poles,low?40:60,low?170:300),
+  putReal('vend_a',vendAt(0),40,low?120:200,{shadow:false,glow:[.25,1.2]}),putReal('vend_b',vendAt(1),40,low?120:200,{shadow:false}),putReal('bench',Z.props.bench,30,80,{shadow:false}),putReal('bollard',Z.props.bollard,30,80,{shadow:false}),
+  putReal('block',Z.blocks,40,low?160:240,{y:0}),putReal('sign_a',(Z.signs||[]).filter(q=>q[3]===0),45,low?120:180,{y:0,shadow:false}),putReal('sign_b',(Z.signs||[]).filter(q=>q[3]===1),45,low?120:180,{shadow:false})])
+ put('bus',Z.props.bus,160,false);put('metro',Z.props.metro,220);put('bin',Z.props.bin,70,false)
  // ---- overhead wires between the poles: three sagging lines
  if(Z.wires?.length){const p=[];for(const [i,j]of Z.wires){const a=Z.poles[i],b=Z.poles[j],ya=H(a[0],a[1]),yb=H(b[0],b[1]);for(const [h,sag,off]of[[10.3,.5,.8],[10.3,.5,-.8],[9.4,.6,.6],[9.4,.6,-.6],[7.4,.9,0],[7.0,1.,.1]]){const ox=Math.cos(a[2])*off,oz=Math.sin(a[2])*off;let last=null
     for(let k=0;k<=6;k++){const f=k/6,x=a[0]+(b[0]-a[0])*f+ox,z=a[1]+(b[1]-a[1])*f+oz,y=ya+(yb-ya)*f+h+.13-sag*4*f*(1-f);if(last)p.push(...last,x,y,z);last=[x,y,z]}}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));const l=new T.LineSegments(g,new T.LineBasicMaterial({color:0x101214}));l.name='zone wires';l.frustumCulled=false;S.add(l);stats.wires=p.length/6;chunks.wires=l}
+ // ---- the dim ground under every viaduct and footbridge: one soft dark ribbon, on road and pavement alike (the road takes no cast shadow)
+ if(Z.via?.length){const p=[],c=[],ix=[];for(const v of Z.via){const hw=v.w/2,soft=v.k==='foot'?1.5:3.5,dark=v.k==='foot'?.16:.3;let last=-1
+   for(let i=0;i<v.c.length-1;i++){const [ax,az,ay]=v.c[i],[bx,bz,by]=v.c[i+1],l=Math.hypot(bx-ax,bz-az);if(l<.05)continue;const nx=(bz-az)/l,nz=-(bx-ax)/l,n=Math.max(1,Math.ceil(l/4))
+    for(let k=0;k<=n;k++){const f=k/n,x=ax+(bx-ax)*f,z=az+(bz-az)*f,room=ay+(by-ay)*f-H(x,z),on=room>2.6?Math.min(1,(room-2.6)/1.5)*Math.max(.35,1-room/40):0,at=p.length/3
+     for(const [o,al]of[[-hw-soft,0],[-hw,1],[hw,1],[hw+soft,0]]){const px=x+nx*o,pz=z+nz*o;p.push(px,H(px,pz)+.17,pz);c.push(0,0,0,al*on*dark)}
+     if(k&&last>=0)for(let j=0;j<3;j++)ix.push(last+j,at+j,last+j+1,last+j+1,at+j,at+j+1);last=at}last=-1}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,4));g.setIndex(ix)
+  const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.name='zone shade';m.frustumCulled=false;m.renderOrder=-5;S.add(m);stats.shade=ix.length/3;chunks.shade=m}
  // ---- the still shadow of the town: trees and what is built now, then every chunk as it arrives
  const solidMat=new T.MeshBasicMaterial({side:T.DoubleSide}),trees=[],tall=Math.max(ring.top,...chunks.map(c=>c.cell.top))+10
  for(const [name,l]of Object.entries(groups)){const p=await plant(name),g=p.levels.mid||p.levels.near,m=new T.InstancedMesh(g,new T.MeshBasicMaterial({map:p.map,alphaTest:.4,side:T.DoubleSide}),l.length),o=new T.Object3D();l.forEach((e,i)=>{o.position.set(e.x,e.y,e.z);o.rotation.set(0,e.a,0);o.scale.set(e.k,e.k*e.tall,e.k);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.frustumCulled=false;trees.push(m)}

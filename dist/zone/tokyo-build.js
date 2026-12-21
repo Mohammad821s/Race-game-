@@ -15,7 +15,8 @@ const HS=[[15,0],[4,5,9,13,2,14],[6,10,11,12,1],[8,3,7]]
 // The sign picker and the shop alternation run per chunk, started from the chunk's own number, so a chunk comes out the same whatever order chunks are built in.
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
 const state=key=>{const h=hash(key),turn={};return {lastShop:-1,turn,seq:(k,n)=>{turn[k]=((turn[k]??((hash(k)^h)>>>0)%n-1)+1)%n;return (turn[k]*7+3)%n}}}
-export const terrain=t=>{const {x,z,cell,w,h,d}=t;return (px,pz)=>{const X=Math.min(Math.max((px-x)/cell,0),w-1.001),Y=Math.min(Math.max((pz-z)/cell,0),h-1.001),i=X|0,j=Y|0,a=X-i,b=Y-j,k=j*w+i;return ((d[k]*(1-a)+d[k+1]*a)*(1-b)+(d[k+w]*(1-a)+d[k+w+1]*a)*b)/100}}
+// Heights arrive as millimetre steps from one grid point to the next (enc 'mm-delta'); undone once, into centimetres.
+export const terrain=t=>{if(t.enc==='mm-delta'){const q=new Float32Array(t.d.length);let a=0;for(let i=0;i<q.length;i++){a+=t.d[i];q[i]=a/10}t.d=q;t.enc=null}const {x,z,cell,w,h,d}=t;return (px,pz)=>{const X=Math.min(Math.max((px-x)/cell,0),w-1.001),Y=Math.min(Math.max((pz-z)/cell,0),h-1.001),i=X|0,j=Y|0,a=X-i,b=Y-j,k=j*w+i;return ((d[k]*(1-a)+d[k+1]*a)*(1-b)+(d[k+w]*(1-a)+d[k+w+1]*a)*b)/100}}
 class Mesh{
  constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[]}
  v(x,y,z,nx,ny,nz,u,v,c,layer){this.p.push(x,y,z);this.n.push(nx*127,ny*127,nz*127,0);this.u.push(u,v);this.c.push(c[0]*200,c[1]*200,c[2]*200,layer)}
@@ -53,7 +54,7 @@ const hills=new WeakMap(),H_=zone=>{let h=hills.get(zone);if(!h)hills.set(zone,h
 // ---- which chunk owns what: worked out once at load from the plain arrays (cheap), so one chunk can be built on its own
 export function zoneIndex(zone,{size=250}={}){
  const cells=new Map(),CH=zone.chunk,[ox,oz]=zone.origin,m=Math.max(1,Math.round(size/CH))
- const at=(i,j)=>{const a=Math.floor(i/m),b=Math.floor(j/m),k=a+','+b;let c=cells.get(k);if(!c)cells.set(k,c={key:k,x:ox+(a+.5)*m*CH,z:oz+(b+.5)*m*CH,top:0,b:[],g:[],kerb:[],paint:[],tact:[],guard:[],via:[],pill:[]});return c}
+ const at=(i,j)=>{const a=Math.floor(i/m),b=Math.floor(j/m),k=a+','+b;let c=cells.get(k);if(!c)cells.set(k,c={key:k,x:ox+(a+.5)*m*CH,z:oz+(b+.5)*m*CH,top:0,b:[],g:[],kerb:[],paint:[],tact:[],guard:[],via:[],pill:[],boxes:[]});return c}
  const here=(x,z)=>at(Math.floor((x-ox)/CH),Math.floor((z-oz)/CH))
  zone.buildings.forEach((b,n)=>{const c=here(b.x,b.z);c.b.push(n);c.top=Math.max(c.top,(b.yt??b.y??0)/100+b.h/100)})
  for(const k in zone.ground)if(k!=='asphalt')for(const key in zone.ground[k]){const [i,j]=key.split(',').map(Number);at(i,j).g.push(k,key)}
@@ -63,6 +64,7 @@ export function zoneIndex(zone,{size=250}={}){
  ;(zone.guard||[]).forEach((c,n)=>{for(let i=0;i+1<c.length;i++)here((c[i][0]+c[i+1][0])/2,(c[i][1]+c[i+1][1])/2).guard.push(n,i)})
  ;(zone.via||[]).forEach((v,n)=>{const c=v.c;for(let i=0;i+1<c.length;i++){const o=here((c[i][0]+c[i+1][0])/2,(c[i][1]+c[i+1][1])/2);o.via.push(n,i);o.top=Math.max(o.top,c[i][2]+3,c[i+1][2]+3)}})
  ;(zone.pill||[]).forEach(([x,z,top],n)=>{const o=here(x,z);o.pill.push(n);o.top=Math.max(o.top,top+1.4)})
+ ;(zone.boxes||[]).forEach(([x,z,y,,,sy],n)=>{const o=here(x,z);o.boxes.push(n);o.top=Math.max(o.top,y+sy)})
  return {cells,size:m*CH}
 }
 const pack=(o,c)=>{for(const k of PARTS)if(c[k]?.i?.length)o[k]=c[k].pack();return o}
@@ -144,11 +146,18 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null}={}){
     w.quad([q[0],qy,q[2]],[p[0],py,p[2]],[p[0],py+par,p[2]],[q[0],qy+par,q[2]],[-N[0],0,-N[2]],u,[.9,.9,.9],v.k==='rail'?L.pier:L.barrier)}
   }
   for(const n of cell.pill){
-   const [x,z,top,wd,a,k]=zone.pill[n],w=ch.walls,y0=H(x,z)-1,s=Math.sin(a),c=Math.cos(a),hx=k==='foot'?.35:wd/2,hz=k==='foot'?.35:.9
+   const [x,z,top,wd,a,k]=zone.pill[n],w=ch.walls,y0=H(x,z)-1,s=Math.sin(a),c=Math.cos(a),thin=k==='foot'||k==='col',hx=thin?.35:wd/2,hz=thin?.35:.9
    const box=(hu,hv,ya,yb,col)=>{const P=(u,v,y)=>[x+c*u+s*v,y,z+s*u-c*v],U=hu=>[[0,0],[hu*2/W,0],[hu*2/W,(yb-ya)/3],[0,(yb-ya)/3]]
     w.quad(P(hu,hv,ya),P(-hu,hv,ya),P(-hu,hv,yb),P(hu,hv,yb),[s,0,-c],U(hu),col,L.pier);w.quad(P(-hu,-hv,ya),P(hu,-hv,ya),P(hu,-hv,yb),P(-hu,-hv,yb),[-s,0,c],U(hu),col,L.pier)
     w.quad(P(hu,-hv,ya),P(hu,hv,ya),P(hu,hv,yb),P(hu,-hv,yb),[c,0,s],U(hv),col,L.pier);w.quad(P(-hu,hv,ya),P(-hu,-hv,ya),P(-hu,-hv,yb),P(-hu,hv,yb),[-c,0,-s],U(hv),col,L.pier)}
-   box(hx,hz,y0,top,[1,1,1]);if(k!=='foot')box(hx*2.6,hz*1.1,top-.2,top+1.4,[.96,.96,.96])
+   box(hx,hz,y0,top,[1,1,1]);if(!thin)box(hx*2.6,hz*1.1,top-.2,top+1.4,[.96,.96,.96])
+  }
+  // Plain boxes from the bake (road closures, tunnel mouths, shutters, bollards): centre, base height, bearing, size across / up / along, layer, tone.
+  for(const n of cell.boxes){
+   const [x,z,y,a,sx,sy,sz,layer,r,g,bl]=zone.boxes[n],w=ch.walls,s=Math.sin(a),c=Math.cos(a),hu=sx/2,hv=sz/2,y1=y+sy,col=[r,g,bl],P=(u,v,yy)=>[x+c*u+s*v,yy,z+s*u-c*v],U=(m,h)=>[[0,0],[m/W,0],[m/W,h/3],[0,h/3]]
+   w.quad(P(hu,hv,y),P(-hu,hv,y),P(-hu,hv,y1),P(hu,hv,y1),[s,0,-c],U(sx,sy),col,layer);w.quad(P(-hu,-hv,y),P(hu,-hv,y),P(hu,-hv,y1),P(-hu,-hv,y1),[-s,0,c],U(sx,sy),col,layer)
+   w.quad(P(hu,-hv,y),P(hu,hv,y),P(hu,hv,y1),P(hu,-hv,y1),[c,0,s],U(sz,sy),col,layer);w.quad(P(-hu,hv,y),P(-hu,-hv,y),P(-hu,-hv,y1),P(-hu,hv,y1),[-c,0,-s],U(sz,sy),col,layer)
+   w.quad(P(-hu,-hv,y1),P(hu,-hv,y1),P(hu,hv,y1),P(-hu,hv,y1),[0,1,0],U(sx,sz),col,layer)
   }
  }
  yield

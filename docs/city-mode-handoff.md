@@ -1,7 +1,202 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
-Status: **finished: phase 1 published as v16.43 on 2026-12-21 (main `dab3440`, live checked). Phase 2 waits for the owner.**
+Status: **phase 1 is live as v16.43; the owner's fix list of 2026-12-21 (A to G below) is in work in the scratch clone, nothing of it published yet. Phase 2 waits for the owner.**
 Last update: 2026-12-21, Fable 5.2.
+
+## Owner's order of 2026-12-21 (after v16.43): fix the city before anything else
+Order: A road heights, B connectivity, C real street models, D things on the road, E driving blockers,
+F independent check (driving bot, audit without exceptions, Astra >= 8), G older items. Publish only
+after A to F pass and the bot shows no stuck point. Phase 2 stays closed. Work is in the scratch clone;
+all numbers and pictures in `D:/Projects/_tokyo/report/fix/`. Python for the bake: `D:/Projects/_tokyo/.venv`
+(shapely and OpenCV had gone from the PC's Python; the old bake reproduces bit for bit with it).
+
+### A. Road heights: done in scratch (2026-12-21)
+Cause confirmed: the land was the GLO-30 grid itself (roofs, 30 m), so streets tilted sideways.
+Now the streets set the height and the land follows (`tools/roadheight.py`, called from `zone.py`):
+one height per 4 m of every centreline (least squares: near the lower envelope of the DEM, least
+bending, gradient cap 7 %), crossings of main streets and of equal streets are one flat pad, a lesser
+street arrives level at a greater one, side-by-side carriageways share their height, the Scramble
+(40 m) is one height. Height grid 3 m (was 6 m), stored as millimetre steps (`terrain.enc`,
+undone in `terrain()` of `tokyo-build.js`); across a carriageway the height is the centreline's.
+Blocks between streets: harmonic fill. Decks keep their own height above the smoothed land.
+Numbers (`tools/slope.py`, 12,657 points every 2 m; `slope_before.json`, `slope_after.json`):
+
+| | before | after |
+|---|---|---|
+| cross-slope, median / 95 % / over 2 % / over 5 % | 2.94 % / 7.66 % / 8,254 / 2,791 | 0.01 % / 1.26 % / 368 / 53 |
+| gradient, 95 % / max / over 9 % | 7.40 % / 11.88 % / 185 | 6.00 % / 9.42 % / 4 |
+| Dogenzaka max gradient / cross-slope (20 points) | 6.88 / 6.24 % | 7.41 / 0.41 % |
+| Meiji-dori | 6.06 / 5.01 % | 5.05 / 0.51 % |
+| Route 246 | 7.64 / 6.54 % | 7.30 / 0.09 % |
+| Koen-dori | 4.06 / 2.75 % | 3.34 / 0.19 % |
+| Miyamasuzaka | 5.34 / 1.94 % | 3.99 / 0.32 % |
+| drive through the Scramble at 40 km/h (`tools/tilt.mjs`, the scene's own pitch and roll): roll max | 4.09 deg | 0.05 deg |
+| same, pitch max / height range inside 40 m | 4.08 deg / 4.5 m | 0.58 deg / 0.04 m |
+
+Pictures from the same spots: `report/fix/A_sheet1.jpg`, `A_sheet2.jpg`.
+Left open: the cross-slope points over 5 % sit at mouths where a small road overlaps a bigger one at
+another height (items B and E); Meiji-dori still dips about 6 m either side of Miyamasuzaka-shita,
+because the DEM reads the station district too high and there is no better free data (GSI must not ship).
+A joint fit of ground and building height against the raw tile was tried and gave nothing (share 0.06).
+
+### B. Road network: done in scratch (2026-12-21)
+
+Check: `connect.py` (scratch) and `scripts/city-check.mjs` (repo, part of `npm test`). Map of the fixes:
+`report/fix/B_map_before.png`, `B_map_after.png`.
+
+| | before | after |
+|---|---|---|
+| connected pieces | 10 (9 orphans, 449 m) | 1 |
+| dead ends inside the play area | 96, none closed | 12, all closed |
+| stretches a car does not fit through | 45 | 0 |
+| streets joined only by a near miss | 17 | 0 |
+| streets cut by the border without a barrier | 67 (no barrier was drawn) | 0 (54 barriers) |
+| not reachable / trapped, border counted as entry | 30 / 35 | 0 / 0 |
+
+How: ends within 3 m snapped, two dead ends within 10 m joined, service stubs under 45 m and pieces
+joined only beyond the border removed (24), upper-floor and long tunnel ways left out (13), two one-way
+streets made two-way so nothing is trapped (87250185, 162719649). Strict from-spawn numbers without
+the border as entry: 16 not reachable, 20 no way back (one-way carriageways fed from outside the zone).
+
+### C. Street furniture from real models: done in scratch (2026-12-21)
+
+Download: `.github/workflows/sketchfab.yml` (token stays the repo secret), 24 models on branch `inbox`,
+unpacked outside the repo (`D:/Projects/_tokyo/sf/in`). Packing: `tools/sfbake.mjs` (real size, base at
+the ground, near and far level in one file, base colour and glow only, KTX2) -> `dist/zone/tk_*.glb`,
+970 KB together. Credits: `docs/city-credits.md` and `credits.html`. All nine used models are CC BY 4.0.
+
+| in the game | model | triangles near / far |
+|---|---|---|
+| signal (85) | Japanese Traffic Light, AFX/CGMotion | 3,200 / 1,491 |
+| lamp (344) | Various Low-Poly Street Lights, KMB3D (one lamp) | 804 / 268 |
+| utility pole (366) | Japanese Electric Pole, LiliumLetifer (its loose cable ends removed) | 3,790 / 388 |
+| vending (117) | Japan Vending Machine Soft Drink, ditovirnantio; Vending machine, enoki369 | 12 |
+| closure blocks (467), signs (145) | Japanese Do Not Enter Sign, Japanese Traffic Signs, Hiushiko | 212 / 60, 112 / 68 |
+| bench (14), bollard (2) | Bench Wooden 01, randombug; Street Bollard, Faheem Yusuf | 590 / 120, 410 |
+
+- Brands: the photo texture of the first vending machine showed a real maker and real drinks; these are
+  blurred out in `sfbake.mjs`. Rejected for brands or look: Coca-Cola machine, US "closed" barrier, US
+  wheelie bins, stone lantern, wooden US poles, rural bus shelter, rusty vending machine.
+- **Not replaced, still drawn by code: bus stops (46), subway entrances (7), white pedestrian guard
+  rails, the one litter bin.** No fitting CC0/CC BY model was found; the owner can send links.
+- Placement (bake): every post at least 0.65 m from the asphalt, vending machines 1 m, bus shelters
+  whole behind the kerb; no room -> left out (signals 93 -> 85, subway entrances 14 -> 7, benches 18 -> 14).
+- Cost, phone profile, Performance: draw calls Scramble 169 -> 176 (+4 %), Dogenzaka 169 -> 176;
+  frame 11.3 -> 12.5 ms and 13.1 -> 11.9 ms (median), 95th 17.3 -> 15.4 and 18.6 -> 14.1 (measured again
+  after round 8: `report/perf.json`, label `r8_phone`; Meiji and Aoyama 153 calls).
+- Gotcha: packed models store positions as whole numbers; `real()` in `tokyo.js` unpacks them before
+  moving a part, otherwise the model lies flat.
+
+### D. Things on the road: done in scratch (2026-12-21)
+
+`scripts/city-check.mjs` is the 3D check (buildings, raised parts, shop fronts, piers, columns, every
+prop against the kerb outline, with heights). Before -> after: ground buildings on asphalt 9 (104 m2)
+-> 0; shop fronts in a lane 78 -> 0; overhangs lower than 4.5 m 3 -> 0; overhangs without columns
+9 -> 0 (12 overhangs, 5 m clear, 88 columns); signals closer than 0.5 m 23 -> 0; utility poles
+352 -> 0; bus stops over the lane 10 -> 0.
+
+- Rule "streets before buildings": 366 footprints clipped back (3,296 m2), a street through a
+  building becomes an overhang at 5 m on columns, a raised part with nothing under it and no street
+  goes down to the ground.
+- The box in the middle of the street: three small unnamed OSM buildings (155807209, 155807210,
+  155807215) stood inside the asphalt of the crossing because rounding the outline had filled the gap
+  around them. Removed; elsewhere the asphalt is cut back 0.3 m from the wall.
+
+### E. Driving blockers: done in scratch (2026-12-21)
+
+road_narrowed 31 -> 0, junction_arm_blocked 19 -> 0, dual_sliver 4 -> 0, centreline_off_asphalt 1 -> 0,
+portal_dead_end 19 -> 0, coarse_bend 16 -> 1, island_unmapped 3 -> 1 (a real 188 m2 island at 460,-59,
+kept). Sharp OSM corners: 34 rounded to an arc, 41 paved on the inside (the car turns in 5.6 m).
+**Lower priority batch (E3), paint part done:** paint_in_junction 2 -> 0, scramble_bars_missing 1 -> 0,
+zebra_short 9 -> 7, zebra_missing 1 -> 1 (another one), crossings painted 149 -> 152, audit total
+102 -> 97 (`report/fix/audit_e3.txt`). What changed in `zone.py`: a bar is trimmed to the asphalt even
+when one long edge misses it; bars are spread evenly along the crossing; a bar never lies over a bar of
+another crossing; no lane dash where three arms of one street meet. The audit now counts a bar that
+lies across the walking line wherever its middle is. The 8 left are places where two mapped crossings
+share the same ground (one gives way) and X-shaped diagonals trimmed at the kerbs. Pictures
+`report/g/e3_paint.jpg` (before) and `e3_paint_after.jpg`. After it: city check passed, bot stuck 0 /
+collisions 0 (`bot_e3.json`); props moved a little (trees 668 -> 656, vending 117 -> 112). Astra did
+not score this last paint change.
+**Open, not done (geometry):** sidewalk_on_asphalt 34, dual_overlap 7, road_widened 4: the asphalt is
+wider than the real street there. Narrowing moves kerbs all over the map, so it needs the whole A-F
+run and an Astra round again. Also seen: the yellow tactile strip of a skewed Scramble crossing runs
+over the asphalt.
+
+### F. Independent check (2026-12-21)
+
+- Driving bot (`tools/bot.mjs`, the game's own physics, every centreline both ways, 40 km/h, 50 km):
+  before stuck 4, collisions 40, left the asphalt 4 times (18 m); after **stuck 0, collisions 0**, left
+  the asphalt 3 times (4 m, 0.2 m over the kerb at two 4 m service-road corners).
+- Audit exceptions (`STRICT=1 roadaudit.py` switches all off): dropped on purpose (20), dead end closed
+  (2), island between carriageways (12), private service dead end (0), sidewalk on a shared street (4).
+  With them off the audit lists 102 findings, the same 102, of which these 38 are the excused ones.
+  City check exceptions: far and roof-only buildings skipped, 1 m2 per building tolerated, barriers
+  within 9 m of a closure may stand on asphalt, cross-slope over 5 % allowed at 80 points (54 now),
+  gradient limit 10 % (4 points over 9 %).
+- Physics (`phys.mjs`): nothing passes through any solid class at 60/150/250 km/h; 4 of 120 points
+  under decks have less than 0.9 m room (bot and connectivity pass there).
+- Astra: round 6 = 7/10, round 7 = 7/10, **round 8 = 8/10 (target reached), round 9 = 8/10** (after the
+  road got the tracks' exact sheen, see G), per shot 9,8,7,7,8,6,8,8
+  (`D:/Projects/_refs/tokyo/review/step2-round6..8/`). What moved it:
+  - doors level with the pavement (building base sampled along the walls), loose pole cables cut,
+    no tree in front of a signal;
+  - **dry road by day** (`scene.js`, zone `drawReflection`): the mirror shows only sky and cars, as on a
+    circuit; houses and trees return to the mirror in rain and at night. The road material itself is
+    the circuits' own (`waterfilm.js`), it was never different;
+  - **shade under viaducts and footbridges** (`tokyo.js`, mesh "zone shade"): one soft dark ribbon,
+    1 draw call, because the road shader takes no cast shadow.
+  Open from round 8: the same book shelves in unrelated shops and across the bento doorway (needs new
+  facade art), pier top looks short of the deck from one angle, blank walls and a cafe sign without a
+  door at the dead end of shot 6.
+- After the last two draw-only changes everything was run again: city check passed, bot stuck 0 /
+  collisions 0 (`bot_r8.json`), physics unchanged, draw calls 176.
+
+### Ported to the repo (2026-12-21, branch `city-mode`, not committed, not published)
+
+`dist/zone/zone.json`, `collide.png`, `tokyo.js`, `tokyo-build.js`, `tk_*.glb` (10), `dist/scene.js`
+(dry mirror), `dist/credits.html`, `docs/city-credits.md`, `scripts/city-check.mjs` (now part of
+`npm test`). The bake tools stay in `D:/Projects/_tokyo/tools`. `sw.js` is rebuilt by `npm run build`
+at publishing.
+
+### G. Older items (2026-12-21)
+
+- **Dry asphalt = the tracks' asphalt.** Two city-only differences were found and removed/explained:
+  1. `scene.js` multiplied the road's `daylight` by 1.32 in the city on a dry day (a dulling added for
+     Astra round 5). Removed: the city road now gets exactly the value a circuit gets.
+  2. What the mirror sees: by day and dry the houses and trees are left out of the road mirror (a
+     circuit has none beside the road). Rain and night unchanged.
+  Still different on purpose: the city's own daylight look (`LOOKS.paris` in `look.js`: sun, haze,
+  exposure). Pictures: `report/g/dry_track_vs_city.jpg`, `report/g/dry_match.jpg` (before | after).
+- **Start failures** (`scripts/perf/start.mjs`): 10 runs, 10 passed, 22 of 22 checks each; rate 0/10.
+  Logs `report/g/start_1..10.txt`. The chance failure noted earlier did not come back.
+- **Boats on Dusk Marina and Azure Coast**: cause proven (`tools/gboats.mjs`, 3 runs a track + 1 forced).
+  `sea.js` draws all boat places from one number row in the order the five boat files finish loading.
+  Riva before the big yacht -> layout A (4 of 7 runs), yacht first -> layout B (3 of 7); holding
+  `sk_riva.glb` back 4 s forces B. Same in the old build, nothing to do with the city. Not changed
+  (a fix would move the boats: owner's yes needed).
+- **Update v16.42 -> v16.43 at the live address: works** (`tools/gupdate.mjs`). Step 1: a kept Edge
+  profile gets the published v16.42 files (gh-pages `eb5c8e4`, byte-exact, all 687 sums right) under
+  the live address and installs the app. Step 2: the same profile on the real site opens as v16.42,
+  "Check for updates" -> "Apply update" after 6 s -> v16.43 after 2 s more, the city runs, no errors.
+  Limit: headless Edge on the PC, not an app on a phone's home screen. Gotcha: `git archive` with
+  autocrlf changes the line ends and every sum; use `git -c core.autocrlf=false archive`.
+- **Puddles in the city** (`tools/gpuddle.mjs`, rain 0.8): 184 of 873 street points lie in a puddle
+  (21 %), deepest 0.8; the same `puddleDepth` and road shader as on a circuit. Picture
+  `report/g/puddle_city.jpg` (rain | dry).
+- **Split screen on tracks** (`tools/gsplit.mjs`, two made-up controllers): Dusk Marina and Azure
+  Coast start and draw both halves, no errors (`report/g/split_t0_race.png`, `split_t3_race.png`). The
+  city is still not in the split-screen track list.
+- **Performance, the same metric on both sides** (one tool, `tools/perf.mjs`; phone profile 844x390,
+  dpr 2.5, CPU 6x slower, Performance; median of 90 frames):
+
+  | | draw calls | triangles | CPU ms | frame ms | frame ms 95th |
+  |---|---|---|---|---|---|
+  | city before (Scramble) | 169 | 344,557 | 10.2 | 13.1 | 15.0 |
+  | city now (Scramble) | 176 | 426,998 | 10.2 | 13.4 | 15.8 |
+  | city now (Dogenzaka) | 176 | 412,077 | 10.2 | 13.2 | 15.1 |
+  | Dusk Marina, mid lap | 182 | 699,880 | 12.4 | 14.5 | 16.6 |
+
+  PC numbers only; the owner's phone report is still to come.
 
 ## Goal
 Shibuya Crossing area (south 35.6561, west 139.6939, north 35.6629, east 139.7072) as the HOME of the

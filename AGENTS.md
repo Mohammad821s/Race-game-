@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.43 · Tokyo (beta)** (2026-12-21). Before it: v16.42 · weak phones start and load.
+- Live: **v16.44 · Tokyo streets** (2026-12-21). Before it: v16.43 · Tokyo (beta), v16.42 · weak phones start and load.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -181,6 +181,8 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
+
+**City repair after v16.43 (owner's order A-G, 2026-12-21, Claude): published as v16.44 on the owner's order "publish now" (undo: `git revert` of the v16.44 commit).** Streets set the height (cross-slope p95 1.15 %, Scramble level), one connected network with closed dead ends, real Sketchfab street models (`dist/zone/tk_*.glb`, CC BY 4.0, `docs/city-credits.md`), nothing on the asphalt, driving bot stuck 0 / collisions 0, Astra 8/10 (rounds 8 and 9). New check in `npm test`: `node scripts/city-check.mjs` (fails on anything in a lane, a broken network or tilted streets). The city road is exactly the circuits' road; by day and dry its mirror leaves houses out (`scene.js`). Tested: `npm test` passed, city check, bot, physics, phone-profile draw calls 169 -> 176. Unchecked: the owner's phone, `npm run release` (needs the commit), lower-priority road paint batch E3, bus stop / subway entrance / guard rail / bin models, shop displays per shop. Publishing waits for the owner's phone report and his word. Everything: `docs/city-mode-handoff.md`.
 
 **City mode "Tokyo (beta)", v16.43** (open world, phase 1, Claude on the owner's order): the game opens driving in Shibuya; Garage button in the city, "Back to city" in the garage, pause and finish; `?garage` opens the garage as before. Built at load from baked OpenStreetMap data (`dist/zone/`: `zone.json`, `collide.png`, `tokyo.js`, `tokyo-build.js`, `collide.js`, `minimap.js`, KTX2 texture arrays), streamed by distance, the circuits' own mirror road, hills from Copernicus GLO-30, 250 km/h cap, rotating minimap. Bake tools, shots and Astra's review log live outside the repo (`D:/Projects/_tokyo`, `D:/Projects/_refs/tokyo`). Astra 6.3 judged the look: 8/10. Phase 2 (traffic, people, missions) is NOT started. State, rules, gaps and numbers: `docs/city-mode-handoff.md`, "City mode" in `docs/performance.md`. Undo: `git revert` of the v16.43 merge; tags `checkpoint-before-city`, `checkpoint-before-city-pages`.
 

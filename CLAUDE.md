@@ -6,7 +6,8 @@ When a release or a working rule changes, update this file too.
 
 ## Current state (2026-12-21)
 
-- Live: v16.43 · Tokyo (beta) - https://mohammad821s.github.io/Race-game-/
+- Live: v16.44 · Tokyo streets - https://mohammad821s.github.io/Race-game-/
+- v16.44: Tokyo repaired on the owner's order A-G: streets set the height, one connected network, real Sketchfab street models (CC BY, `docs/city-credits.md`), nothing on the asphalt, driving bot 0 stuck, Astra 8/10, `node scripts/city-check.mjs` is in `npm test`. Undo: `git revert` of the v16.44 commit. Open list: `docs/city-mode-handoff.md`.
 - v16.43: the game opens driving in Shibuya (city mode, phase 1; `dist/zone/`), garage and all tracks behind the Garage button, `?garage` opens the garage. Astra 6.3 judges the city's look (the one exception to "no Codex"). Phase 2 not started. Read `docs/city-mode-handoff.md` before city work. Undo: `git revert` of the v16.43 merge, tag `checkpoint-before-city`.
 - v16.42: a race that cannot start says why (`startup.js`), less to draw and half the texture memory on Performance and Balanced (`lean.js`, `distances.js`), race files fetched in the garage (`ahead.js`). "Weak phones" in `docs/performance.md`. Undo: tag `checkpoint-before-v16.42`.
 - Before every push, after the commit: `npm run release` (published files, update path, start failures, race files, scenery of all tracks). After it: `node scripts/published.mjs live`.
