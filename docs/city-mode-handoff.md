@@ -9,11 +9,11 @@ Last update: 2026-12-21, Opus 5.5.
   **Shuto Expressway 3** (its own ways, layer 3), and the lanes of Route 246 marked `tunnel` at x 100 to 150 only pass under the railway. The expressway was in the game, but with no column for 540 m, its two halves overlapping by .9 m, its height
   following every bump of the hill. Now (`_tokyo/tools/expressway.py`, called by `zone.py`; try it alone with `ftry.py`, plan in `report/fly_plan.png`; drawn as `bents` in `tokyo-build.js`):
   - one deck line: at least 9.0 m free over the street (12 to 18 m at the station), never steeper than 3 %, 5.6 m or more over the footbridges, no building reaches it. Heights are ours: no source gives the real ones;
-  - 37 supports in the play area, 26 to 36 m apart (74 m over the Meiji-dori junction, where no free ground exists): 32 single columns with a hammerhead, 5 frames over the carriageway. No column on asphalt, on a crossing or by a guard rail;
+  - 37 supports in the play area, about 32 m apart (two long spans where no free ground exists: 74 m over the Meiji-dori junction, 70 m at the station): 32 single columns with a hammerhead, 5 frames over the carriageway. No column on asphalt, on a crossing or by a guard rail;
     27 trees that stood in a column or reached the deck are gone. Columns stop a car (`pill`, kind `bent`).
   - To look at only: not in `graph`, no walk line, not in the sidewalk check. `graph`, `ground`, `kerbs`, `paint`, `terrain` and signals are byte for byte those of v16.45.
   - Checks: paint 4, audit 95, connectivity and city check pass, all nine `npm test` parts, bot 50.01 km / 0 stuck / 0 collisions, physics as before. Phone profile, two runs each, middle frame of v16.45 -> now:
-    Scramble 13.1, 13.0 -> 13.7, 12.8; Meiji 12.8, 12.0 -> 13.2, 12.4; Dogenzaka 13.0, 12.9 -> 13.2, 12.6; Aoyama 11.5, 11.3 -> 12.2, 12.0; Route 246 12.0, 11.5 -> 12.2, 11.8 ms; draw calls the same. Pictures: `report/fly1`, `fly2` (`tools/flyshot.mjs`).
+    Scramble 13.1, 13.0 -> 13.7, 12.8; Meiji 12.8, 12.0 -> 13.2, 12.4; Dogenzaka 13.0, 12.9 -> 13.2, 12.6; Aoyama 11.5, 11.3 -> 12.2, 12.0; Route 246 12.0, 11.5 -> 12.2, 11.8 ms; draw calls the same. Pictures: `report/fly1`, `fly2` (`tools/flyshot.mjs`). Release checks on f21312f: files, update path, start, race files, scenery 64 of 64, all passed.
 - **Astra, last pass complete on all 96 tiles of the published layout: 105 items (13 high).** The pass had stopped after 24 tiles, so 72 were left, not 24; done now. List: `layout/alist7.txt`. By kind: crossing shape 26, width 24, road course 12, lane paint missing 9, junction
   shape 7, signals 7, islands 6, crossing missing 4, stray lane paint 4, stop line 3, other 3. Same groups as "What remains" below. Nothing was changed after it. Small faults seen by nobody before: thin black gaps along some kerbs of Route 246 (30,246; -120,318).
 - **Plan**: his answers are in `docs/city-traffic-plan.md`.
@@ -113,7 +113,7 @@ slowest 5 %: 15.0 -> 16.5, 13.9 -> 16.1, 14.0 -> 14.3, 13.2 -> 13.0 ms. Bot 50 k
   trees, bus stops or rails at 60/150/250; car roll on the Scramble 0.04 degrees at most.
 - Phone profile (Performance), v16.44 and now in one sitting, median frame: Scramble 12.3 -> 12.8, Meiji 12.0 -> 12.4, Dogenzaka 12.0 -> 12.8, Aoyama
   11.3 -> 11.1 ms; draw calls 153-176 -> 151-183; triangles 313-417 k -> 354-437 k; known textures 74.7 -> 80 MB.
-- Models are fetched with a short-lived branch whose copy of `sketchfab.yml` starts on push; the branch is deleted afterwards.
+- Models are fetched with a short-lived branch whose copy of `sketchfab.yml` starts on push; the branch is deleted afterwards. **Since the owner's rule on logins: ask him before each such push**, or he starts the workflow in the Actions tab.
 - `node scripts/race-files.mjs` without `check` WRITES `dist/racefiles.js`; use `check` for a test.
 
 ### Step 5. Plan for traffic and pedestrians
