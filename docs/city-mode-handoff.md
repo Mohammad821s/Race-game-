@@ -1,7 +1,16 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
-Status: **v16.45 is live: the owner's second order of 2026-12-21 (layout, full map, last models), published on his word.** His third order (same day) is done on branch `city-bridge`, **not pushed, not published: ask him first**. No traffic code before his phone report.
+Status: **v16.46 is live (expressway on supports), published on the owner's word of 2026-12-21.** His fourth order (below) is in work. No traffic or pedestrian code before his phone Performance report.
 Last update: 2026-12-21, Opus 5.5.
+
+## Owner's order of 2026-12-21, fourth: v16.46, Miyashita Park, 13 faults
+1. **v16.46 published** from `city-bridge` with the same release checks. His two photo-mode pictures were still wrong in it (checked first).
+2. **Models.** Before today the sources of the 13 city models were NOT in the main repo, only on `inbox` and in this PC's git. Now all 13 unchanged downloads are in `sources/city/` (34 MB, not in the published game), listed there and in `docs/city-credits.md`
+   with author, licence, link and file names; `scripts/city-check.mjs` part 4 fails when one is missing or not in the credits page. The 24 older models stay off the public `inbox`; local tags kept.
+3. **The place in his pictures**: x 101 to 139, z -257 to -289, west of Meiji-dori. It is not the expressway. It is the stair crossing between the two halves of **MIYASHITA PARK** and the four JR bridges beside it. Cause: OSM tags the building (relation 19370681,
+   3 levels, about 330 m long) with `layer=-1`, so `zone.py` dropped it as underground; its roof park (way 116806278, `level=3`) was drawn as sand on the street (the wide tan strip); the other tan strip is the JR track bed, drawn at street level
+   although OSM says `embankment`, `level=2`. Every footbridge way was its own deck, so barriers ran through each other. Rebuild: branch `city-decks`.
+4. The faults pass: branch `city-faults`, after 3.
 
 ## Owner's order of 2026-12-21, third (after v16.45): publish, Astra's rest, flyover, plan, logins, inbox
 - **Published** v16.45: `main` 60f05f3, `gh-pages` afeb3fe, live files 722 of 722. Local tags `checkpoint-v16.45`, `checkpoint-v16.45-pages`.

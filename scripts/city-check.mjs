@@ -2,7 +2,8 @@
 //  1. on the road, in 3D: every building, raised part, shop front, pier, post, signal, vending machine, tree, rail and box against the
 //     drivable polygon, with heights: nothing stands in a lane, an overhang clears 4.5 m and stands on columns;
 //  2. connectivity: one network, a car fits everywhere (car width + 0.5 m), every dead end is closed, nothing is trapped;
-//  3. heights: streets do not tilt sideways, gradient capped, the Scramble is level.
+//  3. heights: streets do not tilt sideways, gradient capped, the Scramble is level;
+//  4. models: source file in the repo, author, licence and link in both credit lists.
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
@@ -102,6 +103,13 @@ if(g){const cross=[],grad=[];for(const [a,b,ow,w,pts] of g.e)for(let i=0;i+1<pts
  heights={points:cross.length,crossP95:+p95.toFixed(2),crossOver5:over5,gradientMax:+gmax.toFixed(2),scrambleRange:+(hi-lo).toFixed(3)}
  if(p95>LIMIT.crossP95)fails.push(`streets tilt sideways: 95 % of points within ${p95.toFixed(2)} % (limit ${LIMIT.crossP95})`);if(over5>LIMIT.crossOver5)fails.push(`${over5} points with more than 5 % cross-slope (limit ${LIMIT.crossOver5})`)
  if(gmax>LIMIT.gradientMax)fails.push(`gradient ${gmax.toFixed(1)} % (limit ${LIMIT.gradientMax})`);if(hi-lo>LIMIT.scrambleRange)fails.push(`the Scramble is not level: ${(hi-lo).toFixed(2)} m`)}
+// ================= 4. models: every tk_*.glb has its source file, a row in docs/city-credits.md and a line in the credits page
+const ROOT=path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/,'$1')),'..'),MD=fs.readFileSync(path.join(ROOT,'docs/city-credits.md'),'utf8').split('\n'),PAGE=fs.readFileSync(path.join(ROOT,'dist/credits.html'),'utf8')
+const models=fs.readdirSync(path.join(DIST,'zone')).filter(f=>/^tk_.*\.glb$/.test(f)),lost=[]
+for(const f of models){const row=MD.find(l=>l.startsWith('|')&&l.includes('`'+f+'`'))?.split('|').map(c=>c.trim());if(!row){lost.push(f+': no row in docs/city-credits.md');continue}
+ const [,,,src,,author,licence,link]=row,uid=/[0-9a-f]{32}/.exec(link||'')?.[0];if(!fs.existsSync(path.join(ROOT,'sources/city',(src||'').replaceAll('`',''))))lost.push(f+': no source file '+src)
+ if(!author||!/^CC (0|BY 4\.0)$/.test(licence||''))lost.push(f+': author or licence missing');if(!uid||!PAGE.includes(uid)||!PAGE.includes(author))lost.push(f+': not in the credits page')}
+if(lost.length)fails.push(...lost);console.log('city models',models.length,'with source file and credit',models.length-new Set(lost.map(l=>l.split(':')[0])).size)
 const report={ok:!fails.length,fails,onRoad:{buildingsOnAsphalt:nb,m2:+area.toFixed(1),overhangs:over,overhangsTooLow:low,overhangsWithoutColumns:noCol,shopFrontsInLane:shop,props:propCount},connectivity:conn,heights,examples:Object.fromEntries(Object.entries(notes).map(([k,v])=>[k,v.slice(0,6)]))}
 if(jsonOut)fs.writeFileSync(jsonOut,JSON.stringify({...report,all:notes},null,1))
 console.log('city on-road',JSON.stringify(report.onRoad));console.log('city connectivity',JSON.stringify(conn));console.log('city heights',JSON.stringify(heights),JSON.stringify(heightsAt))

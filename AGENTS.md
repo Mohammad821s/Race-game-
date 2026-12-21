@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.45 · Tokyo map** (2026-12-21). Before it: v16.44 · Tokyo streets, v16.43 · Tokyo (beta).
+- Live: **v16.46 · Tokyo bridge** (2026-12-21). Before it: v16.45 · Tokyo map, v16.44 · Tokyo streets.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -182,10 +182,12 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 
-**v16.45, live** (city, the owner's second order of 2026-12-21; published on his word): streets, crossings, stop lines and pavements laid out again after the map (paint faults 141 -> 4),
+**v16.46, live** (published on his word): the Shuto Expressway 3 over Route 246 on real supports, to look at only; the source file of every city model in `sources/city/`. Undo: `git revert`, tag `checkpoint-v16.45`.
+Open, his fourth order: Miyashita Park and the JR tracks are wrong (top of `docs/city-mode-handoff.md`).
+**v16.45** (city, the owner's second order; published on his word): streets, crossings, stop lines and pavements laid out again after the map (paint faults 141 -> 4),
 full map over a paused game (small map or M; `zone/bigmap.js`), last street furniture from Sketchfab (CC BY), a door in every shop. Unchecked: a real phone. Undo: `git revert` of the
 v16.45 commits; local tags `checkpoint-v16.44`, `checkpoint-v16.44-pages`. **No traffic or pedestrian code before the owner's phone Performance report** (plan: `docs/city-traffic-plan.md`).
-Ready on branch `city-bridge`, **not pushed, ask him before publishing**: the expressway over Route 246 on real supports, to look at only (all checks pass). All details: top of `docs/city-mode-handoff.md`.
+All details: top of `docs/city-mode-handoff.md`.
 
 **City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2 (traffic,
 people, missions) is NOT started. Bake tools and shots are outside the repo (`D:/Projects/_tokyo`). Rules, gaps, numbers, undo: `docs/city-mode-handoff.md`.
