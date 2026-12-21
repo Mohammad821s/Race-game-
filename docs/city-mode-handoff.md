@@ -1,6 +1,6 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
-Status: **v16.46 is live (expressway on supports), published on the owner's word of 2026-12-21.** His fourth order (below) is in work. No traffic or pedestrian code before his phone Performance report.
+Status: **v16.46 is live (expressway on supports), published on the owner's word of 2026-12-21.** His fourth order (below) is done on local branches `city-decks` and `city-faults`; publishing waits for his yes. No traffic or pedestrian code before his phone Performance report.
 Last update: 2026-12-21, Opus 5.5.
 
 ## Owner's order of 2026-12-21, fourth: v16.46, Miyashita Park, 13 faults
@@ -21,7 +21,16 @@ Last update: 2026-12-21, Opus 5.5.
    - Checks that keep it so: `scripts/city-check.mjs` part 5 (raised ways) and part 6 (`scripts/city-ground.mjs`: kerb slits on both detail levels, every tree on the ground or on a roof). Both were tried on a broken copy and failed as they should.
    - Results: paint 4, audit 95, connectivity pass, city check pass, nine `npm test` parts pass, bot 451 streets both ways 50.2 km / 0 stuck / 0 collisions, physics 5 of 137 points under decks blocked (before 8 of 117). Phone profile, two runs each, middle frame v16.46 -> now:
      Scramble 13.0, 13.0 -> 12.7, 12.8; Meiji four runs 14.1, 12.4, 12.6, 12.6 -> 16.4, 12.6, 12.6, 13.1 (the 16.4 did not come back); Dogenzaka 13.2, 13.2 -> 13.1, 13.0; Aoyama 11.8, 11.4 -> 12.2, 12.0; Route 246 12.0, 11.4 -> 11.7, 11.4 ms. Draw calls the same, triangles +3 to +7 %.
-4. The faults pass: branch `city-faults`, after 3.
+4. **The faults pass: done on `city-faults` (on top of `city-decks`), committed, not pushed, waits for his yes.** What is left, and every rejected note with its reason: `docs/city-remaining.md`.
+   - Of the 13 high notes 8 are fixed, 5 rejected. Fixed: crossing under the park (38,-298); divider (548,-120), missing because the two halves carry different names; dead-end alley (-408,-10) built and closed; loose island (172,2) removed; signal pole (52,241);
+     barrier of the bus loop (-10,22), 9 m as in the map; stripes at (-310,-205) and (-362,-162) reach the kerbs.
+   - Crossings: bars are spread evenly from kerb to kerb (middle gap .48 -> .22 m). Bends follow the map's outer corner. Side streets beside Route 246 are separated by a solid line. 10 trees on dividers narrower than 2.8 m left out. Black gaps of Route 246: fixed in 3 (widest .06 m).
+   - Road widths unchanged (one street of 452 differs by 4 cm after the bend fix, way 87250165). One road more, the alley: 451 -> 452.
+   - Results: Astra 105 -> 73 notes, high 13 -> 6; paint 5 (was 4; all where two crossings meet at a corner); audit 112 (was 95: the 17 or so more are the new solid lines, counted as "paint outside lanes" by design, all other kinds same or lower); connectivity, city check and nine `npm test` parts pass;
+     bot 452 streets both ways, 904 runs, 50.2 km / 0 stuck / 0 collisions; physics 5 of 137. Phone profile, two runs each, middle frame v16.46 -> now: Scramble 13.1, 13.2 -> 13.0, 12.8; Meiji 12.2, 12.5 -> 13.0, 12.4; Dogenzaka 12.5, 12.9 -> 12.7, 13.0; Aoyama 11.3, 12.2 -> 11.4, 11.7;
+     Route 246 11.6, 11.9 -> 11.6, 11.9 ms. Draw calls the same, triangles +3 to +6 %. Estimates from the PC; no real phone.
+   - Tools in `_tokyo/tools`: `photoshot.mjs` (Photo Mode pictures), `vplot.py` (asphalt and paint under the map's lines), `zgap.py` (bare asphalt at crossing ends), `seam.mjs` (kerb slits), `bot.mjs` with `SHARD=k/4` and `PORT` (four parts at once). State before the pass: `zone_decks.py`, `streetpaint_decks.py`, `layout/decks/`.
+   - Astra's map pictures had two faults of ours: covered streets were missing, and the brief did not say that z points south. Both corrected before the final run, so a few of the notes gone are gone for that reason.
 
 ## Owner's order of 2026-12-21, third (after v16.45): publish, Astra's rest, flyover, plan, logins, inbox
 - **Published** v16.45: `main` 60f05f3, `gh-pages` afeb3fe, live files 722 of 722. Local tags `checkpoint-v16.45`, `checkpoint-v16.45-pages`.
