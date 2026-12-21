@@ -4,9 +4,16 @@ import {zoneData} from './data.js'
 const ROAD={motorway:['#f2a23a','#7a4a10',1],trunk:['#f7d368','#7d6420',1],primary:['#f7e08e','#7d6c2c',1],secondary:['#ffffff','#5d6470',1],tertiary:['#f1f3f6','#5d6470',1],minor:['#cfd4dc','#4a505c',.9],service:['#a9afb9','#3f4550',.7],ped:['#d9c7a3','#00000000',.8]}
 const ORDER=['ped','service','minor','tertiary','secondary','primary','trunk','motorway']
 let made=null
+const PAD=70
 function paint(Z,ppm){
- const [x0,z0,x1,z1]=Z.box,pad=70,w=Math.ceil((x1-x0+pad*2)*ppm),h=Math.ceil((z1-z0+pad*2)*ppm),c=document.createElement('canvas');c.width=w;c.height=h
- const g=c.getContext('2d'),X=x=>(x-x0+pad)*ppm,Y=z=>(z-z0+pad)*ppm
+ const [x0,z0,x1,z1]=Z.box,w=Math.ceil((x1-x0+PAD*2)*ppm),h=Math.ceil((z1-z0+PAD*2)*ppm),c=document.createElement('canvas');c.width=w;c.height=h
+ return sheet(Z,c,ppm,x0-PAD,z0-PAD)
+}
+// Draws the part of the zone that falls on the canvas, whose top left corner is at (ox, oz) in metres, ppm pixels to the metre.
+export function sheet(Z,c,ppm,ox,oz){
+ const [x0,z0,x1,z1]=Z.box,w=c.width,h=c.height
+ const g=c.getContext('2d'),X=x=>(x-ox)*ppm,Y=z=>(z-oz)*ppm
+ const seen=(r,k=1)=>{let a=r.bb;if(!a){a=[1e9,1e9,-1e9,-1e9];for(const p of r.c){a[0]=Math.min(a[0],p[0]*k);a[1]=Math.min(a[1],p[1]*k);a[2]=Math.max(a[2],p[0]*k);a[3]=Math.max(a[3],p[1]*k)}r.bb=a}return X(a[2]+15)>0&&X(a[0]-15)<w&&Y(a[3]+15)>0&&Y(a[1]-15)<h}
  const line=(pts,k=1)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(X(p[0]*k),Y(p[1]*k)):g.moveTo(X(p[0]*k),Y(p[1]*k)))}
  // Outside the zone: nothing to drive on.
  g.fillStyle='#0c0f16';g.fillRect(0,0,w,h)
@@ -17,12 +24,12 @@ function paint(Z,ppm){
  for(const p of Z.waterp||[]){if(p.ly<0)continue;const c=p.c,shut=c.length>3&&Math.hypot(c[0][0]-c.at(-1)[0],c[0][1]-c.at(-1)[1])<1;line(c);if(shut){g.closePath();g.fillStyle='#2b5f8e';g.fill()}else{g.strokeStyle='#2b5f8e';g.lineWidth=Math.max(2,(p.w||8)*ppm);g.stroke()}}
  // Building blocks
  g.fillStyle='#3d4452';g.strokeStyle='#525a6a';g.lineWidth=Math.max(.5,ppm*.35)
- for(const b of Z.buildings){if(b.far)continue;for(const r of b.rings){line(r.c,.01);g.closePath();g.fill();g.stroke()}}
+ for(const b of Z.buildings){if(b.far)continue;for(const r of b.rings){if(!seen(r,.01))continue;line(r.c,.01);g.closePath();g.fill();g.stroke()}}
  g.lineCap='round';g.lineJoin='round'
  // Railways: a dark bed with sleepers
  for(const r of Z.rail||[]){line(r.c);g.strokeStyle='#161a22';g.lineWidth=Math.max(2,5*ppm);g.setLineDash([]);g.stroke();g.strokeStyle='#8b93a2';g.lineWidth=Math.max(1,1.4*ppm);g.setLineDash([4*ppm,3*ppm]);g.stroke();g.setLineDash([])}
  // Roads on the ground first, casing under fill, small classes under big ones; then what flies above them.
- const net=Z.net||[],wide=r=>Math.max(r.k==='ped'?1.2:1.6,r.w*ppm*ROAD[r.k][2])
+ const net=(Z.net||[]).filter(r=>seen(r)),wide=r=>Math.max(r.k==='ped'?1.2:1.6,r.w*ppm*ROAD[r.k][2])
  for(const up of[0,1]){
   const set=net.filter(r=>(r.ly>0)==!!up)
   for(const k of ORDER)for(const r of set){if(r.k!==k||k==='ped')continue;line(r.c);g.strokeStyle=up?'#20242c':ROAD[k][1];g.lineWidth=wide(r)+Math.max(1.5,ppm*1.6);g.stroke()}
@@ -33,10 +40,11 @@ function paint(Z,ppm){
  g.strokeStyle='#ff5a4e';g.lineWidth=Math.max(2,ppm*2.5);g.setLineDash([9*ppm,6*ppm]);g.strokeRect(X(x0),Y(z0),(x1-x0)*ppm,(z1-z0)*ppm);g.setLineDash([])
  return {c,X,Y,ppm}
 }
+// The whole zone as one picture, painted once and shared by the small map and the full one.
+export const whole=(Z,ppm=1.6)=>made?.Z===Z?made:made={Z,ox:Z.box[0]-PAD,oz:Z.box[1]-PAD,...paint(Z,ppm)}
 // reach: metres from the car to the rim of the window.
 export function cityMap(Z,{ppm=1.6,reach=150}={}){
- if(made?.Z!==Z)made={Z,...paint(Z,ppm)}
- const m=made,home=Z.garage||[Z.spots?.cross?.[0]||0,Z.spots?.cross?.[1]||0]
+ const m=whole(Z,ppm),home=Z.garage||[Z.spots?.cross?.[0]||0,Z.spots?.cross?.[1]||0]
  return function draw(canvas,car){
   const g=canvas.getContext('2d'),w=canvas.width,h=canvas.height,k=w/2/reach,s=Math.sin(-car.a),c=Math.cos(-car.a)
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h)

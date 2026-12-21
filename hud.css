@@ -138,4 +138,12 @@ body.city #hud>div:nth-child(-n+3),body.city #ghostGap,body.city #recover,body.c
 #cityLoad strong{font-size:clamp(40px,9vmin,84px);letter-spacing:.08em;text-transform:uppercase}#cityLoad span{opacity:.7;letter-spacing:.3em;text-transform:uppercase}
 #cityLoad i{width:44px;height:44px;margin-top:22px;border-radius:50%;border:4px solid #ffffff2e;border-top-color:#d4ff36;animation:cityspin 1s linear infinite}@keyframes cityspin{to{transform:rotate(1turn)}}
 #toCity{white-space:nowrap}
-body.city #map{width:clamp(132px,25vmin,236px);border-radius:50%;background:#0c0f16}
+body.city #map{width:clamp(132px,25vmin,236px);border-radius:50%;background:#0c0f16;pointer-events:auto;cursor:pointer;touch-action:none}
+#cityMap{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#0c0f16;color:var(--text);overflow:hidden}
+#cityMap:not([open]){display:none}#cityMap::backdrop{background:#0c0f16}
+#cityMap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}#cityMap canvas:active{cursor:grabbing}
+#cityMap h2{position:absolute;margin:0;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));font:italic 800 var(--t-xl)/1 var(--title);text-shadow:0 2px 8px #000;pointer-events:none}
+#cityMap button{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:var(--hit);height:var(--hit);background:#0a1020d9;border-color:var(--line-2)}
+#cityMap .mapTools{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;gap:var(--s2)}#cityMap .mapTools button{position:static}
+#cityMap .mapTools i{width:0;height:0;border:8px solid transparent;border-bottom:15px solid #d4ff36;border-top:0;margin:auto}
+#cityMap small{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));font-size:11px;color:var(--text-2);text-shadow:0 1px 3px #000;pointer-events:none}
