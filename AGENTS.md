@@ -189,7 +189,7 @@ Tested: all `npm test` parts, driving bot 0 stuck / 0 collisions, physics, map o
 Waits for the owner: his Performance report on v16.44 (no traffic code before it), publishing, a second level for the Route 246 flyover. All details: top of `docs/city-mode-handoff.md`.
 
 **v16.44, live** (city repair A-G): streets set the height, one connected network, real street models, `scripts/city-check.mjs` in `npm test`. Undo: `git revert` of the v16.44
-commit; local tags `checkpoint-v16.44`, `checkpoint-v16.44-pages`. Full text: "Moved from AGENTS.md (after v16.44)" in `CHANGELOG.md`, with v16.42 and the One Pro.
+commit; local tags `checkpoint-v16.44`, `checkpoint-v16.44-pages`. More: "Moved from AGENTS.md (after v16.44)" in `CHANGELOG.md`.
 
 **City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2 (traffic,
 people, missions) is NOT started. Bake tools and shots are outside the repo (`D:/Projects/_tokyo`). Rules, gaps, numbers, undo: `docs/city-mode-handoff.md`.
@@ -236,9 +236,6 @@ Open:
 - `verify.mjs` fails on the Ferrari SF90 XX geometry (known), since 2026-12-18 already at "Invalid Bolide tyre".
 - After a lost graphics context cars and palms stay dark until the next race. Smaller known gaps: "Moved from AGENTS.md (after v16.44)" in `CHANGELOG.md`.
 - Owner's decision: the LaFerrari in `fleet-hq` is CC BY-NC-SA 4.0 (the one in `fleet` is CC BY 4.0); `dist/credits.html` ends with a leftover Cloudflare script.
-
-Open ideas (none started): hood and bumper camera, GTAO for Ultra, dawn look,
-harder-than-Impossible level, APK/TWA wrapper, prize tuning.
 
 ## Tried and removed
 

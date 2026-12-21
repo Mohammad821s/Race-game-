@@ -372,6 +372,8 @@ One:1), solo and split, no mirrors. Evidence: `docs/hands/`.
 
 ## Moved from AGENTS.md (after v16.44)
 
+Open ideas (none started): hood and bumper camera, GTAO for Ultra, dawn look, harder-than-Impossible level, APK/TWA wrapper, prize tuning.
+
 **City mode "Tokyo (beta)", v16.43** (open world, phase 1, Claude on the owner's order): the game opens driving in Shibuya; Garage button in the city, "Back to city" in the garage, pause and finish; `?garage` opens the garage as before. Built at load from baked OpenStreetMap data (`dist/zone/`: `zone.json`, `collide.png`, `tokyo.js`, `tokyo-build.js`, `collide.js`, `minimap.js`, KTX2 texture arrays), streamed by distance, the circuits' own mirror road, hills from Copernicus GLO-30, 250 km/h cap, rotating minimap. Bake tools, shots and Astra's review log live outside the repo (`D:/Projects/_tokyo`, `D:/Projects/_refs/tokyo`). Astra 6.3 judged the look: 8/10. Phase 2 (traffic, people, missions) is NOT started. State, rules, gaps and numbers: `docs/city-mode-handoff.md`, "City mode" in `docs/performance.md`. Undo: `git revert` of the v16.43 merge; tags `checkpoint-before-city`, `checkpoint-before-city-pages`.
 
 - Never checked by an AI: a real phone, a mobile graphics chip, a hot phone, physical controllers, audio by ear. The music and app update rings were not seen running.
