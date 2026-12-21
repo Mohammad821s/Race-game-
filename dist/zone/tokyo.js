@@ -79,7 +79,7 @@ function facadeMaterial(col,nor){
   sh.vertexShader='attribute vec4 tone;varying vec4 vTone;varying vec2 vWall;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vTone=tone;vWall=uv;')
   sh.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray wallCol,wallNor;uniform float zNight;varying vec4 vTone;varying vec2 vWall;float zGlass,zLayer;vec3 zNor,zEmit;\n'+sh.fragmentShader
    .replace('#include <map_fragment>',`zLayer=floor(vTone.a*255.+.5);vec3 at=vec3(vWall.x,-vWall.y,zLayer);
-    vec3 wall=texture(wallCol,at).rgb;zNor=texture(wallNor,at).rgb;zGlass=zNor.b;float shop=step(zLayer,2.5);
+    vec3 wall=texture(wallCol,at).rgb;zNor=texture(wallNor,at).rgb;zGlass=zNor.b;float shop=max(step(zLayer,2.5),step(18.5,zLayer)*step(zLayer,21.5));
     vec3 tint=mix(vTone.rgb*1.275,vec3(1.),max(zGlass*.8,shop));diffuseColor.rgb*=wall*tint;
     // One number per window: which rooms are lit, and no two panes mirror the same piece of sky.
     vec2 pane=floor(vec2(vWall.x*8.,vWall.y));vec3 dice=fract(sin(vec3(dot(pane,vec2(12.98,78.2)),dot(pane,vec2(39.3,11.1)),dot(pane,vec2(73.1,52.2)))+floor(vPlace.x*.09)+floor(vPlace.z*.09)*3.)*43758.5);
@@ -128,60 +128,43 @@ function groundMaterial(col,nor){
  }
  return m
 }
-const propMaterial=()=>{const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.05});m.customProgramCacheKey=()=>'tokyo-prop';m.onBeforeCompile=sh=>sunlit(sh);return m}
-// A part that shines by itself: lamp heads, vending machine fronts, signal lenses.
-const glowMaterial=()=>{const m=new T.MeshBasicMaterial({vertexColors:true});m.customProgramCacheKey=()=>'tokyo-glow';m.onBeforeCompile=sh=>{sh.uniforms.signGain=U.signGain;sh.fragmentShader='uniform float signGain;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=signGain;')};return m}
-function solid(parts){
- const p=[],n=[],c=[],ix=[];let k=0
- for(const [geo,col,x=0,y=0,z=0,rx=0,ry=0,rz=0] of parts){
-  const g=geo.clone().applyMatrix4(new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(1,1,1))),C=new T.Color(col)
-  for(let i=0;i<g.attributes.position.count;i++){for(const [a,o]of[[g.attributes.position,p],[g.attributes.normal,n]])o.push(a.getX(i),a.getY(i),a.getZ(i));c.push(C.r,C.g,C.b)}
-  for(const i of g.index.array)ix.push(k+i);k+=g.attributes.position.count
- }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);return g
-}
-const B=(w,h,d)=>new T.BoxGeometry(w,h,d),Y=(a,b,h,s=8)=>new T.CylinderGeometry(a,b,h,s)
-const STEEL='#8e969a',DARK='#22262a',CONC='#a7a59e'
-// Each thing: [lit solid, self-shining solid or null]. They face -z (towards the road) before the turn.
-const MADE={
- bus:()=>[solid([[B(4,.1,1.6),'#5d666a',0,2.5],[B(.08,2.5,.08),'#5d666a',-1.9,1.25,.7],[B(.08,2.5,.08),'#5d666a',1.9,1.25,.7],[B(3.8,1.6,.04),'#9fb3b8',0,1.5,.75],[Y(.04,.04,2.6,6),'#e8e8e8',2.4,1.3,-.4],[Y(.3,.3,.05,14),'#f0f0ee',2.4,2.5,-.4,1.57]]),null],
- metro:()=>[solid([[B(.12,1.1,4.2),'#bfc4c7',-1.3,.6,2.2],[B(.12,1.1,4.2),'#bfc4c7',1.3,.6,2.2],[B(2.7,1.1,.12),'#bfc4c7',0,.6,4.3],[B(2.9,.12,4.6),'#8f979b',0,2.7,2.2],[B(.1,2.7,.1),'#8f979b',-1.35,1.35,.1],[B(.1,2.7,.1),'#8f979b',1.35,1.35,.1],[B(2.4,.02,4),'#1b1d1f',0,.14,2.2]]),solid([[B(2.6,.36,.05),'#eaf2ff',0,2.4,.02]])],
- bin:()=>[solid([[B(.5,.9,.5),'#6c7478',0,.45]]),null],
-}
+// One thing standing in many places. A spot: x, z, turn, height, size, and for a rail panel its slope along itself and its stretch.
 function stand(S,levels,spots,reach,shadow=true){
- const o=new T.Object3D(),ms=spots.map(([x,z,a,y=0,k=1])=>{o.position.set(x,y,z);o.rotation.set(0,-a,0);o.scale.setScalar(k);o.updateMatrix();return o.matrix.clone()})
+ const o=new T.Object3D(),ms=spots.map(([x,z,a,y=0,k=1,slope=0,long=1])=>{o.position.set(x,y,z);o.rotation.set(0,-a,slope,'YXZ');o.scale.set(k*long,k,k);o.updateMatrix();return o.matrix.clone()})
  const meshes=levels.map((l,i)=>l.map(([g,m])=>{const e=new T.InstancedMesh(g,m,spots.length);e.frustumCulled=false;e.count=0;e.castShadow=shadow&&!i&&!m.isMeshBasicMaterial;e.receiveShadow=true;e.name='zone prop';S.add(e);return e}));let lx=1e9,lz=1e9,ls=0
  return (x,z,scale)=>{if(Math.hypot(x-lx,z-lz)<6&&ls===scale)return;lx=x;lz=z;ls=scale;const n=levels.map(()=>0)
   spots.forEach((s,i)=>{const d=Math.hypot(s[0]-x,s[1]-z),l=reach.findIndex(r=>d<r*scale);if(l<0)return;for(const e of meshes[l])e.setMatrixAt(n[l],ms[i]);n[l]++})
   meshes.forEach((l,i)=>l.forEach(e=>{e.count=n[i];e.visible=n[i]>0;e.instanceMatrix.needsUpdate=true}))}
 }
+// Guard rails as panels of about two metres, end to end along each line and up and down with the ground.
+function panels(rails=[],H){
+ const LONG=2.03,out=[]
+ for(const c of rails){const at=[0];for(let i=1;i<c.length;i++)at.push(at[i-1]+Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]));const L=at[at.length-1],n=Math.max(1,Math.round(L/LONG));let k=0
+  const P=s=>{while(k<c.length-2&&at[k+1]<s)k++;const f=Math.min(1,(s-at[k])/(at[k+1]-at[k]||1)),x=c[k][0]+(c[k+1][0]-c[k][0])*f,z=c[k][1]+(c[k+1][1]-c[k][1])*f;return [x,z,H(x,z)+.13]}
+  let a=P(0);for(let i=1;i<=n;i++){const b=P(L*i/n),l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>.3)out.push([(a[0]+b[0])/2,(a[1]+b[1])/2,Math.atan2(b[1]-a[1],b[0]-a[0]),1,(a[2]+b[2])/2,Math.atan2(b[2]-a[2],l),l/LONG]);a=b}}
+ return out
+}
 function mesh(pack,material,name){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pack.position,3));g.setAttribute('normal',new T.BufferAttribute(pack.normal,4,true));g.setAttribute('uv',new T.BufferAttribute(pack.uv,2));g.setAttribute('tone',new T.BufferAttribute(pack.tone,4,true));g.setIndex(new T.BufferAttribute(pack.index,1));g.computeBoundingSphere()
  const m=new T.Mesh(g,material);m.name=name;m.matrixAutoUpdate=false;return m
 }
-// White pipe rail: two pipes and a post every two metres, drawn here.
-function pipeRail(){
- const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle='#eef0f1';for(const y of[6,52])g.fillRect(0,y,256,13);g.fillRect(0,0,13,128);g.fillStyle='#b9bdc0';for(const y of[16,62])g.fillRect(0,y,256,3)
- const t=new T.CanvasTexture(c);Object.assign(t,{wrapS:T.RepeatWrapping,colorSpace:T.SRGBColorSpace,anisotropy:8});return t
-}
 // How the town is streamed. Distances are from the car to a chunk's centre less its half diagonal, as the visibility below.
 // BODY (walls, ground) is seen as far as the camera reaches: 1400 m x render distance on every tier, and the day haze hides
-// nothing at that range, so it loads out to there. DETAIL (roof machines, rails, signs) only draws inside the sign range of
+// nothing at that range, so it loads out to there. DETAIL (roof machines, signs) only draws inside the sign range of
 // each tier, so it loads just past it. Unloading waits for a wider margin so a chunk on the edge does not come and go.
 const SYNC=110,BODY_MORE=40,BODY_KEEP=250,DETAIL_MORE=40,DETAIL_KEEP=150,BUDGET=[4,6,8,10]
-const BODY=['walls','ground'],DETAIL=['extra','rail','signs']
+const BODY=['walls','ground'],DETAIL=['extra','signs']
 export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const low=q.has('small')||detail.phone||tier===0,w=low?1024:2048,s=low?'_s':'',size=Number(q.get('chunk')||250)
  const t0=performance.now(),Z=await zoneData(),t1=performance.now(),H=terrain(Z.terrain)
- const [fc,fn,gc,gn,atlas]=await Promise.all([strip(`tk_facade_col${s}`,w,w/4,19,true),strip(`tk_facade_nor${s}`,w,w/4,19),strip(`ground_col${s}`,w/2,w/2,8,true),strip(`ground_nor${s}`,w/2,w/2,8),pictures.loadAsync(`zone/signs${s}.0.ktx2`)])
+ const [fc,fn,gc,gn,atlas]=await Promise.all([strip(`tk_facade_col${s}`,w,w/4,23,true),strip(`tk_facade_nor${s}`,w,w/4,23),strip(`ground_col${s}`,w/2,w/2,8,true),strip(`ground_nor${s}`,w/2,w/2,8),pictures.loadAsync(`zone/signs${s}.0.ktx2`)])
  const t2=performance.now(),opts={detail:true,step:low?14:9},index=zoneIndex(Z,{size}),ring=buildRing(Z,opts);stats.ring=performance.now()-t2
  Object.assign(atlas,{colorSpace:T.SRGBColorSpace,anisotropy:8});stats.texture+=sized(atlas)
  U.zNight.value=night?1:0;U.signGain.value=night?1.25:.82
  const facade=facadeMaterial(fc,fn),land=groundMaterial(gc,gn)
- const iron=new T.MeshStandardMaterial({map:pipeRail(),alphaTest:.4,side:T.DoubleSide,roughness:.5,color:0xb9bdc0})
  const signs=new T.MeshBasicMaterial({map:atlas});signs.customProgramCacheKey=()=>'tokyo-sign'
  signs.onBeforeCompile=sh=>{sh.uniforms.signGain=U.signGain;sh.vertexShader='attribute vec4 tone;varying float vGain;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vGain=tone.r*1.275;');sh.fragmentShader='uniform float signGain;varying float vGain;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=vGain*signGain;')}
- const look={walls:[facade,1],extra:[facade,1],rail:[iron,0],ground:[land,0],signs:[signs,0]}
+ const look={walls:[facade,1],extra:[facade,1],ground:[land,0],signs:[signs,0]}
  const add=(o,k,pack)=>{const [m,cast]=look[k],a=o[k]=mesh(pack,m,'zone '+k);a.castShadow=!!cast;a.receiveShadow=k!=='signs';S.add(a);return a}
  // ---- the outer ring and every carriageway: built now, kept for good
  const outer={key:'ring',x:0,z:0,ring:true};for(const k of['walls','ground'])if(ring[k])add(outer,k,ring[k])
@@ -189,7 +172,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  if(ring.road){const p=ring.road.position,n=p.length/3,P=new Float32Array(n*3),uv=new Float32Array(n*2),hd=new Float32Array(n*2);for(let i=0;i<n;i++){P[i*3]=p[i*3];P[i*3+1]=-p[i*3+2];P[i*3+2]=p[i*3+1];uv[i*2]=p[i*3]/4;uv[i*2+1]=p[i*3+2]/4;hd[i*2+1]=1}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('heading',new T.BufferAttribute(hd,2));g.setIndex(new T.BufferAttribute(ring.road.index,1))
   const a=outer.road=new T.Mesh(g,road?.material||land);a.name='zone road';a.rotation.x=-Math.PI/2;a.matrixAutoUpdate=false;a.updateMatrix();(road?.group||S).add(a)}
- const chunks=[...index.cells.values()].map(cell=>({key:cell.key,x:cell.x,z:cell.z,cell,d:0,body:false,det:false,lit:false,walls:null,extra:null,rail:null,ground:null,signs:null}))
+ const chunks=[...index.cells.values()].map(cell=>({key:cell.key,x:cell.x,z:cell.z,cell,d:0,body:false,det:false,lit:false,walls:null,extra:null,ground:null,signs:null}))
  // ---- every light that reaches the street, as one small picture: pools under lamps, and what a wet road mirrors. Sign light is added as each chunk is first built.
  const box=[Z.box[0]-60,Z.box[1]-60,Z.box[2]+60,Z.box[3]+60],GW=low?512:1024,mpp=(box[2]-box[0])/GW,GH=Math.ceil((box[3]-box[1])/mpp)
  const glow=document.createElement('canvas');glow.width=GW;glow.height=GH;const gx=glow.getContext('2d');gx.fillStyle='#000';gx.fillRect(0,0,GW,GH);gx.globalCompositeOperation='lighter'
@@ -206,16 +189,16 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
   ;(groups[name]||=[]).push({x,z,y:H(x,z)+.05,k,tall:1,a:r*6.28,tint:[b*.95,b*1.04,b*.8],r})}
  const share=[.6,.85,1,1][tier],updates=await Promise.all(Object.entries(groups).map(([name,l])=>field(S,R,name,'tree',l.filter(e=>e.r<share),detail)))
  // ---- street furniture
- const made=propMaterial(),shineMat=glowMaterial(),props=[],put=(k,spots,reach,shadow=true)=>{if(!spots?.length)return;const [a,b]=MADE[k]();props.push(stand(S,[b?[[a,made],[b,shineMat]]:[[a,made]]],spots.map(([x,z,r=0])=>[x,z,r,H(x,z)+.13,1]),[reach],shadow))}
+ const props=[]
  // real models: lamp, signal, utility pole, vending machines, bench, bollard, road-closed blocks, signs.  [near, far] metres
  const lit=m=>m.emissiveMap||m.emissive.r+m.emissive.g+m.emissive.b>0
  const putReal=async(name,spots,near,reach,{shadow=true,glow=[1,1],y=.13}={})=>{if(!spots?.length)return;const m=await real(name);for(const [,mat]of m.near)if(lit(mat))mat.emissiveIntensity=(mat.emissiveIntensity||1)*glow[night?1:0]
-  props.push(stand(S,[m.near,m.far.length?m.far:m.near],spots.map(([x,z,r=0])=>[x,z,r,H(x,z)+y,1]),[near,reach],shadow));stats.real=(stats.real||0)+spots.length}
+  props.push(stand(S,[m.near,m.far.length?m.far:m.near],spots.map(([x,z,r=0,k=1,h,slope,long])=>[x,z,r,h??H(x,z)+y,k,slope,long]),[near,reach],shadow));stats.real=(stats.real||0)+spots.length}
  const vendAt=i=>(Z.vend||[]).filter((_,j)=>j%2===i).map(([x,z,a,sd])=>[x,z,a+(sd>0?Math.PI/2:-Math.PI/2)])
  await Promise.all([putReal('lamp',Z.props.lamp,low?45:70,low?260:420,{glow:[0,1.5]}),putReal('signal',Z.props.signal,low?50:80,low?200:320),putReal('pole',Z.poles,low?40:60,low?170:300),
   putReal('vend_a',vendAt(0),40,low?120:200,{shadow:false,glow:[.25,1.2]}),putReal('vend_b',vendAt(1),40,low?120:200,{shadow:false}),putReal('bench',Z.props.bench,30,80,{shadow:false}),putReal('bollard',Z.props.bollard,30,80,{shadow:false}),
-  putReal('block',Z.blocks,40,low?160:240,{y:0}),putReal('sign_a',(Z.signs||[]).filter(q=>q[3]===0),45,low?120:180,{y:0,shadow:false}),putReal('sign_b',(Z.signs||[]).filter(q=>q[3]===1),45,low?120:180,{shadow:false})])
- put('bus',Z.props.bus,160,false);put('metro',Z.props.metro,220);put('bin',Z.props.bin,70,false)
+  putReal('block',Z.blocks,40,low?160:240,{y:0}),putReal('sign_a',(Z.signs||[]).filter(q=>q[3]===0),45,low?120:180,{y:0,shadow:false}),putReal('sign_b',(Z.signs||[]).filter(q=>q[3]===1),45,low?120:180,{shadow:false}),
+  putReal('shelter',Z.props.bus,35,low?160:240,{shadow:false}),putReal('metro',Z.props.metro,60,low?220:300,{glow:[.3,1.3]}),putReal('bin',Z.props.bin,30,70,{shadow:false}),putReal('guard',panels(Z.guard,H),low?22:35,low?150:240,{shadow:false})])
  // ---- overhead wires between the poles: three sagging lines
  if(Z.wires?.length){const p=[];for(const [i,j]of Z.wires){const a=Z.poles[i],b=Z.poles[j],ya=H(a[0],a[1]),yb=H(b[0],b[1]);for(const [h,sag,off]of[[10.3,.5,.8],[10.3,.5,-.8],[9.4,.6,.6],[9.4,.6,-.6],[7.4,.9,0],[7.0,1.,.1]]){const ox=Math.cos(a[2])*off,oz=Math.sin(a[2])*off;let last=null
     for(let k=0;k<=6;k++){const f=k/6,x=a[0]+(b[0]-a[0])*f+ox,z=a[1]+(b[1]-a[1])*f+oz,y=ya+(yb-ya)*f+h+.13-sag*4*f*(1-f);if(last)p.push(...last,x,y,z);last=[x,y,z]}}}
@@ -238,7 +221,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  let job=null
  // One chunk from data to screen, in steps small enough for a frame: build, its sign light, its meshes, its shadow.
  function* work(c,body,det){
-  const o=yield* buildChunk(Z,c.cell,{...opts,want:{walls:body,ground:body,extra:det,rail:det,signs:det}})
+  const o=yield* buildChunk(Z,c.cell,{...opts,want:{walls:body,ground:body,extra:det,signs:det}})
   if(!c.lit){for(let i=0;i<o.lights.length;i+=150){shine(o.lights.slice(i,i+150));if(night)yield}c.lit=true}
   const fresh=[]
   for(const k of[...body?BODY:[],...det?DETAIL:[]])if(o[k]&&!c[k]){const [m,cast]=look[k],a=mesh(o[k],m,'zone '+k);a.castShadow=!!cast;a.receiveShadow=k!=='signs';fresh.push([k,a]);yield}
@@ -281,7 +264,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
   const scale=D.houseLight/190;U.zWet.value=T.MathUtils.smoothstep(forecast?.rain||0,0,.45)
   if(!driving){driving=true;ST.firstFrame={after:performance.now()-ready,built:ST.built,pending:ST.pending}}
   pump(x,z,budget)
-  for(const c of chunks){const d=c.d;if(c.extra)c.extra.visible=d<260*scale;if(c.rail)c.rail.visible=d<170*scale;if(c.signs)c.signs.visible=d<(low?420:900)*scale}
+  for(const c of chunks){const d=c.d;if(c.extra)c.extra.visible=d<260*scale;if(c.signs)c.signs.visible=d<(low?420:900)*scale}
   if(chunks.wires)chunks.wires.visible=true
   for(const f of updates)f(x,z);for(const f of props)f(x,z,scale)
  }

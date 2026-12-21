@@ -1,7 +1,11 @@
 // Tokyo zone: turns the compact zone source into merged meshes, one set per chunk. Plain arrays only (page, worker or Node).
-export const L={konbini:0,izakaya:1,boutique:2,service:3,tileWhite:4,tileBrown:5,concrete:6,office:7,curtain:8,curtainB:9,apartment:10,blank:11,panel:12,karaoke:13,roofslab:14,mech:15,pier:16,girder:17,barrier:18}
+export const L={konbini:0,izakaya:1,boutique:2,service:3,tileWhite:4,tileBrown:5,concrete:6,office:7,curtain:8,curtainB:9,apartment:10,blank:11,panel:12,karaoke:13,roofslab:14,mech:15,pier:16,girder:17,barrier:18,cafe:19,noodle:20,bright:21,backwall:22}
 export const GROUND={asphalt:0,sett:1,pave:2,gravel:3,grass:4,kerb:5,paint:6,flower:7}
-const FH=[3.6,3.6,3.6,3.6,3.3,3.3,3.3,3.6,3.9,3.9,3.0,3.3,3.6,3.6,3,3,3,2.4,3]
+const FH=[3.6,3.6,3.6,3.6,3.3,3.3,3.3,3.6,3.9,3.9,3.0,3.3,3.6,3.6,3,3,3,2.4,3,3.6,3.6,3.6,3.6]
+// Ground floors: open shops (0 konbini, 1 izakaya, 2 boutique, 19 cafe, 20 noodles, 21 bright shop), any street floor with a door, and the bay (of four) its door is in.
+const isShop=l=>l<2.5||l>18.5&&l<21.5,isFloor=l=>l<3.5||l>18.5,DOOR={0:2,1:1,2:2,3:1,19:1,20:0,21:2,22:0}
+// A front of one to three bays starts so that the bay with the door is in it.
+const start=(layer,n,u)=>{const d=DOOR[layer];if(d===undefined||n>3)return u;const first=Math.round(u*4)%4,back=(d-first+4)%4;return (back<n?first:(d-back%n+4)%4)/4}
 const W=10.8,BAY=2.7
 // Sign atlas (2048 square): 16 blades 128x512, 16 boards 512x128, 8 billboards 512x256, 16 squares 256x256. v runs up.
 const PAL=[[.85,.08,.11],[1,.82,.1],[1,1,1],[.08,.31,.78],[.04,.54,.29],[.07,.07,.07],[1,.31,.6],[1,.48,0],[1,1,1],[.42,.17,.82],[1,1,1],[0,.66,.78],[.91,.88,.78],[.07,.07,.07],[.96,.96,.96],[.69,.06,.19]]
@@ -10,10 +14,11 @@ const SIGN={
  B:i=>({uv:[(i%4)/4,1-(768+(i>>2)*256)/2048,(i%4+1)/4,1-(512+(i>>2)*256)/2048],col:i>7?[.78,.9,1]:PAL[(i*3+2)%16]}),
  H:i=>({uv:[(i%4)/4,1-(1376+(i>>2)*96)/2048,(i%4+1)/4,1-(1280+(i>>2)*96)/2048],col:PAL[(i*7+3)%16]}),
  S:i=>({uv:[(i%8)/8,1-(1856+(i>>3)*192)/2048,(i%8+1)/8,1-(1664+(i>>3)*192)/2048],col:PAL[(i*11+4)%16]})}
-// Shop boards by what the shop under them sells (konbini, izakaya, boutique, service entrance).
-const HS=[[15,0],[4,5,9,13,2,14],[6,10,11,12,1],[8,3,7]]
+// Shop boards by what the shop under them sells.
+const HS={0:[0],1:[4,5,9,13,14],2:[6,10,11],3:[8,3,7],19:[1],20:[2,15],21:[12,0]}
 // The sign picker and the shop alternation run per chunk, started from the chunk's own number, so a chunk comes out the same whatever order chunks are built in.
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
+const SHOPS=[0,19,1,21,2,20]
 const state=key=>{const h=hash(key),turn={};return {lastShop:-1,turn,seq:(k,n)=>{turn[k]=((turn[k]??((hash(k)^h)>>>0)%n-1)+1)%n;return (turn[k]*7+3)%n}}}
 // Heights arrive as millimetre steps from one grid point to the next (enc 'mm-delta'); undone once, into centimetres.
 export const terrain=t=>{if(t.enc==='mm-delta'){const q=new Float32Array(t.d.length);let a=0;for(let i=0;i<q.length;i++){a+=t.d[i];q[i]=a/10}t.d=q;t.enc=null}const {x,z,cell,w,h,d}=t;return (px,pz)=>{const X=Math.min(Math.max((px-x)/cell,0),w-1.001),Y=Math.min(Math.max((pz-z)/cell,0),h-1.001),i=X|0,j=Y|0,a=X-i,b=Y-j,k=j*w+i;return ((d[k]*(1-a)+d[k+1]*a)*(1-b)+(d[k+w]*(1-a)+d[k+w+1]*a)*b)/100}}
@@ -48,21 +53,20 @@ function* refine(V,I,Lm,out,H){
   if(out.length-last>3000){last=out.length;yield}
  }
 }
-const PARTS=['walls','extra','rail','ground','road','signs']
+const PARTS=['walls','extra','ground','road','signs']
 // What a part that is not wanted this time writes into: nothing. The building code runs the same either way, so its dice fall the same.
 const NOWHERE={get p(){return {length:0}},i:{push(){}},v(){},quad(){}}
 const hills=new WeakMap(),H_=zone=>{let h=hills.get(zone);if(!h)hills.set(zone,h=terrain(zone.terrain));return h}
 // ---- which chunk owns what: worked out once at load from the plain arrays (cheap), so one chunk can be built on its own
 export function zoneIndex(zone,{size=250}={}){
  const cells=new Map(),CH=zone.chunk,[ox,oz]=zone.origin,m=Math.max(1,Math.round(size/CH))
- const at=(i,j)=>{const a=Math.floor(i/m),b=Math.floor(j/m),k=a+','+b;let c=cells.get(k);if(!c)cells.set(k,c={key:k,x:ox+(a+.5)*m*CH,z:oz+(b+.5)*m*CH,top:0,b:[],g:[],kerb:[],paint:[],tact:[],guard:[],via:[],pill:[],boxes:[]});return c}
+ const at=(i,j)=>{const a=Math.floor(i/m),b=Math.floor(j/m),k=a+','+b;let c=cells.get(k);if(!c)cells.set(k,c={key:k,x:ox+(a+.5)*m*CH,z:oz+(b+.5)*m*CH,top:0,b:[],g:[],kerb:[],paint:[],tact:[],via:[],pill:[],boxes:[]});return c}
  const here=(x,z)=>at(Math.floor((x-ox)/CH),Math.floor((z-oz)/CH))
  zone.buildings.forEach((b,n)=>{const c=here(b.x,b.z);c.b.push(n);c.top=Math.max(c.top,(b.yt??b.y??0)/100+b.h/100)})
  for(const k in zone.ground)if(k!=='asphalt')for(const key in zone.ground[k]){const [i,j]=key.split(',').map(Number);at(i,j).g.push(k,key)}
  zone.kerbs.forEach((r,n)=>{for(let i=0;i+1<r.length;i++)here((r[i][0]+r[i+1][0])/200,(r[i][1]+r[i+1][1])/200).kerb.push(n,i)})
  zone.paint.forEach(([x,z],n)=>here(x/100,z/100).paint.push(n))
  ;(zone.tact||[]).forEach(([x,z],n)=>here(x,z).tact.push(n))
- ;(zone.guard||[]).forEach((c,n)=>{for(let i=0;i+1<c.length;i++)here((c[i][0]+c[i+1][0])/2,(c[i][1]+c[i+1][1])/2).guard.push(n,i)})
  ;(zone.via||[]).forEach((v,n)=>{const c=v.c;for(let i=0;i+1<c.length;i++){const o=here((c[i][0]+c[i+1][0])/2,(c[i][1]+c[i+1][1])/2);o.via.push(n,i);o.top=Math.max(o.top,c[i][2]+3,c[i+1][2]+3)}})
  ;(zone.pill||[]).forEach(([x,z,top],n)=>{const o=here(x,z);o.pill.push(n);o.top=Math.max(o.top,top+1.4)})
  ;(zone.boxes||[]).forEach(([x,z,y,,,sy],n)=>{const o=here(x,z);o.boxes.push(n);o.top=Math.max(o.top,y+sy)})
@@ -106,12 +110,12 @@ function* lay(src,g,y,Lr,H,step){
 }
 const GY={asphalt:0,sett:0,pave:.13,gravel:.12,grass:.17,kerb:.135,flower:.2}
 // ---- one chunk on its own. A generator: it stops after every building or piece of ground, so the caller can spread it over frames.
-// want: which parts to keep (walls, extra, rail, ground, signs); what is not wanted is still worked out, so every chunk comes out the same.
+// want: which parts to keep (walls, extra, ground, signs); what is not wanted is still worked out, so every chunk comes out the same.
 // Returns {key,x,z,top,lights,...packed parts}.
 export function* buildChunk(zone,cell,{detail=true,step=9,want=null}={}){
  const H=H_(zone),up=[0,1,0],lights=[],cs=state(cell.key),keep=k=>!want||want[k]
  const ch={key:cell.key,x:cell.x,z:cell.z,top:0}
- for(const k of['walls','extra','rail','ground','signs'])ch[k]=keep(k)?new Mesh:NOWHERE
+ for(const k of['walls','extra','ground','signs'])ch[k]=keep(k)?new Mesh:NOWHERE
  for(const n of cell.b){building(ch,zone.buildings[n],cs,lights,detail);yield}
  // ---- ground, laid on the hills
  if(keep('ground')){
@@ -129,11 +133,6 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null}={}){
   }
   for(const n of cell.tact){const [x,z,a,l,w]=zone.tact[n],s=Math.sin(a),c=Math.cos(a),h=l/2,k=w/2,q=(u,v)=>{const px=x+s*u+c*v,pz=z-c*u+s*v;return [px,H(px,pz)+.165,pz]};ch.ground.quad(q(-h,-k),q(-h,k),q(h,k),q(h,-k),up,[[x,z],[x+w,z],[x+w,z+l],[x,z+l]],[1,.74,.08],GROUND.paint)}
   yield
- }
- // ---- white pipe guard rails along the big streets
- if(keep('rail'))for(let q=0;q<cell.guard.length;q+=2){
-  const c=zone.guard[cell.guard[q]],i=cell.guard[q+1],[ax,az]=c[i],[bx,bz]=c[i+1],l=Math.hypot(bx-ax,bz-az);if(l<.3)continue
-  const ha=H(ax,az)+.13,hb=H(bx,bz)+.13,n=[(bz-az)/l,0,-(bx-ax)/l];ch.rail.quad([bx,hb,bz],[ax,ha,az],[ax,ha+.85,az],[bx,hb+.85,bz],n,[[0,0],[l/2,0],[l/2,1],[0,1]],[1,1,1],0)
  }
  // ---- viaducts: deck, girders, parapets, and their piers
  if(keep('walls')){
@@ -165,7 +164,7 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null}={}){
  }
  yield
  const o={key:ch.key,x:ch.x,z:ch.z,top:ch.top,lights}
- for(const k of['walls','extra','rail','ground','signs'])if(ch[k]!==NOWHERE&&ch[k].i.length){o[k]=yield* ch[k].packing();yield}
+ for(const k of['walls','extra','ground','signs'])if(ch[k]!==NOWHERE&&ch[k].i.length){o[k]=yield* ch[k].packing();yield}
  return o
 }
 const finish=g=>{let r;do r=g.next();while(!r.done);return r.value}
@@ -182,15 +181,15 @@ function building(ch,b,cs,lights,detail){
  ch.top=Math.max(ch.top,top)
  const pick=(...p)=>{let q=r();for(let i=0;i<p.length;i+=2)if((q-=p[i+1])<0)return p[i];return p[p.length-2]}
  let shop,upper
- if(st==='tower'){shop=pick(L.boutique,.5,L.curtain,.5);upper=pick(L.curtain,.6,L.curtainB,.4)}
- else if(st==='retail'){shop=pick(L.boutique,.6,L.konbini,.2,L.izakaya,.2);upper=pick(L.panel,.6,L.tileWhite,.1,L.office,.3)}
- else if(st==='office'){shop=pick(L.service,.35,L.boutique,.35,L.konbini,.3);upper=pick(L.office,.45,L.concrete,.2,L.curtain,.2,L.tileWhite,.15)}
- else if(st==='apart'){shop=pick(L.service,.6,L.izakaya,.25,L.konbini,.15);upper=L.apartment}
- else if(st==='low'){shop=pick(L.izakaya,.4,L.service,.35,L.konbini,.25);upper=pick(L.tileWhite,.4,L.tileBrown,.3,L.blank,.3)}
- else{shop=pick(L.service,.12,L.izakaya,.34,L.konbini,.22,L.boutique,.32);upper=pick(L.tileWhite,.34,L.tileBrown,.22,L.concrete,.2,L.panel,.06,L.office,.18)}
+ if(st==='tower'){shop=pick(L.boutique,.3,L.cafe,.2,L.curtain,.5);upper=pick(L.curtain,.6,L.curtainB,.4)}
+ else if(st==='retail'){shop=pick(L.boutique,.36,L.bright,.18,L.konbini,.16,L.cafe,.12,L.izakaya,.1,L.noodle,.08);upper=pick(L.panel,.6,L.tileWhite,.1,L.office,.3)}
+ else if(st==='office'){shop=pick(L.service,.35,L.boutique,.17,L.bright,.18,L.konbini,.15,L.cafe,.15);upper=pick(L.office,.45,L.concrete,.2,L.curtain,.2,L.tileWhite,.15)}
+ else if(st==='apart'){shop=pick(L.service,.6,L.izakaya,.1,L.noodle,.1,L.bright,.1,L.konbini,.1);upper=L.apartment}
+ else if(st==='low'){shop=pick(L.izakaya,.2,L.noodle,.2,L.service,.35,L.cafe,.12,L.konbini,.13);upper=pick(L.tileWhite,.4,L.tileBrown,.3,L.blank,.3)}
+ else{shop=pick(L.service,.12,L.izakaya,.18,L.noodle,.16,L.konbini,.12,L.bright,.12,L.cafe,.12,L.boutique,.18);upper=pick(L.tileWhite,.34,L.tileBrown,.22,L.concrete,.2,L.panel,.06,L.office,.18)}
  let tint=TINT[Math.floor(r()*TINT.length)];const j=.9+r()*.16;tint=tint.map(v=>v*j);if(upper===L.curtain||upper===L.curtainB)tint=[.92+r()*.16,.95+r()*.1,1]
  if(b.lm){shop=L.boutique;upper=L.curtain;tint=[1.02,1.08,1.16]}
- else if(!b.far){if(shop<2.5&&shop===cs.lastShop)shop=(shop+1)%3;cs.lastShop=shop}   // no two neighbours with the same shop
+ else if(!b.far){if(isShop(shop)&&shop===cs.lastShop)shop=SHOPS[(SHOPS.indexOf(shop)+1)%6];cs.lastShop=shop}   // no two neighbours with the same shop
  let lastH=-1;const anyH=()=>{let i;do{i=Math.floor(r()*16)}while(i===lastH);return lastH=i},hs=s=>{const t=HS[s]?s:2;return SIGN.H(HS[t][seq('h'+t,HS[t].length)])}
  const g=b.lm?Math.min(h,7.6):Math.min(h,3.9),rows=[]
  if(st==='roof'){}
@@ -219,19 +218,19 @@ function building(ch,b,cs,lights,detail){
    const base=rows[0][1]
    if(k===2){const from=yg+nh/100;if(from<top-.3)wall(Math.max(base,from),top,0,l/W,0,(top-from)/3.3,tint,L.blank);continue}
    const nb=Math.max(1,Math.round(l/BAY)),u0=Math.floor(r()*4)/4
-   if(b.lm&&l<4){for(const [layer,a,t,times] of rows)wall(a,t,0,l/BAY/4,0,times,layer<3.5?[.8,.8,.8]:tint,layer);continue}
+   if(b.lm&&l<4){for(const [layer,a,t,times] of rows)wall(a,t,0,l/BAY/4,0,times,isFloor(layer)?[.8,.8,.8]:tint,layer);continue}
    if(l<1.7||k===1&&l<2.6){wall(base,top,0,l/W,0,(top-base)/3.3,tint,L.blank);continue}
    const seg=(f0,f1,y,t,ua,ub,v0,v1,col,layer)=>{const p=[A[0]+(B[0]-A[0])*f1,A[1]+(B[1]-A[1])*f1],q=[A[0]+(B[0]-A[0])*f0,A[1]+(B[1]-A[1])*f0];w.quad([p[0],y,p[1]],[q[0],y,q[1]],[q[0],t,q[1]],[p[0],t,p[1]],n,[[ua,v0],[ub,v0],[ub,v1],[ua,v1]],col,layer)}
    let segs=null
-   if(k===0&&!b.far&&!b.lm&&mn<.5&&l>13&&rows.length>1&&(st==='pencil'||st==='office'||st==='retail')){segs=[];let f=0;while(f<1-1e-6){let wd=BAY*(2+Math.floor(r()*3));if(l*(1-f)-wd<BAY*2)wd=l*(1-f);const f1=Math.min(1,f+wd/l),ul=pick(L.tileWhite,.25,L.tileBrown,.2,L.concrete,.18,L.office,.17,L.panel,.08,L.curtain,.12),sh=pick(L.service,.12,L.izakaya,.34,L.konbini,.2,L.boutique,.34),jj=.82+r()*.24,tn=ul===L.curtain?[.95,.98,1]:TINT[Math.floor(r()*TINT.length)].map(v=>v*jj),nbs=Math.max(1,Math.round(wd/BAY)),uu=Math.floor(r()*4)/4
-     seg(f,f1,rows[0][1],rows[0][2],uu,uu+nbs/4,0,1,[.8,.8,.8],sh);segs.push([f,f1,sh]);seg(f,f1,rows[1][1],rows[1][2],uu,uu+nbs/4,0,Math.max(1,Math.round((top-rows[1][1])/FH[ul])),tn,ul);f=f1}}
-   else for(const [layer,a,t,times] of rows){const court=k===1&&layer<3.5;wall(a,t,u0,u0+nb/4,0,court?(t-a)/3.3:times,layer<3.5&&!court?[.8,.8,.8]:tint,court?L.blank:layer)}
+   if(k===0&&!b.far&&!b.lm&&mn<.5&&l>13&&rows.length>1&&(st==='pencil'||st==='office'||st==='retail')){segs=[];let f=0,was=-1;const other=q=>was=isShop(q)&&q===was?SHOPS[(SHOPS.indexOf(q)+1)%6]:q;while(f<1-1e-6){let wd=BAY*(2+Math.floor(r()*3));if(l*(1-f)-wd<BAY*2)wd=l*(1-f);const f1=Math.min(1,f+wd/l),ul=pick(L.tileWhite,.25,L.tileBrown,.2,L.concrete,.18,L.office,.17,L.panel,.08,L.curtain,.12),sh=other(pick(L.service,.12,L.izakaya,.18,L.noodle,.16,L.konbini,.12,L.bright,.12,L.cafe,.12,L.boutique,.18)),jj=.82+r()*.24,tn=ul===L.curtain?[.95,.98,1]:TINT[Math.floor(r()*TINT.length)].map(v=>v*jj),nbs=Math.max(1,Math.round(wd/BAY)),uu=Math.floor(r()*4)/4
+     const us=start(sh,nbs,uu);seg(f,f1,rows[0][1],rows[0][2],us,us+nbs/4,0,1,[.8,.8,.8],sh);segs.push([f,f1,sh]);seg(f,f1,rows[1][1],rows[1][2],uu,uu+nbs/4,0,Math.max(1,Math.round((top-rows[1][1])/FH[ul])),tn,ul);f=f1}}
+   else for(const [layer,a,t,times] of rows){const court=k===1&&isFloor(layer),lay=court?nb>1?L.backwall:L.blank:layer,ub=start(lay,nb,u0);wall(a,t,ub,ub+nb/4,0,court&&lay===L.blank?(t-a)/3.3:times,isFloor(layer)&&!court?[.8,.8,.8]:tint,lay)}
    if(k!==0||b.far||mn>.5||st==='kiosk'||!x)continue
    // ---- signs: all on the street side
    const S=ch.signs,Pt=(f,o)=>[A[0]+(B[0]-A[0])*f+nx*o,A[1]+(B[1]-A[1])*f+nz*o]
    const face=(p,q,y0,y1,s,gain)=>{S.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y1,q[1]],[p[0],y1,p[1]],n,[[s.uv[0],s.uv[1]],[s.uv[2],s.uv[1]],[s.uv[2],s.uv[3]],[s.uv[0],s.uv[3]]],[gain,gain,gain],0);lights.push([(p[0]+q[0])/2+nx*1.5,(p[1]+q[1])/2+nz*1.5,...s.col,gain*Math.min(3,Math.hypot(q[0]-p[0],q[1]-p[1])*(y1-y0)*.25+.6)])}
    const flat=(f,wd,y0,y1,s,gain=.8,o=.14)=>{const d=wd/2/l;face(Pt(f+d,o),Pt(f-d,o),y0,y1,s,gain)}
-   if(shop<2.5)lights.push([...Pt(.5,2.2),...(shop===L.izakaya?[1,.7,.38]:[1,.95,.86]),Math.min(3,l*.22)])
+   if(isShop(shop))lights.push([...Pt(.5,2.2),...(shop===L.izakaya||shop===L.noodle||shop===L.cafe?[1,.7,.38]:[1,.95,.86]),Math.min(3,l*.22)])
    if(b.lm){if(l>8)flat(.5,l*.9,top-2.2,top-.5,SIGN.H(10),1.1,.2);continue}
    if(!commercial)continue
    if(segs){for(const [f0,f1,sh] of segs)if((f1-f0)*l>3.2&&r()<.85)flat((f0+f1)/2,Math.min(2.8,(f1-f0)*l*.8),yg+2.86,yg+3.56,hs(sh))}

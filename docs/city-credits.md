@@ -13,3 +13,7 @@ Every model below is used in the Tokyo zone (`dist/zone/tk_*.glb`, packed by `sf
 | bench | Bench Wooden 01 | randombug | CC BY 4.0 | https://sketchfab.com/3d-models/none-1400c9340d5049589deb43601462ac55 | scaled |
 | bollard | Street Bollard | Faheem Yusuf | CC BY 4.0 | https://sketchfab.com/3d-models/none-9b9db79ae21c4e118423efae658e7fb7 | scaled to 0.9 m, simplified |
 | road signs | Japanese Traffic Signs | Hiushiko | CC BY 4.0 | https://sketchfab.com/3d-models/none-60fe7ba6f092458a8cfb8ddae14c67ad | two signs of the set, simplified |
+| guard rail | SM Guardrail 01T | gansaibow | CC BY 4.0 | https://sketchfab.com/3d-models/none-340565d651004a5da9180c50d021def7 | scaled to 0.95 m, plain white, simplified for the distance |
+| waste bin | SM Convenience Trash Burn | gansaibow | CC BY 4.0 | https://sketchfab.com/3d-models/none-63aaa841d2f3414eb829fa9289307e47 | scaled to 1 m |
+| bus stop | Bus stop | FF_Stone | CC BY 4.0 | https://sketchfab.com/3d-models/none-4b266ddcf6054f288e20ea4f53f4f47a | scaled to 2.5 m, one picture for wood and steel, simplified |
+| subway entrance | Subway Entrance [Street Assets Vol. 01] | Alt | CC BY 4.0 | https://sketchfab.com/3d-models/none-35c02eee93ea4a2f80af8acb84351d8c | only the part above the ground, without the ticket machine, bollards and pavement; station name and logo replaced by a neutral sign |
