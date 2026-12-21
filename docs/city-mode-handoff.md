@@ -1,6 +1,6 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
-Status: **v16.46 is live (expressway on supports), published on the owner's word of 2026-12-21.** His fourth order (below) is done on local branches `city-decks` and `city-faults`; publishing waits for his yes. No traffic or pedestrian code before his phone Performance report.
+Status: **v16.47 is live (his fourth order, below: `city-decks` and `city-faults`), published on the owner's word of 2026-12-21, with the street under Miyashita Park open.** No traffic or pedestrian code before his phone Performance report.
 Last update: 2026-12-21, Opus 5.5.
 
 ## Owner's order of 2026-12-21, fourth: v16.46, Miyashita Park, 13 faults
@@ -10,7 +10,7 @@ Last update: 2026-12-21, Opus 5.5.
 3. **The place in his pictures**: x 101 to 139, z -257 to -289, west of Meiji-dori. It is not the expressway. It is the stair crossing between the two halves of **MIYASHITA PARK** and the four JR bridges beside it. Cause: OSM tags the building (relation 19370681,
    3 levels, about 330 m long) with `layer=-1`, so `zone.py` dropped it as underground; its roof park (way 116806278, `level=3`) was drawn as sand on the street (the wide tan strip); the other tan strip is the JR track bed, drawn at street level
    although OSM says `embankment`, `level=2`. Every footbridge way was its own deck, so barriers ran through each other. Rebuild: branch `city-decks`.
-   **Done on `city-decks`, committed, not pushed, waits for his yes.** Pictures from the real Photo Mode, before and after: `_tokyo/report/ph_before`, `ph_after`, `ph_night` (`tools/photoshot.mjs`).
+   **Done on `city-decks`, published in v16.47.** Pictures from the real Photo Mode, before and after: `_tokyo/report/ph_before`, `ph_after`, `ph_night` (`tools/photoshot.mjs`).
    - Building with its roof park at one height (grass, paths, pitch, 56 trees). The real street under it (OSM 1416014947 to 950 and 23179562, `layer=-1` but open) is now a street of the game: the ONLY addition to the driving graph (446 -> 451 roads).
    - Railway: the tan strip is the JR embankment (`embankment`, level 2). Now one raised body with walls, ballast, rails and sleepers, on girder bridges over the streets. Ginza line viaduct with columns.
    - Every raised way (`_tokyo/tools/decks.py`, drawn by `raised()` and `raisedGround()` in `tokyo-build.js`; keys `decks`, `stairs`, `tracks`, `roofs` in `zone.json`): touching ways of one level are ONE outline, barrier only on its outer edge, 18 decks, 32 stairs, columns off the
@@ -21,7 +21,7 @@ Last update: 2026-12-21, Opus 5.5.
    - Checks that keep it so: `scripts/city-check.mjs` part 5 (raised ways) and part 6 (`scripts/city-ground.mjs`: kerb slits on both detail levels, every tree on the ground or on a roof). Both were tried on a broken copy and failed as they should.
    - Results: paint 4, audit 95, connectivity pass, city check pass, nine `npm test` parts pass, bot 451 streets both ways 50.2 km / 0 stuck / 0 collisions, physics 5 of 137 points under decks blocked (before 8 of 117). Phone profile, two runs each, middle frame v16.46 -> now:
      Scramble 13.0, 13.0 -> 12.7, 12.8; Meiji four runs 14.1, 12.4, 12.6, 12.6 -> 16.4, 12.6, 12.6, 13.1 (the 16.4 did not come back); Dogenzaka 13.2, 13.2 -> 13.1, 13.0; Aoyama 11.8, 11.4 -> 12.2, 12.0; Route 246 12.0, 11.4 -> 11.7, 11.4 ms. Draw calls the same, triangles +3 to +7 %.
-4. **The faults pass: done on `city-faults` (on top of `city-decks`), committed, not pushed, waits for his yes.** What is left, and every rejected note with its reason: `docs/city-remaining.md`.
+4. **The faults pass: done on `city-faults` (on top of `city-decks`), published in v16.47.** What is left, and every rejected note with its reason: `docs/city-remaining.md`.
    - Of the 13 high notes 8 are fixed, 5 rejected. Fixed: crossing under the park (38,-298); divider (548,-120), missing because the two halves carry different names; dead-end alley (-408,-10) built and closed; loose island (172,2) removed; signal pole (52,241);
      barrier of the bus loop (-10,22), 9 m as in the map; stripes at (-310,-205) and (-362,-162) reach the kerbs.
    - Crossings: bars are spread evenly from kerb to kerb (middle gap .48 -> .22 m). Bends follow the map's outer corner. Side streets beside Route 246 are separated by a solid line. 10 trees on dividers narrower than 2.8 m left out. Black gaps of Route 246: fixed in 3 (widest .06 m).
