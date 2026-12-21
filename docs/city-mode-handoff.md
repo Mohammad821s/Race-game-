@@ -1,6 +1,6 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
-Status: **v16.47 is live (his fourth order, below: `city-decks` and `city-faults`), published on the owner's word of 2026-12-21, with the street under Miyashita Park open.** No traffic or pedestrian code before his phone Performance report.
+Status: **v16.48 Tokyo nights is live (2026-12-22).** No traffic or pedestrian code before his phone Performance report.
 Last update: 2026-12-22, Codex.
 - 2026-12-22 v16.47 local - Scramble approved for expansion. Owner permits original AI anime ads. Packed 12 in shared KTX2. Hold publication and traffic.
 
@@ -20,7 +20,7 @@ Last update: 2026-12-22, Codex.
 
 ### City buildings, 22 December 2026
 
-Mohammad approved publishing the Tokyo expansion from 27ae401.
+Mohammad approved publishing the Tokyo expansion from 27ae401. Release main 004bc2f and Pages e34c4a7. The live label and service worker release ID 560297127122f651 were verified. Live file verification matched all 726 web files across two requests. The Porsche GT3 RS model returned a transient 503 on the full scan and matched the manifest on retry using the app URL. Build and release checks passed.
 
 Owner approved expanding the pilot, AI only for original anime campaigns. No publish, no Part B until approval, no traffic or pedestrian code before phone report. Screens and entrances in docs/city-tour/index.html. Resume from docs/city-buildings.md, docs/city-fronts.md and docs/city-survey.md. Keep the 17 flush kerb approaches in mind for future walking. City data unchanged. Do not run the old seven-door pilot test against new fronts.
 
