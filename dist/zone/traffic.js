@@ -31,14 +31,16 @@ export function point(g,s,o=O){const i=slot(g,s),d=g.s[i+1]-g.s[i]||1,f=(s-g.s[i
 export function way(g,s){const i=slot(g,max(0,min(g.len,s)));return atan2(g.x[i+1]-g.x[i],g.z[i]-g.z[i+1])}
 // ---- signals: 0 green, 1 yellow, 2 red
 export function light(N,q,t){const [a,n]=N.sig[q],u=((t-a)%ROUND+ROUND)%ROUND;return u<n?0:u<n+3?1:2}
+const RARE=.006      // of all cars that come: a sports car
 const SURE=6         // a car that has stood this long at a place where nothing moves goes on carefully
-// types: {len, wide, base (between the axles), nose (front axle to bumper), radius (wheel), turn (a big one: the tightest bend it takes, main streets only), share}
+// types: {len, wide, base (between the axles), nose (front axle to bumper), radius (wheel), turn (a big one: the tightest bend it takes, main streets only), share, rare (hardly ever, and never two of these at a time)}
 export function traffic(N,types,{count=24,seed=1,hidden=()=>false,clear=()=>true,reach=[110,330]}={}){
  let sd=seed*7919%2147483647||1;const dice=()=>(sd=sd*16807%2147483647)/2147483647
- const cars=[],lanes=N.lanes.filter(l=>l.len>6),weigh=l=>l.len*(l.rank>=4?1.9:l.rank>=2?1.6:.5),T={cars,time:0,moved:0,hits:0,stuck:0,far:reach[1],count,limit:count},left=types.map(t=>t.share??1)
- // dealt like cards: a kind that has just come is five times less likely to be the next one, so few cars are still many kinds
- const kind=()=>{let r=dice()*left.reduce((s,v)=>s+v,0),i=0;while(i<left.length-1&&(r-=left[i])>0)i++;left[i]*=.2;return types[i]}
- const make=i=>{const t=kind();return {i,t,len:t.len,hw:t.wide/2,nose:t.nose,tail:t.len-t.nose,base:t.base,g:null,s:0,v:0,acc:0,lat:0,goal:0,link:null,go:false,goAt:0,wait:0,still:0,held:0,stood:false,mood:.86+dice()*.22,gapT:1.15+dice()*.7,x:0,z:0,rx:0,rz:0,a:0,steer:0,roll:0,lean:0,dip:0,brake:0,signal:0,hazard:false,loose:null,body:null,round:null,off:true,born:0,paint:dice(),near:1e9,passing:0,shift:0}}
+ const cars=[],lanes=N.lanes.filter(l=>l.len>6),weigh=l=>l.len*(l.rank>=4?1.9:l.rank>=2?1.6:.5),T={cars,time:0,moved:0,hits:0,stuck:0,far:reach[1],count,limit:count},daily=types.filter(t=>!t.rare),rare=types.filter(t=>t.rare),left=daily.map(t=>t.share??1)
+ // dealt like cards: a kind that is on the road is five times less likely to be the next one, so few cars are still many kinds.  Who leaves gives the card back and comes again as another
+ const kind=()=>{if(rare.length&&dice()<RARE&&!cars.some(c=>c.t.rare))return rare[floor(dice()*rare.length)];let r=dice()*left.reduce((s,v)=>s+v,0),i=0;while(i<left.length-1&&(r-=left[i])>0)i++;left[i]*=.2;return daily[i]}
+ const as=(c,t)=>Object.assign(c,{t,len:t.len,hw:t.wide/2,nose:t.nose,tail:t.len-t.nose,base:t.base,paint:dice()})
+ const make=i=>as({i,g:null,s:0,v:0,acc:0,lat:0,goal:0,link:null,go:false,goAt:0,wait:0,still:0,held:0,stood:false,mood:.86+dice()*.22,gapT:1.15+dice()*.7,x:0,z:0,rx:0,rz:0,a:0,steer:0,roll:0,lean:0,dip:0,brake:0,signal:0,hazard:false,loose:null,body:null,round:null,off:true,born:0,near:1e9,passing:0,shift:0},kind())
  // ---- which way next
  const choose=c=>{const l=c.g;c.link=null;c.go=false;c.stood=false;if(!l.lane||!l.outs.length)return
   let sum=0,pick=null;for(const k of l.outs){const b=k.b;let w=k.turn==='s'?1:k.turn==='l'?.5:.42;if(b.rank>=2)w*=1.5;if(c.t.turn&&(b.rank<2||k.r<c.t.turn))w*=.0004;if(b.leave&&player&&hypot(b.x[b.x.length-1]-player.x,b.z[b.z.length-1]-player.z)<190&&!hidden(b.x[b.x.length-1],b.z[b.z.length-1]))w*=.004;if(b.on.length*7>b.len)w*=.2;sum+=w;if(dice()*sum<w)pick=k}
@@ -61,7 +63,7 @@ export function traffic(N,types,{count=24,seed=1,hidden=()=>false,clear=()=>true
    T.moved++;return true}
   return false}
  const leave=c=>{if(c.g){const l=c.g.on,i=l.indexOf(c);if(i>=0)l.splice(i,1)}c.g=null}
- const drop=c=>{leave(c);c.off=true;c.near=1e9}
+ const drop=c=>{leave(c);c.off=true;c.near=1e9;const i=daily.indexOf(c.t);if(i>=0)left[i]*=5;as(c,kind())}
  // ---- how hard to press the pedal: free road, a car ahead, a line to stop at
  const press=(v,v0,gap,dv,s0,tm)=>{const want=s0+max(0,v*tm+v*dv/(2*sqrt(1.7*2.2))),r=want/max(.05,gap);return 1.7*(1-r*r)}
  const free=(v,v0)=>v<=v0?1.7*(1-(v/max(.1,v0))**4):-min(3.5,(v-v0)*1.6+.3)
