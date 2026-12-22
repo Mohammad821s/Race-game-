@@ -167,7 +167,8 @@ node scripts/perf.mjs diff before after                             exits with 1
 node scripts/perf.mjs scenery folder [--software]                   plants, buildings, mountains, props on every track, against the last release
 node scripts/car-weight.mjs                                         every car against its budget
 node scripts/perf/start.mjs                                         every way a race can fail to start, and what the player is told
-npm run release                                                     after the commit, before the push: files, update path, start, race files, scenery. Must pass
+node scripts/perf/back.mjs                                          city, garage, a race, the city again: no shader without its values, nothing refused
+npm run release                                                     after the commit, before the push: files, update path, start, way back, race files, scenery. Must pass
 ```
 
 Needs `CAR_TOOLS` (playwright-core, sharp). Scenes: garage, start grid with six cars, open road, Cockpit, crash, drift, rain at night. Keep a copy of `dist`
