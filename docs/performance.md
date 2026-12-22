@@ -43,6 +43,7 @@ v16.56 and v16.57 by turns at the same places (`vscost.mjs`), a picture in ms, m
 - **More than the 10 % the plan allowed on Performance** (`docs/city-traffic-plan.md`, section 4). Way out for a weak phone: Settings, "City traffic", Few or Off. If the owner's phone is too slow: fewer full cars and carriages first (`MOST` in `nearcars.js` and `trains.js`), then fewer cars (`COUNT` in `fleet.js`).
 - Trains alone: phone profile +9 %, Balanced +6 to 11 %, High 9.7 -> 10.9 ms beside one. A queue with two full cars on the phone profile: 24.8 -> 29.0 ms.
 - Full models: a car 31,000 to 187,500 triangles (phone build 31,000 to 57,000), a carriage 107,000 to 110,000 (phone build 30,000); files of all cars and trains 69 MB, fetched one kind at a time and only near one.
+- Download before the town starts: 5.6 MB more on Performance and phones (the town had 14 MB), 7.6 MB more on High and Ultra (32 MB). Later, when the first of a kind comes near: about 0.8 MB a car on phones, 1.6 MB on a PC, the train 5 or 13 MB. A second visit takes all of it from the store.
 
 | Memory on the phone profile, garbage cleared | Page | Pictures | Shapes | Sum |
 |---|---|---|---|---|
