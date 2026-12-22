@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.55 · pin and route** (2026-12-22). Before it: v16.54 · bright streets.
+- Live: **v16.56 · whole car** (2026-12-22). Before it: v16.55 · pin and route.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -117,7 +117,7 @@ cd /home/claude/race-game-   # or wherever the repo is checked out
 npm run build
 git add -A && git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit -qm "vX.Y: what changed"
 git push -q origin main
-npm run release   # must pass: files, update path, start failures, race files, scenery
+npm run release   # must pass: files, update path, start failures, way back, race files, scenery
 git fetch -q origin
 c=$(git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit-tree HEAD:dist -p origin/gh-pages -m "vX.Y: what changed")
 [ -n "$c" ] && git push -q origin "$c:refs/heads/gh-pages"   # no force. An EMPTY $c would DELETE the live site (happened 2026-12-18)
@@ -184,11 +184,11 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-**v16.55 · pin and route** (Pages 4c9ead7, 752 hosted files verified): a tap on the full city map sets a pin, a blue line along the roads leads there on both maps, the next turn stands at the top left (`zone/route.js`, `scripts/route-check.mjs`); the green carriage has left the plaza; grey tar in the shade at sunset too. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.54`.
+**v16.56 · whole car**: the car keeps its body when it comes back to the city from a race (`scripts/three-patch.mjs`, change 4; check `scripts/perf/back.mjs`). Undo: tag `checkpoint-v16.55`.
+**v16.55 · pin and route** (Pages 4c9ead7, 752 hosted files verified): a pin on the full city map, a line along the roads on both maps, the next turn at the top left (`zone/route.js`, `scripts/route-check.mjs`); no green carriage in the plaza. Undo: tag `checkpoint-v16.54`.
 **v16.54 · bright streets** (Pages 478902b, 751 hosted files verified): grey tar in the shade by day (`LIFT`), Balanced mirrors the houses too. Undo: tag `checkpoint-v16.53`.
 **v16.53 · mirror roads** (Pages 7b3780e): the dry road of the city mirrors exactly like the race tracks by day and at sunset (the owner's orders E and G; `SHINE` in `zone/tokyo.js`), night unchanged. A dull road needs his yes. Undo: tag `checkpoint-v16.52`.
 **v16.52 · calm city** (Pages 18f8d97): nothing flickers, jumps or sparkles in the town; `scripts/city-faces.mjs`: no wall or sign in one plane with another. Undo: tag `checkpoint-v16.51`.
-**v16.51**: opening flight, worker-built houses and tree clearance. See CHANGELOG.md.
 **v16.50**: Tokyo rebuilt. Read `docs/city-look.md` before changing the city. Earlier release details moved to CHANGELOG.md.
 **v16.49**: split screen is gone, one player. **v16.48**: 1,583 entrances (now 1,905) and 12 original anime ads (`docs/city-buildings.md`).
 **City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2: traffic in work, people and missions not ordered.
