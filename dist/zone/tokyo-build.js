@@ -21,10 +21,10 @@ class Mesh{
   o.position=cp(Float32Array,this.p);yield;o.normal=cp(Int8Array,this.n,Math.round);yield;o.uv=cp(Float32Array,this.u);yield
   o.tone=cp(Uint8Array,this.c,v=>Math.max(0,Math.min(255,Math.round(v))));yield;o.index=cp(n>65535?Uint32Array:Uint16Array,this.i);return o}
 }
-// Signs and what holds them: pictures and lamps are seen from far, the thin sides, tops and brackets only from near by, so those go to a part of their own (trim).
+// Signs and what holds them: pictures and lamps are seen from far, the thin sides, tops and brackets only from near by, so those go to parts of their own, one for each quarter of the chunk (trim0 to trim3).
 class Boards extends Mesh{
- constructor(trim){super();this.trim=trim}
- quad(a,b,c,d,n,uv,col,layer){const s=(p,q)=>(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(layer===30&&this.trim&&Math.min(s(a,b),s(a,d))<.36)this.trim.quad(a,b,c,d,n,uv,col,layer);else super.quad(a,b,c,d,n,uv,col,layer)}
+ constructor(trims,x,z){super();this.trims=trims;this.x=x;this.z=z}
+ quad(a,b,c,d,n,uv,col,layer){const s=(p,q)=>(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(layer===30&&this.trims&&Math.min(s(a,b),s(a,d))<.36)this.trims[(a[0]>this.x)+(a[2]>this.z)*2].quad(a,b,c,d,n,uv,col,layer);else super.quad(a,b,c,d,n,uv,col,layer)}
 }
 const rand=s=>{s=(s*48271+11)%2147483647||7;return ()=>(s=(s*16807)%2147483647)/2147483647}
 const TINT=[[1,1,1],[1.04,1.02,.97],[.94,.95,.97],[1.05,.98,.9],[.88,.88,.9],[.97,.93,.86],[.8,.8,.82],[.72,.7,.68],[.9,.84,.76],[.66,.66,.68]]
@@ -47,7 +47,8 @@ function* refine(V,I,Lm,out,H){
   if(out.length-last>3000){last=out.length;yield}
  }
 }
-const PARTS=['walls','extra','ground','road','signs','trim']
+export const TRIM=['trim0','trim1','trim2','trim3']
+const PARTS=['walls','extra','ground','road','signs',...TRIM]
 // What a part that is not wanted this time writes into: nothing. The building code runs the same either way, so its dice fall the same.
 const NOWHERE={get p(){return {length:0}},i:{push(){}},v(){},quad(){},s:0}
 const hills=new WeakMap(),H_=zone=>{let h=hills.get(zone);if(!h)hills.set(zone,h=terrain(zone.terrain));return h}
@@ -115,7 +116,7 @@ export function buildRing(zone,{detail=true,step=9}={}){
 const cell16=(i,l,w=l)=>[GROUND.lids,i%4/4,(i>>2)/4,i%4/4+.25,(i>>2)/4+.25,l,w],MARK={20:[GROUND.marks,0,0,.25,1,5.2,1.3],21:[GROUND.marks,.25,0,.5,.5,3.6,1.5],22:[GROUND.marks,.25,.5,.5,1,3.6,1.5],23:[GROUND.marks,.5,0,.75,.5,4.8,2],24:[GROUND.marks,.5,.5,.75,1,4.8,2],25:[GROUND.marks,.75,0,1,.5,4.8,2],26:[GROUND.marks,.75,.5,1,1,2.6,1.1]}
 ;[.92,.92,.92,.92,.92,.92,.92,.6,1.3,1.3,.62,.62,3,2.2,1.6,4].forEach((l,i)=>{MARK[i]=cell16(i,l,i===15?2.2:l)})
 export function buildPaint(zone,marks=[]){
- const H=H_(zone),parts=new Map,at=(x,z)=>{const k=(x<0?0:1)+(z<0?0:2);let p=parts.get(k);if(!p)parts.set(k,p=new Mesh);return p},up=[0,1,0],WHITE=[.98,.98,.98]
+ const H=H_(zone),parts=new Map,at=(x,z)=>{const k=Math.floor(x/210)*100+Math.floor(z/195);let p=parts.get(k);if(!p)parts.set(k,p=new Mesh);return p},up=[0,1,0],WHITE=[.98,.98,.98]
  const lie=(X,Z,a,l,w,lift,uv,col,layer,most=1.1)=>{const m=at(X,Z),s=Math.sin(a),c=Math.cos(a),h=l/2,k=w/2,q=(u,v)=>{const px=X+s*u+c*v,pz=Z-c*u+s*v;return [px,H(px,pz)+lift,pz]}
   const N=h>.65&&Math.abs(H(X,Z)-(q(-h,0)[1]+q(h,0)[1])/2+lift)>.008?Math.ceil(l/most):1   // long things follow the hill
   for(let i=0;i<N;i++){const f=i/N,g=(i+1)/N,u=-h+l*f,t=-h+l*g;m.quad(q(u,-k),q(u,k),q(t,k),q(t,-k),up,uv(f,g),col,layer)}}
@@ -149,7 +150,7 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null,note=null}={
  const H=H_(zone),up=[0,1,0],lights=[],cs=state(cell.key),keep=k=>!want||want[k]
  const ch={key:cell.key,x:cell.x,z:cell.z,top:0,solid:!want||want.extra?[]:null,note}
  for(const k of['walls','extra','ground'])ch[k]=keep(k)?new Mesh:NOWHERE
- ch.trim=keep('signs')?new Mesh:null;ch.signs=keep('signs')?new Boards(ch.trim):NOWHERE
+ for(const k of TRIM)ch[k]=keep('signs')?new Mesh:null;ch.signs=keep('signs')?new Boards(TRIM.map(k=>ch[k]),cell.x,cell.z):NOWHERE
  for(const n of cell.b){building(ch,zone.buildings[n],cs,lights,detail,H,zone.doors?.[n]);yield}
  for(const k of['walls','extra','signs'])ch[k].s=0
  // ---- ground, laid on the hills
@@ -202,7 +203,7 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null,note=null}={
  }
  yield
  const o={key:ch.key,x:ch.x,z:ch.z,top:ch.top,lights,solid:ch.solid}
- for(const k of['walls','extra','ground','signs','trim'])if(ch[k]&&ch[k]!==NOWHERE&&ch[k].i.length){o[k]=yield* ch[k].packing();yield}
+ for(const k of['walls','extra','ground','signs',...TRIM])if(ch[k]&&ch[k]!==NOWHERE&&ch[k].i.length){o[k]=yield* ch[k].packing();yield}
  return o
 }
 const finish=g=>{let r;do r=g.next();while(!r.done);return r.value}
