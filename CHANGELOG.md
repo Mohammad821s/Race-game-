@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.53 mirror roads published. Main merge f182ba0 and Pages 7b3780e. Release checks passed, including 64 scenery comparisons. The live label and all 751 hosted files matched.
+
 - 2026-12-22 v16.53 mirror roads, branch `mirror-roads` from v16.52. Claude, the same overnight order ("the morning and afternoon to be just as good" as the night) and the owner's older orders for the city's road (2026-12-20 E, 2026-12-21 G: "asphalt on dry days must match the race tracks exactly"). v16.50 to v16.52 had missed those: their dry road mirrored 3 to 5 % in front of the car, the tracks 14 to 25 %.
   - Dry road by day and at sunset: strength and sharpness of the mirror are the race tracks' own (`waterfilm.js`), compared at eight distances from 3 to 100 m: day 14 to 29 %, sunset 25 to 52 %. Trees, signs, pillars and the evening sky stand in the road. Numbers: `SHINE` in `zone/tokyo.js`. Night is unchanged (pictures compared: only leaves and moving signs differ), rain never mirrors less than a dry road.
   - A yellow evening sky looked olive on dark tar, most of all on Balanced: its mirror picture turns a little towards copper, in the evening only.
