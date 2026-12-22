@@ -1,0 +1,2 @@
+{"source":{"size":92103795,"textureMaxResolution":null},"gltf":{"size":96257407,"textureMaxResolution":null},"usdz":{"size":11955935,"textureMaxResolution":null},"glb":{"size":22668920,"textureMaxResolution":null}}
+OK train 92M
