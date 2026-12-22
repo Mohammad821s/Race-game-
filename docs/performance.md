@@ -36,6 +36,7 @@ So the city costs a phone more than before, and stays under the race tracks that
 - Two ways of drawing in one set of shaders (`LEAN` in `zone/walls.js`): Performance, Balanced and phones skip the relief and the rooms, read the sky from one small flat picture (`skyPicture` in `light.js`) and look up one light less.
 - Everything on the pavements is one file of points and one picture (`kit.js`): 13,906 things in 4 to 12 calls.
 - The page hands the numbers of a chunk over to the graphics card and forgets them (`handOver` in `zone/tokyo.js`). After a graphics reset the chunks are built again (`renew`); checked with `losetest.mjs`.
+- What phones must be able to build: every shader needs at most 110 of 224 uniform rows, 14 of 16 pictures and 7 of 15 varying rows (`uniforms.mjs`, `varyings.mjs`). Check again after any change of a material.
 - Tools: `speed.mjs`, `driveperf.mjs`, `gpusplit.mjs`, `cpusplit.mjs`, `ablate.mjs`, `heap.mjs`, `memtrack.mjs` in `sources/city/tools/`.
 
 ## City mode (v16.43): budget and measurements

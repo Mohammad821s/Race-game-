@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.49 · one player** (2026-12-22). Next: v16.50 · new Tokyo.
+- Live: **v16.50 · new tokyo** (2026-12-22). Before it: v16.49 · one player.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -184,7 +184,7 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-**v16.50 · new Tokyo** (2026-12-22, the owner's overnight order; branch `shibuya-next`, from v16.49): the look of the whole open world built anew, the map unchanged. **Read `docs/city-look.md` before any work on the city** (how each part is made, rules that
+**v16.50 · new tokyo** (2026-12-22, the owner's overnight order; built on branch `shibuya-next` from v16.49): the look of the whole open world built anew, the map unchanged. **Read `docs/city-look.md` before any work on the city** (how each part is made, rules that
 are easy to break, how to bake again, checks); numbers: "City look (v16.50)" in `docs/performance.md`. New walls, rooms, ground, light, skies, signs, 13,906 real things (89 kinds), day and sunset as good as night, every weather; **Sky window** (time and weather on
 the spot: button Sky, key T, pause window); loose things fly when hit; trains and working signals (scenery, no traffic). **No camera passes through things**, city and all tracks (`dist/solid.js`; new scenery enters itself through `userData.solids`, `posts`,
 `plants` or `fillSolids`). Abbey GP: two stands moved behind the barrier. Not checked: real phone, real controller, sound by ear. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.49`.
