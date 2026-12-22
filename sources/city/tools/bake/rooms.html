@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/pt/node_modules/three/build/three.module.js","three/":"/pt/node_modules/three/","three-mesh-bvh":"/pt/node_modules/three-mesh-bvh/build/index.module.js","three-gpu-pathtracer":"/pt/node_modules/three-gpu-pathtracer/build/index.module.js","react":"/bake/none.js","@react-three/fiber":"/bake/none.js"}}</script><body style="margin:0;background:#222"></body>
+<script type="module">
+import * as T from 'three'
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {WebGLPathTracer} from 'three-gpu-pathtracer'
+import {rooms,setup} from './rooms.js'
+const R=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1;document.body.append(R.domElement)
+const P=new WebGLPathTracer(R);P.renderToCanvas=true;P.dynamicLowRes=false;P.minSamples=1;P.rasterizeScene=false;P.fadeDuration=0;P.renderDelay=0;P.bounces=6;P.filterGlossyFactor=.6;P.tiles.set(1,1);P.textureSize.set(1024,1024)
+const L=new GLTFLoader(),cache=new Map();setup(T,async(name,url)=>{const u=url||`/s/models/ph/${name}/model.gltf`;if(!cache.has(u))cache.set(u,L.loadAsync(u).then(g=>g.scene));return (await cache.get(u)).clone(true)})
+window.names=Object.keys(rooms)
+window.shoot=async(n,spp,limit)=>{const t=performance.now(),{scene,w,h,d,c,exposure=1,W=512,H=512}=await rooms[n]();R.setSize(W,H,false);R.toneMappingExposure=exposure
+ // the eye stands c metres before the window; the window fills the picture exactly
+ const C=new T.PerspectiveCamera(2*Math.atan(h/2/c)*180/Math.PI,w/h,.05,60);C.position.set(0,h/2,c);C.lookAt(0,h/2,-1);C.updateMatrixWorld();scene.updateMatrixWorld(true)
+ P.setScene(scene,C);P.updateCamera();let s=0;const t1=performance.now();while(P.samples<1&&performance.now()-t1<150000){P.renderSample();await new Promise(r=>setTimeout(r,20))}const t2=performance.now();console.info('first '+Math.round(t2-t1));while(P.samples<spp&&performance.now()-t2<limit){P.renderSample();if(++s%4===0){const g=R.getContext(),q=new Uint8Array(4);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,q);await new Promise(r=>setTimeout(r,0))}}
+ return {name:n,spp:Math.round(P.samples),ms:Math.round(performance.now()-t),jpg:R.domElement.toDataURL('image/png')}}
+window.ready=1
+</script>

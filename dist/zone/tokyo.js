@@ -6,7 +6,15 @@ import {field,plant} from '../flora.js'
 import {forecast} from '../weather.js'
 import {zoneData} from './data.js'
 import {pictures} from '../packed.js'
-import {zoneIndex,buildRing,buildChunk,terrain,treeFoot} from './tokyo-build.js'
+import {zoneIndex,buildRing,buildChunk,buildPaint,terrain,treeFoot,TRIM} from './tokyo-build.js'
+import {far,U,sunlit,townLit,facadeMaterial,signMaterial,wallDepth} from './walls.js'
+import {townLight,G as TL} from './light.js'
+import {LAYERS} from './building.js'
+import {LAND,landMaterial,roadMaterial} from './land.js'
+import {readKit,kitMaterial,kitPlaces} from './kit.js'
+import {trains,trackWires,petals,towerLamps,signalLamps} from './life.js'
+import {ground as groundAt,loadZone} from './collide.js'
+import {SIZE} from '../country.js'
 import {GLTFLoader} from '../GLTFLoader.js'
 import {MeshoptDecoder} from '../meshopt_decoder.module.js'
 // A real street prop (a Sketchfab model, credits in credits.html; packed by tools/sfbake.mjs): the meshes "near" and "far" of one
@@ -19,6 +27,17 @@ async function real(name){realLoader||=new GLTFLoader().setMeshoptDecoder(Meshop
   out[l?l.name:'near'].push([g.applyMatrix4(o.matrixWorld),o.material])})
  return out}
 export const stats={}
+// The eye gets used to a dark lane and to an open square, as a camera does: how much sky the street sees here and a little ahead.
+let foot=null,seen=.5
+export function cityEye(x,z,s,c,dt,most){
+ if(!foot||!most)return 1
+ const {width:w,height:h,data}=foot,at=d=>{const i=Math.round(x+s*d+621),j=Math.round(z-c*d+397.6);return i<0||j<0||i>=w||j>=h?.8:data[(j*w+i)*4]/255}
+ const now=(at(0)+at(9)+at(18)+at(30))/4;seen+=(now-seen)*(dt?1-Math.exp(-dt*1.5):1)
+ return 1+most*(1-T.MathUtils.smoothstep(seen,.1,.62))
+}
+cityEye.houses=on=>{U.houses.value=on?1:0}
+// Air and light of this time of day: the haze shines towards the sun, less under clouds.
+export function cityMood(look,sun,cloud){const [r,g,b,a]=look.haze||[0,0,0,0];TL.cityHaze.value.set(r,g,b,a*(1-cloud)**2);TL.hazeDir.value.copy(sun)}
 const q=new URLSearchParams(location.search)
 // A strip of equal pictures, packed for the graphics card (KTX2, tools: ktx.mjs) and kept packed in memory.
 // A long strip comes in parts (the packer takes 11 million pixels at a time): their layers follow one another.
@@ -33,23 +52,7 @@ async function strip(name,w,h,n,srgb){
  Object.assign(t,{colorSpace:srgb?T.SRGBColorSpace:T.NoColorSpace,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,anisotropy:8});t.needsUpdate=true
  stats.texture=(stats.texture||0)+sized(t);return t
 }
-// ---- one sun shadow for everything that never moves, drawn once
-const far={map:{value:null},matrix:{value:new T.Matrix4()},on:{value:0}}
-const SUN_V='uniform mat4 farMatrix;varying vec4 vFar;varying vec3 vPlace;\n'
-const SUN_F=`uniform highp sampler2DShadow farMap;uniform float farOn;varying vec4 vFar;varying vec3 vPlace;
- float farSun(){vec3 p=vFar.xyz/vFar.w;if(farOn<.5||p.x<0.||p.y<0.||p.x>1.||p.y>1.)return 1.;p.z-=.0011;float s=0.;vec2 e=vec2(.75/float(textureSize(farMap,0).x));
-  s+=texture(farMap,p+vec3(e.x,e.y,0.))+texture(farMap,p+vec3(-e.x,e.y,0.))+texture(farMap,p+vec3(e.x,-e.y,0.))+texture(farMap,p+vec3(-e.x,-e.y,0.));return s*.25;}\n`
-const LIGHTS=T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= farSun();')
-function sunlit(sh){
- Object.assign(sh.uniforms,{farMap:far.map,farMatrix:far.matrix,farOn:far.on})
- sh.vertexShader=SUN_V+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
-  vec4 wp=vec4(transformed,1.);vec3 wn=objectNormal;
-  #ifdef USE_INSTANCING
-   wp=instanceMatrix*wp;wn=mat3(instanceMatrix)*wn;
-  #endif
-  wp=modelMatrix*wp;vPlace=wp.xyz;vFar=farMatrix*vec4(wp.xyz+normalize(wn)*.35,1.);`)
- sh.fragmentShader=SUN_F+sh.fragmentShader.replace('#include <lights_fragment_begin>',LIGHTS)
-}
+// ---- one sun shadow for everything that never moves, drawn once (read by walls.js)
 // Built in steps: bake() draws what stands now, add() draws a newly built chunk on top of it (depth only, nothing is cleared).
 function sunShadow(R,box,size,tall){
  let t=null,C=null
@@ -70,73 +73,31 @@ function sunShadow(R,box,size,tall){
   add(meshes){if(t&&meshes.length)paint(meshes,false)}
  }
 }
-// ---- what the whole zone shares: night, rain, and the map of every light that falls on the street
-const U={zNight:{value:0},zWet:{value:0},glowMap:{value:null},glowBox:{value:new T.Vector4()},signGain:{value:.8}}
-function facadeMaterial(col,nor){
- const m=new T.MeshStandardMaterial({roughness:1,metalness:1});m.customProgramCacheKey=()=>'tokyo-facade'
- m.onBeforeCompile=sh=>{
-  sunlit(sh);Object.assign(sh.uniforms,{wallCol:{value:col},wallNor:{value:nor},zNight:U.zNight})
-  sh.vertexShader='attribute vec4 tone;varying vec4 vTone;varying vec2 vWall;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vTone=tone;vWall=uv;')
-  sh.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray wallCol,wallNor;uniform float zNight;varying vec4 vTone;varying vec2 vWall;float zGlass,zLayer;vec3 zNor,zEmit;\n'+sh.fragmentShader
-   .replace('#include <map_fragment>',`zLayer=floor(vTone.a*255.+.5);vec3 at=vec3(vWall.x,-vWall.y,zLayer);
-    vec3 wall=texture(wallCol,at).rgb;zNor=texture(wallNor,at).rgb;zGlass=zNor.b;float shop=max(step(zLayer,2.5),step(18.5,zLayer)*step(zLayer,21.5));
-    vec3 tint=mix(vTone.rgb*1.275,vec3(1.),max(zGlass*.8,shop));diffuseColor.rgb*=wall*tint;
-    // One number per window: which rooms are lit, and no two panes mirror the same piece of sky.
-    vec2 pane=floor(vec2(vWall.x*8.,vWall.y));vec3 dice=fract(sin(vec3(dot(pane,vec2(12.98,78.2)),dot(pane,vec2(39.3,11.1)),dot(pane,vec2(73.1,52.2)))+floor(vPlace.x*.09)+floor(vPlace.z*.09)*3.)*43758.5);
-    zNor.xy+=(dice.xy-.5)*.05*step(.5,zGlass);
-    float pure=smoothstep(.75,1.,zGlass)*(1.-shop);
-    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.55+vec3(.02,.03,.04),pure*.6);
-    bool home=abs(zLayer-10.)<.5;
-    float share=home?.27:(zLayer==13.?.72:zLayer==7.?.34:.22);
-    float lit=max(shop,step(1.-share,dice.z))*(1.-step(13.5,zLayer)*step(zLayer,18.5));
-    vec3 lamp=home?vec3(1.,.61,.31):mix(vec3(1.,.67,.37),vec3(.53,.81,1.),step(.36,dice.x));
-    zEmit=zNight*lit*smoothstep(.15,.5,zGlass)*mix(wall,vec3(.75),pure*.55)*lamp*(shop>.5?1.5:.75*(.5+.8*dice.y))+shop*(1.-zNight)*wall*smoothstep(.15,.5,zGlass)*.08;diffuseColor.rgb*=1.-.3*shop*smoothstep(.15,.5,zGlass)*(1.-zNight);`)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(zLayer>16.5&&zLayer<17.5?.5:.86,.07,zGlass);')
-   .replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(zLayer>16.5&&zLayer<17.5?.3:0.,.6,zGlass);')
-   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=zEmit;')
-   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-    {vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);if(abs(dot(up,normal))<.97){vec3 t=normalize(cross(up,normal)),b=cross(normal,t);vec2 d=zNor.xy*2.-1.;float z=sqrt(max(.05,1.-dot(d,d)));normal=normalize(t*d.x+b*d.y+normal*z);}}`)
- }
- return m
-}
-function groundMaterial(col,nor){
- const m=new T.MeshStandardMaterial({roughness:1,metalness:0});m.customProgramCacheKey=()=>'tokyo-ground'
- m.onBeforeCompile=sh=>{
-  sunlit(sh);Object.assign(sh.uniforms,{landCol:{value:col},landNor:{value:nor},zNight:U.zNight,zWet:U.zWet,glowMap:U.glowMap,glowBox:U.glowBox})
-  sh.vertexShader='attribute vec4 tone;varying vec4 vTone;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vTone=tone;')
-   .replace('#include <project_vertex>','#include <project_vertex>\n if(tone.a*255.>5.5&&tone.a*255.<6.5)gl_Position.z-=4e-6*gl_Position.w;')
-  sh.fragmentShader=`precision highp sampler2DArray;uniform sampler2DArray landCol,landNor;uniform sampler2D glowMap;uniform vec4 glowBox;uniform float zNight,zWet;varying vec4 vTone;float gLayer,gPool;vec2 gAt;
-   float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
-   vec3 glow(vec2 p){return texture2D(glowMap,(p-glowBox.xy)*glowBox.zw).rgb;}\n`+sh.fragmentShader
-   .replace('#include <map_fragment>',`gLayer=floor(vTone.a*255.+.5);vec2 p=vPlace.xz;
-    float size=gLayer<.5?4.:gLayer<1.5?2.2:gLayer<2.5?1.7:gLayer<3.5?2.:gLayer<4.5?3.3:gLayer<5.5?1.8:gLayer<6.5?5.:2.6;
-    gAt=p/size;vec3 land=texture(landCol,vec3(gAt,gLayer)).rgb;
-    float broad=vn(p*.07)*.6+vn(p*.31)*.4,patchy=vn(p*.9+7.);land*=.84+.28*broad+.05*patchy;
-    if(gLayer<.5){vec2 c=floor(p/vec2(9.,4.2));float d=hh(c);land*=d>.86?.82:d<.08?1.1:1.;land*=.8;}
-    if(gLayer>1.5&&gLayer<2.5)land*=vec3(.62,.63,.66);
-    if(gLayer>5.5&&gLayer<6.5)land*=(.8+.2*patchy)*mix(.62,1.,smoothstep(.15,.6,vn(p*2.3)));
-    if(gLayer>2.5&&gLayer<3.5)land*=vec3(.5,.5,.52);
-    float basin=.45*sin(.51*p.x+.13*p.y)+.35*cos(.41*p.y-.17*p.x)+.20*sin(.93*p.x+.66*p.y);
-    gPool=zWet*smoothstep(.58-.38*zWet,.94,basin)*step(gLayer,.5);
-    diffuseColor.rgb*=land*min(vec3(1.),vTone.rgb*1.275)*(1.-.34*zWet-.2*gPool);`)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=gLayer<.5?.86:gLayer<1.5?.62:gLayer<2.5?.74:gLayer>5.5&&gLayer<6.5?.6:.95;roughnessFactor=mix(roughnessFactor,gLayer<2.5||gLayer>5.5?.2:.5,zWet*.9);roughnessFactor=mix(roughnessFactor,.04,gPool);')
-   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-    if(gLayer<3.5&&gPool<.5&&length(fwidth(vPlace.xz))<.3){vec3 d=texture(landNor,vec3(gAt,gLayer)).xyz*2.-1.;vec2 e=vec2(d.x,-d.y)*(1.-.6*zWet);normal=normalize(normal+(viewMatrix*vec4(e.x*.8,0.,e.y*.8,0.)).xyz);}`)
-   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-    if(zNight>.01){vec2 gp=vPlace.xz,away=gp-cameraPosition.xz;float far_=length(away);away/=max(far_,.01);
-     vec3 pool=glow(gp),streak=glow(gp+away*3.)*.34+glow(gp+away*7.)*.3+glow(gp+away*13.)*.22+glow(gp+away*22.)*.14;
-     float graze=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.5),hard=gLayer<2.5||gLayer>5.5?1.:.3;
-     totalEmissiveRadiance+=zNight*(min(pool,vec3(.8))*diffuseColor.rgb*.92+streak*hard*(zWet*(.12+1.5*graze)+gPool*.5+.03*graze));}`)
- }
- return m
-}
 // One thing standing in many places. A spot: x, z, turn, height, size, and for a rail panel its slope along itself and its stretch.
 function stand(S,levels,spots,reach,shadow=true){
  const o=new T.Object3D(),ms=spots.map(([x,z,a,y=0,k=1,slope=0,long=1])=>{o.position.set(x,y,z);o.rotation.set(0,-a,slope,'YXZ');o.scale.set(k*long,k,k);o.updateMatrix();return o.matrix.clone()})
+ ;(S.userData.posts||=[]).push({parts:levels[0].map(([g])=>[g]),places:ms})   // solid for the cameras (solid.js)
  const meshes=levels.map((l,i)=>l.map(([g,m])=>{const e=new T.InstancedMesh(g,m,spots.length);e.frustumCulled=false;e.count=0;e.castShadow=shadow&&!i&&!m.isMeshBasicMaterial;e.receiveShadow=true;e.name='zone prop';S.add(e);return e}));let lx=1e9,lz=1e9,ls=0
  return (x,z,scale)=>{if(Math.hypot(x-lx,z-lz)<6&&ls===scale)return;lx=x;lz=z;ls=scale;const n=levels.map(()=>0)
   spots.forEach((s,i)=>{const d=Math.hypot(s[0]-x,s[1]-z),l=reach.findIndex(r=>d<r*scale);if(l<0)return;for(const e of meshes[l])e.setMatrixAt(n[l],ms[i]);n[l]++})
   meshes.forEach((l,i)=>l.forEach(e=>{e.count=n[i];e.visible=n[i]>0;e.instanceMatrix.needsUpdate=true}))}
+}
+// The town as the cameras feel it: every house by its outline, bridges with their rails, stairs, columns and beams.
+function* solidTown(space,Z,H){
+ let n=0
+ for(const b of Z.buildings){if(b.gone)continue;const y=(b.yt??b.y??0)/100,top=y+b.h/100,mn=b.mn/100;space.prism(b.rings.map(r=>Float32Array.from(r.c.flat(),v=>v/100)),b.st==='roof'?top-.5:mn>.5?y+mn:(b.y??0)/100-3,b.st==='roof'||b.h<600?top:top+.1);if(++n%120===0)yield}
+ for(const d of Z.decks||[]){const v=d.v,P=i=>[v[i*3]/100,v[i*3+1]/100,v[i*3+2]/100],gd=d.gd/100,par=d.par/100
+  for(let i=0;i<d.i.length;i+=3){space.slab(P(d.i[i]),P(d.i[i+1]),P(d.i[i+2]),gd);if(++n%200===0)yield}
+  for(let i=0;i<d.e.length;i+=7){const e=d.e,a=[e[i]/100,e[i+1]/100],b=[e[i+3]/100,e[i+4]/100],ya=e[i+2]/100,yb=e[i+5]/100,f=e[i+6];space.wall(a,b,f>1?H(...a)-1:ya-gd,ya+(f&&f!==3?par:0),f>1?H(...b)-1:yb-gd,yb+(f&&f!==3?par:0));if(++n%200===0)yield}
+  for(const l of d.m)for(let i=0;i+1<l.length;i++)space.wall([l[i][0]/100,l[i][1]/100],[l[i+1][0]/100,l[i+1][1]/100],l[i][2]/100,l[i][2]/100+.9,l[i+1][2]/100,l[i+1][2]/100+.9)}
+ yield
+ for(const r of Z.roofs||[])for(let i=0;i<r.i.length;i+=3){const P=k=>[r.v[r.i[i+k]*2]/100,r.v[r.i[i+k]*2+1]/100,r.y/100];space.slab(P(0),P(1),P(2),.5)}
+ for(const [wd,c]of Z.stairs||[])for(let i=0;i+1<c.length;i++){const a=c[i].map(v=>v/100),b=c[i+1].map(v=>v/100),l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.03)continue;const nx=(b[1]-a[1])/l*wd/200,nz=-(b[0]-a[0])/l*wd/200,q=[[a[0]-nx,a[1]-nz,a[2]],[a[0]+nx,a[1]+nz,a[2]],[b[0]+nx,b[1]+nz,b[2]],[b[0]-nx,b[1]-nz,b[2]]];space.slab(q[0],q[1],q[2],.5);space.slab(q[0],q[2],q[3],.5)
+  for(const [p,s]of[[q[0],q[3]],[q[1],q[2]]])space.wall(p,s,p[2]-.4,p[2]+1.1,s[2]-.4,s[2]+1.1)}
+ yield
+ for(const [x,z,top,wd,a,k]of Z.pill||[]){const thin=k==='foot'||k==='col'||k==='ad',hx=thin?.35:wd/2,hz=thin?.35:.9;space.box(x,z,a,hx,hz,H(x,z)-1,top);if(!thin&&k!=='bent')space.box(x,z,a,hx*2.6,hz*1.1,top-.2,top+1.4)}
+ for(const [x,z,top,a,s0,s1,off]of Z.bents||[]){const m=(s0+s1)/2;space.box(x+Math.cos(a)*m,z+Math.sin(a)*m,a,(s1-s0)/2,1.05,top-(off.length>1?1.9:2.2),top)}
+ for(const [x,z,y,a,sx,sy,sz]of Z.boxes||[])space.box(x,z,a,sx/2,sz/2,y,y+sy)
 }
 // Guard rails as panels of about two metres, end to end along each line and up and down with the ground.
 function panels(rails=[],H){
@@ -147,56 +108,38 @@ function panels(rails=[],H){
  return out
 }
 function mesh(pack,material,name){
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pack.position,3));g.setAttribute('normal',new T.BufferAttribute(pack.normal,4,true));g.setAttribute('uv',new T.BufferAttribute(pack.uv,2));g.setAttribute('tone',new T.BufferAttribute(pack.tone,4,true));g.setIndex(new T.BufferAttribute(pack.index,1));g.computeBoundingSphere()
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pack.position,3));const nb=new T.InterleavedBuffer(pack.normal,4);g.setAttribute('normal',new T.InterleavedBufferAttribute(nb,3,0,true));g.setAttribute('seed',new T.InterleavedBufferAttribute(nb,1,3,true));g.setAttribute('uv',new T.BufferAttribute(pack.uv,2));g.setAttribute('tone',new T.BufferAttribute(pack.tone,4,true));g.setIndex(new T.BufferAttribute(pack.index,1));g.computeBoundingSphere()
  const m=new T.Mesh(g,material);m.name=name;m.matrixAutoUpdate=false;return m
 }
+// What the graphics card holds the page need not hold a second time: the numbers of a chunk go as soon as they are up there. After a graphics reset the chunks are built anew (renew).
+const handOver=m=>{const g=m.geometry,up=function(){this.array=new this.array.constructor(0)};for(const a of new Set([g.index,...Object.values(g.attributes).map(a=>a.data||a)]))a.onUpload(up);return m}
 // How the town is streamed. Distances are from the car to a chunk's centre less its half diagonal, as the visibility below.
 // BODY (walls, ground) is seen as far as the camera reaches: 1400 m x render distance on every tier, and the day haze hides
 // nothing at that range, so it loads out to there. DETAIL (roof machines, signs) only draws inside the sign range of
 // each tier, so it loads just past it. Unloading waits for a wider margin so a chunk on the edge does not come and go.
 const SYNC=110,BODY_MORE=40,BODY_KEEP=250,DETAIL_MORE=40,DETAIL_KEEP=150,BUDGET=[4,6,8,10]
-const BODY=['walls','ground'],DETAIL=['extra','signs']
+const BODY=['walls','ground'],DETAIL=['extra','signs',...TRIM],TAR={day:1.4,sunset:1.8,night:1.7}   // how bright the tar of the streets is painted
 export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const low=q.has('small')||detail.phone||tier===0,w=low?1024:2048,s=low?'_s':'',size=Number(q.get('chunk')||250)
- const t0=performance.now(),Z=await zoneData(),t1=performance.now(),H=terrain(Z.terrain)
- const [fc,fn,gc,gn,atlas,anime]=await Promise.all([strip(`tk_facade_col${s}`,w,w/4,23,true),strip(`tk_facade_nor${s}`,w,w/4,23),strip(`ground_col${s}`,w/2,w/2,8,true),strip(`ground_nor${s}`,w/2,w/2,8),pictures.loadAsync(`zone/signs${s}.0.ktx2`),pictures.loadAsync(`zone/anime${s}.0.ktx2`)])
- const t2=performance.now(),opts={detail:true,step:low?14:9},index=zoneIndex(Z,{size}),ring=buildRing(Z,opts);stats.ring=performance.now()-t2
+ const t0=performance.now(),kit=Promise.all([readKit(),fetch('zone/kit.json').then(r=>r.json()),strip(low?'kit_s':'kit',low?1024:2048,low?1024:2048,2,true)]),Z=await zoneData(),t1=performance.now(),H=terrain(Z.terrain)
+ const deep=!low&&tier>1,[fc,fn,rooms,gc,gn,atlas,anime,light,marks,relief]=await Promise.all([strip(`walls_col${s}`,low?1024:2048,low?256:512,LAYERS,true),strip(`walls_nor${s}`,low?512:1024,low?128:256,LAYERS),low?null:strip('rooms',1024,512,16,true),strip(`land_col${s}`,w/2,w/2,LAND,true),strip(`land_nor${s}`,w/4,w/4,LAND),pictures.loadAsync(`zone/signs${s}.0.ktx2`),pictures.loadAsync(`zone/anime${s}.0.ktx2`),townLight(night?'night':sunDir().y<.25?'sunset':'day'),fetch('zone/marks.json').then(r=>r.json()),deep?wallDepth():null])
+ foot=light.foot;if(relief)stats.texture+=relief.image.data.length*4/3;const t2=performance.now(),opts={detail:true,step:low?14:9},index=zoneIndex(Z,{size}),ring=buildRing(Z,opts);stats.ring=performance.now()-t2
  Object.assign(anime,{colorSpace:T.SRGBColorSpace,anisotropy:4});stats.texture+=sized(anime)
  atlas.addEventListener('dispose',()=>anime.dispose())
  Object.assign(atlas,{colorSpace:T.SRGBColorSpace,anisotropy:8});stats.texture+=sized(atlas)
- U.zNight.value=night?1:0;U.signGain.value=night?1.25:.82
- const facade=facadeMaterial(fc,fn),land=groundMaterial(gc,gn)
- const signs=new T.MeshBasicMaterial({map:atlas});signs.customProgramCacheKey=()=>'tokyo-sign'
- const clock={value:0}
- signs.onBeforeCompile=sh=>{
-  Object.assign(sh.uniforms,{signGain:U.signGain,screenTime:clock,ads:{value:anime}})
-  sh.vertexShader=`attribute vec4 tone;varying float vGain,vScreen;varying vec3 vInk;
-  `+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-   vGain=tone.r*1.275;vScreen=tone.a*255.;vInk=tone.rgb*1.275;`)
-  sh.fragmentShader=`uniform sampler2D ads;uniform float signGain,screenTime;varying float vGain,vScreen;varying vec3 vInk;
-  `+sh.fragmentShader.replace('#include <map_fragment>',`
-   if(vScreen>19.){diffuseColor.rgb=vInk*1.4;}
-   else if(vScreen>.5){
-    // Two offset loops of the same KTX2 billboard strip, with a travelling wipe.
-    vec2 f=fract(vMapUv*vec2(4.,8.));
-    float phase=screenTime*.22+mod(floor(vScreen+.5)*5.,12.);
-    float t=fract(phase),wipe=smoothstep(.0,.12,t-.78*f.x-.08*f.y);
-    vec2 local=clamp((f-.5)*(.99-.045*t)+.5,.008,.992);
-    float k=mod(floor(phase),12.),j=mod(k+1.,12.);
-    vec2 a=vec2(mod(k,3.),3.-floor(k/3.)),b=vec2(mod(j,3.),3.-floor(j/3.));
-    vec3 ad=mix(texture2D(ads,(a+local)/vec2(3.,4.)).rgb,texture2D(ads,(b+clamp(f,.008,.992))/vec2(3.,4.)).rgb,wipe);
-    diffuseColor.rgb*=ad*vec3(.91,.96,1.)+.012;
-   }else diffuseColor*=texture2D(map,vMapUv);
-   diffuseColor.rgb*=(vScreen>19.?1.:vGain)*signGain;`)
- }
- const look={walls:[facade,1],extra:[facade,1],ground:[land,0],signs:[signs,0]}
- const add=(o,k,pack)=>{const [m,cast]=look[k],a=o[k]=mesh(pack,m,'zone '+k);a.castShadow=!!cast;a.receiveShadow=k!=='signs';S.add(a);return a}
+ U.zNight.value=night?1:0;U.tar.value=TAR[night?'night':sunDir().y<.25?'sunset':'day'];stats.texture+=light.bytes
+ ;(S.userData.fillSolids||=[]).push(space=>solidTown(space,Z,H))
+ const facade=facadeMaterial(fc,fn,rooms,{relief}),land=landMaterial(gc,gn,{fine:!low,race:road?.material}),paint=landMaterial(gc,gn,{paint:true,race:road?.material}),clock={value:0},signs=signMaterial(atlas,anime,clock)
+ const look={walls:[facade,1],extra:[facade,1],ground:[land,0],signs:[signs,1]};for(const k of TRIM)look[k]=[signs,0]
+ const add=(o,k,pack)=>{const [m,cast]=look[k],a=o[k]=mesh(pack,m,'zone '+k);a.castShadow=!!cast;a.receiveShadow=m!==signs;S.add(a);return a}
  // ---- the outer ring and every carriageway: built now, kept for good
  const outer={key:'ring',x:0,z:0,ring:true};for(const k of['walls','ground'])if(ring[k])add(outer,k,ring[k])
  // The carriageway is the race tracks' own mirror road: their material, laid on the hills. It lies in the mirror's frame: x, -z, height.
  if(ring.road){const p=ring.road.position,n=p.length/3,P=new Float32Array(n*3),uv=new Float32Array(n*2),hd=new Float32Array(n*2);for(let i=0;i<n;i++){P[i*3]=p[i*3];P[i*3+1]=-p[i*3+2];P[i*3+2]=p[i*3+1];uv[i*2]=p[i*3]/4;uv[i*2+1]=p[i*3+2]/4;hd[i*2+1]=1}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('heading',new T.BufferAttribute(hd,2));g.setIndex(new T.BufferAttribute(ring.road.index,1))
-  const a=outer.road=new T.Mesh(g,road?.material||land);a.name='zone road';a.rotation.x=-Math.PI/2;a.matrixAutoUpdate=false;a.updateMatrix();(road?.group||S).add(a)}
+  const a=outer.road=new T.Mesh(g,road?roadMaterial(gc,gn,road.material,{fine:!low}):land);a.receiveShadow=true;a.name='zone road';a.rotation.x=-Math.PI/2;a.matrixAutoUpdate=false;a.updateMatrix();(road?.group||S).add(a)}
+ const flat=[]      // what lies on the ground in thin pieces, by squares of 200 m: only the near ones are drawn
+ for(const p of buildPaint(Z,marks)){const a=mesh(p,paint,'zone paint');a.receiveShadow=true;a.renderOrder=-6;S.add(a);flat.push(a)}
  const chunks=[...index.cells.values()].map(cell=>({key:cell.key,x:cell.x,z:cell.z,cell,d:0,body:false,det:false,lit:false,walls:null,extra:null,ground:null,signs:null}))
  // ---- every light that reaches the street, as one small picture: pools under lamps, and what a wet road mirrors. Sign light is added as each chunk is first built.
  const box=[Z.box[0]-60,Z.box[1]-60,Z.box[2]+60,Z.box[3]+60],GW=low?512:1024,mpp=(box[2]-box[0])/GW,GH=Math.ceil((box[3]-box[1])/mpp)
@@ -211,39 +154,40 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
   const cool=x*z<0
   dot(x*.8,z*.8,...(cool?[.48,.75,1]:[1,.67,.38]),.87,19)
  }
- for(const [x,z] of [...Z.props.bus,...Z.props.metro])dot(x,z,.57,.94,1,.72,8)
+ for(const [x,z] of [...Z.props.bus,...Z.props.metro])dot(x,z,.57,.94,1,.42,6)
  dot(-4,0,1,.8,.56,.52,20)
  const glowTex=new T.CanvasTexture(glow);Object.assign(glowTex,{colorSpace:T.SRGBColorSpace,minFilter:T.LinearFilter,generateMipmaps:false,flipY:false});U.glowMap.value=glowTex;U.glowBox.value.set(box[0],box[1],1/(box[2]-box[0]),1/(GH*mpp));stats.texture+=GW*GH*4
- if(night&&road){
-  const m=road.material
-  Object.assign(m.uniforms,{cityGlow:U.glowMap,cityBox:U.glowBox})
-  m.fragmentShader='uniform sampler2D cityGlow;uniform vec4 cityBox;\n'+m.fragmentShader.replace('float mirror=',`
-   pavement+=texture2D(cityGlow,(p-cityBox.xy)*cityBox.zw).rgb*tar*.31;
-   float mirror=`)
-  m.needsUpdate=true
- }
  let glowDirty=0;stats.signs=0
  // Only the night reads this picture: by day sign light is counted, not drawn, and the picture is not sent again.
- const shine=list=>{stats.signs+=list.length;if(!night)return;for(const [x,z,r,gr,b,k] of list)dot(x,z,r,gr,b,.3+.1*k,3.5+k*1.3);glowDirty=glowDirty||1}
+ let hour=night?'night':sunDir().y<.25?'sunset':'day';const unlit=[]
+ const paintLight=list=>{for(const [x,z,r,gr,b,k0] of list){const k=Math.min(4,k0);dot(x,z,r,gr,b,.24+.1*k,3.2+k*1.5)};glowDirty=glowDirty||1}
+ const shine=list=>{stats.signs+=list.length;if(hour==='night')paintLight(list);else unlit.push(list)}
  // ---- trees: zelkova and ginkgo stand in as the game's oaks
- const groups={};let n=0
- for(const t of Z.trees){const [x,z,,h0]=t,r=Math.abs(Math.sin(++n*12.9898)*43758.5453)%1,r2=Math.abs(Math.sin(n*78.233)*43758.5453)%1,name='oak_big',h=Math.min(15,Math.max(6,h0||8+r*4)),k=h/12.07,b=.84+r2*.22
-  ;(groups[name]||=[]).push({x,z,y:treeFoot(t,H),k,tall:1,a:r*6.28,tint:[b*.95,b*1.04,b*.8],r})}
- const share=[.6,.85,1,1][tier],updates=await Promise.all(Object.entries(groups).map(([name,l])=>field(S,R,name,'tree',l.filter(e=>e.r<share),detail)))
+ // Cherry trees in bloom on the hill of Sakuragaoka, along the streets south of the station, on the roof park and at the shrine; hand-set ones come with the places (kit.json).
+ const [,places]=await kit,groups={},bloom=[];let n=0
+ const pink=(x,z,t)=>t.length>5?(n%5<3):x>-270&&x<15&&z>165||x>95&&x<230&&z>235||x>480&&z>190&&z<270
+ for(const t of [...Z.trees,...(places['+trees']||[]).map(([x,z,h,k])=>k>1?[x/100,z/100,'oak',h/10,0]:[x/100,z/100,k?'round':'cherry',h/10,0])]){const [x,z,kind,h0]=t,r=Math.abs(Math.sin(++n*12.9898)*43758.5453)%1,r2=Math.abs(Math.sin(n*78.233)*43758.5453)%1,own=kind==='round'||kind==='cherry',cherry=own||pink(x,z,t),name=cherry?(own?kind==='round':r2<.45)?'sakura_round':'sakura':'oak_big',h=cherry?Math.min(10.5,Math.max(5.5,h0||7+r*3)):Math.min(15,Math.max(6,h0||8+r*4)),k=h/SIZE[name][0],b=.84+r2*.22,y=treeFoot(t,H)
+  if(cherry)bloom.push({x,z,y,high:h,wide:h*SIZE[name][1]/SIZE[name][0],roof:t.length>5,lift:(a,b)=>groundAt(a,b)?.13:.02});(groups[name]||=[]).push({x,z,y,k,tall:1,a:r*6.28,tint:cherry?[1.1*(b+.1),.97*(b+.1),1.04*(b+.1)]:[b*.95,b*1.04,b*.8],r})}
+ const share=[.6,.85,1,1][tier],updates=await Promise.all(Object.entries(groups).map(([name,l])=>field(S,R,name,'tree',l.filter(e=>e.r<share),detail)));for(const o of S.children)if(/^flora /.test(o.name))townLit(o.material,{out:'2.',lift:'7.',leaf:true})
  // ---- street furniture
  const props=[]
+ const beat={value:0},lanterns=[],moods=[];props.push((x,z,s,car,dt)=>{if(dt>0)beat.value=(beat.value+dt)%44})
  // real models: lamp, signal, utility pole, vending machines, bench, bollard, road-closed blocks, signs.  [near, far] metres
  const lit=m=>m.emissiveMap||m.emissive.r+m.emissive.g+m.emissive.b>0
- const putReal=async(name,spots,near,reach,{shadow=true,glow=[1,1],y=.13}={})=>{if(!spots?.length)return;const m=await real(name);for(const [,mat]of m.near)if(lit(mat))mat.emissiveIntensity=(mat.emissiveIntensity||1)*glow[night?1:0]
+ const putReal=async(name,spots,near,reach,{shadow=true,glow=[1,1],y=.13,tone=1,each=null}={})=>{if(!spots?.length)return;const m=await real(name);for(const mat of new Set([...m.near,...m.far].map(q=>q[1]))){townLit(mat);mat.color.multiplyScalar(mat.transparent?.16:tone);each?.(mat)};for(const [,mat]of m.near)if(lit(mat)){lanterns.push([mat,mat.emissiveIntensity||1,glow]);mat.emissiveIntensity=(mat.emissiveIntensity||1)*glow[night?1:0]}
   props.push(stand(S,[m.near,m.far.length?m.far:m.near],spots.map(([x,z,r=0,k=1,h,slope,long])=>[x,z,r,h??H(x,z)+y,k,slope,long]),[near,reach],shadow));stats.real=(stats.real||0)+spots.length}
- const vendAt=i=>(Z.vend||[]).filter((_,j)=>j%2===i).map(([x,z,a,sd])=>[x,z,a+(sd>0?Math.PI/2:-Math.PI/2)])
- await Promise.all([putReal('lamp',Z.props.lamp,low?45:70,low?260:420,{glow:[0,1.5]}),putReal('signal',Z.props.signal,low?50:80,low?200:320,{glow:[1,2.2]}),putReal('pole',Z.poles,low?40:60,low?170:300),
-  putReal('vend_a',vendAt(0),40,low?120:200,{shadow:false,glow:[.25,1.2]}),putReal('vend_b',vendAt(1),40,low?120:200,{shadow:false}),putReal('bench',Z.props.bench,30,80,{shadow:false}),putReal('bollard',Z.props.bollard,30,80,{shadow:false}),
-  putReal('block',Z.blocks,40,low?160:240,{y:0}),putReal('sign_a',(Z.signs||[]).filter(q=>q[3]===0),45,low?120:180,{y:0,shadow:false}),putReal('sign_b',(Z.signs||[]).filter(q=>q[3]===1),45,low?120:180,{shadow:false}),
-  putReal('shelter',Z.props.bus,35,low?160:240,{shadow:false}),putReal('metro',Z.props.metro,60,low?220:300,{glow:[.3,1.3]}),putReal('bin',Z.props.bin,30,70,{shadow:false}),putReal('guard',panels(Z.guard,H),low?22:35,low?150:240,{shadow:false})])
+ await Promise.all([putReal('lamp',Z.props.lamp,low?45:70,low?260:420,{glow:[0,1.5]}),putReal('signal',Z.props.signal,low?50:80,low?200:320,{each:m=>signalLamps(m,beat)}),putReal('pole',Z.poles,low?40:60,low?170:300,{tone:.74}),
+  putReal('block',Z.blocks,40,low?160:240,{y:0}),putReal('metro',Z.props.metro,60,low?220:300,{glow:[.3,.32]}),putReal('guard',panels(Z.guard,H),low?22:35,low?150:240,{shadow:false,tone:.62})])
+ // everything else that stands about: the kit, placed by tools/furnish.mjs
+ {const [k,places,pages]=await kit,m=kitMaterial(pages),f=kitPlaces(S,k.things,places,m,{low,tier});props.push(f.update);stats.things=f.total;stats.kit=f
+  for(const [what,...c]of[[/^stall/,1,.72,.4,3],[/^lpost$/,1,.8,.52,4],[/^clock$/,1,.95,.85,1.4],[/^tram$/,1,.84,.6,3],[/^pboard$/,.6,.8,1,1.4],[/^shelter$/,.9,.95,1,1.4],[/^kiosk/,1,.8,.5,3],[/^lantern/,1,.42,.16,.3],[/^[vsp]\d/,.95,.9,.85,.5]])for(const id in places)if(what.test(id))shine(places[id].map(([x,z])=>[x/100,z/100,...c]))   // what the things throw on the ground at night
+  if(k.things.train_h){const t=trains(S,k.things,m,Z);props.push((x,z,s,car,dt)=>t.update(dt));stats.trains=t.runs.length}
+  await loadZone();const fall=petals(S,bloom,H,{low,mood:hour}),red=towerLamps(S,Z);red.mood(hour);moods.push(fall.mood,red.mood);props.push((x,z,s,car,dt)=>{fall(dt);red(dt)})}
  // ---- overhead wires between the poles: three sagging lines
  if(Z.wires?.length){const p=[];for(const [i,j]of Z.wires){const a=Z.poles[i],b=Z.poles[j],ya=H(a[0],a[1]),yb=H(b[0],b[1]);for(const [h,sag,off]of[[10.3,.5,.8],[10.3,.5,-.8],[9.4,.6,.6],[9.4,.6,-.6],[7.4,.9,0],[7.0,1.,.1]]){const ox=Math.cos(a[2])*off,oz=Math.sin(a[2])*off;let last=null
     for(let k=0;k<=6;k++){const f=k/6,x=a[0]+(b[0]-a[0])*f+ox,z=a[1]+(b[1]-a[1])*f+oz,y=ya+(yb-ya)*f+h+.13-sag*4*f*(1-f);if(last)p.push(...last,x,y,z);last=[x,y,z]}}}
+  for(const v of trackWires(Z))p.push(v)
+  for(const [x0,z0,y0,x1,z1,y1,sag]of(places['+lines']||[]).map(q=>q.map(v=>v/100))){let last=null;for(let k=0;k<=8;k++){const f=k/8,q=[x0+(x1-x0)*f,y0+(y1-y0)*f-sag*4*f*(1-f),z0+(z1-z0)*f];if(last)p.push(...last,...q);last=q}}   // strings of lanterns
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));const l=new T.LineSegments(g,new T.LineBasicMaterial({color:0x101214}));l.name='zone wires';l.frustumCulled=false;S.add(l);stats.wires=p.length/6;chunks.wires=l}
  // ---- the dim ground under every viaduct and footbridge: one soft dark ribbon, on road and pavement alike (the road takes no cast shadow)
  if(Z.via?.length){const p=[],c=[],ix=[];for(const v of Z.via){const hw=v.w/2,soft=v.k==='foot'?1.5:3.5,dark=v.k==='foot'?.16:.3;let last=-1
@@ -251,8 +195,12 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
     for(let k=0;k<=n;k++){const f=k/n,x=ax+(bx-ax)*f,z=az+(bz-az)*f,room=ay+(by-ay)*f-H(x,z),on=room>2.6?Math.min(1,(room-2.6)/1.5)*Math.max(.35,1-room/40):0,at=p.length/3
      for(const [o,al]of[[-hw-soft,0],[-hw,1],[hw,1],[hw+soft,0]]){const px=x+nx*o,pz=z+nz*o;p.push(px,H(px,pz)+.17,pz);c.push(0,0,0,al*on*dark)}
      if(k&&last>=0)for(let j=0;j<3;j++)ix.push(last+j,at+j,last+j+1,last+j+1,at+j,at+j+1);last=at}last=-1}}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,4));g.setIndex(ix)
-  const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.name='zone shade';m.frustumCulled=false;m.renderOrder=-5;S.add(m);stats.shade=ix.length/3;chunks.shade=m}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,4))
+  const part=new Map,look=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+  for(let i=0;i<ix.length;i+=3){const a=ix[i]*3,k=Math.floor(p[a]/210)*100+Math.floor(p[a+2]/195);let l=part.get(k);if(!l)part.set(k,l=[]);l.push(ix[i],ix[i+1],ix[i+2])}
+  for(const l of part.values()){const q=new T.BufferGeometry(),b=new T.Box3(),v=new T.Vector3();q.setAttribute('position',g.attributes.position);q.setAttribute('color',g.attributes.color);q.setIndex(l);for(const i of l)b.expandByPoint(v.set(p[i*3],p[i*3+1],p[i*3+2]));q.boundingBox=b;q.boundingSphere=b.getBoundingSphere(new T.Sphere())
+   const m=new T.Mesh(q,look);m.name='zone shade';m.renderOrder=-5;S.add(m);flat.push(m)}
+  stats.shade=ix.length/3}
  // ---- the still shadow of the town: trees and what is built now, then every chunk as it arrives
  const solidMat=new T.MeshBasicMaterial({side:T.DoubleSide}),trees=[],tall=Math.max(ring.top,...chunks.map(c=>c.cell.top))+10
  for(const [name,l]of Object.entries(groups)){const p=await plant(name),g=p.levels.mid||p.levels.near,m=new T.InstancedMesh(g,new T.MeshBasicMaterial({map:p.map,alphaTest:.4,side:T.DoubleSide}),l.length),o=new T.Object3D();l.forEach((e,i)=>{o.position.set(e.x,e.y,e.z);o.rotation.set(0,e.a,0);o.scale.set(e.k,e.k*e.tall,e.k);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.frustumCulled=false;trees.push(m)}
@@ -260,13 +208,14 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  // ---- streaming
  const ST={loaded:0,detail:0,total:chunks.length,built:0,disposed:0,lastMs:0,maxMs:0,pending:0,radius:[0,0]},budget=low?BUDGET[0]:BUDGET[Math.max(0,Math.min(3,tier))],half=size*.71
  const reach=()=>{const scale=D.houseLight/190;return [1400*distanceScale()+BODY_MORE,(low?420:900)*scale+DETAIL_MORE]}
- let job=null
+ let job=null,hurry=0;const at=[...Z.spots.cross||[0,0]]
  // One chunk from data to screen, in steps small enough for a frame: build, its sign light, its meshes, its shadow.
  function* work(c,body,det){
   const o=yield* buildChunk(Z,c.cell,{...opts,want:{walls:body,ground:body,extra:det,signs:det}})
-  if(!c.lit){for(let i=0;i<o.lights.length;i+=150){shine(o.lights.slice(i,i+150));if(night)yield}c.lit=true}
+  if(o.solid&&!c.solid){c.solid=true;S.userData.space?.quads(o.solid);yield}
+  if(!c.lit){for(let i=0;i<o.lights.length;i+=150){shine(o.lights.slice(i,i+150));if(hour==='night')yield}c.lit=true}
   const fresh=[]
-  for(const k of[...body?BODY:[],...det?DETAIL:[]])if(o[k]&&!c[k]){const [m,cast]=look[k],a=mesh(o[k],m,'zone '+k);a.castShadow=!!cast;a.receiveShadow=k!=='signs';fresh.push([k,a]);yield}
+  for(const k of[...body?BODY:[],...det?DETAIL:[]])if(o[k]&&!c[k]){const [m,cast]=look[k],a=handOver(mesh(o[k],m,'zone '+k));a.castShadow=!!cast;a.receiveShadow=m!==signs;fresh.push([k,a]);yield}
   // all of a chunk appears at once; once streaming, what only shows near is hidden until the next visibility pass (at load it stays, so its shaders are built before the first picture)
   for(const [k,a] of fresh){c[k]=a;if(job&&!BODY.includes(k))a.visible=false;S.add(a)}
   if(body)c.body=true;if(det)c.det=true;ST.built++
@@ -296,20 +245,33 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  glowTex.needsUpdate=true;glowDirty=0
  Object.assign(stats,{json:t1-t0,textures:t2-t1,sync:performance.now()-t3,build:stats.ring+performance.now()-t3,chunks:chunks.length+1})
  const shade=()=>{const t=sun.bake(sunDir(),[...trees,...casts(outer),...chunks.flatMap(c=>casts(c))]);(S.userData.impostorTargets||=[]).push(t)}
- shade();(S.userData.rebake||=[]).push(shade)
+ // After a graphics reset: the shadow of what the page still holds, then the chunks once more, the near ones at once and the rest in the next seconds.
+ const renew=()=>{job=null;for(const c of chunks){for(const k of[...BODY,...DETAIL])if(c[k]){S.remove(c[k]);c[k]=null}c.body=c.det=false}shade();hurry=performance.now()+5000;pump(at[0],at[1],400)}
+ shade();(S.userData.rebake||=[]).push(renew)
+ // Another hour of the day while the town stands (scene.js, changeSky): first its light is fetched, then all that hangs on it follows; the sun's shadow is drawn anew once the sun stands in its new place.
+ S.userData.retime=async kind=>{
+  if(kind===hour)return
+  const l=await townLight(kind);if(S.userData.disposed)return
+  foot=l.foot;hour=kind;U.zNight.value=kind==='night'?1:0;U.tar.value=TAR[kind]
+  for(const [m,base,glow]of lanterns)m.emissiveIntensity=base*glow[kind==='night'?1:0]
+  for(const f of moods)f(kind)
+  if(kind==='night'){for(const list of unlit)paintLight(list);unlit.length=0}
+ }
+ S.userData.reshade=()=>{S.userData.impostorTargets=S.userData.impostorTargets.filter((t,i,a)=>a.indexOf(t)===i);shade()}
  ST.loaded=chunks.filter(c=>c.body).length;ST.detail=chunks.filter(c=>c.det).length
- stats.total=performance.now()-t0;console.log('zone',JSON.stringify(stats));window.__zone={stats,chunks,outer,Z,facade,land,U,H,stream:ST}
+ stats.total=performance.now()-t0;console.log('zone',JSON.stringify({...stats,kit:undefined}));window.__zone={stats,chunks,outer,Z,facade,land,U,H,stream:ST}
  // While the rest of the game still loads (cars, shaders), keep building round the start in short slices between its tasks.
  const ready=performance.now();let driving=false
  {const [sx,sz]=Z.spots.cross||[0,0],idle=()=>{if(driving||S.userData.disposed)return;pump(sx,sz,8);if(ST.pending)setTimeout(idle,0);else ST.idle=performance.now()-ready};setTimeout(idle,0)}
- return (x,z)=>{
+ return (x,z,car,dt)=>{
   clock.value=performance.now()*.001
-  const scale=D.houseLight/190;U.zWet.value=T.MathUtils.smoothstep(forecast?.rain||0,0,.45)
+  const scale=D.houseLight/190,near=(m,d)=>{const s=m.geometry.boundingSphere;return Math.hypot(s.center.x-x,s.center.z-z)-s.radius<d*scale};U.zWet.value=T.MathUtils.smoothstep(forecast?.rain||0,0,.45)
   if(!driving){driving=true;ST.firstFrame={after:performance.now()-ready,built:ST.built,pending:ST.pending}}
-  pump(x,z,budget)
-  for(const c of chunks){const d=c.d;if(c.extra)c.extra.visible=d<260*scale;if(c.signs)c.signs.visible=d<(low?420:900)*scale}
+  at[0]=x;at[1]=z;pump(x,z,hurry&&performance.now()<hurry?30:budget)
+  for(const c of chunks){const d=c.d;if(c.extra)c.extra.visible=d<260*scale;if(c.signs)c.signs.visible=d<(low?420:900)*scale;for(const k of TRIM)if(c[k])c[k].visible=near(c[k],low?22:90)}
+  for(const m of flat)m.visible=near(m,low?140:tier<2?260:420)
   if(chunks.wires)chunks.wires.visible=true
-  for(const f of updates)f(x,z);for(const f of props)f(x,z,scale)
+  for(const f of updates)f(x,z);for(const f of props)f(x,z,scale,car,dt)
  }
 }
 const finishChunk=g=>{let r;do r=g.next();while(!r.done);return r.value}

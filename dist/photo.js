@@ -10,7 +10,7 @@ const SPEED=[1.5,70] // metres a second at both ends of the slider
 const scaled=([a,b],p)=>a*(b/a)**p,share=([a,b],v)=>Math.log(v/a)/Math.log(b/a)
 const still=matchMedia('(prefers-reduced-motion: reduce)')
 
-export function photoMode({display,size,track,car,shutter,exit}){
+export function photoMode({display,size,track,car,shutter,exit,mood}){
  const root=document.createElement('section');root.id='photoMode';root.hidden=true
  root.setAttribute('aria-label','Photo Mode')
  root.innerHTML=`<div id="photoView"></div><div id="photoGrid" aria-hidden="true" hidden></div><div id="photoFocus" aria-hidden="true" hidden></div>
@@ -61,7 +61,7 @@ export function photoMode({display,size,track,car,shutter,exit}){
    slider('Blur amount',()=>keep.aperture,p=>{keep.aperture=p},()=>Math.round(keep.aperture*100)+'%',()=>.55)],
   Light:[
    slider('Exposure',()=>exposure/4+.5,p=>{exposure=Math.round(middle(p,2)*10)/10},()=>(exposure>0?'+':'')+exposure.toFixed(1)+' EV',()=>.5),
-   choice('Time of day, only for the photo',[['day','Day'],['sunset','Sunset'],['night','Night']],()=>open&&display.photo.light(),m=>display.photo.mood(m))],
+   choice('Time of day, only for the photo',[['day','Day'],['sunset','Sunset'],['night','Night']],()=>open&&display.photo.light(),m=>Promise.resolve(mood(m)).then(()=>{dirty=true;sync()}))],
   Filter:[filters],
   Drone:[
    slider('Speed',()=>keep.pace,p=>{keep.pace=p},()=>{const v=scaled(SPEED,keep.pace);return (v<10?v.toFixed(1):Math.round(v))+' m/s'},()=>.5),
@@ -158,7 +158,7 @@ export function photoMode({display,size,track,car,shutter,exit}){
   b.onlostpointercapture=()=>{lift=0;b.classList.remove('held')}
   b.oncontextmenu=e=>e.preventDefault()
  }
- const subject=()=>({x:car().x,y:.7,z:car().z})
+ const subject=()=>({x:car().x,y:.7+display.photo.over(car().x,car().z),z:car().z})
  function setLock(on){
   lock=on;orbit=null;dirty=true
   if(on)measure();else{goal.yaw=cam.yaw;goal.pitch=cam.pitch}
@@ -168,7 +168,7 @@ export function photoMode({display,size,track,car,shutter,exit}){
   const s=subject(),dx=cam.x-s.x,dy=cam.y-s.y,dz=cam.z-s.z,r=Math.max(2,Math.hypot(dx,dy,dz))
   orbit={r,around:Math.atan2(-dx,dz),up:Math.asin(clamp(dy/r,-1,1))}
  }
- const allowed=(x,y,z)=>Math.hypot(x-car().x,y,z-car().z)<=LEASH&&!display.photo.blocked(x,y,z)
+ const allowed=(x,y,z)=>Math.hypot(x-car().x,y-display.photo.over(car().x,car().z),z-car().z)<=LEASH&&!display.photo.blocked(x,y,z)
  // Small steps, one axis at a time, so the drone slides along whatever it meets.
  function travel(dx,dy,dz){
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dy,dz)/.35)),free={x:true,y:true,z:true}
@@ -284,7 +284,7 @@ export function photoMode({display,size,track,car,shutter,exit}){
    say(document.body.classList.contains('pad-nav')?'Sticks fly and look, triggers go down and up, A takes the photo, D-pad opens the settings, B goes back':
     finger?'Left stick flies, drag to look, pinch to zoom':'WASD flies, Q and E go down and up, Shift is fast. Drag to look, wheel zooms, Space takes the photo',7)
   },
-  leave(){open=ready=false;root.hidden=true;root.classList.remove('shooting');say('');held={};touches.clear();document.activeElement?.blur?.();display.photo.close()},
+  leave(){open=ready=false;root.hidden=true;root.classList.remove('shooting');say('');held={};touches.clear();document.activeElement?.blur?.();return display.photo.close()},
   resize(){dirty=true},
   frame(dt){
    if(!ready||busy)return

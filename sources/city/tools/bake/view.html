@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/three.module.min.js"}}</script><body style="margin:0"></body>
+<script type="module">
+import * as T from 'three'
+import {GLTFLoader} from '/GLTFLoader.js'
+import {MeshoptDecoder} from '/meshopt_decoder.module.js'
+import {DRACOLoader} from '/DRACOLoader.js'
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.toneMapping=T.ACESFilmicToneMapping;document.body.append(R.domElement);R.shadowMap.enabled=true
+const pm=new T.PMREMGenerator(R),es=new T.Scene();es.background=new T.Color(.75,.82,.92);{const f=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshBasicMaterial({color:0x777470}));f.rotation.x=-Math.PI/2;f.position.y=-4;es.add(f);const l=new T.Mesh(new T.SphereGeometry(3),new T.MeshBasicMaterial({color:new T.Color(12,11,9)}));l.position.set(8,14,10);es.add(l)}const env=pm.fromScene(es,.03).texture
+const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);try{L.setDRACOLoader(new DRACOLoader().setDecoderPath('/draco/'))}catch{}
+window.view=async(url,w,h,{yaw=.6,pitch=.3,ortho=false,hide}={})=>{R.setSize(w,h,false);const g=await L.loadAsync(url),S=new T.Scene();S.environment=env;S.background=new T.Color(.55,.6,.66);const o=g.scene;S.add(o);o.updateMatrixWorld(true)
+ const names=[];o.traverse(e=>{if(e.isMesh){names.push(e.name);if(hide&&new RegExp(hide).test(e.name))e.visible=false}})
+ const b=new T.Box3();o.traverse(e=>{if(e.isMesh&&e.visible)b.expandByObject(e)});const s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),r=s.length()/2;const sun=new T.DirectionalLight(0xfff0dd,2.4);sun.position.set(1,2,1.4);S.add(sun)
+ let tris=0,mats=new Set(),tex=new Set();o.traverse(e=>{if(e.isMesh){tris+=(e.geometry.index?.count??e.geometry.attributes.position.count)/3;for(const m of[].concat(e.material)){mats.add(m.name);if(m.map)tex.add(m.map.image?.width+'x'+m.map.image?.height)}}})
+ const d=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));let C;if(ortho){const k=Math.max(s.x/w,s.y/h)*.52;C=new T.OrthographicCamera(-w*k,w*k,h*k,-h*k,.01,r*10)}else C=new T.PerspectiveCamera(32,w/h,r*.01,r*20);C.position.copy(c).addScaledVector(d,ortho?r*3:r/Math.sin(16*Math.PI/180)*.92);C.lookAt(c);R.render(S,C)
+ const a=g.animations.length;S.traverse(e=>{if(e.isMesh){e.geometry.dispose();for(const m of[].concat(e.material)){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose()}}})
+ return {size:s.toArray().map(v=>+v.toFixed(2)),min:b.min.toArray().map(v=>+v.toFixed(2)),tris:Math.round(tris),meshes:names.length,names:names.slice(0,14),mats:mats.size,tex:[...tex].slice(0,4),anim:a,jpg:R.domElement.toDataURL('image/jpeg',.88)}}
+window.ready=1
+</script>

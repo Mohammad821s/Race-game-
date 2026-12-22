@@ -6,6 +6,39 @@ How fast the game runs, how that is measured, and what may not get worse. Work o
 device. Times are only good for comparing two versions; "x4" and "x6" are the processor slowed down 4 and 6 times, the graphics card is not slowed.
 No real phone, no mobile graphics chip and no hot phone was measured. That is what the report below is for.
 
+## City look (v16.50): numbers
+
+The rebuilt town (`docs/city-look.md`) against v16.49, same PC, same hour. Phone profile: 844x390, dpr 2.5, processor 6x slower, Performance. Times only compare; no real phone was measured.
+
+| Performance, day | Draw calls | Triangles | Frame, median |
+|---|---|---|---|
+| Scramble | 194 (was 180) | 617 k (470) | 17.9 ms (13.0) |
+| Meiji | 177 (161) | 541 k (420) | 17.4 ms (12.3) |
+| Dogenzaka | 189 (182) | 610 k (465) | 18.1 ms (13.1) |
+| Aoyama | 172 (152) | 503 k (381) | 17.5 ms (11.3) |
+| Route 246 | 184 (167) | 545 k (425) | 18.0 ms (11.9) |
+| Dusk Marina, the agreed ceiling | 160-180 | 540-801 k | 18.6-20.7 ms |
+
+- Night with rain, same places: 176-198 draws, 508-622 k, 18.6-20.3 ms (Dusk Marina at night 19.5-21.4 ms). Balanced on the phone profile: 298-327 draws, 0.92-1.12 M, 15.3-19.3 ms (4x slower processor).
+- High on the PC, 1600x900: 355-423 draws, 1.7-2.2 M, 5.4-6.3 ms by day, 5.8-6.6 ms in rain at night; load 6.3 s.
+- Load on the phone profile: 14.8 s by day, 15.7 s in rain at night (v16.49: 12.2 s).
+- Download of the town: 14 MB on Performance, 15 MB on Balanced (phone), 32 MB on High and Ultra.
+
+| Memory on the phone profile, garbage cleared | Page | Pictures | Shapes | Sum |
+|---|---|---|---|---|
+| City v16.50 | 193 MB | 94 MB | 71 MB | 358 MB |
+| City v16.49 | 145 MB | 47 MB | 30 MB | 222 MB |
+| Abbey GP | 188 MB | 144 MB | 84 MB | 416 MB |
+| Dusk Marina | 241 MB | 159 MB | 55 MB | 455 MB |
+
+So the city costs a phone more than before, and stays under the race tracks that phones already run. What keeps it there:
+
+- Two ways of drawing in one set of shaders (`LEAN` in `zone/walls.js`): Performance, Balanced and phones skip the relief and the rooms, read the sky from one small flat picture (`skyPicture` in `light.js`) and look up one light less.
+- Everything on the pavements is one file of points and one picture (`kit.js`): 13,906 things in 4 to 12 calls.
+- The page hands the numbers of a chunk over to the graphics card and forgets them (`handOver` in `zone/tokyo.js`). After a graphics reset the chunks are built again (`renew`); checked with `losetest.mjs`.
+- What phones must be able to build: every shader needs at most 110 of 224 uniform rows, 14 of 16 pictures and 7 of 15 varying rows (`uniforms.mjs`, `varyings.mjs`). Check again after any change of a material.
+- Tools: `speed.mjs`, `driveperf.mjs`, `gpusplit.mjs`, `cpusplit.mjs`, `ablate.mjs`, `heap.mjs`, `memtrack.mjs` in `sources/city/tools/`.
+
 ## City mode (v16.43): budget and measurements
 
 Budget for the Performance tier in the city: no more than the heaviest circuit (Dusk Marina) in draws, triangles, frame time,

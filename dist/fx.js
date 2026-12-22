@@ -33,8 +33,8 @@ function skidLayer(scene){
  // Only the marks laid so far are drawn, and none once the last has faded.
  let next=0,laid=0,latest=-1e9
  function quad(a,b,w,o){
-  const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w,k=next*4
-  pos.set([a.x-nx,.03,a.z-nz,a.x+nx,.03,a.z+nz,b.x-nx,.03,b.z-nz,b.x+nx,.03,b.z+nz],k*3)
+  const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w,k=next*4,y=(x,z)=>.03+mode.ground(x,z)
+  pos.set([a.x-nx,y(a.x-nx,a.z-nz),a.z-nz,a.x+nx,y(a.x+nx,a.z+nz),a.z+nz,b.x-nx,y(b.x-nx,b.z-nz),b.z-nz,b.x+nx,y(b.x+nx,b.z+nz),b.z+nz],k*3)
   alpha.set([o,o,o,o],k);born.fill(now.value,k,k+4)
   g.attributes.position.addUpdateRange(k*3,12);g.attributes.alpha.addUpdateRange(k,4);g.attributes.born.addUpdateRange(k,4)
   g.attributes.position.needsUpdate=g.attributes.alpha.needsUpdate=g.attributes.born.needsUpdate=true
@@ -76,7 +76,7 @@ function smokeLayer(scene){
  // x, z: tyre contact; vx, vz: start velocity; strength 0-1.
  function emit(x,z,vx,vz,strength,big){
   const i=next;next=(next+1)%SMOKE;reach=Math.max(reach,i+1)
-  pos.set([x+(Math.random()-.5)*.25,.18+Math.random()*.2,z+(Math.random()-.5)*.25],i*3)
+  pos.set([x+(Math.random()-.5)*.25,.18+Math.random()*.2+mode.ground(x,z),z+(Math.random()-.5)*.25],i*3)
   vel.set([vx+(Math.random()-.5)*.8,.25+Math.random()*.5+.4*big,vz+(Math.random()-.5)*.8],i*3)
   look.set([Math.floor(Math.random()*4),Math.random()*6.283],i*2)
   age[i]=0;span[i]=.9+Math.random()*.6+1.1*strength*big;start[i]=.35+.25*Math.random();grow[i]=1.1+1.6*strength+1.4*big

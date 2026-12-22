@@ -5,6 +5,20 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.50 new Tokyo, branch `shibuya-next` from v16.49. Claude, the owner's overnight order: check the whole open world, rebuild its look from the start with better textures and real models, day and sunset as good as night, every weather, no camera through things. The map is unchanged. How it is made: `docs/city-look.md`; numbers: `docs/performance.md`.
+  - Houses: 48 wall pictures modelled and baked from CC0 photo materials, real depth and rooms behind the glass on High and Ultra, shops of 5.4 m, big fronts, roofs with tanks, machines and masts, 158 invented signs, painted shutters, big names on roofs, doors for 1,905 houses. 3,133 houses instead of 1,950: the real ones around the zone took the place of the invented far blocks.
+  - Light: how much sky and returning sun every place gets, worked out for the whole town; at night 48,622 signs and lamps light walls, streets, trees and cars. Own skies, sun at its true place, air, grading, an eye that opens in dark lanes. Rain stops at roofs and bridges; wet streets mirror the town, on phones as upright strands of light.
+  - Ground: pavements laid along their street, tar with age and patches, 5,201 lids, grates and marks, tree beds.
+  - Things: 13,906 in 89 kinds, most from 43 Sketchfab models (CC BY 4.0) and Poly Haven (CC0): machines, bicycles, scooters, planters, boards, building sites, car parks, a shrine, a night market, a drift yard. Light ones fly when a car hits them and are back in their place later. Trains on the real lines, signals that change, falling blossom, red lamps on towers.
+  - Sky window: time of day and weather changed on the spot (button Sky, key T, pause window). Photo Mode uses the same way.
+  - Tyre marks, smoke, spray, wakes and light trails lie on the hills now, not at height 0.
+  - Mark City: three heights that OpenStreetMap had wrong corrected. 20 files of the old look deleted (13.4 MB, in git history).
+  - Checked (this PC, no phone): 285 pictures of all eight tracks against v16.49, the same but for two moved stands and the crash camera; bot 904 runs, 50.22 km, 0 stuck, 0 collisions; camera 155,340 steps, 0 inside; `npm test` and `npm run release` pass (`scripts/perf/scenery.json`: Abbey GP recorded anew because of the two stands, the other seven tracks unchanged). The city costs a phone more than v16.49 and stays under Dusk Marina in time and memory.
+  - Models came through the repo's fetch workflow (run 50942235961): started by pushing the branch `fetch-city-models` with the saved login (branch deleted again); the workflow replaced the public `inbox` branch (now 7e9ac22, the old state is the local tag `inbox-2026-12-21b`).
+- 2026-12-22 cameras (part of v16.50). Claude, the owner's order: no camera goes through things any more, in the city and on all eight tracks. New `dist/solid.js`: one index of everything solid (houses, bridges, stairs, pillars, stands, rocks, trees with trunk and crown, lamps, signs, banners, barriers, boats).
+  - Race camera (chase, immersive, replay): hangs on an arm that shortens or rises before a wall is reached and comes back slowly. Photo Mode's drone uses the same index; in the city it now knows the hills (height and "look at my car" were wrong there).
+  - Checked by test: 155,000 camera steps along every street of the town and 680,000 on the tracks, none inside a wall; 323 random drone flights in the town and 2,170 on the tracks, none through a mesh (checked with rays); the road itself is free everywhere; the intro flight touches nothing on any track. Cost: 0.03 ms a picture, the index is read in small steps (8 ms in the town, 90 to 430 ms on a track, spread over the start).
+  - Abbey GP: two grandstands reached over the race road in bends (one stood with a post on it). They stand behind the barrier now.
 - 2026-12-22 v16.49 published on the owner's order. Main merge f4064ac and Pages 7065546. The rebuild matched the tested files and the live label shows one player. All 725 hosted files matched the service worker manifest.
 
 - 2026-12-22 v16.49, branch `remove-split-screen`. Claude, the owner's order: split screen removed completely, nothing else changed.
@@ -1136,3 +1150,12 @@ Scenery the drone must not enter goes into `obstacles.js` through `userData`.
 **Drivers, steering, wheels and sky** (v16.26). Details under "Release notes" in `CHANGELOG.md`.
 - Change a seat in `seats.js`, a steering wheel in `helms.js`, a road wheel in `axles.js`.
 - Front road wheels do not steer.
+
+## Moved from AGENTS.md (2026-12-22, city notes v16.45 to v16.47)
+
+**v16.46** (published on his word): the Shuto Expressway 3 over Route 246 on real supports, to look at only; the source file of every city model in `sources/city/`. Undo: `git revert`, tag `checkpoint-v16.45`.
+**v16.47** (his word): Miyashita Park, railway and single decks, the street under the park, faults pass. Left: `docs/city-remaining.md`. Undo: tag `checkpoint-v16.46`.
+**v16.45** (city, the owner's second order; published on his word): streets, crossings, stop lines and pavements laid out again after the map (paint faults 141 -> 4),
+full map (`zone/bigmap.js`), last street furniture from Sketchfab, a door in every shop. Unchecked: a real phone. Undo: `git revert` of the
+v16.45 commits; local tags `checkpoint-v16.44`, `checkpoint-v16.44-pages`. **No traffic or pedestrian code before the owner's phone Performance report** (plan: `docs/city-traffic-plan.md`).
+All details: top of `docs/city-mode-handoff.md`.

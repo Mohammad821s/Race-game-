@@ -6,8 +6,12 @@ let other,blend=0,hdr,source,loading,moonTex,moonLoad
 export function loadMoon(){
  return moonLoad??=new T.TextureLoader().loadAsync('tour/moon.jpg').then(t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;moonTex=t},()=>{moonLoad=null})
 }
-export function loadSky(file,second,mix){
- const key=file+second+mix
+// The town has sharp skies of its own (tools: sky.mjs, from CC0 panoramas of Poly Haven): the upper half only, colour = sqrt(light / PEAK).
+// sunU: where the sun stands in the picture; low: its light just above the horizon.
+const PEAK=3,OWN={day:{sunU:.5951,low:[.547,.659,.789]},eve:{sunU:.6084,low:[.851,.437,.389]}}
+const ownSky=(name,small)=>new T.TextureLoader().loadAsync('zone/sky_'+name+(small?'_s':'')+'.webp').then(t=>{t.generateMipmaps=false;t.minFilter=T.LinearFilter;t.userData={peak:PEAK,...OWN[name]};return t})
+export function loadSky(file,second,mix,own=null,small=false){
+ const key=file+second+mix+own
  if(source===key&&loading)return loading
  hdr?.dispose();hdr=null
  other?.dispose();other=null
@@ -17,7 +21,8 @@ export function loadSky(file,second,mix){
  const request=async()=>{
   const extra=mix?new HDRLoader().loadAsync('tour/'+second+'.hdr').catch(()=>null):null
   let t
-  for(const name of [file,'sunflowers_puresky']){
+  if(own)try{t=await ownSky(own,small)}catch(e){console.warn('sky',own,e)}
+  if(!t)for(const name of [file,'sunflowers_puresky']){
    try{t=await new HDRLoader().loadAsync('tour/'+name+'.hdr');break}
    catch(e){console.warn('sky',name,e)}
   }
@@ -44,6 +49,7 @@ const c3=(r,g,b)=>new T.Vector3(r,g,b)
 // The mean colour of a sky photo just above the horizon.
 const lows=new WeakMap()
 function low(t){
+ if(t.userData.low)return c3(...t.userData.low)
  if(lows.has(t))return lows.get(t)
  const {data,width:w,height:h}=t.image,sum=c3(0,0,0),half=t.type===T.HalfFloatType
  let n=0
@@ -59,9 +65,10 @@ export const airBlend=look=>Math.max(T.MathUtils.smoothstep(look.cloud??0,0,.35)
 export function airColour(look,clear,out){
  const under=airBlend(look)
  out.copy(clear)
- if(!under||!hdr?.image?.data)return out
- const s=look.sky,c=low(hdr).clone();if(other?.image?.data)c.lerp(low(other),blend)
- c.multiply(s.horizon.clone().lerp(s.zenith,.35)).multiplyScalar(s.gain)
+ if(!under||!hdr?.image?.data&&!hdr?.userData?.low)return out
+ const s=look.sky,grade=s.horizon.clone().lerp(s.zenith,.35),c=low(hdr).clone();if(!hdr.userData.low)c.multiply(grade)
+ if(other?.image?.data)c.lerp(low(other).clone().multiply(grade),blend)
+ c.multiplyScalar(s.gain)
  // A lit city keeps a faint glow in the air at night.
  const glow=s.night?.22:.04
  return out.lerp(new T.Color(c.x+clear.r*glow,c.y+clear.g*glow,c.z+clear.b*glow),under)
@@ -84,6 +91,22 @@ export const LOOKS={
   bloom:[.16,.45,1.75],lens:.4,
   grade:{sat:1.1,contrast:1.08,shadow:c3(1.02,1,.97),high:c3(1.02,1.01,.98),vig:.22,grain:.01,ca:.0015}
  },
+ // Tokyo. The sun stands where it stands over Shibuya, and the light baked into the town was worked out for just these two (tools: light.mjs):
+ // late morning from the south-south-east, evening from the west-south-west.
+ tokyo:{
+  elevation:44,azimuth:[.4226,.9063],sunColor:0xfff4e4,sunPower:4.6,hemiSky:0xdfeaf8,hemiGround:0xc9bca6,hemi:1.25,
+  exposure:.88,env:1.65,fog:0x8fb2d2,fogDensity:.00078,haze:[1.02,1.,.94,.5],eye:.8,wet:1,
+  sky:{gain:1,clampTop:60,zenith:c3(.8,.95,1.2),horizon:c3(1.02,1.02,1.03),glow:c3(.4,.38,.32),glowPow:60,disc:.99962,discGain:60,sunTint:c3(1,.96,.88),night:0,photoSun:1},
+  bloom:[.2,.5,1.55],lens:.5,
+  grade:{sat:1.12,contrast:1.1,shadow:c3(.98,1,1.035),high:c3(1.02,1.01,.98),vig:.24,grain:.01,ca:.0015}
+ },
+ tokyoEve:{
+  elevation:9,azimuth:[-.9397,.342],sunColor:0xff9448,sunPower:6.2,hemiSky:0xb9a3d6,hemiGround:0x9a6a5a,hemi:1.05,
+  exposure:.96,env:1.3,fog:0xb58a93,fogDensity:.0013,haze:[2.1,.98,.42,.95],eye:.5,wet:.6,
+  sky:{gain:.8,clampTop:3,zenith:c3(.42,.5,.82),horizon:c3(1.75,.86,.5),glow:c3(1.3,.55,.2),glowPow:26,disc:.99945,discGain:46,sunTint:c3(1,.62,.32),night:0,photoSun:0},
+  bloom:[.4,.6,1.2],lens:.9,
+  grade:{sat:1.12,contrast:1.12,shadow:c3(.93,.96,1.09),high:c3(1.06,1,.91),vig:.32,grain:.013,ca:.0022}
+ },
  sunset:{
   elevation:7,sunColor:0xffa660,sunPower:3.1,hemiSky:0xffc9a6,hemiGround:0x5d4a63,hemi:1.05,
   exposure:.9,env:1.1,fog:0xd99a7a,fogDensity:.0038,wet:.42,
@@ -99,6 +122,7 @@ export const LOOKS={
   grade:{sat:1.05,contrast:1.04,shadow:c3(.9,.97,1.12),high:c3(1.04,1,.96),vig:.32,grain:.018,ca:.0032}
  }
 }
+LOOKS.tokyoNight={...LOOKS.night,sunPower:1.35,hemi:1.25,env:.9,exposure:1.12,haze:[.12,.13,.24,0],eye:.35}
 
 // Sun direction for a look: the same side of the road as before, at the look's height.
 export function sunDirection(look){
@@ -110,7 +134,7 @@ const skyVertex=`varying vec3 vDir;
 void main(){vDir=(modelMatrix*vec4(position,0.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
 const skyFragment=`varying vec3 vDir;
 uniform sampler2D map,moonMap,secondMap;uniform float skyBlend;uniform float hasMoon,haze;uniform float rot,gain,clampTop,glowPow,disc,discGain,night,photoSun,hasMap;
-uniform vec3 zenith,horizon,glow,sunDir,sunTint,air;uniform float thick;
+uniform vec3 zenith,horizon,glow,sunDir,sunTint,air;uniform float thick,pack;
 #ifdef CLOSE
 uniform sampler2D closeMap;uniform float hasClose;
 #endif
@@ -119,8 +143,9 @@ void main(){
  vec3 d=normalize(vDir);
  float u=atan(d.z,d.x)/6.2831853+.5+rot;
  float v=asin(clamp(d.y,-1.,1.))/3.14159265+.5;
- vec3 photo=hasMap>.5?texture2D(map,vec2(u,max(v,.502))).rgb:vec3(.6,.7,.85);
- if(skyBlend>0.)photo=mix(photo,texture2D(secondMap,vec2(u,max(v,.502))).rgb,skyBlend);
+ vec3 photo=hasMap>.5?texture2D(map,vec2(u,pack>0.?max(v*2.-1.,.001):max(v,.502))).rgb:vec3(.6,.7,.85);
+ if(pack>0.)photo=(photo*photo+(hash(d*913.)-.5)*.012*photo)*pack;
+ else if(skyBlend>0.)photo=mix(photo,texture2D(secondMap,vec2(u,max(v,.502))).rgb,skyBlend);
  #ifdef CLOSE
  // Straight ahead, the same photo from its 8K original: the garage lens is too long for the 1K one.
  vec2 near=vec2(atan(d.x,-d.z)/1.66+.5,asin(clamp(d.y,-1.,1.))/.424);
@@ -130,7 +155,9 @@ void main(){
  float cloud=clamp(dot(photo,vec3(.33))*.9,0.,1.);
  vec3 c=min(photo,vec3(clampTop));
  float h=clamp(d.y,0.,1.);
- c*=mix(horizon,zenith,pow(h,.42))*gain;
+ vec3 tint=mix(horizon,zenith,pow(h,.42))*gain;
+ if(pack>0.){c=photo*gain;if(skyBlend>0.)c=mix(c,min(texture2D(secondMap,vec2(u,max(v,.502))).rgb,vec3(clampTop))*tint,skyBlend);}
+ else c*=tint;
  float s=max(dot(d,sunDir),0.);
  c+=glow*(pow(s,glowPow)+.25*pow(s,glowPow*.12))*(1.-photoSun*.6)*(1.-.4*night);
  if(night>.5&&hasMoon>.5){
@@ -166,7 +193,7 @@ void main(){
 
 export function skyMaterial(close=false){
  return new T.ShaderMaterial({defines:close?{CLOSE:1}:{},
-  uniforms:{air:{value:new T.Color(0)},thick:{value:0},closeMap:{value:null},hasClose:{value:0},secondMap:{value:null},skyBlend:{value:0},haze:{value:0},map:{value:null},moonMap:{value:null},hasMoon:{value:0},hasMap:{value:0},rot:{value:0},gain:{value:1},clampTop:{value:60},glowPow:{value:48},disc:{value:.9995},discGain:{value:60},night:{value:0},photoSun:{value:1},
+  uniforms:{pack:{value:0},air:{value:new T.Color(0)},thick:{value:0},closeMap:{value:null},hasClose:{value:0},secondMap:{value:null},skyBlend:{value:0},haze:{value:0},map:{value:null},moonMap:{value:null},hasMoon:{value:0},hasMap:{value:0},rot:{value:0},gain:{value:1},clampTop:{value:60},glowPow:{value:48},disc:{value:.9995},discGain:{value:60},night:{value:0},photoSun:{value:1},
    zenith:{value:c3(1,1,1)},horizon:{value:c3(1,1,1)},glow:{value:c3(0,0,0)},sunDir:{value:v3(0,1,0)},sunTint:{value:c3(1,1,1)}},
   vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,fog:false
  })
@@ -181,8 +208,9 @@ export function gradeSky(material,look,dir,photo=hdr){
  for(const k of ['gain','clampTop','glowPow','disc','discGain','night','photoSun'])u[k].value=s[k]
  for(const k of ['zenith','horizon','glow','sunTint'])u[k].value.copy(s[k])
  u.sunDir.value.copy(look.moon?sunDirection({elevation:look.moon}):dir)
- const sunU=Math.atan2(dir.z,dir.x)/(2*Math.PI)+.5 // same side of the road for light and moon
- u.rot.value=PHOTO_SUN_U-sunU+(s.photoSun?0:.5)
+ const sunU=Math.atan2(dir.z,dir.x)/(2*Math.PI)+.5,own=photo?.userData.sunU // same side of the road for light and moon
+ u.pack.value=photo?.userData.peak||0
+ u.rot.value=(own??PHOTO_SUN_U)-sunU+(s.photoSun||own?0:.5)
 }
 
 // Reflections for cars and road come from the same graded sky.

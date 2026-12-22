@@ -155,7 +155,7 @@ export function shineOn(lit,x,z,night){
  beams.count.value=n
 }
 // One real light for a driver at home: it falls on cars, plants, houses and the land ahead.
-export function headlight(){
+export function headlight(power=95){
  const light=new T.SpotLight(0xeaf2ff,0,130,.5,.95,1)
  light.castShadow=false
  return {light,
@@ -163,6 +163,6 @@ export function headlight(){
   aim(b,on){
    const s=Math.sin(b.a),c=Math.cos(b.a)
    light.position.set(b.x+s*2.2,.72,b.z-c*2.2);light.target.position.set(b.x+s*32,.35,b.z-c*32);light.target.updateMatrixWorld()
-   light.intensity=on?95:0
+   light.intensity=on?power:0
   }}
 }

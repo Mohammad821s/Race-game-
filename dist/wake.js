@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {forecast,puddleDepth} from './weather.js'
 import {basin} from './waterfilm.js'
+import {ground} from './mode.js'
 
 // Puddle water around a player: a height field on a texture that stays fixed to the road while
 // its window slides along with the car. Method after Evan Wallace's webgl-water (MIT): each step
@@ -153,16 +154,17 @@ export function createTrails(scene){
  geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,-1,1,0,1,1,0],3));geo.setIndex([0,2,1,1,2,3])
  const line=new T.InstancedBufferAttribute(new Float32Array(total*4),4).setUsage(T.DynamicDrawUsage)
  const ages=new T.InstancedBufferAttribute(new Float32Array(total*3).fill(-9),3).setUsage(T.DynamicDrawUsage)
- geo.setAttribute('line',line);geo.setAttribute('ages',ages);geo.instanceCount=total
+ const rise=new T.InstancedBufferAttribute(new Float32Array(total*2),2).setUsage(T.DynamicDrawUsage)      // the ground under both ends
+ geo.setAttribute('line',line);geo.setAttribute('ages',ages);geo.setAttribute('rise',rise);geo.instanceCount=total
  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
   uniforms:{now:{value:0},rain:{value:0},tone:{value:new T.Color()}},
-  vertexShader:`attribute vec4 line;attribute vec3 ages;uniform float now;varying vec2 at;varying float x,life,power;
+  vertexShader:`attribute vec4 line;attribute vec3 ages;attribute vec2 rise;uniform float now;varying vec2 at;varying float x,life,power;
   void main(){
    vec2 d=line.zw-line.xy;d/=max(.001,length(d));
    float age=now-mix(ages.x,ages.y,position.y);
    life=clamp(1.-age/.95,0.,1.);power=ages.z;x=position.x;
    at=mix(line.xy,line.zw,position.y)+vec2(-d.y,d.x)*x*(.26+1.9*age);
-   gl_Position=projectionMatrix*viewMatrix*vec4(at.x,life>0.?.02:-9.,at.y,1.);
+   gl_Position=projectionMatrix*viewMatrix*vec4(at.x,life>0.?.02+mix(rise.x,rise.y,position.y):-90.,at.y,1.);
   }`,
   fragmentShader:`uniform vec3 tone;uniform float rain;varying vec2 at;varying float x,life,power;
   ${basin}
@@ -190,9 +192,9 @@ export function createTrails(scene){
     if(Math.hypot(t.x-s.x,t.z-s.z)>12){s.x=t.x;s.z=t.z;s.at=clock;s.deep=0;continue}
     if(clock-s.at<.07)continue
     const k=s.base+s.row;s.row=(s.row+1)%ROWS
-    line.setXYZW(k,s.x,s.z,t.x,t.z);ages.setXYZ(k,s.at,clock,Math.min(1,s.deep*2.4)*Math.min(1,t.speed/22))
+    line.setXYZW(k,s.x,s.z,t.x,t.z);rise.setXY(k,ground(s.x,s.z),ground(t.x,t.z));ages.setXYZ(k,s.at,clock,Math.min(1,s.deep*2.4)*Math.min(1,t.speed/22))
     s.x=t.x;s.z=t.z;s.at=clock;s.deep=0
-    line.needsUpdate=ages.needsUpdate=true
+    line.needsUpdate=ages.needsUpdate=rise.needsUpdate=true
    }
   },
   hide(){mesh.visible=false},

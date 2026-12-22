@@ -4,7 +4,7 @@ import {createBay} from './bay.js'
 import {waterFilm} from './waterfilm.js'
 import {createWake} from './wake.js'
 import {precipitation} from './rain.js'
-import {forecast,weatherLook,randomWeather,mobileWeather} from './weather.js'
+import {forecast,weatherLook,randomWeather,pickWeather,mobileWeather} from './weather.js'
 import * as T from 'three'
 import {batchCar,ghostShape,SHADOW_LAYER} from './vehicles.js'
 import {useRenderer} from './packed.js'
@@ -15,7 +15,7 @@ import {canvas,sky,wall,glow,lighting} from './art.js'
 import {raceDecor} from './track.js'
 import {scenery as plantTrack} from './planting.js'
 import {breeze} from './flora.js'
-import {day,sunset} from './mode.js'
+import {day,sunset,onGround} from './mode.js'
 import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,airColour,airBlend,lensPass,gradePass,applyGrade} from './look.js'
 import {createFx,SMOKE_DAY,SMOKE_NIGHT} from './fx.js'
 import {createScreen} from './shatter.js'
@@ -32,11 +32,16 @@ import {widen} from './lean.js'
 import {createSea} from './sea.js'
 import {profiles,distanceScale} from './quality.js'
 import {D,applyDistances,photoDistances,measureView,look as lookAhead} from './distances.js'
-import {town} from './zone/tokyo.js'
+import {town,cityEye,cityMood} from './zone/tokyo.js'
+import {townLit,thrift} from './zone/walls.js'
+import {skyPicture} from './zone/light.js'
 let freeLift=0
+// The arm the race camera hangs on (solid.js).
+const arm=boom(),aimAt=new T.Vector3(),NONE=[]
 import {loadZone,ride,height} from './zone/collide.js'
 import {createDarkroom} from './darkroom.js'
 import {obstacles} from './obstacles.js'
+import {Solids,boom} from './solid.js'
 import {createLamps,shineOn,headlight} from './lamps.js'
 import {begin,end,watch,gpuBegin,gpuEnd,tallyStart,tallyEnd,stage,problem} from './perf.js'
 const basic=(color,opt)=>new T.MeshBasicMaterial({color,...opt})
@@ -89,7 +94,7 @@ export function graphics(el){
   cover()
  }
  el.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=revive=true;console.warn('WebGL context lost')})
- el.addEventListener('webglcontextrestored',()=>{lost=false;screen?.restored();try{for(const bake of scene?.userData.rebake||[])bake()}catch(e){console.warn('rebake',e)};console.warn('WebGL context restored')})
+ el.addEventListener('webglcontextrestored',()=>{lost=false;screen?.restored();try{relight();for(const bake of scene?.userData.rebake||[])bake()}catch(e){console.warn('rebake',e)};console.warn('WebGL context restored')})
  R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.85
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
  const room=new RoomEnvironment(),pm=new T.PMREMGenerator(R);let env=pm.fromScene(room,.03);room.dispose()
@@ -188,20 +193,22 @@ export function graphics(el){
   try{built=R.compileAsync(car.obj,C,bay.scene)}catch(e){console.warn('warm',e)}finally{R.setRenderTarget(before)}
   await Promise.race([built,new Promise(r=>setTimeout(r,3000))]).catch(()=>{})
  }
- const wetFinish=new Map()
+ const wetFinish=new Map(),stormFill={value:0}
  function fillCar(obj){
-  const amount=forecast.rain
-  if(!amount)return
+  const amount=stormFill.value=forecast.rain
+  if(!amount&&!course.free)return
   obj.traverse(mesh=>{
    for(const m of [].concat(mesh.material||[])){
     if(!m.isMeshStandardMaterial||wetFinish.has(m))continue
     wetFinish.set(m,[m.onBeforeCompile,m.customProgramCacheKey])
+    if(course.free&&!m.transparent)townLit(m,{out:'.5'})
+    if(!amount&&!course.free)continue             // the city's weather can change while the car stands in it
     const key=m.customProgramCacheKey()
     const original=m.onBeforeCompile
     m.customProgramCacheKey=()=>key+'-wet-car'
     m.onBeforeCompile=function(shader,renderer){
      original.call(this,shader,renderer)
-     shader.uniforms.stormFill={value:amount}
+     shader.uniforms.stormFill=stormFill
      shader.fragmentShader='uniform float stormFill;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
       float rimWet=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
       outgoingLight+=stormFill*(diffuseColor.rgb*.38+vec3(.032,.043,.062)*(.48+rimWet*3.));
@@ -215,6 +222,7 @@ export function graphics(el){
   for(const [material,[compile,key]] of wetFinish){
    material.onBeforeCompile=compile
    material.customProgramCacheKey=key
+   delete material.userData.town
    material.needsUpdate=true
   }
   wetFinish.clear()
@@ -282,6 +290,7 @@ export function graphics(el){
   }
  }
  function setup(tier){
+  onGround(course.free?height:null)
   const coast=isCoastal(course.theme)
   activeQuality=null
   let S=scene=new T.Scene()
@@ -289,6 +298,8 @@ export function graphics(el){
   S.updateMatrixWorld=function(force){arrange(this,force)}
   // Scenery that streams in after the start warms itself up as it arrives.
   S.userData.warm=o=>warm(o)
+  // What no camera may pass through (solid.js). Scenery writes itself in; the race fills the rest in while it runs.
+  S.userData.space=new Solids()
   S.userData.mirrorCars=mirrorCars
   S.environment=env.texture;S.environmentIntensity=.91
   S.fog=new T.FogExp2(0x754678,.0042)
@@ -327,7 +338,7 @@ export function graphics(el){
    begin('reflection');try{mirrorCars(wet.getRenderTarget().width,()=>mirrorRoad.apply(this,args))}finally{end()}
   }
   function mirrorRoad(...args){
-   if(forecast.name!=='Clear'||!dome.visible)return wetDraw.apply(this,args)
+   if(forecast.name!=='Clear'||!dome.visible||course.free)return wetDraw.apply(this,args)
    // In clear weather the mirror sees the v16.10 panorama and grade, so the road keeps its old shine.
    const u=dome.material.uniforms,old=baseLook.sky,keep={}
    for(const k of ['map','skyBlend','haze','gain','clampTop','discGain'])keep[k]=u[k].value
@@ -354,8 +365,9 @@ export function graphics(el){
     drawReflection=function(...args){
      if(S.userData.mirroring)return
      const tm=wetMat.uniforms.textureMatrix.value;was.copy(tm);streets.visible=false
-     // A dry road by day mirrors what a circuit mirrors: the sky and the cars. Houses return to the mirror in rain and at night.
-     const plain=day&&!forecast.rain?S.children.filter(o=>o.visible&&/^(zone |flora |oak_)/.test(o.name)):[]
+     // High and Ultra mirror the town itself in every weather; Balanced leaves the houses out of a dry road by day (land.js then shows
+     // their light instead). What lies on the ground is never in the mirror.
+     const all=tier>1||!day||forecast.rain,plain=S.children.filter(o=>o.visible&&(all?/^zone (ground|paint|prop|wires|shade|trim|extra)/:/^(zone |flora |oak_)/).test(o.name));cityEye.houses(all)
      for(const o of plain)o.visible=false
      try{run.apply(this,args)}finally{streets.visible=true;for(const o of plain)o.visible=true}
      // The mirror thinks the road lies at its own height: taken out again, so every street point looks up its own reflection.
@@ -364,8 +376,9 @@ export function graphics(el){
    grass.position.y-=9;postLight=basic(0xffedce);decor=()=>{}
    grass.material.dispose();grass.material=new T.MeshStandardMaterial({color:0x98a0a4,roughness:1})
    const detail=mobileWeather?{phone:true,frames:12,tree:128,bush:64}:{frames:[16,16,24,24][tier],tree:[128,192,256,256][tier],bush:64};let move=()=>{}
+   thrift(!!detail.phone||tier<2)
    ;(S.userData.loads||=[]).push(loadZone(),town(S,R,tier,detail,()=>sunDir,{night:!day,road:{material:wetMat,group:streets}}).then(f=>{move=f}))
-   weather=(x,z)=>move(x,z);rain=precipitation(S);return
+   weather=(x,z,t,y,car,dt)=>move(x,z,car,dt);rain=precipitation(S,true);return
   }
   for(let side of [-1,1]){
    strip(side*11.45,side*11.64,.015,basic(0xffefc9,{side:T.DoubleSide}))
@@ -435,7 +448,7 @@ export function graphics(el){
    sun.color.set(course.color).lerp(new T.Color(0xfff6ed),.72)
   }
   // The photographed sky graded for the time of day; the old painted sky stays as the fallback.
-  baseLook=LOOKS[course.free&&day&&!sunset?'paris':day?(sunset?'sunset':'day'):'night']
+  baseLook=LOOKS[course.free?(day?(sunset?'tokyoEve':'tokyo'):'tokyoNight'):day?(sunset?'sunset':'day'):'night']
   look=weatherLook(baseLook)
   sunDir.copy(sunDirection(look))
   if(skyReady()){
@@ -455,6 +468,7 @@ export function graphics(el){
    scene.fog.color.set(look.fog).lerp(new T.Color(course.color),day?tint*(1-.6*forecast.cloud):tint*.25);scene.fog.density=look.fogDensity
    airColour(look,scene.fog.color,scene.fog.color);farAir.copy(scene.fog.color)
    dome.material.uniforms.thick.value=airBlend(look)
+   if(course.free){cityMood(look,sunDir,forecast.cloud);skyPicture(R,scene.environment)}
    // Marina nights moved to the photo sky with a brighter exposure. The dry road keeps its
    // v16.10 tone there; the wet look takes over as rain builds.
    const wetNight=T.MathUtils.smoothstep(forecast.rain,0,.45)
@@ -469,7 +483,7 @@ export function graphics(el){
  let outline=null
  const lighter=profile=>profiles.indexOf(profile)<2&&!!outline
  function makeGhost(car,profile){
-  ghost?.dispose();ghost=createGhost(car.obj,lighter(profile)?outline:null);scene.add(ghost.group)
+  ghost?.dispose();ghost=createGhost(car.obj,lighter(profile)?outline:null);ghost.group.userData.isCar=true;scene.add(ghost.group)
  }
  function lineup(all,startTier=profiles[1]){
   const small=profiles.indexOf(startTier)<2
@@ -482,12 +496,12 @@ export function graphics(el){
   fade=0
   clearCars()
   // Made before the mood, which puts them out by day: a light that is off costs nothing.
-  headlights=all.slice(0,1).map(b=>Object.assign(headlight(),{b}))
+  headlights=all.slice(0,1).map(b=>Object.assign(headlight(course.free?28:95),{b})      /* dipped in the town, which is bright enough */)
   for(const l of headlights)l.add(scene)
   setMood()
   yaw=all[0].a
   rigs=all.map(b=>{
-   let group=new T.Group();scene.add(group)
+   let group=new T.Group();group.userData.isCar=true;scene.add(group)
    b.car.obj.removeFromParent();b.car.obj.rotation.set(0,0,0)
    if(!b.car.restore)batchCar(b.car,{ahead:b.i===0&&b.car.helm?b.car.helm.position.z+REACH:null})
    fillCar(b.car.obj)
@@ -572,14 +586,15 @@ export function graphics(el){
  // Everything a race needs, done behind the loading ring before the countdown:
  // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
  // The panorama the road's mirror shows in clear weather, 5.6 MB.
- const mirrorSky=()=>forecast.name==='Clear'&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
+ const ownSkyName=()=>course.free&&day&&forecast.file==='kloofendal_43d_clear'?(sunset?'eve':'day'):null     // the city's own clear skies (look.js)
+ const mirrorSky=()=>forecast.name==='Clear'&&!course.free&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
  async function prepare(all,profile,step=()=>{}){
   randomWeather()
   step(1,null)
   // Performance has no mirror: its panorama only comes when the quality goes up in the race (applyQuality).
   const oldSky=profile.reflection>0?mirrorSky():null,cityLight=course.theme==='marina'&&!nightCity?lightNight():null
   outline=profiles.indexOf(profile)<2?await ghostShape(cars[all[0].id][0]).catch(()=>null):null
-  await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix),oldSky,cityLight]),new Promise(r=>setTimeout(r,8000))])
+  await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix,ownSkyName(),mobileWeather||profiles.indexOf(profile)<1),oldSky,cityLight]),new Promise(r=>setTimeout(r,8000))])
   step(1,1);step(2,null);stage('raceStart','sky')
   lineup(all,profile)
   const S=scene,loads=S.userData.loads||[]
@@ -587,6 +602,8 @@ export function graphics(el){
   // The plants of a track are only asked for once its houses are known, so the list grows while it is being waited for. A slow line
   // gets its time: the race goes ahead without the rest after ten seconds without anything new, or after 45 in all.
   const done=()=>{news=performance.now();if(scene===S)step(2,++placed/loads.length,placed+' / '+loads.length)}
+  // What the cameras may not pass through is read while the pictures are on their way, so it is all there from the first picture on.
+  const solids=ms=>{if(scene===S&&!lost)S.userData.space?.read(S,course.free?NONE:buildings,ms)},pump=setInterval(()=>scene===S?solids(6):clearInterval(pump),20)
   const follow=()=>{for(;seen<loads.length;seen++)loads[seen].then(done,e=>{done();problem('scenery: '+String(e?.message||e).slice(0,160))})}
   for(const began=news;scene===S&&!lost;){
    follow();const n=loads.length
@@ -621,12 +638,20 @@ export function graphics(el){
   warmShadows();cover();stage('raceStart','shaders and pictures')
   screen??=createScreen(R)
   await Promise.race([screen.warm().catch(e=>console.warn('screen',e)),new Promise(r=>setTimeout(r,5000))])
-  check(S);stage('raceStart','effects');step(3,1)
+  clearInterval(pump);solids(500);check(S);stage('raceStart','effects');step(3,1)
  }
  // A race is never begun on graphics that went away while it was loading.
  function check(S){
   if(lost||R.getContext().isContextLost())throw Error('The graphics were reset while the race was loading (WebGL context lost)')
   if(scene!==S)throw Error('The track was changed while it was loading')
+ }
+ // A reset in the middle of a drive: the light of the sky lives on the card only, so it is made again on the spot.
+ function relight(){
+  if(!scene||!skyReady())return
+  env.dispose();const room=new RoomEnvironment();env=pm.fromScene(room,.03);room.dispose()
+  for(const t of skyLight.values())t.dispose();skyLight.clear()
+  if(nightCity){const S=scene;nightCity=null;lightNight().then(()=>{if(scene===S&&!lost)setMood()})}
+  setMood()
  }
  // After a reset: waits until the device gives the graphics back, then everything that was drawn on the card itself (light from
  // the sky, the garage, the track) is made again. Pictures from files go back by themselves.
@@ -788,6 +813,8 @@ export function graphics(el){
   sun.shadow.radius=1+forecast.cloud*3
   hemi.intensity=T.MathUtils.lerp(baseLook.hemi,look.hemi,blend)+flash*1.8
   scene.fog.density=T.MathUtils.lerp(baseLook.fogDensity,look.fogDensity,blend)/Math.sqrt(scale)
+  // The haze lies on the streets: from above, the town is clear to the horizon.
+  if(course.free)scene.fog.density*=1-(day?.35:.62)*T.MathUtils.smoothstep(C.position.y,28,120)
   const lit=1+flash*2.2+.38*forecast.cloud*(1-blend),u=dome.material.uniforms
   u.gain.value=look.sky.gain*lit
   sea?.weather(T.MathUtils.smoothstep(forecast.cloud,.2,.8)*blend)
@@ -870,9 +897,13 @@ export function graphics(el){
   }
   if(introTime!==null)flyover(all,introTime)
   if(course.free&&all[0]){freeLift+=(height(all[0].x,all[0].z)-freeLift)*Math.min(1,dt*8);C.position.y+=freeLift;C.updateMatrixWorld();if(wet){wet.position.y=height(all[0].x,all[0].z);wet.updateMatrixWorld()}}
+  // No camera of the race goes through a wall, a bridge, a tree or a lamp.
+  {const space=scene.userData.space.read(scene,course.free?NONE:buildings,introTime===null?1.2:4)
+   if(!inCar&&introTime===null){const lift=course.free?freeLift:0;if(replay)aimAt.set(x,.66+lift,z);else aimAt.set(x+s*(mode==='immersive'?5:7),.95+lift,z-c*(mode==='immersive'?5:7));arm(space,C,x,1.2+lift,z,dt,aimAt)&&C.updateMatrixWorld()}}
   if(dome.visible){
    fade=Math.min(1,fade+dt/1.25)
    air(replay?0:all[0].lightning??0,scale)
+   if(course.free)R.toneMappingExposure=look.exposure*cityEye(x,z,s,c,dt,look.eye??0)
   }
   waveTime.value=now%600
   if(seaPending&&seaPending.S===scene){
@@ -887,7 +918,7 @@ export function graphics(el){
   measureView(h,C.fov)
   C.getWorldDirection(view3)
   lookAhead(profiles.indexOf(profile)<2&&!replay&&introTime===null,C.position,view3.x,view3.z,profile.shadows>0)
-  begin('scenery');breeze(now);weather(x,z,now);end()
+  begin('scenery');breeze(now);weather(x,z,now,0,player,dt);end()
   if(!wetMat.uniforms.reflected.value){
    const near=buildings.filter(b=>Math.hypot(b.x-x,b.z-z)<420&&(b.x-x)*s-(b.z-z)*c>-20).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))
    wetMat.uniforms.blocks.value.forEach((v,i)=>{const b=near[i];b?v.set(b.x,b.z,b.w,b.height):v.set(0,0,0,0)})
@@ -936,10 +967,28 @@ export function graphics(el){
   if(c.right===across&&c.top===down&&c.far===far)return
   Object.assign(c,{left:-across,right:across,top:down,bottom:-down,far});c.updateProjectionMatrix()
  }
+ // The city in another light or weather, while it stands (the Sky window, and Photo Mode in the city). The caller covers the picture meanwhile.
+ let skyTurn=Promise.resolve()
+ const tierNow=()=>{const i=profiles.indexOf(activeQuality);return i<0?(mobileWeather?0:2):i}
+ async function turnSky(hour,weather){
+  const wasDry=!forecast.rain
+  if(weather)pickWeather(weather)
+  lighting(hour!=='night',hour==='sunset')
+  const stage=scene,late=ms=>new Promise(r=>setTimeout(r,ms))
+  await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix,ownSkyName(),mobileWeather||tierNow()<1),stage.userData.retime?.(hour)]),late(15000)]).catch(e=>console.warn('sky',e))
+  if(stage!==scene)return
+  stormFill.value=forecast.rain
+  setMood();stage.userData.reshade?.()
+  fx?.shade(day?SMOKE_DAY:SMOKE_NIGHT);fx?.trailsNight(!day)
+  if(forecast.rain&&wasDry)fx?.wetReady(!wakeFor(tierNow()))
+  for(const t of targets)await Promise.race([into(t,()=>R.compileAsync(scene,C)).catch(e=>console.warn('sky',e)),late(8000)])      // lamps that go on or out are part of every shader
+ }
+ const changeSky=(hour,weather)=>skyTurn=skyTurn.then(()=>turnSky(hour,weather)).catch(e=>console.warn('sky',e))
  // The look of another time of day, or of the race again. Only light and colour change.
  function photoMood(name){
   if(!shoot||shoot.now===name)return
   shoot.now=name
+  if(course.free)return changeSky(name)
   lighting(name!=='night',name==='sunset');setMood()
   const own=name===shoot.light
   if(sea)sea.mood(own?shoot.sea:!day)
@@ -955,7 +1004,7 @@ export function graphics(el){
    shoot.sea=sea?.mood(!day);if(sea&&shoot.sea!==!day)sea.mood(shoot.sea)
    shoot.smoke=fx?.shade(0);fx?.shade(shoot.smoke)
    shoot.mirror=sea?.mirror(mobileWeather?512:1024)
-   shoot.space=obstacles(scene.userData,all)
+   shoot.space=obstacles(scene,all)
    dark??=createDarkroom(R)
    C.getWorldDirection(forward)
    return {x:C.position.x,y:C.position.y,z:C.position.z,yaw:Math.atan2(forward.x,-forward.z),pitch:Math.asin(clamp(forward.y,-1,1)),fov:C.fov}
@@ -967,7 +1016,7 @@ export function graphics(el){
    try{await Promise.race([into(buffer,()=>R.compileAsync(scene,C)),new Promise(r=>setTimeout(r,5000))])}catch(e){console.warn('photo',e)}
   },
   light:()=>shoot?.now,mood:photoMood,
-  blocked:(x,y,z)=>shoot.space.blocked(x,y,z),floor:(x,z)=>shoot.space.floor(x,z),
+  blocked:(x,y,z)=>shoot.space.blocked(x,y,z),floor:(x,z)=>shoot.space.floor(x,z),over:(x,z)=>shoot?.space.over(x,z)??0,
   // shot: x, y, z, yaw, pitch, roll, fov, focus, power, exposure, filter, subject (metres to what the photo is about).
   render(shot,w,h,more={}){
    const {all}=shoot,player=all[0],t=stopped,{x,y,z}=shot,tier=PHOTO_TIER,scale=distanceScale()
@@ -1030,13 +1079,14 @@ export function graphics(el){
   // Puts back what the race does not set every frame. The next race frame sets the rest.
   close(){
    if(!shoot)return
-   photoMood(shoot.light)
+   const back=photoMood(shoot.light)
    if(sea&&shoot.mirror)sea.mirror(shoot.mirror)
    shadowBox(SHADOW);dark?.dispose();dark=null;shoot=null
+   return back
   }
  }
  const effects={hit:o=>screen?.hit(o),smash:()=>screen?.smash(),broken:()=>!!screen?.broken(),clear:()=>screen?.clear()}
- return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,recover,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info,
+ return {photo,effects,openGarage,sky:changeSky,warm:warmCar,intro:t=>{introTime=t},camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,recover,drive,clearCars,clearTrack,takeEvents:()=>{const l=fx?.takeEvents()??[],n=scene?.userData.noises;if(n?.length)l.push(...n.splice(0));return l},lost:()=>lost,info:()=>R.info,
   // Everything that holds graphics memory, for the performance report.
   holdings:()=>({held:t=>!!R.properties.get(t).__webglTexture,roots:[scene,bay?.scene],targets:[wet?.getRenderTarget(),composer?.renderTarget1,composer?.renderTarget2,sun?.shadow.map,...(scene?.userData.impostorTargets||[])]})}
 }

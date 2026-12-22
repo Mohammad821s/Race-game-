@@ -118,7 +118,15 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
       }
       // Steel grandstands with plastic seats (Sketchfab, CC BY), front edge behind the barrier.
       for (let i = 400; i < length - 170; i += 370) {
-        const c = at(i, side * 36), o = at(i);
+        const o = at(i);
+        let off = 36, c = at(i, side * off);
+        // In a bend the long front (25 x 60 m) would reach over the road: further out, until all of it stands behind the barrier.
+        const behind = () => {
+          const w = Math.hypot(o.x - c.x, o.z - c.z), ux = (o.x - c.x) / w, uz = (o.z - c.z) / w;
+          for (const u of [-12.5, 0, 12.5]) for (const v of [-30, -15, 0, 15, 30]) if (nearest(c.x + ux * u - uz * v, c.z + uz * u + ux * v).dist < 13.6) return false;
+          return true;
+        };
+        while (off < 74 && !behind()) c = at(i, side * (off += 2));
         // The model's low front faces its local -x: turn that toward the track.
         const dx = o.x - c.x, dz = o.z - c.z, l = Math.hypot(dx, dz);
         if (nearest(c.x, c.z).dist > 30)
@@ -243,10 +251,11 @@ export function landscape(S, renderer, detail = { sharp: 1, frames: 24, most: 51
         dummy.scale.set(k, h, k);
         dummy.updateMatrix();
         dummy.matrix.multiply(new T.Matrix4().makeTranslation(-mid.x, -bounds.min.y, -mid.z));
-        return { x: p.x, y, z: p.z, angle, k, h, reach: 0.75 * width * Math.max(1, size.y / Math.max(size.x, size.z) * (tall || 1)), matrices: parts.map((q) => dummy.matrix.clone().multiply(q.matrix)) };
+        return { x: p.x, y, z: p.z, angle, k, h, place: dummy.matrix.clone(), reach: 0.75 * width * Math.max(1, size.y / Math.max(size.x, size.z) * (tall || 1)), matrices: parts.map((q) => dummy.matrix.clone().multiply(q.matrix)) };
       });
-      // What Photo Mode's drone may not fly through. Lamps and lanterns are too small to matter.
-      if (!/^(Lamp01|lantern)$/.test(name))
+      // What no camera may pass through (solid.js): lamps and lanterns in small cubes, the rest by its top.
+      if (/^(Lamp01|lantern)$/.test(name)) (S.userData.posts ||= []).push({ parts: parts.map((q) => [q.geometry, q.matrix]), places: spots.map((s) => s.place) });
+      else
         (S.userData.solids ||= []).push({ parts, spots, mid, base: bounds.min.y, width: Math.max(...items.map((i) => i.width)) });
       // Far away a building becomes a picture and a mountain a lighter mesh. While one melts into the other both are drawn.
       const kind = !renderer ? null : light ? "rock" : pictured(name);
