@@ -5,6 +5,7 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 city, branch `shibuya-next` (not published). Claude, the owner's order: new walls (48 pictures with depth and rooms behind the glass), baked light for the whole town, new ground and road, own skies for day and evening, new signs. Night mirror as strong as before. Notes: `docs/city-next.md`.
 - 2026-12-22 v16.49 published on the owner's order. Main merge f4064ac and Pages 7065546. The rebuild matched the tested files and the live label shows one player. All 725 hosted files matched the service worker manifest.
 
 - 2026-12-22 v16.49, branch `remove-split-screen`. Claude, the owner's order: split screen removed completely, nothing else changed.
@@ -1136,3 +1137,12 @@ Scenery the drone must not enter goes into `obstacles.js` through `userData`.
 **Drivers, steering, wheels and sky** (v16.26). Details under "Release notes" in `CHANGELOG.md`.
 - Change a seat in `seats.js`, a steering wheel in `helms.js`, a road wheel in `axles.js`.
 - Front road wheels do not steer.
+
+## Moved from AGENTS.md (2026-12-22, city notes v16.45 to v16.47)
+
+**v16.46** (published on his word): the Shuto Expressway 3 over Route 246 on real supports, to look at only; the source file of every city model in `sources/city/`. Undo: `git revert`, tag `checkpoint-v16.45`.
+**v16.47** (his word): Miyashita Park, railway and single decks, the street under the park, faults pass. Left: `docs/city-remaining.md`. Undo: tag `checkpoint-v16.46`.
+**v16.45** (city, the owner's second order; published on his word): streets, crossings, stop lines and pavements laid out again after the map (paint faults 141 -> 4),
+full map (`zone/bigmap.js`), last street furniture from Sketchfab, a door in every shop. Unchecked: a real phone. Undo: `git revert` of the
+v16.45 commits; local tags `checkpoint-v16.44`, `checkpoint-v16.44-pages`. **No traffic or pedestrian code before the owner's phone Performance report** (plan: `docs/city-traffic-plan.md`).
+All details: top of `docs/city-mode-handoff.md`.

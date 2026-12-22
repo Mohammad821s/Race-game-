@@ -183,15 +183,10 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
+**In work, branch `shibuya-next` (from v16.49, NOT published)**: the city's look rebuilt on the owner's order of 2026-12-22 (map stays; new walls with rooms, baked light, ground, skies, signs; day and sunset as good as
+night). Read `docs/city-next.md`. Done: walls, light, ground, road, skies, looks. Open: models for roofs and streets, camera that cannot pass through things (city and tracks), phone tiers, full check. Undo: tag `checkpoint-v16.49`.
 **v16.49** (live on the owner's order 2026-12-22, Pages 7065546): split screen is gone completely, the game is for one player. Everything else is the same. Notes: top of `CHANGELOG.md`. Undo: `git revert` of the v16.49 commit, tag `checkpoint-v16.48`.
 - v16.48 Tokyo nights (Pages e34c4a7). 1,583 entrances, city lighting and 12 original anime ads. Review and phone limitations in docs/city-buildings.md. Rollback base is checkpoint-before-city-buildings.
-**v16.46** (published on his word): the Shuto Expressway 3 over Route 246 on real supports, to look at only; the source file of every city model in `sources/city/`. Undo: `git revert`, tag `checkpoint-v16.45`.
-**v16.47** (his word): Miyashita Park, railway and single decks, the street under the park, faults pass. Left: `docs/city-remaining.md`. Undo: tag `checkpoint-v16.46`.
-**v16.45** (city, the owner's second order; published on his word): streets, crossings, stop lines and pavements laid out again after the map (paint faults 141 -> 4),
-full map (`zone/bigmap.js`), last street furniture from Sketchfab, a door in every shop. Unchecked: a real phone. Undo: `git revert` of the
-v16.45 commits; local tags `checkpoint-v16.44`, `checkpoint-v16.44-pages`. **No traffic or pedestrian code before the owner's phone Performance report** (plan: `docs/city-traffic-plan.md`).
-All details: top of `docs/city-mode-handoff.md`.
-
 **City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2 (traffic,
 people, missions) is NOT started. Bake tools and shots are outside the repo (`D:/Projects/_tokyo`). Rules, gaps, numbers, undo: `docs/city-mode-handoff.md`.
 
@@ -207,7 +202,8 @@ pictures or quality tiers.** Open for the owner: lower sharpness, hide the W14 o
 **Koenigsegg One Pro** (v16.36, `scripts/one-pro.mjs`): its licence text contradicts its CC BY label; published on the owner's explicit order, the author was NOT asked. If the
 author objects, or the game ever earns money: `git revert` the v16.36 commit and publish.
 
-Earlier feature notes moved to CHANGELOG.md (city-buildings).
+**No traffic or pedestrian code before the owner's phone Performance report** (plan: `docs/city-traffic-plan.md`).
+Earlier feature notes moved to CHANGELOG.md (city-buildings; v16.45 to v16.47 of the city).
 
 Open:
 - Never checked by an AI: a real phone, a mobile graphics chip, a hot phone, physical controllers, audio by ear.

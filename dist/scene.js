@@ -32,7 +32,8 @@ import {widen} from './lean.js'
 import {createSea} from './sea.js'
 import {profiles,distanceScale} from './quality.js'
 import {D,applyDistances,photoDistances,measureView,look as lookAhead} from './distances.js'
-import {town} from './zone/tokyo.js'
+import {town,cityEye,cityMood} from './zone/tokyo.js'
+import {townLit} from './zone/walls.js'
 let freeLift=0
 import {loadZone,ride,height} from './zone/collide.js'
 import {createDarkroom} from './darkroom.js'
@@ -191,11 +192,13 @@ export function graphics(el){
  const wetFinish=new Map()
  function fillCar(obj){
   const amount=forecast.rain
-  if(!amount)return
+  if(!amount&&!course.free)return
   obj.traverse(mesh=>{
    for(const m of [].concat(mesh.material||[])){
     if(!m.isMeshStandardMaterial||wetFinish.has(m))continue
     wetFinish.set(m,[m.onBeforeCompile,m.customProgramCacheKey])
+    if(course.free&&!m.transparent)townLit(m,{out:'.5'})
+    if(!amount)continue
     const key=m.customProgramCacheKey()
     const original=m.onBeforeCompile
     m.customProgramCacheKey=()=>key+'-wet-car'
@@ -215,6 +218,7 @@ export function graphics(el){
   for(const [material,[compile,key]] of wetFinish){
    material.onBeforeCompile=compile
    material.customProgramCacheKey=key
+   delete material.userData.town
    material.needsUpdate=true
   }
   wetFinish.clear()
@@ -327,7 +331,7 @@ export function graphics(el){
    begin('reflection');try{mirrorCars(wet.getRenderTarget().width,()=>mirrorRoad.apply(this,args))}finally{end()}
   }
   function mirrorRoad(...args){
-   if(forecast.name!=='Clear'||!dome.visible)return wetDraw.apply(this,args)
+   if(forecast.name!=='Clear'||!dome.visible||course.free)return wetDraw.apply(this,args)
    // In clear weather the mirror sees the v16.10 panorama and grade, so the road keeps its old shine.
    const u=dome.material.uniforms,old=baseLook.sky,keep={}
    for(const k of ['map','skyBlend','haze','gain','clampTop','discGain'])keep[k]=u[k].value
@@ -354,8 +358,9 @@ export function graphics(el){
     drawReflection=function(...args){
      if(S.userData.mirroring)return
      const tm=wetMat.uniforms.textureMatrix.value;was.copy(tm);streets.visible=false
-     // A dry road by day mirrors what a circuit mirrors: the sky and the cars. Houses return to the mirror in rain and at night.
-     const plain=day&&!forecast.rain?S.children.filter(o=>o.visible&&/^(zone |flora |oak_)/.test(o.name)):[]
+     // High and Ultra mirror the town itself in every weather; Balanced leaves the houses out of a dry road by day (land.js then shows
+     // their light instead). What lies on the ground is never in the mirror.
+     const all=tier>1||!day||forecast.rain,plain=S.children.filter(o=>o.visible&&(all?/^zone (ground|paint|prop|wires|shade)/:/^(zone |flora |oak_)/).test(o.name));cityEye.houses(all)
      for(const o of plain)o.visible=false
      try{run.apply(this,args)}finally{streets.visible=true;for(const o of plain)o.visible=true}
      // The mirror thinks the road lies at its own height: taken out again, so every street point looks up its own reflection.
@@ -435,7 +440,7 @@ export function graphics(el){
    sun.color.set(course.color).lerp(new T.Color(0xfff6ed),.72)
   }
   // The photographed sky graded for the time of day; the old painted sky stays as the fallback.
-  baseLook=LOOKS[course.free&&day&&!sunset?'paris':day?(sunset?'sunset':'day'):'night']
+  baseLook=LOOKS[course.free?(day?(sunset?'tokyoEve':'tokyo'):'tokyoNight'):day?(sunset?'sunset':'day'):'night']
   look=weatherLook(baseLook)
   sunDir.copy(sunDirection(look))
   if(skyReady()){
@@ -455,6 +460,7 @@ export function graphics(el){
    scene.fog.color.set(look.fog).lerp(new T.Color(course.color),day?tint*(1-.6*forecast.cloud):tint*.25);scene.fog.density=look.fogDensity
    airColour(look,scene.fog.color,scene.fog.color);farAir.copy(scene.fog.color)
    dome.material.uniforms.thick.value=airBlend(look)
+   if(course.free)cityMood(look,sunDir,forecast.cloud)
    // Marina nights moved to the photo sky with a brighter exposure. The dry road keeps its
    // v16.10 tone there; the wet look takes over as rain builds.
    const wetNight=T.MathUtils.smoothstep(forecast.rain,0,.45)
@@ -572,14 +578,14 @@ export function graphics(el){
  // Everything a race needs, done behind the loading ring before the countdown:
  // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
  // The panorama the road's mirror shows in clear weather, 5.6 MB.
- const mirrorSky=()=>forecast.name==='Clear'&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
+ const mirrorSky=()=>forecast.name==='Clear'&&!course.free&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
  async function prepare(all,profile,step=()=>{}){
   randomWeather()
   step(1,null)
   // Performance has no mirror: its panorama only comes when the quality goes up in the race (applyQuality).
   const oldSky=profile.reflection>0?mirrorSky():null,cityLight=course.theme==='marina'&&!nightCity?lightNight():null
   outline=profiles.indexOf(profile)<2?await ghostShape(cars[all[0].id][0]).catch(()=>null):null
-  await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix),oldSky,cityLight]),new Promise(r=>setTimeout(r,8000))])
+  await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix,course.free&&day&&forecast.file==='kloofendal_43d_clear'?(sunset?'eve':'day'):null,mobileWeather||profiles.indexOf(profile)<1),oldSky,cityLight]),new Promise(r=>setTimeout(r,8000))])
   step(1,1);step(2,null);stage('raceStart','sky')
   lineup(all,profile)
   const S=scene,loads=S.userData.loads||[]
@@ -873,6 +879,7 @@ export function graphics(el){
   if(dome.visible){
    fade=Math.min(1,fade+dt/1.25)
    air(replay?0:all[0].lightning??0,scale)
+   if(course.free)R.toneMappingExposure=look.exposure*cityEye(x,z,s,c,dt,look.eye??0)
   }
   waveTime.value=now%600
   if(seaPending&&seaPending.S===scene){
