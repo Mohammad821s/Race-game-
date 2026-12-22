@@ -5,6 +5,11 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.54 bright streets, branch `day-tar` from v16.53. Claude, the same overnight order (day as good as night) and the owner's rule for the city's road ("asphalt on dry days must match the race tracks exactly"): v16.53 took over the tracks' mirror, this one their grey.
+  - By day the tar in the shade of the houses was almost black (40 to 60 of 255); the road of the tracks is a medium grey and knows no shade (about 145). It is grey asphalt with its cracks and its mirror now (75 to 100), shadows stay visible, sunlit tar is unchanged (it matched already). Patches and painted lines go with it. `LIFT` in `zone/tokyo.js`, `BACK` in `zone/land.js`. Only dry days: rain, sunset and night are unchanged.
+  - Balanced: the houses stand in the dry road by day and at sunset too, as on the tracks and as on High and Ultra (at night they already did). It had left them out to save work. A drive on the phone profile (processor 4 times slower): 18.2 ms a picture instead of 17.5 by day, 18.2 instead of 17.8 at sunset, the night 18.6. Performance has no mirror, as before.
+  - Checked: the whole town by day on High and Balanced (312 pictures) and at sunset on Balanced (210 pictures), all looked at; night, sunset and rain on High are the same as v16.53 to the pixel (24 pictures); flicker by day on High as v16.53 (235 places, median 2.2, the same 2 over the limit), on Balanced none of 236 places by day and at sunset; High 5.7 to 5.9 ms a picture against 5.7; `npm test`, the release checks and the service worker test.
+  - Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.53`.
 - 2026-12-22 v16.53 mirror roads published. Main merge f182ba0 and Pages 7b3780e. Release checks passed, including 64 scenery comparisons. The live label and all 751 hosted files matched.
 
 - 2026-12-22 v16.53 mirror roads, branch `mirror-roads` from v16.52. Claude, the same overnight order ("the morning and afternoon to be just as good" as the night) and the owner's older orders for the city's road (2026-12-20 E, 2026-12-21 G: "asphalt on dry days must match the race tracks exactly"). v16.50 to v16.52 had missed those: their dry road mirrored 3 to 5 % in front of the car, the tracks 14 to 25 %.

@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.53 · mirror roads** (2026-12-22). Before it: v16.52 · calm city.
+- Live: **v16.54 · bright streets** (2026-12-22). Before it: v16.53 · mirror roads.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -184,7 +184,8 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-**v16.53 · mirror roads** (2026-12-22, Pages 7b3780e, 751 hosted files verified): the dry road of the city mirrors exactly like the race tracks by day and at sunset (the owner's orders E and G; `SHINE` in `zone/tokyo.js`), night unchanged, no grain on wet pavements. A dull road needs his yes. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.52`.
+**v16.54 · bright streets** (2026-12-22): by day the tar in the shade is grey like the tracks' road, not black (`LIFT`), and Balanced mirrors the houses by day and at sunset too. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.53`.
+**v16.53 · mirror roads** (Pages 7b3780e): the dry road of the city mirrors exactly like the race tracks by day and at sunset (the owner's orders E and G; `SHINE` in `zone/tokyo.js`), night unchanged. A dull road needs his yes. Undo: tag `checkpoint-v16.52`.
 **v16.52 · calm city** (Pages 18f8d97): nothing flickers, jumps or sparkles in the town, signs readable at night, no loose leaves; `scripts/city-faces.mjs`: no wall or sign in one plane with another. Undo: tag `checkpoint-v16.51`.
 **v16.51 · first flight**: opening flight over the crossing (`zone/flight.js`, `?noflight`), houses built beside the page in a worker (`zone/builder.js`), no branches low over the lanes. Undo: tag `checkpoint-v16.50`.
 **v16.50 · new tokyo** (2026-12-22; Pages a8c7b7c, 748 files verified): the look of the whole open world built anew, the map unchanged. **Read `docs/city-look.md` before any work on the city** (how each part is made, rules that

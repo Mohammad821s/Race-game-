@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import {open,race,draw,put,settle} from './game.mjs'
 const [,,out='tmp/flicker',prof='high',light='day',every='60',part='0/1']=process.argv,ph=prof==='phone',[pi,pn]=part.split('/').map(Number)
 fs.mkdirSync(out,{recursive:true})
-const g=await open({light:/night/.test(light)?'night':/sunset/.test(light)?'sunset':'day',rain:/rain/.test(light)?.75:undefined,quality:ph?'Performance':'High',width:ph?844:1280,height:ph?390:720,dpr:ph?2:1,mobile:ph,hook:()=>{const n=performance.now.bind(performance);window.__still=null;performance.now=()=>window.__still??n()}})
+const g=await open({light:/night/.test(light)?'night':/sunset/.test(light)?'sunset':'day',rain:/rain/.test(light)?.75:undefined,quality:process.env.Q||(ph?'Performance':'High'),width:ph?844:1280,height:ph?390:720,dpr:ph?2:1,mobile:ph,hook:()=>{const n=performance.now.bind(performance);window.__still=null;performance.now=()=>window.__still??n()}})
 const list=[]
 try{
  await race(g.page)

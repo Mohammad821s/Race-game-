@@ -53,7 +53,8 @@ again (`renew`) and the light of the sky is made again (`relight()` in `scene.js
 
 - Nothing may lie in one plane with something else: it flickers while driving. A flag, board or sign keeps 1 cm and more from what is behind it. `scripts/city-faces.mjs` (in `npm test`) finds walls and signs, `coplanar.mjs` every kind of face with its place.
 - The dry road mirrors as the race tracks do, by the owner's order ("asphalt on dry days must match the race tracks exactly"; `docs/city-mode-handoff.md`, order of 2026-12-20 E and older items G). The numbers are the tracks' own (`waterfilm.js`): `SHINE` in `zone/tokyo.js` = near the car, how much more at the flattest,
-  how late that comes, how blurred. Compare with `shine.mjs` (several strengths side by side) and `tmp/trackroad.mjs` (the same light on a race track). A dull road as in photos is `TAR` 1.65 / 2.4 and `SHINE` `[.012,.34,11,.042]` / `[.02,.42,6.2,.042]` for day / sunset (then `const all=tier>1&&sunset||...` in `scene.js` keeps the houses out of the mirror by day, 50 draws less). It needs his yes.
+  how late that comes, how blurred. Compare with `tune.mjs` (several strengths side by side) and `tmp/trackroad.mjs` (the same light on a race track). Their tar has no shade by day at all; ours keeps the shadows, but `LIFT` makes dry tar in the shade 0.9 of its sky light brighter (v16.54), sunlit tar stays as it is.
+  The houses stand in the mirror on Balanced, High and Ultra in every light (`all` in `scene.js`). A dull road as in photos is `TAR` 1.65 / 2.4 and `SHINE` `[.012,.34,11,.042]` / `[.02,.42,6.2,.042]` for day / sunset and `LIFT` 0 (then `const all=tier>1&&sunset||...` in `scene.js` keeps the houses out of the mirror by day, 50 draws less). It needs his yes.
 - Blurred mirrors (road, wet stone) take their taps with `even()`, never with white noise, and cap each tap at 1.15: otherwise a lamp turns into grain.
 
 ## Bake again
@@ -82,7 +83,7 @@ All commands run from the work folder.
 driver's picture every few metres of every street. `pickat.mjs` tells what a point of a picture is. Tests: `camtest` (camera against every wall), `flytest` (drone), `knocktest`, `skytest`, `backtest`, `losetest`, `leaktest`, `speed`.
 Since v16.51, in `tmp/`: `flight` (path of the flight, sheet of pictures), `flightlive`, `flightsee` (the flight in real time, also upright), `trackstart` (a race on a track and the city start as they should), `sametown same|missing|silent|dies` (the worker), `leavetest`
 (the worker rests, returns, ends), `loadtime`, `loadprof`, `workermem`.
-Since v16.52: `flicker` (time stands still, the car creeps 1 mm a picture: what is drawn properly changes evenly), `poptest` (what changes shape while driving), `sparks` (points far over white), `coplanar` (faces in one plane, no browser), `pickcar` (what a point of the driving picture is, and what lies right behind it), `backwall` (the car reversed into a wall, all over the town: where the camera goes), `shine`. A test that reads the shapes of the houses must keep them: `KEEP` in `camtest.mjs` and `flytest.mjs`. Tests start without the flight unless they ask for it (`fly:true` in `game.mjs`).
+Since v16.52: `flicker` (time stands still, the car creeps 1 mm a picture: what is drawn properly changes evenly), `poptest` (what changes shape while driving), `sparks` (points far over white), `coplanar` (faces in one plane, no browser), `pickcar` (what a point of the driving picture is, and what lies right behind it), `backwall` (the car reversed into a wall, all over the town: where the camera goes), `tune` (v16.54, was `shine`: any value of the town side by side), `tmp/samelook.mjs` with `py/samelook.py` (are two versions the same to the pixel?). A test that reads the shapes of the houses must keep them: `KEEP` in `camtest.mjs` and `flytest.mjs`. Tests start without the flight unless they ask for it (`fly:true` in `game.mjs`).
 
 Results for v16.50 (this PC, real graphics card; no phone):
 
@@ -97,6 +98,8 @@ races on the tracks start as before (briefing, 10 s flyover, lights). Numbers in
 
 Results for v16.52: flicker by day, 470 places on High: median of the worst block 2.2, two over the limit of 9 (one window frame seen close up each), v16.51 had a third over it; phone profile 157 places, none over. Jumps over 3 km: High 26.6 -> 5.0, phone 14.3 -> 6.0. Walls and signs in one plane: 34 places -> 0. Camera 155,340 steps, 0 inside;
 323 flights, 0 through; the car backed into a wall at 160 places: the camera rises over the tail, never inside the car, 2.7 m away at the least. Things still fly and lie where they should (`knocktest`). Same speed as v16.51.
+
+Results for v16.54: by day 312 views (half on High, half on Balanced) and at sunset 210 on Balanced, all looked at; night, sunset and rain on High equal to v16.53 to the pixel (24 pictures).
 
 Results for v16.53: 312 views by day and 312 at sunset, all looked at; the 56 barriers on the rim from the driver's seat: the town goes on behind each (bare ground begins 95 m and more outside, nobody gets there). Flicker, sparks and speed as in v16.52. Night the same picture.
 
