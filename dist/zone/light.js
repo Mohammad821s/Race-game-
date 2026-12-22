@@ -2,7 +2,7 @@
 // from walls and streets, and at night the glow of every sign and shop. One picture in space (4 m, 20 heights over the ground), read by every material of the town.
 import * as T from 'three'
 export const LV=20,COLS=5
-export const G={skyVol:{value:null},extVol:{value:null},footMap:{value:null},volBox:{value:new T.Vector4()},footBox:{value:new T.Vector4()},extGain:{value:new T.Vector3()},zLamps:{value:new T.Vector3()},cityHaze:{value:new T.Vector4(0,0,0,0)},hazeDir:{value:new T.Vector3(0,1,0)}}
+export const G={skyVol:{value:null},extVol:{value:null},footMap:{value:null},stoneMap:{value:null},volBox:{value:new T.Vector4()},footBox:{value:new T.Vector4()},extGain:{value:new T.Vector3()},zLamps:{value:new T.Vector3()},cityHaze:{value:new T.Vector4(0,0,0,0)},hazeDir:{value:new T.Vector3(0,1,0)}}
 const V={x:-621.5,z:-398.1,w:311,h:200,cell:4,gw:1243,gh:796}
 async function pixels(name){const r=await fetch('zone/'+name);if(!r.ok)throw Error(name+' '+r.status);const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=b.width;c.height=b.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0);const d=g.getImageData(0,0,b.width,b.height);b.close();return d}
 function volume(data,n,format){const t=new T.Data3DTexture(data,V.w,V.h,LV);Object.assign(t,{format,type:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,unpackAlignment:1,generateMipmaps:false});t.needsUpdate=true;t.userData={bytes:data.length};return t}
@@ -10,22 +10,26 @@ function volume(data,n,format){const t=new T.Data3DTexture(data,V.w,V.h,LV);Obje
 const each=(W,f)=>{for(let l=0,o=0;l<LV;l++)for(let z=0;z<V.h;z++){let s=((Math.floor(l/COLS)*V.h+z)*W+(l%COLS)*V.w)*4;for(let x=0;x<V.w;x++,s+=4,o++)f(o,s)}}
 // kind: day, sunset or night
 export async function townLight(kind){
- const [a,b,f,n]=await Promise.all([pixels('light_a.webp'),pixels('light_b.webp'),pixels('foot.webp'),kind==='night'?pixels('light_n.webp'):null]),N=V.w*V.h*LV,sky=new Uint8Array(N*4)
+ const [a,b,f,s,n]=await Promise.all([pixels('light_a.webp'),pixels('light_b.webp'),pixels('foot.webp'),pixels('stone.webp'),kind==='night'?pixels('light_n.webp'):null]),N=V.w*V.h*LV,sky=new Uint8Array(N*4)
  each(a.width,(o,s)=>{sky[o*4]=a.data[s];sky[o*4+1]=a.data[s+1];sky[o*4+2]=a.data[s+2];sky[o*4+3]=b.data[s]})
  let ext;if(n){ext=new Uint8Array(N*4);each(n.width,(o,s)=>{ext[o*4]=n.data[s];ext[o*4+1]=n.data[s+1];ext[o*4+2]=n.data[s+2];ext[o*4+3]=255})}else{const c=kind==='sunset'?2:1;ext=new Uint8Array(N);each(b.width,(o,s)=>{ext[o]=b.data[s+c]})}
- for(const k of['skyVol','extVol','footMap'])G[k].value?.dispose()
+ for(const k of['skyVol','extVol','footMap','stoneMap'])G[k].value?.dispose()
  G.skyVol.value=volume(sky,4,T.RGBAFormat);G.extVol.value=volume(ext,n?4:1,n?T.RGBAFormat:T.RedFormat)
  const foot=new T.DataTexture(new Uint8Array(f.data.buffer),f.width,f.height);Object.assign(foot,{minFilter:T.LinearFilter,magFilter:T.LinearFilter});foot.needsUpdate=true;G.footMap.value=foot
+ const stone=new T.DataTexture(new Uint8Array(s.data.buffer),s.width,s.height);Object.assign(stone,{minFilter:T.LinearFilter,magFilter:T.LinearFilter});stone.needsUpdate=true;G.stoneMap.value=stone   // distance to the edge of a square or car park, its paving, the paving of the pavements
  G.volBox.value.set(V.x,V.z,1/(V.w*V.cell),1/(V.h*V.cell));G.footBox.value.set(V.x,V.z,1/V.gw,1/V.gh)
- G.extGain.value.set(...(n?[1.75,1.6,1.6]:[1,0,0]));G.zLamps.value.set(1,.9,.74).multiplyScalar(n?.16:.62)
- return {sky,ext,foot:f,bytes:N*4+ext.length+f.data.length,night:!!n}
+ G.extGain.value.set(...(n?[1.75,1.6,1.6]:[1,0,0]));G.zLamps.value.set(1,.9,.74).multiplyScalar(n?.3:2.7)
+ return {sky,ext,foot:f,bytes:N*4+ext.length+f.data.length*2,night:!!n}
 }
 // ---- what the shaders share.  zoneOpen: share of the sky a face sees; zoneBack: what comes back from the town (sun by day, signs by night); zoneMirror: what a shiny thing shows
 export const LIGHT=`
 uniform highp sampler3D skyVol,extVol;uniform sampler2D footMap;uniform vec4 volBox,footBox,cityHaze;uniform vec3 extGain,hazeDir,zLamps;
 vec4 zSky4;vec3 zExt;vec3 zSide;
 float zoneFoot(vec2 p){return texture2D(footMap,(p-footBox.xy)*footBox.zw).g*30.-9.;}
-void zoneRead(vec3 p){float h=max(p.y-zoneFoot(p.xz),-.9);vec3 q=vec3((p.xz-volBox.xy)*volBox.zw,log2(1.+(h+1.)*.125)/4.95);zSky4=texture(skyVol,q);zExt=texture(extVol,q).rgb;zSide=(zSky4.gab*2.-1.)*1.5;}
+void zoneRead(vec3 p){float h=max(p.y-zoneFoot(p.xz),-.9);vec3 q=vec3((p.xz-volBox.xy)*volBox.zw,log2(1.+(h+1.)*.125)/4.95);zSky4=texture(skyVol,q);zExt=texture(extVol,q).rgb;
+ // past the edge of the baked light nothing is known: the usual street there, more open the higher
+ vec2 e=abs(q.xy-.5);float past=smoothstep(.485,.497,max(e.x,e.y));if(past>0.){float up=clamp(h/26.,0.,1.);zSky4=mix(zSky4,vec4(mix(.36,.5,up),.5,.5,mix(.67,.75,up)),past);zExt=mix(zExt,extGain.y>0.?vec3(.16,.15,.17)*(1.-up):vec3(.42),past);}
+ zSide=(zSky4.gab*2.-1.)*1.5;}
 float zoneOpen(vec3 n){return clamp(zSky4.r+dot(zSide,n)*.6667,0.,1.);}        // share of its half of the world that is sky
 float zoneClear(vec3 d){return clamp(zSky4.r+dot(zSide,d),0.,1.);}             // is there sky in this direction
 float zoneLamp(float open){return 1.-smoothstep(.0,.13,open);}                 // under decks and in passages lamps burn all day

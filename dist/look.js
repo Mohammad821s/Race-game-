@@ -94,11 +94,11 @@ export const LOOKS={
  // Tokyo. The sun stands where it stands over Shibuya, and the light baked into the town was worked out for just these two (tools: light.mjs):
  // late morning from the south-south-east, evening from the west-south-west.
  tokyo:{
-  elevation:44,azimuth:[.4226,.9063],sunColor:0xfff0da,sunPower:4.6,hemiSky:0xdfeaf8,hemiGround:0xc9bca6,hemi:1.25,
-  exposure:.88,env:1.65,fog:0xb7cde4,fogDensity:.00085,haze:[1.25,1.2,1.08,.55],eye:.8,wet:1,
+  elevation:44,azimuth:[.4226,.9063],sunColor:0xfff4e4,sunPower:4.6,hemiSky:0xdfeaf8,hemiGround:0xc9bca6,hemi:1.25,
+  exposure:.88,env:1.65,fog:0x8fb2d2,fogDensity:.00078,haze:[1.02,1.,.94,.5],eye:.8,wet:1,
   sky:{gain:1,clampTop:60,zenith:c3(.8,.95,1.2),horizon:c3(1.02,1.02,1.03),glow:c3(.4,.38,.32),glowPow:60,disc:.99962,discGain:60,sunTint:c3(1,.96,.88),night:0,photoSun:1},
   bloom:[.2,.5,1.55],lens:.5,
-  grade:{sat:1.12,contrast:1.1,shadow:c3(.97,1,1.05),high:c3(1.03,1.01,.97),vig:.24,grain:.01,ca:.0015}
+  grade:{sat:1.12,contrast:1.1,shadow:c3(.98,1,1.035),high:c3(1.02,1.01,.98),vig:.24,grain:.01,ca:.0015}
  },
  tokyoEve:{
   elevation:9,azimuth:[-.9397,.342],sunColor:0xff9448,sunPower:6.2,hemiSky:0xb9a3d6,hemiGround:0x9a6a5a,hemi:1.05,

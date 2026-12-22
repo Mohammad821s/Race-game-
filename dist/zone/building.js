@@ -36,7 +36,9 @@ const isGlass=l=>l===L.curtA||l===L.curtB||l===L.fins
 const uvOf=([x,y,w,h])=>[x/SG.W[0],1-(y+h)/SG.W[1],(x+w)/SG.W[0],1-y/SG.W[1]]
 // Corners at the crossing that have a face of their own: which screen loop plays on which edge.
 const CORNER={60739635:{1:2,2:3,3:4},116806281:{5:5,6:6,7:7},136690966:{0:8,6:9}}
+// The windowless fronts of the big shops: their sign, a screen or a printed board and cloth banners make them what they are.
 // The big houses that carry their (invented) name: which one of the atlas.
+const GRAND=new Set([L.panel,L.perf])
 const CROWN={617560918:0,810356690:1,904652357:1,55441040:2,521569263:3,521569265:3,521569267:3,1200029947:4,521438304:4,55441047:5,680254745:6,1493582798:6,1246201081:7,451564412:7}
 function crowns(b,S,lights,k,top,high){
  const art=SG.T[k],c=b.rings[0].c,E=b.rings[0].e,N=c.length,sides=E.map(([q,nh],i)=>{const a=c[i],d=c[(i+1)%N];return [Math.hypot(d[0]-a[0],d[1]-a[1])/100,i,q===0||q===2&&nh<b.h*.7]}).filter(q=>q[2]&&q[0]>11).sort((p,q)=>q[0]-p[0]).slice(0,3),uv=uvOf(art),ZERO=[[0,0],[0,0],[0,0],[0,0]],rim=[.09,.1,.11]
@@ -62,6 +64,7 @@ export function building(ch,b,cs,lights,detail,H,door){
  const whole=st==='tower'||st==='office'?[L.lobby,L.lobby,L.bank,L.lobby][Math.floor(r()*4)]:st==='apart'?L.hall:st==='kiosk'?L.gback:L.lobby
  const g0=st==='kiosk'?h:b.lm?Math.min(h,7.2):tall?5.2:Math.min(h,4),g=st!=='roof'&&mn<=.5&&h<=g0+1.4?h:g0,podium=tall&&r()<.75?Math.min(h*.32,11+Math.floor(r()*4)*3.8):0,crown=tall&&!b.lm&&r()<.7?3.6+Math.floor(r()*2)*3.6:0
  const rows=[];if(mn>.5)rows.push([upper,yg+mn,top]);else if(st!=='roof'&&st!=='kiosk'&&h>g+1.4){let y=yg+g;if(podium){const l=pick({stone:3,grid:3,show:3,panel:2,louver:2,perf:3});rows.push([l,y,y+podium,tintFor(l,r)]);y+=podium}rows.push([upper,y,top-crown]);if(crown)rows.push([L.mech,top-crown,top,[.8,.82,.85]])}
+ const grand=GRAND.has(upper)&&!tall&&!b.far&&mn<=.5&&h>11,house=rand(b.seed*7+5),mark=Math.floor(house()*4)
  const floors=rows.length?Math.max(1,Math.round((top-yg-g)/HIGH[upper])):0
  const wallQuad=(m,A,B,n,y,t,u0,u1,v0,v1,col,layer)=>m.quad([B[0],y,B[1]],[A[0],y,A[1]],[A[0],t,A[1]],[B[0],t,B[1]],n,[[u0,v0],[u1,v0],[u1,v1],[u0,v1]],col,layer)
  const nextShop=()=>{let k,i=0;do k=pickW(MIX[st==='low'&&zone==='work'?'home':zone],r);while(k===cs.lastShop&&++i<4);return cs.lastShop=k}
@@ -83,18 +86,28 @@ export function building(ch,b,cs,lights,detail,H,door){
    const nx=(B[1]-A[1])/l,nz=-(B[0]-A[0])/l,n=[nx,0,nz],at=f=>[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f]
    const wall=(y,t,u0,u1,v0,v1,col,layer)=>wallQuad(w,A,B,n,y,t,u0,u1,v0,v1,col,layer)
    // the parapet: seen from above and across the street
-   if(x&&!b.far&&h>6&&l>.6&&mn<.5&&st!=='kiosk'){const o=.24,a=[A[0]-nx*o,A[1]-nz*o],d=[B[0]-nx*o,B[1]-nz*o],q=[.8,.8,.82];x.quad([A[0]+nx*.05,top+.02,A[1]+nz*.05],[a[0],top+.02,a[1]],[d[0],top+.02,d[1]],[B[0]+nx*.05,top+.02,B[1]+nz*.05],[0,1,0],[[0,0],[0,.09],[l/W,.09],[l/W,0]],q,L.roofslab);x.quad([a[0],top-.95,a[1]],[d[0],top-.95,d[1]],[d[0],top+.02,d[1]],[a[0],top+.02,a[1]],[-nx,0,-nz],[[0,0],[l/W,0],[l/W,.28],[0,.28]],[.82,.82,.83],L.blank)}
+   if(x&&!b.far&&h>6&&l>.6&&mn<.5&&st!=='kiosk'){const o=.24,a=[A[0]-nx*o,A[1]-nz*o],d=[B[0]-nx*o,B[1]-nz*o],q=[.36,.36,.365];x.quad([A[0]+nx*.05,top+.02,A[1]+nz*.05],[a[0],top+.02,a[1]],[d[0],top+.02,d[1]],[B[0]+nx*.05,top+.02,B[1]+nz*.05],[0,1,0],[[0,0],[0,.09],[l/W,.09],[l/W,0]],q,L.roofslab);x.quad([a[0],top-.95,a[1]],[d[0],top-.95,d[1]],[d[0],top+.02,d[1]],[a[0],top+.02,a[1]],[-nx,0,-nz],[[0,0],[l/W,0],[l/W,.28],[0,.28]],[.55,.55,.56],L.blank)}
    if(k===2){const from=Math.max(mn>.5?yg+mn:yb,yg+nh/100),plain=(y,t)=>{if(t-y>.05)wall(y,t,0,l/W,0,(t-y)/3.3,[tint[0]*.55+.4,tint[1]*.55+.4,tint[2]*.55+.4],L.blank)};let y0=from
     // high over a neighbour's roof the front goes on with its windows; a low strip and the thin houses stay plain there
     if(st!=='pencil'&&st!=='low'&&top-from>9&&l>=2.4){const u=(i*5+b.seed)%4/4,m=Math.max(1,Math.round(l/BAY))/4;for(const [layer,y,t,tn]of rows){if(t<from+2)continue;const n=Math.max(1,Math.round((t-y)/HIGH[layer])),e=(t-y)/n,skip=Math.min(n-1,Math.max(0,Math.ceil((from-y)/e-.05))),y1=y+skip*e;plain(y0,y1);wall(y1,t,u,u+m,0,n-skip,tn||tint,layer);y0=t}}
-    if(y0<top-.3)plain(y0,top);continue}
+    if(y0<top-.3)plain(y0,top)
+    // a bare wall over the neighbours' roofs is never left empty here: a printed board on it, a column of letters, now and then a painting
+    const bare=top-Math.max(from,y0<top-.3?y0:top),q=rand(b.seed*11+i*5+3);if(x&&!b.far&&bare>7.5&&l>6&&q()<(centre<330?.55:.3)){const free=bare-1.6,s=q(),paint=s<.24&&free>8&&l>7.5,tallOne=!paint&&s<.5,ar=paint?SG.Q[(b.seed+i)%2]:tallOne?SG.V[(b.seed*3+i)%64]:SG.B[(b.seed+i*3)%SG.B.length],rat=ar[3]/ar[2],wd=paint?Math.min(l-1.6,free/rat,10):tallOne?Math.min(2,free/rat):Math.min(l*.8,free/rat,9),ht=wd*rat,cx=.5+(q()-.5)*Math.max(0,1-(wd+1.4)/l),t1=top-.8-(free-ht)*q()*.4,o=paint?.03:.16,P=(e,d)=>[A[0]+(B[0]-A[0])*e+nx*d,A[1]+(B[1]-A[1])*e+nz*d],d2=wd/2/l,a=P(cx+d2,o),d=P(cx-d2,o),u=uvOf(ar),g=paint?.8:.95
+     S.quad([a[0],t1-ht,a[1]],[d[0],t1-ht,d[1]],[d[0],t1,d[1]],[a[0],t1,a[1]],n,[[u[0],u[1]],[u[2],u[1]],[u[2],u[3]],[u[0],u[3]]],[g,g,g],0);const e=P(cx,1.6);lights.push([e[0],e[1],ar[4],ar[5],ar[6],wd*ht*.3,t1-ht/2,nx,nz])
+     if(!paint)for(const [f0,f1,ya,yb2]of[[cx-d2-.08/l,cx+d2+.08/l,t1,t1+.09],[cx-d2-.08/l,cx+d2+.08/l,t1-ht-.09,t1-ht],[cx-d2-.08/l,cx-d2,t1-ht,t1],[cx+d2,cx+d2+.08/l,t1-ht,t1]]){const p=P(f1,.2),s2=P(f0,.2);S.quad([p[0],ya,p[1]],[s2[0],ya,s2[1]],[s2[0],yb2,s2[1]],[p[0],yb2,p[1]],n,[[0,0],[0,0],[0,0],[0,0]],[.12,.12,.13],30)}}
+    continue}
    const nb=Math.max(1,Math.round(l/BAY)),u0=Math.floor(r()*4)/4
    if(l<1.5||k===1&&l<2.4){
     // a round front is many short pieces: the picture runs on over them.  A cut corner is a pier of dark stone below and plain wall above
     const len=q=>Math.hypot(c[(q+1)%N][0]-c[q][0],c[(q+1)%N][1]-c[q][1]),from=mn>.5?yg+mn:yb,round=k===0&&(len((i+N-1)%N)<1.5||len((i+1)%N)<1.5),u=round?(run+=l)/W:0
     if(round)for(const [layer,y,t,tn]of rows)wall(y,t,u-l/W,u,0,Math.max(1,Math.round((t-y)/HIGH[layer])),tn||tint,layer)
     if(mn>.5){if(!round)wall(from,top,0,l/W,0,(top-from)/3.3,tint,L.blank)}
-    else{const low=Math.min(top,yg+g),dark=k===0?[.27,.265,.26]:tint;wall(from,low,0,l/W,0,(low-from)/3.6,dark,L.blank);if(!round&&top>low+.05)wall(low,top,0,l/W,0,(top-low)/3.3,tint,L.blank)}
+    else{const low=Math.min(top,yg+g),dark=k===0?tint.map(v=>v*.5+.08):tint;wall(from,low,0,l/W,0,(low-from)/3.6,dark,L.blank);if(!round&&top>low+.05)wall(low,top,0,l/W,0,(top-low)/3.3,tint,L.blank)
+     // an upright board, lit from inside, on the cut corner of a shop
+     if(k===0&&!round&&x&&l>.72&&g>3.2&&!b.lm&&!b.far){const q=rand(b.seed*7+i*13+5),art=SG.V[Math.floor(q()*SG.V.length)],wd=Math.min(.62,l*.66),ht=Math.min(g-1.5,wd*3.75),y0=yg+1.05,d=wd/2/l,o=(f,e)=>{const p=at(f);return [p[0]+nx*e,p[1]+nz*e]},p=o(.5+d,.14),s=o(.5-d,.14),p1=o(.5+d,0),s1=o(.5-d,0),uv=uvOf(art),rim=[.1,.1,.11],zero=[[0,0],[0,0],[0,0],[0,0]],c0=nz,c1=-nx
+      S.quad([p[0],y0,p[1]],[s[0],y0,s[1]],[s[0],y0+ht,s[1]],[p[0],y0+ht,p[1]],n,[[uv[0],uv[1]],[uv[2],uv[1]],[uv[2],uv[3]],[uv[0],uv[3]]],[.95,.95,.95],0)
+      S.quad([s[0],y0,s[1]],[s1[0],y0,s1[1]],[s1[0],y0+ht,s1[1]],[s[0],y0+ht,s[1]],[c0,0,c1],zero,rim,30);S.quad([p1[0],y0,p1[1]],[p[0],y0,p[1]],[p[0],y0+ht,p[1]],[p1[0],y0+ht,p1[1]],[-c0,0,-c1],zero,rim,30);S.quad([p[0],y0+ht,p[1]],[s[0],y0+ht,s[1]],[s1[0],y0+ht,s1[1]],[p1[0],y0+ht,p1[1]],[0,1,0],zero,rim,30)
+      lights.push([(p[0]+s[0])/2+nx*.6,(p[1]+s[1])/2+nz*.6,art[4]??.8,art[5]??.8,art[6]??.8,wd*ht*.32,y0+ht/2,nx,nz])}}
     continue}
    // ---- the storeys
    const side=k===1&&!tall&&!b.far?r():1
@@ -141,6 +154,15 @@ export function building(ch,b,cs,lights,detail,H,door){
     if(!tall&&r()<.35&&floors>2)for(let q=1;q<floors;q++)ledge(0,1,floorY(q)-.09,.16,.14,tint.map(v=>v*.7+.2))}
    if(b.lm){if(l>8){boxed(.5,Math.min(9,l*.5),top-2.3,top-.7,0,.2,SG.H.game[0],1)}continue}
    if(!shops&&st!=='office'&&st!=='tower')continue
+   if(grand&&l>=8.5&&floors>=2){
+    const q=rand(b.seed*3+i*7+77),room=top-yg-g,y0=yg+g+.7,wide=l>=21,first=Math.floor(q()*12),lamp=[1,.86,.62]
+    let mid=0,low=y0
+    if(wide){mid=Math.min(l*.42,17,(room-3.2)*2);const yb2=top-1.5-mid/2,scr=q()<.5;if(mid>6)boxed(.5,mid,yb2,yb2+mid/2,0,.42,scr?[0,0,1,1,.75,.8,1]:art('B'),.95,scr?{code:1+(b.seed+i*7)%12,glow:2.2}:{});else mid=0}
+    const em=Math.min(5,l*.3,room*.42),emAt=!wide||room>mid/2+em+3.4;if(emAt&&em>1.8){const y1=wide&&mid?top-1.5-mid/2-1.1:top-1.1;boxed(.5,em,y1-em,y1,0,.28,SG.M[mark],1,{glow:1.4})}
+    const hb=Math.min(room-1.9,8+q()*3.2),wb=hb*160/896,step=Math.max(2.5,wb+1.3),keep=wide?mid/2+1.4:em/2+.9;if(hb>4)for(let s=keep+wb/2,n3=0;s<l/2-wb/2-.7&&n3<(wide?4:3);s+=step,n3++)for(const e of[-1,1])boxed(.5+e*s/l,wb,top-1.2-hb,top-1.2,.1,.17,SG.F[(first+n3*2+(e>0?1:0))%12],1,{rim:[.5,.5,.52]})
+    // the edges of the house drawn in light, a warm line over the show windows
+    strip(.002,.998,.05,top-.42,top-.28,lamp);strip(.002,.998,.05,yg+g+.12,yg+g+.2,lamp);if(l>12){strip(.06/l,.2/l,.05,yg+g+.5,top-.6,lamp);strip(1-.2/l,1-.06/l,.05,yg+g+.5,top-.6,lamp)}
+    continue}
    const hot=centre<135,lane=zone==='night',busy=hot?1:lane?.8:zone==='home'?.28:zone==='chic'?.35:.5
    // tenants' directory beside the stairs, blades up the edges of the house
    if(shops&&floors>=1&&l>3&&!tall)for(const f of l>11?[.035,.965]:[r()<.5?.05:.95])if(r()<busy*.95){const nS=1+Math.floor(r()*Math.min(5,floors*.9));let y=yg+g+.35;for(let q=0;q<nS;q++){const ht=2.6+Math.floor(r()*3)*.65,wd=ht/3.75;if(y+ht>top+.4)break;blade(f,y,ht,Math.min(1.15,wd),art('V'));y+=ht+.18}}
@@ -166,10 +188,12 @@ export function building(ch,b,cs,lights,detail,H,door){
    for(const [y,t]of[[y0-.35,y0-.05],[y1+.05,y1+.35]])S.quad([p[0],y,p[1]],[q[0],y,q[1]],[q[0],t,q[1]],[p[0],t,p[1]],[nx,0,nz],[[0,0],[0,0],[0,0],[0,0]],[.08,.55,1],20)
    lights.push([(p[0]+q[0])/2+nx*1.5,(p[1]+q[1])/2+nz*1.5,.7,.8,1,(f1-f0)*l*(y1-y0)*.12,(y0+y1)/2,nx,nz]);u+=(f1-f0)*l}}
  if(S&&CROWN[b.id]!==undefined&&h-mn>6)crowns(b,S,lights,CROWN[b.id],top,h-mn)
+ // a house that bridges a street shows its underside, with lamps let into it
+ if(b.cap&&mn>.5){const {v,i:ix}=b.cap,k=w.p.length/3,y=yg+mn+.02;for(let q=0;q<v.length;q+=2)w.v(v[q]/100,y,v[q+1]/100,0,-1,0,v[q]/100/W,v[q+1]/100/2.7,[.62,.61,.6],L.roofslab);for(let q=0;q<ix.length;q+=3)w.i.push(k+ix[q],k+ix[q+2],k+ix[q+1])}
  if(b.cap)roof(ch,b,{r,w,x,S,top,yg,h,st,tint,tall,lights,zone})
 }
 // Flat roofs of the town: bare concrete, the green and grey coats that keep the rain out, a few red ones.
-const ROOFS=[[.74,.74,.75],[.74,.74,.75],[.62,.63,.64],[.4,.58,.47],[.45,.6,.52],[.36,.52,.45],[.5,.6,.64],[.62,.45,.38],[.4,.41,.43],[.82,.82,.8]]
+const ROOFS=[[.17,.17,.176],[.21,.21,.208],[.145,.15,.163],[.082,.145,.105],[.1,.158,.133],[.077,.13,.11],[.115,.148,.168],[.175,.1,.075],[.095,.1,.11],[.26,.26,.25]]
 // ---- roofs: slabs behind a parapet, tiled roofs on small houses, machines, stair heads
 function roof(ch,b,{r,w,x,S,top,yg,h,st,tint,tall,zone}){
  const {v,i:ix}=b.cap,out=b.rings[0].c.map(([a,d])=>[a/100,d/100]),span=Math.sqrt(Math.abs(out.reduce((s,p,i)=>{const q=out[(i+1)%out.length];return s+p[0]*q[1]-q[0]*p[1]},0))/2),sunk=st!=='roof'&&st!=='kiosk'&&!b.far&&h>6&&b.mn<50
@@ -185,6 +209,6 @@ function roof(ch,b,{r,w,x,S,top,yg,h,st,tint,tall,zone}){
  for(let q=0;q<v.length;q+=2)w.v(v[q]/100,y,v[q+1]/100,0,1,0,v[q]/100/W,v[q+1]/100/2.7,col,L.roofslab);for(const q of ix)w.i.push(k+q)
  if(!x||span<7||st==='roof'||st==='kiosk')return
  const busy=[];ch.note?.('roof',{b,y,top,span,st,tall,h,out,busy})
- const n2=span>26?4:span>15?2:1;for(let e=0;e<n2;e++){const hu=1.3+r()*Math.min(3.4,span*.13),hv=1.1+r()*Math.min(2.8,span*.11),y1=y+2.4+r()*2.2,X=b.x+(r()-.5)*span*.36,Z=b.z+(r()-.5)*span*.36,P=(a,c,t)=>[X+a*hu,t,Z+c*hv],U=hu=>[[0,0],[hu*2/W,0],[hu*2/W,(y1-y)/3.6],[0,(y1-y)/3.6]],m=r()<.6?L.mech:L.blank,c0=[.95,.95,.96];busy.push([X,Z,hu,hv]);ch.solid?.push(X-hu,Z-hv,X+hu,Z-hv,X+hu,Z+hv,X-hu,Z+hv,y,y1)
-  x.quad(P(-1,1,y),P(1,1,y),P(1,1,y1),P(-1,1,y1),[0,0,1],U(hu),c0,m);x.quad(P(1,-1,y),P(-1,-1,y),P(-1,-1,y1),P(1,-1,y1),[0,0,-1],U(hu),c0,m);x.quad(P(1,1,y),P(1,-1,y),P(1,-1,y1),P(1,1,y1),[1,0,0],U(hv),c0,m);x.quad(P(-1,-1,y),P(-1,1,y),P(-1,1,y1),P(-1,-1,y1),[-1,0,0],U(hv),c0,m);x.quad(P(-1,1,y1),P(1,1,y1),P(1,-1,y1),P(-1,-1,y1),[0,1,0],[[0,0],[hu*2/W,0],[hu*2/W,hv*2/2.7],[0,hv*2/2.7]],[.8,.8,.82],L.roofslab)}
+ const n2=span>26?4:span>15?2:1;for(let e=0;e<n2;e++){const hu=1.3+r()*Math.min(3.4,span*.13),hv=1.1+r()*Math.min(2.8,span*.11),y1=y+2.4+r()*2.2,X=b.x+(r()-.5)*span*.36,Z=b.z+(r()-.5)*span*.36,P=(a,c,t)=>[X+a*hu,t,Z+c*hv],U=hu=>[[0,0],[hu*2/W,0],[hu*2/W,(y1-y)/3.6],[0,(y1-y)/3.6]],m=r()<.6?L.mech:L.blank,c0=[.44,.44,.45].map(v=>v*(.7+r()*.7));busy.push([X,Z,hu,hv]);ch.solid?.push(X-hu,Z-hv,X+hu,Z-hv,X+hu,Z+hv,X-hu,Z+hv,y,y1)
+  x.quad(P(-1,1,y),P(1,1,y),P(1,1,y1),P(-1,1,y1),[0,0,1],U(hu),c0,m);x.quad(P(1,-1,y),P(-1,-1,y),P(-1,-1,y1),P(1,-1,y1),[0,0,-1],U(hu),c0,m);x.quad(P(1,1,y),P(1,-1,y),P(1,-1,y1),P(1,1,y1),[1,0,0],U(hv),c0,m);x.quad(P(-1,-1,y),P(-1,1,y),P(-1,1,y1),P(-1,-1,y1),[-1,0,0],U(hv),c0,m);x.quad(P(-1,1,y1),P(1,1,y1),P(1,-1,y1),P(-1,-1,y1),[0,1,0],[[0,0],[hu*2/W,0],[hu*2/W,hv*2/2.7],[0,hv*2/2.7]],[.2,.2,.205],L.roofslab)}
 }

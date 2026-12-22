@@ -2,6 +2,7 @@
 // Pictures: land_col / land_nor, 18 layers (tools: landpack.mjs). Which stone lies where and how it is turned: blue of foot.webp (tools: pavemap.mjs).
 import * as T from 'three'
 import {U,sunlit} from './walls.js'
+import {G} from './light.js'
 import {basin} from '../waterfilm.js'
 import {beamShader} from '../lamps.js'
 export const LAND=18
@@ -10,9 +11,14 @@ const COMMON=`precision highp sampler2DArray;uniform sampler2DArray landCol,land
  float hh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
  vec3 glow(vec2 p){return texture2D(glowMap,(p-glowBox.xy)*glowBox.zw).rgb;}
- // The stone at a place, with smooth borders between the one metre cells of the map.
- float stoneAt(vec2 p){vec2 q=p-footBox.xy-.5,f=fract(q);ivec2 i=ivec2(floor(q));vec4 v=floor(vec4(texelFetch(footMap,i,0).b,texelFetch(footMap,i+ivec2(1,0),0).b,texelFetch(footMap,i+ivec2(0,1),0).b,texelFetch(footMap,i+ivec2(1,1),0).b)*255.+.5);
-  vec4 w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);float best=v.x,most=dot(w,vec4(equal(v,vec4(v.x)))),t=dot(w,vec4(equal(v,vec4(v.y))));if(t>most){best=v.y;most=t;}t=dot(w,vec4(equal(v,vec4(v.z))));if(t>most){best=v.z;most=t;}t=dot(w,vec4(equal(v,vec4(v.w))));if(t>most)best=v.w;return best;}
+ // Maps with one metre cells and codes in them: the code most of the four cells round a place agree on, so borders come out smooth.
+ float vote(vec4 c,vec2 f){vec4 v=floor(c*255.+.5),w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);float best=v.x,most=dot(w,vec4(equal(v,vec4(v.x)))),t=dot(w,vec4(equal(v,vec4(v.y))));if(t>most){best=v.y;most=t;}t=dot(w,vec4(equal(v,vec4(v.z))));if(t>most){best=v.z;most=t;}t=dot(w,vec4(equal(v,vec4(v.w))));if(t>most)best=v.w;return best;}
+ // how old the tar of a street is and which way the street runs
+ float tarAt(vec2 p){vec2 q=p-footBox.xy-.5;ivec2 i=ivec2(floor(q));return vote(vec4(texelFetch(footMap,i,0).b,texelFetch(footMap,i+ivec2(1,0),0).b,texelFetch(footMap,i+ivec2(0,1),0).b,texelFetch(footMap,i+ivec2(1,1),0).b),fract(q));}
+ // the stone underfoot: a square or a car park has one paving inside a true edge (gEdge: distance to it in metres, gPlace 1 inside), a block of houses one for its pavements
+ uniform sampler2D stoneMap;float gEdge,gPlace;
+ float stoneAt(vec2 p){vec2 q=p-footBox.xy-.5;ivec2 i=ivec2(floor(q));float k;gEdge=texture2D(stoneMap,(p-footBox.xy)*footBox.zw).r*12.75-6.4;gPlace=step(0.,gEdge);
+  if(gEdge>0.)k=floor(texelFetch(stoneMap,ivec2(floor(q+.5)),0).g*255.+.5);else k=vote(vec4(texelFetch(stoneMap,i,0).b,texelFetch(stoneMap,i+ivec2(1,0),0).b,texelFetch(stoneMap,i+ivec2(0,1),0).b,texelFetch(stoneMap,i+ivec2(1,1),0).b),fract(q));return k;}
  float openGround(vec2 p){return texture2D(footMap,(p-footBox.xy)*footBox.zw).r;}
  // on a deck the street map below says nothing: there the light in space counts
  float openHere(){return mix(openGround(vPlace.xz),zoneOpen(vec3(0.,1.,0.)),smoothstep(.7,2.2,vPlace.y-zoneFoot(vPlace.xz)));}
@@ -24,7 +30,7 @@ const LIT={out:'.5',open:'openHere()',occ:'gOcc'}
 export function landMaterial(col,nor,{paint=false,fine=true,race=null}={}){
  const m=new T.MeshStandardMaterial({roughness:1,metalness:0,...paint?{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}:{}});m.customProgramCacheKey=()=>'town-land'+(paint?1:0)+(fine?1:0)+(race?1:0)
  m.onBeforeCompile=sh=>{
-  Object.assign(sh.uniforms,{landCol:{value:col},landNor:{value:nor},zNight:U.zNight,zWet:U.zWet,glowMap:U.glowMap,glowBox:U.glowBox})
+  Object.assign(sh.uniforms,{stoneMap:G.stoneMap,landCol:{value:col},landNor:{value:nor},zNight:U.zNight,zWet:U.zWet,glowMap:U.glowMap,glowBox:U.glowBox})
   if(race)for(const k of['textureMatrix','tDiffuse','reflected'])sh.uniforms[k]=race.uniforms[k]   // the mirror of the road beside it
   sh.vertexShader=(race?'#define MIRROR\nuniform mat4 textureMatrix;varying vec4 vMir;\n':'')+'attribute vec4 tone;varying vec3 vInk;flat varying int vLay;varying vec2 vAt;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vInk=tone.rgb*1.275;vLay=int(tone.a*255.+.5);vAt=uv;'+(race?'vMir=textureMatrix*vec4(position.x,-position.z,position.y-.13,1.);':''))
   sh.fragmentShader=(fine?'#define FINE\n':'')+(race?'#define MIRROR\nvarying vec4 vMir;uniform sampler2D tDiffuse;uniform float reflected;\n':'')+COMMON+`varying vec3 vInk;flat varying int vLay;varying vec2 vAt;vec3 gNor;float gOcc,gPool,gRough,gTall;vec2 gU;
@@ -37,14 +43,18 @@ export function landMaterial(col,nor,{paint=false,fine=true,race=null}={}){
     if(vLay==15&&vAt.y>.75)land.a*=mix(.72,.4,max(zNight,zWet));   // seams and patches of tar
     diffuseColor=vec4(land.rgb*min(vec3(1.),vInk)*(1.-.3*zWet),land.a);if(diffuseColor.a<.01)discard;`:`
     vec2 p=vPlace.xz,q=p,gx=dFdx(p),gy=dFdy(p);gOcc=1.;gPool=0.;gU=vec2(1.,0.);float layer=float(vLay),size=vLay==3?3.2:vLay==10?2.7:vLay==11?1.5:1.4;vec3 ink=min(vec3(1.),vInk);
-    float broad=vn(p*.07)*.6+vn(p*.31+9.)*.4;bool slab=false;
-    if(vLay==4){float k=stoneAt(p);int v=int(k/32.);float a=mod(k,32.)*.09817477;gU=vec2(cos(a),sin(a));mat2 M=mat2(gU.x,-gU.y,gU.y,gU.x);q=M*p;gx=M*gx;gy=M*gy;layer=STONE[v].x;size=STONE[v].y;slab=v==6;}
+    float broad=vn(p*.07)*.6+vn(p*.31+9.)*.4;bool slab=false,lot=false;float stoneMark=0.;
+    if(vLay==4){float k=stoneAt(p);stoneMark=k;int v=int(k/32.);float a=mod(k,32.)*.09817477;gU=vec2(cos(a),sin(a));mat2 M=mat2(gU.x,-gU.y,gU.y,gU.x);q=M*p;gx=M*gx;gy=M*gy;layer=STONE[v].x;size=STONE[v].y;slab=v==6;lot=gPlace>.5&&v==7;if(lot){layer=1.;size=5.2;}}
     else if(vLay==10&&abs(vFace.y)<.5){q=vAt;gx=dFdx(q);gy=dFdy(q);}
     vec4 land=textureGrad(landCol,vec3(q/size,layer),gx/size,gy/size),deep=textureGrad(landNor,vec3(q/size,layer),gx/size,gy/size);gNor=vec3(deep.xy*2.-1.,0.);gRough=deep.z;gTall=deep.w;
     if(slab){ // granite slabs of 60 x 60: joints and a tone for each stone
      vec2 s=q/.6;s.x+=.5*mod(floor(s.y),2.);vec2 c=floor(s),e=abs(fract(s)-.5);float w=length(fwidth(q))/.6,j=smoothstep(.5,.488-w*.5,max(e.x,e.y)),t=hh(c);land.rgb*=(.6+.34*t)*mix(.42,1.,mix(j,1.,smoothstep(.12,.5,w)));land.rgb*=mix(vec3(1.),vec3(.8,.8,.84),step(.86,t));gRough=.55+.2*t;gTall=j;gNor.xy=gNor.xy*.3+(t-.5)*.02;}
+    if(layer==8.)land.rgb=mix(vec3(dot(land.rgb,vec3(.3,.6,.1))),land.rgb,.42)*vec3(1.,.985,.95);   // sandstone, not a wooden floor
+    if(vLay==4){ // a dark band along the edge of a square and across it, a pale one round a car park
+     float w=clamp(length(fwidth(p)),.01,.6),line=1.-smoothstep(.13,.13+w,abs(gEdge));if(gPlace>.5&&!lot){vec2 c=.5-abs(fract(q/6.)-.5);float t=mod(floor(stoneMark/2.),3.);line=max(line,(1.-smoothstep(.13,.13+w,(t<.5?min(c.x,c.y):t<1.5?c.x:c.y)*6.))*smoothstep(.35,.6,gEdge));}
+     if(lot)land.rgb*=mix(vec3(1.05,1.07,1.12),vec3(3.),line*step(.0,gEdge));else land.rgb*=mix(vec3(1.),vec3(.4,.41,.44),line);}
     if(vLay==10&&abs(vFace.y)<.5){float u=fract(vAt.x/.62),w=fwidth(vAt.x)/.62;land.rgb*=mix(1.,.5,smoothstep(.03+w,.0,min(u,1.-u))*smoothstep(.6,.1,w))*(.6+.55*smoothstep(-.04,.1,vAt.y));}
-    if(vLay==12)land.rgb*=mix(vec3(1.18,1.05,.62),vec3(.78,1.02,.7),vn(p*.8))*(.75+.5*vn(p*2.7));
+    if(vLay==12)land.rgb*=mix(vec3(.62,.6,.2),vec3(.34,.5,.2),vn(p*.8))*(.7+.6*vn(p*2.7));
     land.rgb*=.8+.4*broad;
     #ifdef FINE
      // dirt in the joints, chewing gum and spots where people stand
@@ -73,7 +83,7 @@ export function landMaterial(col,nor,{paint=false,fine=true,race=null}={}){
      #endif
      float shine=mix((.05+.66*pow(1.-c,3.2))*zWet,.1+.78*pow(1.-c,2.6),gPool);outgoingLight=mix(outgoingLight,show,clamp(shine,0.,.86)*diffuseColor.a);}
     #include <opaque_fragment>`)
-  sunlit(sh,{...LIT,wet:'max(zWet*.7,gPool)'})
+  sunlit(sh,{...LIT,wet:'max(zWet*.7,gPool)',dull:'(vLay==11||vLay==12?.12:1.)'})
  }
  return m
 }
@@ -82,7 +92,7 @@ export function roadMaterial(col,nor,race,{fine=true}={}){
  const m=new T.MeshStandardMaterial({roughness:1,metalness:0});m.customProgramCacheKey=()=>'town-road'+(fine?1:0)
  m.onBeforeCompile=sh=>{
   const own=new Set(Object.keys(sh.uniforms));for(const k in race.uniforms)if(!own.has(k))sh.uniforms[k]=race.uniforms[k]
-  Object.assign(sh.uniforms,{landCol:{value:col},landNor:{value:nor},zNight:U.zNight,zWet:U.zWet,glowMap:U.glowMap,glowBox:U.glowBox,houses:U.houses})
+  Object.assign(sh.uniforms,{stoneMap:G.stoneMap,landCol:{value:col},landNor:{value:nor},zNight:U.zNight,zWet:U.zWet,glowMap:U.glowMap,glowBox:U.glowBox,houses:U.houses})
   sh.vertexShader='uniform mat4 textureMatrix;varying vec4 vMir;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,0.,1.);').replace('#include <begin_vertex>','#include <begin_vertex>\n vMir=textureMatrix*vec4(position,1.);')
   sh.fragmentShader=(fine?'#define FINE\n':'')+COMMON+`varying vec4 vMir;uniform sampler2D tDiffuse,tTar,rippleMap,wakeMap,skyMap,skySecond;uniform float reflected,rainfall,clockWet,detailWet,skyBlend,hasSky,skyRot,skyGain,skyTop,skyPack,houses;uniform vec4 wakeArea;uniform vec3 foamLight,glint,sunDir,skyZenith,skyHorizon;
    ${basin}
@@ -93,7 +103,7 @@ export function roadMaterial(col,nor,race,{fine=true}={}){
     return min(c,vec3(min(skyTop,4.)))*mix(skyHorizon,skyZenith,pow(clamp(d.y,0.,1.),.42))*skyGain;}\n`+sh.fragmentShader
    .replace('#include <map_fragment>',`
     vec2 p=vPlace.xz;rayW=vPlace-cameraPosition;farAway=length(rayW);rayW/=farAway;toward=-normalize(rayW.xz+vec2(1e-4));gOcc=1.;crest=foam=speck=facing=0.;slope=ripple=vec2(0.);
-    float k=stoneAt(p),a=mod(k,32.)*.09817477;vec2 ax=vec2(cos(a),sin(a));mat2 M=mat2(ax.x,-ax.y,ax.y,ax.x);vec2 q=M*p/9.4,gx=M*dFdx(p)/9.4,gy=M*dFdy(p)/9.4;
+    float k=tarAt(p),a=mod(k,32.)*.09817477;vec2 ax=vec2(cos(a),sin(a));mat2 M=mat2(ax.x,-ax.y,ax.y,ax.x);vec2 q=M*p/9.4,gx=M*dFdx(p)/9.4,gy=M*dFdy(p)/9.4;
     float broad=vn(p*.045)*.6+vn(p*.19+5.)*.4,age=clamp((k>31.5?.85:.12)+(broad-.5)*1.1,0.,1.);
     vec3 tar=mix(texture(landCol,vec3(p/7.1,0.)).rgb,textureGrad(landCol,vec3(q,1.),gx,gy).rgb,age);
     tar*=mix(1.,texture(landCol,vec3(p.yx/33.,0.)).g*13.,.4)*(.72+.5*broad);
@@ -125,7 +135,7 @@ export function roadMaterial(col,nor,race,{fine=true}={}){
      #endif
      vec3 town=(skyHorizon*skyGain*.55*zoneOpen(vec3(0.,1.,0.))+zoneBack(sunC)*.42)*.42+zNight*(zExt*zExt*.55+streaks(vPlace.xz,-toward)*.5);
      vec3 show;
-     if(reflected>.5){vec3 sharp=texture2D(tDiffuse,at).rgb;vec2 wide=mix(mix(vec2(.005,.042),vec2(.0032,.02),zNight),vec2(.0022,.013),max(zWet,gPool));float jit=hh(gl_FragCoord.xy*.731);show=vec3(0.);for(int j=0;j<7;j++){float t=(float(j)+jit)/3.5-1.;show+=texture2D(tDiffuse,at+wide*vec2(t*(mod(float(j),2.)*2.-1.),t)).rgb*(1.-.55*abs(t));}show*=.1965;
+     if(reflected>.5){vec3 sharp=texture2D(tDiffuse,at).rgb;vec2 wide=mix(mix(vec2(.005,.042),vec2(.0032,.02),zNight),vec2(.0022,.013),max(zWet,gPool));float jit=hh(gl_FragCoord.xy*.731);show=vec3(0.);for(int j=0;j<7;j++){float t=(float(j)+jit)/3.5-1.;show+=min(texture2D(tDiffuse,at+wide*vec2(t*(mod(float(j),2.)*2.-1.),t)).rgb,vec3(1.15))*(1.-.55*abs(t));}show*=.1965;   // a lamp may not break up into sparks
       show=mix(show,sharp,gPool);if(houses<.5)show=mix(town,show,seen);}
      else show=mix(town,skySeen(up),seen);
      // tar shines more the flatter it is seen, water nearly always

@@ -32,7 +32,7 @@ export function kitMaterial(pages,{glow=1}={}){
    .replace('#include <map_fragment>',`vec4 pic=texture(kitMap,vec3(vPic,vMake.w));kLamp=vec3(0.);
     if(vMake.x>1.5&&vMake.x<2.5){vec2 t=vPic*float(textureSize(kitMap,0).x);float lv=max(0.,.5*log2(max(dot(dFdx(t),dFdx(t)),dot(dFdy(t),dFdy(t)))));if(pic.a*(1.+min(lv,5.)*.2)<.45)discard;}
     else kLamp=pic.rgb*pic.a*mix(.35,1.7,zNight)*kitGlow;
-    diffuseColor.rgb=pic.rgb*vTone*vTone*(1.-.16*zWet);if(vMake.x>2.5)kLamp=diffuseColor.rgb*mix(.35,3.2,zNight)*kitGlow;`)
+    diffuseColor.rgb=pic.rgb*vTone*vTone*(1.-.16*zWet);diffuseColor.rgb*=1.-.45*zNight*smoothstep(.3,.8,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)));if(vMake.x>2.5)kLamp=diffuseColor.rgb*mix(.35,3.2,zNight)*kitGlow;`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(vMake.y/255.,.28,zWet*.55);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=vMake.z/255.*.7;')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=kLamp;')

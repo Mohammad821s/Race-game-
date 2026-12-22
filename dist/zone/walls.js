@@ -12,19 +12,19 @@ const SUN_F=`uniform highp sampler2DShadow farMap;uniform float farOn;varying ve
   s+=texture(farMap,p+vec3(e.x,e.y,0.))+texture(farMap,p+vec3(-e.x,e.y,0.))+texture(farMap,p+vec3(e.x,-e.y,0.))+texture(farMap,p+vec3(-e.x,-e.y,0.));return s*.25;}\n`
 const BEGIN=sun=>T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );',`getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= ${sun};`)
 // Sky light comes from where the sky is open, the sun's return from the town around.  out: how far in front of the face the light is read; occ: extra shade;
-// open: another measure of the open sky; wet: how much the thing mirrors; spec: a mirror of its own
-const MAPS=({out='.6',occ='1.',spec,open='zoneOpen(zn)',wet,leaf})=>`#include <lights_fragment_maps>
+// dull: share of the shine left; open: another measure of the open sky; wet: how much the thing mirrors; spec: a mirror of its own
+const MAPS=({out='.6',occ='1.',spec,open='zoneOpen(zn)',wet,leaf,dull})=>`#include <lights_fragment_maps>
  #if defined(USE_ENVMAP)&&defined(RE_IndirectDiffuse)
  {vec3 zn=inverseTransformDirection(geometryNormal,viewMatrix);zoneRead(vPlace+vFace*${out});float zo=${open},lampHere=zoneLamp(zo);
   zo/=1.-.58*(1.-zo);                                             // light that has met more than one wall
-  vec3 up=normalize(zSide+zn*.35+vec3(0.,.5,0.));iblIrradiance=getIBLIrradiance((viewMatrix*vec4(up,0.)).xyz);iblIrradiance=mix(iblIrradiance,vec3(dot(iblIrradiance,vec3(.3,.5,.2))),.3)*zo*${occ};
+  vec3 up=normalize(zSide+zn*.35+vec3(0.,.5,0.));iblIrradiance=getIBLIrradiance((viewMatrix*vec4(up,0.)).xyz);iblIrradiance=mix(iblIrradiance,vec3(dot(iblIrradiance,vec3(.3,.5,.2))),extGain.y>0.?.3:.52)*zo*${occ};
   vec3 sunC=vec3(0.);
   #if NUM_DIR_LIGHTS>0
    sunC=directionalLights[0].color;
   #endif
   irradiance*=zo;irradiance+=(zoneBack(sunC)*vec3(3.1,2.94,2.7)+lampHere*zLamps)*${occ};${leaf?`
   {float g=extGain.y>0.?1.1:1.62;irradiance*=g;iblIrradiance*=g;if(extGain.y<=0.)irradiance+=sunC*farSun()*.17;}   // light goes round in a crown, and through it`:''}
-  ${spec||`{vec3 rw=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);radiance=${wet?`mix(radiance*clamp(zo*1.6,0.,1.),zoneMirror(vPlace,rw,radiance,iblIrradiance+irradiance),clamp(${wet},0.,1.))`:'zoneMirror(vPlace,rw,radiance,iblIrradiance+irradiance)'};}`}}
+  ${spec||`{vec3 rw=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);radiance=${wet?`mix(radiance*clamp(zo*1.6,0.,1.),zoneMirror(vPlace,rw,radiance,iblIrradiance+irradiance),clamp(${wet},0.,1.))`:'zoneMirror(vPlace,rw,radiance,iblIrradiance+irradiance)'};}`}${dull?`radiance*=${dull};`:''}}
  #endif`
 // Far things sink into the air, and the air is brighter towards the sun.
 const FOG=`#ifdef USE_FOG
@@ -75,18 +75,26 @@ export function facadeMaterial(col,nor,rooms,{relief=true}={}){
     if(!street&&!special&&(layer<${L.spandrel}||layer>${L.curtB}))uv.x+=.5*step(.5,hh(vec2(storey,zSeed*250.)));
     vec3 V=cameraPosition-vPlace;float away=length(V);V/=away;vec3 vt=vec3(dot(V,zU),dot(V,zV),dot(V,N));
     vec2 gX=vec2(gx.x,-gx.y),gY=vec2(gy.x,-gy.y);float lod=.5*log2(max(dot(gx*vec2(1024.,256.),gx*vec2(1024.,256.)),dot(gy*vec2(1024.,256.),gy*vec2(1024.,256.)))+1e-9);
-    zShade=1.;zOcc=1.;
+    zShade=1.;zOcc=1.;float side=0.,dlod=max(lod,1.2);vec2 sideN=vec2(0.),inner=vec2(0.);
+    #define DEEP(p) (1.-textureLod(wallNor,AT(p),dlod).a)
     #define AT(p) vec3((p).x,street?-clamp((p).y,storey+.002,storey+.998):-(p).y,float(layer))
     #ifdef RELIEF
     if(away<reliefFar&&!flat_&&vt.z>.06){
      vec2 k=-vt.xy/max(vt.z,.38)/size*1.6;float fade=smoothstep(reliefFar,reliefFar*.7,away)*smoothstep(.1,.52,vt.z);k*=fade;
-     float n=floor(mix(mix(30.,12.,vt.z),10.,smoothstep(12.,45.,away))),st=1./n,d=0.,z=1.-textureLod(wallNor,AT(uv),lod).a,pz=z;
-     for(int i=0;i<30;i++){if(d>=z||float(i)>=n)break;d+=st;pz=z;z=1.-textureLod(wallNor,AT(uv+k*d),lod).a;}
+     float n=floor(mix(mix(30.,12.,vt.z),10.,smoothstep(12.,45.,away))),st=1./n,d=0.,z=DEEP(uv),pz=z;
+     for(int i=0;i<30;i++){if(d>=z||float(i)>=n)break;d+=st;pz=z;z=DEEP(uv+k*d);}
      // near by, the very edge is searched for: without it every step of the search shows as a comb
-     if(d>0.){if(away<32.){float lo=d-st,hi=d;for(int i=0;i<5;i++){float m=(lo+hi)*.5;if(m>=1.-textureLod(wallNor,AT(uv+k*m),lod).a)hi=m;else lo=m;}d=hi;}else{float a=d-z,b=pz-(d-st);d-=st*clamp(a/max(a+b,1e-4),0.,1.);}}
-     uv+=k*d;}
+     if(d>0.){if(away<32.){float lo=d-st,hi=d;for(int i=0;i<5;i++){float m=(lo+hi)*.5,q=DEEP(uv+k*m);if(m>=q){hi=m;z=q;}else{lo=m;pz=q;}}d=hi;side=smoothstep(.012,.05,pz-z)*smoothstep(32.,24.,away);}else{float a=d-z,b=pz-(d-st);d-=st*clamp(a/max(a+b,1e-4),0.,1.);}}
+     uv+=k*d;
+     // The ray met the side of something that stands out (a column, a frame, a shelf). The picture has no pixels for it, so its edge would be
+     // drawn out into scratches: such a side gets the quiet colour of the thing itself and faces the way the depth falls.
+     if(side>.01){vec2 e=vec2(3./1024.,3./256.);sideN=vec2(DEEP(uv+vec2(e.x,0.))-DEEP(uv-vec2(e.x,0.)),DEEP(uv+vec2(0.,e.y))-DEEP(uv-vec2(0.,e.y)))*.8/(e*size);sideN=sideN/sqrt(1.+dot(sideN,sideN));inner=-sideN*.07/size;}}
     #endif
-    vec4 wall=textureGrad(wallCol,AT(uv),gX,gY),deep=textureGrad(wallNor,AT(uv),gX,gY);zNor=deep.rgb;
+    vec4 wall=textureGrad(wallCol,AT(uv),gX,gY),deep=textureGrad(wallNor,AT(uv),gX,gY);
+    #ifdef RELIEF
+    if(side>.01){float soft=max(lod+1.,3.);wall=mix(wall,textureLod(wallCol,AT(uv+inner),soft),side);vec4 q=textureLod(wallNor,AT(uv+inner),max(lod,1.));deep.rgb=mix(deep.rgb,vec3(sideN*.5+.5,clamp(q.b,.45,.9)),side);}
+    #endif
+    zNor=deep.rgb;
     zGlass=flat_?0.:1.-smoothstep(.07,.17,deep.b);float open_=zGlass*smoothstep(.55,.85,wall.a),lamp_=smoothstep(.945,.985,deep.b),paint=(1.-zGlass)*wall.a*(1.-lamp_);
     // the sun falls into the depth of the wall: frames, balconies and units throw their shadow
     #if NUM_DIR_LIGHTS>0
@@ -94,7 +102,7 @@ export function facadeMaterial(col,nor,rooms,{relief=true}={}){
      if(lt.z>.02&&dep>.035){vec2 s=lt.xy/max(lt.z,.12)*dep/size;for(int i=1;i<=4;i++){float f=float(i)*.25;float z=(1.-textureLod(wallNor,AT(uv+s*f),lod).a)*1.6;zShade=min(zShade,smoothstep(-.11,-.035,z-dep*(1.-f)));}}}
     #endif
     vec3 base=wall.rgb;float grey=vn(vPlace.xz*.11+vPlace.y*.07)*.6+vn(vec2(dot(vPlace,zU)*.55,vPlace.y*.16)+zSeed*40.)*.4;
-    base*=mix(vec3(1.),vTint,flat_?1.:paint);base*=mix(1.,.84+.26*grey,1.-zGlass);if(street)base*=mix(1.,smoothstep(-.02,.22,fract(uv.y)+.12),.35*(1.-zGlass));
+    base*=mix(vec3(1.),vTint,flat_?1.:paint);base*=flat_?.58+.7*grey:mix(1.,.84+.26*grey,1.-zGlass);if(street)base*=mix(1.,smoothstep(-.02,.22,fract(uv.y)+.12),.35*(1.-zGlass));
     base*=1.-.22*zWet*(1.-zGlass);
     vec2 pane=vec2(floor(uv.x*8.),floor(uv.y));float dice=hh(pane+zSeed*511.);
     zNor.xy=mix(zNor.xy,vec2(.5)+(vec2(dice,hh(pane+7.3))-.5)*.035,zGlass);
@@ -128,7 +136,7 @@ export function facadeMaterial(col,nor,rooms,{relief=true}={}){
  }
  return m
 }
-// Signs.  tone.a: 0 a picture of the atlas (alpha = where it glows), 1-12 a screen, 20 a line of light, 30 plain paint.
+// Signs.  tone.a: 0 a picture of the atlas (alpha = where it glows), 1-12 a screen, 20 a line of light (21: it burns by day too), 30 plain paint.
 export function signMaterial(atlas,ads,clock){
  const m=new T.MeshStandardMaterial({map:atlas,roughness:.5,metalness:0});m.customProgramCacheKey=()=>'town-sign'
  m.onBeforeCompile=sh=>{
@@ -137,7 +145,7 @@ export function signMaterial(atlas,ads,clock){
   sh.fragmentShader='uniform sampler2D ads;uniform float signGain,screenTime,zNight;flat varying vec4 vInk;vec3 sGlow;float sGloss;\n'+sh.fragmentShader
    .replace('#include <map_fragment>',`sGlow=vec3(0.);sGloss=.42;
    if(vInk.a>25.)diffuseColor.rgb=vInk.rgb;
-   else if(vInk.a>15.){diffuseColor.rgb=mix(mix(vec3(.34),vInk.rgb,.08),vInk.rgb*.5,zNight);sGlow=vInk.rgb*3.4*zNight;}
+   else if(vInk.a>15.){float on=max(zNight,step(20.5,vInk.a));diffuseColor.rgb=mix(mix(vec3(.34),vInk.rgb,.08),vInk.rgb*.5,on);sGlow=vInk.rgb*(vInk.a>20.5?2.2:3.4)*on;}
    else if(vInk.a>.5){
     // two loops of the same billboard strip, with a travelling wipe; the lamps of the screen show up close
     vec2 f=fract(vMapUv);float phase=screenTime*.2+mod(floor(vInk.a+.5)*5.,12.),t=fract(phase),wipe=smoothstep(.0,.12,t-.78*f.x-.08*f.y);

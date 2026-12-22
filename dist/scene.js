@@ -800,6 +800,8 @@ export function graphics(el){
   sun.shadow.radius=1+forecast.cloud*3
   hemi.intensity=T.MathUtils.lerp(baseLook.hemi,look.hemi,blend)+flash*1.8
   scene.fog.density=T.MathUtils.lerp(baseLook.fogDensity,look.fogDensity,blend)/Math.sqrt(scale)
+  // The haze lies on the streets: from above, the town is clear to the horizon.
+  if(course.free)scene.fog.density*=1-(day?.35:.62)*T.MathUtils.smoothstep(C.position.y,28,120)
   const lit=1+flash*2.2+.38*forecast.cloud*(1-blend),u=dome.material.uniforms
   u.gain.value=look.sky.gain*lit
   sea?.weather(T.MathUtils.smoothstep(forecast.cloud,.2,.8)*blend)

@@ -1,6 +1,7 @@
 export {terrain} from './entrances.js'
 import {terrain,entrances} from './entrances.js'
 import {L,HIGH,building} from './building.js'
+import {SG} from './signs.js'
 export {L} from './building.js'
 // Tokyo zone: turns the compact zone source into merged meshes, one set per chunk. Plain arrays only (page, worker or Node).
 // The layers of the ground pictures (land.js).  pave: the stone comes from the paving map.
@@ -48,11 +49,11 @@ const hills=new WeakMap(),H_=zone=>{let h=hills.get(zone);if(!h)hills.set(zone,h
 // ---- which chunk owns what: worked out once at load from the plain arrays (cheap), so one chunk can be built on its own
 export function zoneIndex(zone,{size=250}={}){
  const cells=new Map(),CH=zone.chunk,[ox,oz]=zone.origin,m=Math.max(1,Math.round(size/CH))
- const at=(i,j)=>{const a=Math.floor(i/m),b=Math.floor(j/m),k=a+','+b;let c=cells.get(k);if(!c)cells.set(k,c={key:k,x:ox+(a+.5)*m*CH,z:oz+(b+.5)*m*CH,top:0,b:[],g:[],kerb:[],roofs:[],deck:[],stair:[],track:[],pill:[],bents:[],boxes:[]});return c}
+ const at=(i,j)=>{const a=Math.floor(i/m),b=Math.floor(j/m),k=a+','+b;let c=cells.get(k);if(!c)cells.set(k,c={key:k,x:ox+(a+.5)*m*CH,z:oz+(b+.5)*m*CH,top:0,b:[],g:[],kerb:[],roofs:[],deck:[],stair:[],track:[],pill:[],bents:[],boxes:[],tubes:[]});return c}
  const here=(x,z)=>at(Math.floor((x-ox)/CH),Math.floor((z-oz)/CH))
  const doors={};for(const e of entrances(zone))(doors[e.index]??={})[e.edge]=e.t   // the front of a house turns its door to where the entrance is
  zone.doors=doors
- zone.buildings.forEach((b,n)=>{const c=here(b.x,b.z);c.b.push(n);c.top=Math.max(c.top,(b.yt??b.y??0)/100+b.h/100)})
+ zone.buildings.forEach((b,n)=>{if(b.gone)return;const c=here(b.x,b.z);c.b.push(n);c.top=Math.max(c.top,(b.yt??b.y??0)/100+b.h/100)})
  for(const k in zone.ground)if(k!=='asphalt')for(const key in zone.ground[k]){const [i,j]=key.split(',').map(Number);at(i,j).g.push(k,key)}
  zone.kerbs.forEach((r,n)=>{for(let i=0;i+1<r.length;i++)here((r[i][0]+r[i+1][0])/200,(r[i][1]+r[i+1][1])/200).kerb.push(n,i)})
  // decks: every triangle, edge and wall belongs to the square it lies in (deck, kind 0 top / 1 edge / 2 middle wall, which one)
@@ -65,6 +66,7 @@ export function zoneIndex(zone,{size=250}={}){
  ;(zone.roofs||[]).forEach((r,n)=>{for(let i=0;i<r.i.length;i+=3)here(r.v[r.i[i]*2]/100,r.v[r.i[i]*2+1]/100).roofs.push(n,i)})
  ;(zone.bents||[]).forEach(([x,z,top],n)=>{const o=here(x,z);o.bents.push(n);o.top=Math.max(o.top,top)})
  ;(zone.pill||[]).forEach(([x,z,top],n)=>{const o=here(x,z);o.pill.push(n);o.top=Math.max(o.top,top+1.4)})
+ ;(zone.tubes||[]).forEach(([x,z],n)=>here(x/100,z/100).tubes.push(n))
  ;(zone.boxes||[]).forEach(([x,z,y,,,sy],n)=>{const o=here(x,z);o.boxes.push(n);o.top=Math.max(o.top,y+sy)})
  return {cells,size:m*CH}
 }
@@ -73,7 +75,7 @@ const pack=(o,c)=>{for(const k of PARTS)if(c[k]?.i?.length)o[k]=c[k].pack();retu
 export function buildRing(zone,{detail=true,step=9}={}){
  const H=H_(zone),ring={key:'ring',x:0,z:0,top:0,walls:new Mesh,ground:new Mesh,road:new Mesh},up=[0,1,0]
  // ---- plain blocks on the same hills, so the city does not end at an edge. One mesh, no signs.
- {const [bx0,bz0,bx1,bz1]=zone.box,IN=86,OUT=detail?360:300,cell=detail?34:46,r=rand(90210),w=ring.walls,g=ring.ground
+ {const [bx0,bz0,bx1,bz1]=zone.box,IN=150,OUT=detail?400:330,cell=detail?34:46,r=rand(90210),w=ring.walls,g=ring.ground
   const kinds=[L.tile2,L.tileB,L.conc,L.spandrel,L.aptG,L.aptT,L.tileN,L.panel,L.concR,L.grid]
   for(let x=bx0-OUT;x<bx1+OUT;x+=cell)for(let z=bz0-OUT;z<bz1+OUT;z+=cell){
    if(x+cell>bx0-IN&&x<bx1+IN&&z+cell>bz0-IN&&z<bz1+IN){r();continue}
@@ -84,14 +86,19 @@ export function buildRing(zone,{detail=true,step=9}={}){
     const y=Math.min(H(cx-wx/2,cz-wz/2),H(cx+wx/2,cz+wz/2),H(cx-wx/2,cz+wz/2),H(cx+wx/2,cz-wz/2))-1,top=H(cx,cz)+h,t=TINT[Math.floor(r()*TINT.length)],c=[[cx-wx/2,cz-wz/2],[cx+wx/2,cz-wz/2],[cx+wx/2,cz+wz/2],[cx-wx/2,cz+wz/2]]
     ring.top=Math.max(ring.top,top);w.s=Math.floor(r()*250)-125
     for(let i=0;i<4;i++){const A=c[i],B=c[(i+1)%4],l=Math.hypot(B[0]-A[0],B[1]-A[1]),nb=Math.max(1,Math.round(l/BAY)),u0=Math.floor(r()*4)/4;w.quad([B[0],y,B[1]],[A[0],y,A[1]],[A[0],top,A[1]],[B[0],top,B[1]],[(B[1]-A[1])/l,0,-(B[0]-A[0])/l],[[u0,0],[u0+nb/4,0],[u0+nb/4,fl],[u0,fl]],t,layer)}
-    w.quad([c[0][0],top,c[0][1]],[c[3][0],top,c[3][1]],[c[2][0],top,c[2][1]],[c[1][0],top,c[1][1]],up,[[0,0],[0,wz/2.7],[wx/W,wz/2.7],[wx/W,0]],[.82,.82,.84],L.roofslab)
+    w.quad([c[0][0],top,c[0][1]],[c[3][0],top,c[3][1]],[c[2][0],top,c[2][1]],[c[1][0],top,c[1][1]],up,[[0,0],[0,wz/2.7],[wx/W,wz/2.7],[wx/W,0]],[.18,.183,.19],L.roofslab)
    }
   }
+  // beyond them the rest of the great town, one plain block to a quarter, out into the haze
+  {const FARO=1240,step=detail?74:104;for(let x=bx0-FARO;x<bx1+FARO;x+=step)for(let z=bz0-FARO;z<bz1+FARO;z+=step){const a=r(),d=r(),e=r(),q=r(),k=r();if(x+step>bx0-OUT&&x<bx1+OUT&&z+step>bz0-OUT&&z<bz1+OUT)continue
+   const wx=step*(.42+a*.4),wz=step*(.42+d*.4),cx=x+wx/2+e*(step-wx),cz=z+wz/2+q*(step-wz),h=k>.975?90+a*110:k>.86?34+d*36:12+k*20,y=H(cx,cz)-8,top=y+8+h,layer=h>70?L.curtA:kinds[Math.floor(q*kinds.length)],fl=Math.max(1,Math.round((h+8)/HIGH[layer])),t=TINT[Math.floor(e*TINT.length)],c=[[cx-wx/2,cz-wz/2],[cx+wx/2,cz-wz/2],[cx+wx/2,cz+wz/2],[cx-wx/2,cz+wz/2]];w.s=Math.floor(a*250)-125
+   for(let i=0;i<4;i++){const A=c[i],B=c[(i+1)%4],l=Math.hypot(B[0]-A[0],B[1]-A[1]),nb=Math.max(1,Math.round(l/BAY));w.quad([B[0],y,B[1]],[A[0],y,A[1]],[A[0],top,A[1]],[B[0],top,B[1]],[(B[1]-A[1])/l,0,-(B[0]-A[0])/l],[[0,0],[nb/4,0],[nb/4,fl],[0,fl]],t,layer)}
+   const g=.12+.15*d;w.quad([c[0][0],top,c[0][1]],[c[3][0],top,c[3][1]],[c[2][0],top,c[2][1]],[c[1][0],top,c[1][1]],up,[[0,0],[0,wz/2.7],[wx/W,wz/2.7],[wx/W,0]],[g,g,g*1.03],L.roofslab)}}
   // its ground: a coarse sheet on the hills, tucked just under the zone's own ground
   const gs=detail?30:60,P=(x,z)=>[x,H(x,z)-.06,z]
   for(let x=bx0-OUT;x<bx1+OUT;x+=gs)for(let z=bz0-OUT;z<bz1+OUT;z+=gs){
    if(x>=bx0-120&&x+gs<=bx1+120&&z>=bz0-120&&z+gs<=bz1+120)continue   // the zone's own ground reaches 150 m past its box: a coarse sheet under it comes up through the streets on a slope
-   g.quad(P(x,z),P(x,z+gs),P(x+gs,z+gs),P(x+gs,z),up,[[x,z],[x,z+gs],[x+gs,z+gs],[x+gs,z]],[.62,.62,.64],GROUND.pave)
+   g.quad(P(x,z),P(x,z+gs),P(x+gs,z+gs),P(x+gs,z),up,[[x,z],[x,z+gs],[x+gs,z+gs],[x+gs,z]],[.2,.21,.225],GROUND.pave)
   }
  }
  // ---- all asphalt, laid on the hills
@@ -109,7 +116,7 @@ export function buildPaint(zone,marks=[]){
   for(let i=0;i<N;i++){const f=i/N,g=(i+1)/N,u=-h+l*f,t=-h+l*g;m.quad(q(u,-k),q(u,k),q(t,k),q(t,-k),up,uv(f,g),col,layer)}}
  const put=([x,z,a,kind,size])=>{const [layer,u0,v0,u1,v1,l,w]=MARK[kind],k=size/100;lie(x/100,z/100,a/1000,l*k,w*k,kind===8||kind===9?.15:kind<16?.018:.034,(f,g)=>[[u0,v1+(v0-v1)*f],[u1,v1+(v0-v1)*f],[u1,v1+(v0-v1)*g],[u0,v1+(v0-v1)*g]],WHITE,layer)}
  for(const q of marks)if(q[3]<16)put(q)
- for(const [x,z,a,l,w]of zone.paint)lie(x/100,z/100,a/1000,l/100,w/100,.03,()=>[[0,0],[0,0],[0,0],[0,0]],WHITE,GROUND.paint)
+ for(const [x,z,a,l,w,up]of zone.paint)lie(x/100,z/100,a/1000,l/100,w/100,up?.165:.03,()=>[[0,0],[0,0],[0,0],[0,0]],WHITE,GROUND.paint)
  for(const q of marks)if(q[3]>=16)put(q)
  // yellow lines for the blind: bars along the way, studs where one has to stop
  for(const [x,z,a,l,w]of zone.tact||[]){const s=Math.sin(a),c=Math.cos(a),n=Math.max(1,Math.round(l/.6)),bars=l>1.4;for(let i=0;i<n;i++){const u=-l/2+(i+.5)*l/n,v=bars&&i&&i<n-1?.5:0;lie(x+s*u,z-c*u,a,l/n,w,.163,()=>[[0,v+.5],[w/1.2,v+.5],[w/1.2,v],[0,v]],[.98,.98,.98],GROUND.tactile)}}
@@ -155,12 +162,20 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null,note=null}={
  if(keep('walls')){
   raised(zone,cell,ch.walls,H,detail);yield
   for(const n of cell.pill){
-   const [x,z,top,wd,a,k]=zone.pill[n],w=ch.walls,y0=H(x,z)-1,s=Math.sin(a),c=Math.cos(a),thin=k==='foot'||k==='col',hx=thin?.35:wd/2,hz=thin?.35:.9
+   const [x,z,top,wd,a,k]=zone.pill[n],w=ch.walls,y0=H(x,z)-1,s=Math.sin(a),c=Math.cos(a),thin=k==='foot'||k==='col'||k==='ad',hx=thin?.35:wd/2,hz=thin?.35:.9
+   // a column with posters, lit from inside
+   if(k==='ad'){const S=ch.signs;if(!S)continue;const yf=H(x,z),e=.36,P=(u,v,y)=>[x+u*e,y,z+v*e],O=[[0,0],[0,0],[0,0],[0,0]],rim=[.1,.1,.11];[[1,1,-1,1,0,1],[-1,-1,1,-1,0,-1],[1,-1,1,1,1,0],[-1,1,-1,-1,-1,0]].forEach(([u0,v0,u1,v1,nx,nz],q)=>{const [ax,ay,aw,ah]=SG.P[(n*2+q)%SG.P.length],g=[1-(ay+ah)/SG.W[1],1-ay/SG.W[1]],U=[[ax/SG.W[0],g[0]],[(ax+aw)/SG.W[0],g[0]],[(ax+aw)/SG.W[0],g[1]],[ax/SG.W[0],g[1]]],N=[nx,0,nz],hi=yf+2.5,k2=.93
+     S.quad(P(u1,v1,yf-.4),P(u0,v0,yf-.4),P(u0,v0,hi+.45),P(u1,v1,hi+.45),N,O,rim,30);S.quad(P(u1*k2+nx*.12,v1*k2+nz*.12,hi-1.32),P(u0*k2+nx*.12,v0*k2+nz*.12,hi-1.32),P(u0*k2+nx*.12,v0*k2+nz*.12,hi-.36),P(u1*k2+nx*.12,v1*k2+nz*.12,hi-.36),N,U,[1,1,1],0)
+     S.quad(P(u1*k2+nx*.12,v1*k2+nz*.12,hi+.1),P(u0*k2+nx*.12,v0*k2+nz*.12,hi+.1),P(u0*k2+nx*.12,v0*k2+nz*.12,hi+.18),P(u1*k2+nx*.12,v1*k2+nz*.12,hi+.18),N,O,[1,.8,.55],20)});S.quad(P(-1,1,yf+2.95),P(1,1,yf+2.95),P(1,-1,yf+2.95),P(-1,-1,yf+2.95),[0,1,0],O,rim,30);lights?.push?.([x,z,1,.85,.7,1.6,yf+1.8,0,0]);continue}
    const box=(hu,hv,ya,yb,col)=>{const P=(u,v,y)=>[x+c*u+s*v,y,z+s*u-c*v],U=hu=>[[0,0],[hu*2/W,0],[hu*2/W,(yb-ya)/3],[0,(yb-ya)/3]]
     w.quad(P(hu,hv,ya),P(-hu,hv,ya),P(-hu,hv,yb),P(hu,hv,yb),[s,0,-c],U(hu),col,L.pier);w.quad(P(-hu,-hv,ya),P(hu,-hv,ya),P(hu,-hv,yb),P(-hu,-hv,yb),[-s,0,c],U(hu),col,L.pier)
     w.quad(P(hu,-hv,ya),P(hu,hv,ya),P(hu,hv,yb),P(hu,-hv,yb),[c,0,s],U(hv),col,L.pier);w.quad(P(-hu,hv,ya),P(-hu,-hv,ya),P(-hu,-hv,yb),P(-hu,hv,yb),[-c,0,-s],U(hv),col,L.pier)}
    box(hx,hz,y0,top,[1,1,1]);if(!thin&&k!=='bent')box(hx*2.6,hz*1.1,top-.2,top+1.4,[.96,.96,.96])
   }
+  // tubes of light under bridges and passages
+  if(ch.signs)for(const n of cell.tubes){const [x,z,y0,a]=zone.tubes[n].map((v,i)=>v/(i<3?100:1000)),S=ch.signs,s=Math.sin(a),c=Math.cos(a),O=[[0,0],[0,0],[0,0],[0,0]],P=(u,v,y)=>[x+s*u+c*v,y,z-c*u+s*v],y=y0-.11,h=.75,k=.075
+   S.quad(P(-h,-k,y),P(-h,k,y),P(h,k,y),P(h,-k,y),[0,-1,0],O,[1,.96,.86],21);for(const e of[-1,1])S.quad(P(-h*e,k*e,y),P(h*e,k*e,y),P(h*e,k*e,y+.07),P(-h*e,k*e,y+.07),[c*e,0,s*e],O,[1,.96,.86],21)
+   S.quad(P(-h-.12,-.17,y+.07),P(-h-.12,.17,y+.07),P(h+.12,.17,y+.07),P(h+.12,-.17,y+.07),[0,-1,0],O,[.5,.5,.5],30);lights.push([x,z,1,.93,.8,2.6,y-.6,0,0])}
   // Cross beams of the expressway: a hammerhead on one column, or a frame over the carriageway on two.  Middle, underside of the deck, bearing across, from, to, columns.
   for(const n of cell.bents){
    const [x,z,top,a,s0,s1,off,wd]=zone.bents[n],w=ch.walls,s=Math.sin(a),c=Math.cos(a),h=1.05,P=(u,v,y)=>[x+c*u+s*v,y,z+s*u-c*v],o=off[0]

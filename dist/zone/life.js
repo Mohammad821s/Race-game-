@@ -75,7 +75,7 @@ export function petals(S,spots,H,{low=false,mood='day'}={}){
 }
 // ---- red lamps on everything high, slowly on and off, as the law asks. Night and dusk.
 export function towerLamps(S,Z,more=[]){
- const P=[],R=[];for(const b of Z.buildings){if(b.h<6000||b.st==='roof')continue;const y=((b.yt??b.y??0)+b.h)/100+1.3,c=b.rings[0].c,n=c.length,step=Math.max(1,Math.floor(n/4));for(let i=0;i<n;i+=step){P.push(c[i][0]/100,y,c[i][1]/100);R.push(b.seed%1000/1000+(b.seed%7)*.13);if(b.h>12000){P.push(c[i][0]/100,y-b.h/200,c[i][1]/100);R.push(b.seed%1000/1000+.5)}}}
+ const P=[],R=[];for(const b of Z.buildings){if(b.gone||b.h<6000||b.st==='roof')continue;const y=((b.yt??b.y??0)+b.h)/100+1.3,c=b.rings[0].c,n=c.length,step=Math.max(1,Math.floor(n/4));for(let i=0;i<n;i+=step){P.push(c[i][0]/100,y,c[i][1]/100);R.push(b.seed%1000/1000+(b.seed%7)*.13);if(b.h>12000){P.push(c[i][0]/100,y-b.h/200,c[i][1]/100);R.push(b.seed%1000/1000+.5)}}}
  for(const q of more){P.push(...q);R.push(.3)}
  if(!P.length)return Object.assign(()=>{},{mood(){}});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('beat',new T.Float32BufferAttribute(R,1));const time={value:0}
  const m=new T.PointsMaterial({color:new T.Color(5.5,.32,.16),size:5,sizeAttenuation:false,transparent:true,depthWrite:false,blending:T.AdditiveBlending});m.customProgramCacheKey=()=>'town-red';m.onBeforeCompile=sh=>{sh.uniforms.lampTime=time
