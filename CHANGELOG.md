@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.51 first flight published. Main merge a57436e and Pages d44fd03. Release checks passed, including 64 scenery comparisons. The live label and all 751 hosted files matched.
+
 - 2026-12-22 v16.51 first flight, branch `city-flight` from v16.50. Claude, the same overnight order (it should amaze, and be a joy to drive). How it is made: `docs/city-look.md`; numbers: `docs/performance.md`.
   - Opening flight: from the anime face on the great screen back over the crossing and the railway, down behind the car, nine seconds, ending exactly in the race camera. Once a visit; any key, tap, controller button or Skip ends it, a driving key drives at once. `?noflight` leaves it out, "less motion" too. The race tracks keep their own flyover, unchanged.
   - Houses built beside the page in a worker (`zone/builder.js`, `zone/beside.js`), same code, same shapes (1,255 arrays compared, all equal). Phone profile: the whole town stands at 15.1-15.7 s after opening instead of 26.5-28.7 s, the drive starts 0.8 s earlier. Tested without a worker, with a silent one and with one that dies: the page builds as before.

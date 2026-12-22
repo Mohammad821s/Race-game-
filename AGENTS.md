@@ -184,7 +184,7 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-**v16.51 · first flight** (2026-12-22, the owner's overnight order, branch `city-flight`): the city opens with a nine second flight over the crossing (`zone/flight.js`; once a visit, any key, tap or Skip ends it, `?noflight` leaves it out); the houses are
+**v16.51 · first flight** (2026-12-22, the owner's overnight order, live on Pages d44fd03, 751 hosted files verified): the city opens with a nine second flight over the crossing (`zone/flight.js`; once a visit, any key, tap or Skip ends it, `?noflight` leaves it out); the houses are
 built beside the page in a worker (`zone/builder.js`, `beside.js`; without one the page builds as before), so on a slow phone the whole town stands at the start; no branches low over the lanes (`treeturn.mjs`). Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.50`.
 **v16.50 · new tokyo** (2026-12-22; Pages a8c7b7c, 748 files verified): the look of the whole open world built anew, the map unchanged. **Read `docs/city-look.md` before any work on the city** (how each part is made, rules that
 are easy to break, how to bake again, checks); numbers in `docs/performance.md`. **Sky window** (button Sky, key T); trains and signals are scenery, no traffic. **No camera passes through things**, city and all tracks (`dist/solid.js`;
