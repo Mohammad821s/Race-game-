@@ -190,7 +190,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 **v16.51 · first flight**: opening flight over the crossing (`zone/flight.js`, `?noflight`), houses built beside the page in a worker (`zone/builder.js`), no branches low over the lanes. Undo: tag `checkpoint-v16.50`.
 **v16.50**: Tokyo rebuilt. Read `docs/city-look.md` before changing the city. Earlier release details moved to CHANGELOG.md.
 **v16.49**: split screen is gone, one player. **v16.48**: 1,583 entrances (now 1,905) and 12 original anime ads (`docs/city-buildings.md`).
-**City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2 (traffic, people, missions) is NOT started.
+**City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2: traffic in work, people and missions not ordered.
 Bake tools: `sources/city/tools/`; older ones and shots outside the repo (`D:/Projects/_tokyo`, `D:/Projects/_shibuya`). Rules, gaps, undo of the streets and decks: `docs/city-mode-handoff.md`.
 
 **v16.42**: weak phones start and load ("Weak phones" in `docs/performance.md`; a failed start says why, `startup.js`). **A track asks for new files? Run `node scripts/race-files.mjs` (it rewrites
@@ -205,7 +205,7 @@ pictures or quality tiers.** Open for the owner: lower sharpness, hide the W14 o
 **Koenigsegg One Pro** (v16.36, `scripts/one-pro.mjs`): its licence text contradicts its CC BY label; published on the owner's explicit order, the author was NOT asked. If the
 author objects, or the game ever earns money: `git revert` the v16.36 commit and publish.
 
-**No traffic or pedestrian code before the owner's phone Performance report** (plan: `docs/city-traffic-plan.md`).
+**In work, branch `golden-hour` (owner's order, 2026-12-22):** car traffic with real makes (his order replaces "generic models" and "only after the phone report"; no pedestrians), a fixed number, on the lanes, obeying the lights; a pin with a route on the city map; real trains on the rails, the green carriage leaves the plaza. The models wait for his yes to start the fetch workflow.
 Earlier feature notes moved to CHANGELOG.md (city-buildings; v16.45 to v16.47 of the city).
 
 Open:

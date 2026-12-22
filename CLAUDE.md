@@ -14,7 +14,7 @@ When a release or a working rule changes, update this file too.
 - v16.50: the look of the whole open world built anew on the owner's overnight order (map unchanged): walls, rooms, light, ground, skies, signs, 13,906 real things, day and sunset as good as night, every weather, Sky window (key T), no camera through things in the city and
   on all tracks. **Read `docs/city-look.md` before any work on the city.** Not checked: real phone, controller, sound. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.49`.
 - v16.49: split screen removed completely on the owner's order (one player only). Undo: `git revert` of the v16.49 commit, tag `checkpoint-v16.48`.
-- v16.45: new street layout, full map, Sketchfab furniture, shop fronts. Traffic is only a plan (`docs/city-traffic-plan.md`): no code before the owner's phone report. Read the top of `docs/city-mode-handoff.md`. Undo: `git revert` of the v16.45 commits, tag `checkpoint-v16.44`.
+- v16.45: new street layout, full map, Sketchfab furniture, shop fronts. Traffic was ordered on 2026-12-22 (cars of real makes, no pedestrians; see "In work" in `AGENTS.md`). Read the top of `docs/city-mode-handoff.md`. Undo: `git revert` of the v16.45 commits, tag `checkpoint-v16.44`.
 - v16.47: Miyashita Park, railway, every bridge a single deck, the real street under the park open, faults pass (left: `docs/city-remaining.md`). Undo: tag `checkpoint-v16.46`.
 - v16.46: expressway over Route 246 on supports (scenery only), source files of the city models in `sources/city/`. Undo: tag `checkpoint-v16.45`.
 - Never use the owner's saved GitHub login or any stored credential except to publish a version he approved; models only through the repo's fetch workflow. Anything else: ask him first.
