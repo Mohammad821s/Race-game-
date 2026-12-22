@@ -366,9 +366,9 @@ export function graphics(el){
     drawReflection=function(...args){
      if(S.userData.mirroring)return
      const tm=wetMat.uniforms.textureMatrix.value;was.copy(tm);streets.visible=false
-     // High and Ultra mirror the town itself in every weather; Balanced leaves the houses out of a dry road by day (land.js then shows
-     // their light instead). What lies on the ground is never in the mirror.
-     const all=tier>1||!day||forecast.rain,plain=S.children.filter(o=>o.visible&&(all?/^zone (ground|paint|prop|wires|shade|trim|extra)/:/^(zone |flora |oak_)/).test(o.name));cityEye.houses(all)
+     // Wherever a mirror is drawn (all but Performance) the town itself stands in it, by day too, as on the race tracks. Without the houses
+     // land.js shows their light instead. What lies on the ground is never in the mirror.
+     const all=tier>0||!day||forecast.rain,plain=S.children.filter(o=>o.visible&&(all?/^zone (ground|paint|prop|wires|shade|trim|extra)/:/^(zone |flora |oak_)/).test(o.name));cityEye.houses(all)
      for(const o of plain)o.visible=false
      try{run.apply(this,args)}finally{streets.visible=true;for(const o of plain)o.visible=true}
      // The mirror thinks the road lies at its own height: taken out again, so every street point looks up its own reflection.
@@ -473,7 +473,7 @@ export function graphics(el){
    // Marina nights moved to the photo sky with a brighter exposure. The dry road keeps its
    // v16.10 tone there; the wet look takes over as rain builds.
    const wetNight=T.MathUtils.smoothstep(forecast.rain,0,.45)
-   // The city road is the circuits own road, dry or wet; by day and dry its mirror only leaves the houses out (drawReflection above).
+   // The city road is the circuits own road, dry or wet (drawReflection above).
    wetMat.uniforms.daylight.value=neonCity?look.wet*wetNight:look.wet
    nightTone=neonCity?T.MathUtils.lerp(.79/look.exposure,1,wetNight):1
    if(!day&&course.theme!=='marina')rim.intensity=150

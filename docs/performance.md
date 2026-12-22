@@ -26,6 +26,7 @@ The rebuilt town (`docs/city-look.md`) against v16.49, same PC, same hour. Phone
   stands before the first picture (33 chunks were missing). A frame of the opening flight on the phone profile: 9.7 ms, 95 % under 16 ms (19.6 and 31 without the worker). The worker holds 7 MB, and up to 150 MB of scraps until it ends, 3 s after the last chunk.
 - **v16.52, real models farther out**: about 41,000 triangles more near the car on High (of 1.5 million), 11,000 on the phone profile; a drive of 1,500 pictures takes the same time (High 5.7-5.8 ms, phone profile 17.6-17.8 ms, v16.51 beside it). `driveperf.mjs` reads the folder from `DIST2`, not `DIST`.
 - **v16.53, mirror roads**: other numbers in the same shader, one tap more per pixel of wet pavement on Balanced; High 5.8 ms against 5.8-5.9 ms.
+- **v16.54, houses in the dry mirror of Balanced by day and at sunset too**: about 40 draws and 0.2 M triangles more (slope 348 / 1.76 M), by day 18.2 ms against 17.5 ms, at sunset 18.2 against 17.8 on the phone profile (844x390 at 2.5, processor 4 times slower), the night 18.6 ms.
 - Download of the town: 14 MB on Performance, 15 MB on Balanced (phone), 32 MB on High and Ultra.
 
 | Memory on the phone profile, garbage cleared | Page | Pictures | Shapes | Sum |
