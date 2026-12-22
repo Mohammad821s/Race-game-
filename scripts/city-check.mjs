@@ -7,7 +7,8 @@
 //     reach of every point, stairs that end on the ground or on a deck;
 //  6. the ground as drawn (city-ground.mjs): no slit along any kerb, every tree on the ground or on a roof;
 //  4. models: source file in the repo, author, licence and link in both credit lists, for the single models and for every part of the kit;
-//  7. the kit (kit.json): nothing that stands on the pavement reaches over the asphalt, everything has a place inside the town, the trees are turned away from the lanes.
+//  7. the kit (kit.json): nothing that stands on the pavement reaches over the asphalt, everything has a place inside the town, the trees are turned away from the lanes;
+//  8. no wall and no sign lies in one plane with another (city-faces.mjs): such a pair flickers while driving.
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
@@ -159,6 +160,8 @@ if(lost.length)fails.push(...lost);console.log('city models',models.length,'and'
  for(const [id,x,z,d]of cut)bad('kit over the lane',`${id} ${(-d).toFixed(2)} m`,x,z);if(cut.length)fails.push(`${cut.length} things of the kit reach over the asphalt`);if(far)fails.push(`${far} things of the kit lie outside the town`)
  console.log('city kit',JSON.stringify({parts:Object.keys(KIT).length,things:Object.values(KIT).reduce((s,l)=>s+l.length,0),onPavement:n,overTheLane:cut.length}))}
 const {ground}=await import('./city-ground.mjs'),laid=await ground(DIST,Z);fails.push(...laid.fails);console.log('city ground',JSON.stringify(laid.out))
+{const {faces}=await import('./city-faces.mjs'),{triangles,spots}=await faces(DIST,Z);for(const s of spots)bad('two faces in one plane',`${s.kinds} ${s.area.toFixed(1)} m2, ${s.at[1].toFixed(0)} m up`,s.at[0],s.at[2])
+ if(spots.length)fails.push(`${spots.length} places where walls or signs lie on each other and flicker`);console.log('city faces',JSON.stringify({triangles,twoInOnePlane:spots.length}))}
 
 {
  // Each visible, ground-level street frontage needs a stable portal and clear approach.

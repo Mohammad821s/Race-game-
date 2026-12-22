@@ -5,6 +5,15 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.52 calm city, branch `city-calm` from v16.51. Claude, the same overnight order. The town stands still while you drive: nothing flickers, jumps or sparkles. How it is made: `docs/city-look.md`.
+  - Flicker: walls of two houses lay in one plane (Mark City and its neighbour 349 m2, Shibuya Beam, a shop block 56 m2: map data, `zone.json`), so did flags, signs and ledges. All moved apart. Deep window frames no longer fall into combs, and no pane throws a spark of 450 times white back at the night (limits in `walls.js` and `kit.js`).
+    Measured with the car creeping 1 mm a picture: a third of the places over the limit before, 2 of 470 now (the edge of a window frame seen close up).
+  - Things that changed shape right beside the car: guard rails, bicycles, stairs and the like keep their real model farther out (`reachOf` in `kit.js`), far bicycles have their colour, far barriers stand straight. Sum of the jumps over 3 km: High 26.6 -> 5.0, phone 14.3 -> 6.0. Same speed (High 5.7-5.8 ms, phone profile 17.6-17.8 ms, both versions).
+  - Night: the white letters of floor directories and shop signs stay readable, their glow drowned them.
+  - Trees: clumps of leaves hung in the air where v16.51 had cut their twig. The cut rises away from the trunk now and takes a clump as a whole (`pruned` in `flora.js`); trees turned again, 433 points of leaves lower than 3.1 m over the lanes (781 in v16.51, 14,170 before).
+  - New rule in `npm test`: no wall and no sign may lie in one plane with another (`scripts/city-faces.mjs`, part 8 of the city check; v16.51 has 34 such places).
+  - Tried and taken out again: a dull dry road by day, as in real photos. The owner ordered the tracks' mirror road for the city (2026-12-20 and 2026-12-21), so the road stays as it was. Ready as `sources/city/tools/py/mattroad.py` if he wants it.
+  - Not checked: a real phone, a real controller, sound by ear. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.51`.
 - 2026-12-22 v16.51 first flight published. Main merge a57436e and Pages d44fd03. Release checks passed, including 64 scenery comparisons. The live label and all 751 hosted files matched.
 
 - 2026-12-22 v16.51 first flight, branch `city-flight` from v16.50. Claude, the same overnight order (it should amaze, and be a joy to drive). How it is made: `docs/city-look.md`; numbers: `docs/performance.md`.

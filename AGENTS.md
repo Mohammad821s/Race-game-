@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.51 · first flight** (2026-12-22). Before it: v16.50 · new tokyo.
+- Live: **v16.52 · calm city** (2026-12-22). Before it: v16.51 · first flight.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -184,8 +184,9 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-**v16.51 · first flight** (2026-12-22, the owner's overnight order, live on Pages d44fd03, 751 hosted files verified): the city opens with a nine second flight over the crossing (`zone/flight.js`; once a visit, any key, tap or Skip ends it, `?noflight` leaves it out); the houses are
-built beside the page in a worker (`zone/builder.js`, `beside.js`; without one the page builds as before), so on a slow phone the whole town stands at the start; no branches low over the lanes (`treeturn.mjs`). Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.50`.
+**v16.52 · calm city** (2026-12-22, the owner's overnight order; publishing: Codex): nothing flickers, jumps or sparkles in the town any more, signs readable at night, no loose leaves. New rule in the city check: no wall or sign in one plane with another (`scripts/city-faces.mjs`). The dry road by day keeps
+its mirror (the owner's orders E and G; a matt one waits as `sources/city/tools/py/mattroad.py` for his yes). Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.51`.
+**v16.51 · first flight**: opening flight over the crossing (`zone/flight.js`, `?noflight`), houses built beside the page in a worker (`zone/builder.js`), no branches low over the lanes. Undo: tag `checkpoint-v16.50`.
 **v16.50 · new tokyo** (2026-12-22; Pages a8c7b7c, 748 files verified): the look of the whole open world built anew, the map unchanged. **Read `docs/city-look.md` before any work on the city** (how each part is made, rules that
 are easy to break, how to bake again, checks); numbers in `docs/performance.md`. **Sky window** (button Sky, key T); trains and signals are scenery, no traffic. **No camera passes through things**, city and all tracks (`dist/solid.js`;
 new scenery enters itself through `userData.solids`, `posts`, `plants` or `fillSolids`). Not checked: real phone, real controller, sound by ear. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.49`.

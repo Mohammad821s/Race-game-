@@ -117,7 +117,10 @@ export function facadeMaterial(col,nor,rooms,{relief=null}={}){
      float n=floor(mix(mix(30.,12.,vt.z),10.,smoothstep(12.,45.,away))),st=1./n,d=0.,z=DEEP(uv),pz=z;
      for(int i=0;i<30;i++){if(d>=z||float(i)>=n)break;d+=st;pz=z;z=DEEP(uv+k*d);}
      // near by, the very edge is searched for: without it every step of the search shows as a comb
-     if(d>0.){if(away<32.){float lo=d-st,hi=d;for(int i=0;i<5;i++){float m=(lo+hi)*.5,q=DEEP(uv+k*m);if(m>=q){hi=m;z=q;}else{lo=m;pz=q;}}d=hi;side=smoothstep(.012,.05,pz-z)*smoothstep(32.,24.,away);}else{float a=d-z,b=pz-(d-st);d-=st*clamp(a/max(a+b,1e-4),0.,1.);}}
+     if(d>0.){if(away<32.){float lo=d-st,hi=d;for(int i=0;i<5;i++){float m=(lo+hi)*.5,q=DEEP(uv+k*m);if(m>=q){hi=m;z=q;}else{lo=m;pz=q;}}
+      for(int i=0;i<2;i++){d=mix(lo,hi,clamp((pz-lo)/max(pz-lo+hi-z,1e-5),0.,1.));float q=DEEP(uv+k*d);if(d>=q){hi=d;z=q;}else{lo=d;pz=q;}}   // and the last bit in a straight line, or a wall close by shows teeth
+      // how steeply the wall stands in the way of the ray
+      vec2 e=vec2(1.5/1024.,1.5/256.),p=uv+k*d;side=smoothstep(2.5,7.,-dot(vec2(DEEP(p+vec2(e.x,0.))-DEEP(p-vec2(e.x,0.)),DEEP(p+vec2(0.,e.y))-DEEP(p-vec2(0.,e.y)))/(2.*e),k))*smoothstep(32.,24.,away);}else{float a=d-z,b=pz-(d-st);d-=st*clamp(a/max(a+b,1e-4),0.,1.);}}
      uv+=k*d;if(street)sunk=smoothstep(.006,.001,uv.y-storey);      // the ray went under the wall: that is pavement in its shade, not more wall
      // The ray met the side of something that stands out (a column, a frame, a shelf). The picture has no pixels for it, so its edge would be
      // drawn out into scratches: such a side gets the quiet colour of the thing itself and faces the way the depth falls.
@@ -126,7 +129,7 @@ export function facadeMaterial(col,nor,rooms,{relief=null}={}){
     vec4 wall=textureGrad(wallCol,AT(uv),gX,gY),deep=textureGrad(wallNor,AT(uv),gX,gY);
     #ifdef RELIEF
     deep.a=textureGrad(wallDeep,AT(uv),gX,gY).r;
-    if(side>.01){float soft=max(lod+1.,mix(3.,4.6,smoothstep(.5,.9,abs(sideN.y))));wall=mix(wall,textureLod(wallCol,AT(uv+inner),soft),side);vec4 q=textureLod(wallNor,AT(uv+inner),max(lod,1.));deep.rgb=mix(deep.rgb,vec3(sideN*.5+.5,clamp(q.b,.45,.9)),side);}
+    if(side>.01){float soft=max(lod+1.,mix(2.2,4.,smoothstep(.5,.9,abs(sideN.y))));wall=mix(wall,textureLod(wallCol,AT(uv+inner),soft),side);vec4 q=textureLod(wallNor,AT(uv+inner),max(lod,1.));deep.rgb=mix(deep.rgb,vec3(sideN*.5+.5,clamp(q.b,.45,.9)),side);}
     if(sunk>0.){wall=mix(wall,vec4(.15,.147,.142,0.),sunk);deep=mix(deep,vec4(.5,.8,.9,.93),sunk);}
     #endif
     zNor=deep.rgb;
@@ -171,9 +174,10 @@ export function facadeMaterial(col,nor,rooms,{relief=null}={}){
      zEmit+=base*open_*mix(street?.45:.18,street?1.4:lit?1.2:.03,zNight);base*=1.-open_;
     #endif
     zEmit+=base*zGlass*(1.-open_)*(lit?1.:.0)*warm*zNight*.62;
-    zEmit+=wall.rgb*lamp_*mix(.42,2.1,zNight);base*=1.-lamp_*.6;
-    diffuseColor.rgb=base;zOcc=mix(1.,.55+.45*deep.a,.5);`)
+    zEmit+=wall.rgb*lamp_*mix(.42,2.1/(1.+dot(wall.rgb,vec3(.3,.6,.1))),zNight);base*=1.-lamp_*.6;   // white lettering held back, or its bloom drowns the whole board
+    diffuseColor.rgb=base;zOcc=mix(1.,.55+.45*deep.a,.5)*(1.-.4*side);`)      // the side of a frame stands in its recess and sees less sky
    .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(clamp(zNor.b*(1.-.35*zWet),.2,1.),.045,zGlass);`)
+   .replace('#include <aomap_fragment>','#include <aomap_fragment>\n reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(mix(9.,1.7,zNight)));')      // the lamp over the car in a window pane was 450 times white in one point: a spark at every pane
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=zEmit;')
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
     {vec3 t=(viewMatrix*vec4(zU,0.)).xyz,b=(viewMatrix*vec4(zV,0.)).xyz;vec2 d=zNor.xy*2.-1.;normal=normalize(t*d.x+b*d.y+normal*sqrt(max(.05,1.-dot(d,d))));}`)
@@ -202,7 +206,7 @@ export function signMaterial(atlas,ads,clock){
     sGlow=ad*mix(.95,1.62/(1.+1.05*dot(ad,vec3(.3,.6,.1))),zNight);diffuseColor.rgb=vec3(.02);sGloss=.2;
    }else{vec4 s=texture2D(map,vMapUv);diffuseColor.rgb*=s.rgb*vInk.r*mix(1.,.45,s.a*zNight);sGlow=s.rgb*s.a*mix(.1,1.42/(1.+.7*dot(s.rgb,vec3(.3,.6,.1))),zNight)*signGain;sGloss=mix(.55,.22,s.a);}`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=sGloss;')
-   .replace('#include <aomap_fragment>','#include <aomap_fragment>\n reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(mix(4.,.22,zNight)));')      // headlights do not wash a sign out
+   .replace('#include <aomap_fragment>','#include <aomap_fragment>\n reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(mix(4.,.04,zNight)));')      // headlights do not wash a sign out
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=sGlow;')
  }
  return m

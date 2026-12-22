@@ -16,7 +16,7 @@ export async function readKit(url='zone/kit.bin'){
    const g=o[l]=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,4,true));g.setAttribute('uv',new T.BufferAttribute(uv,2,true));g.setAttribute('tone',new T.BufferAttribute(tone,4,true));g.setAttribute('make',new T.BufferAttribute(make,4));g.setIndex(new T.BufferAttribute(new Uint32Array(ix.buffer),1));g.computeBoundingBox();g.computeBoundingSphere()}}
  return {things,layers:head.layers}
 }
-// One material for all of it.  tone: colour of plain faces.  make: what it is (0 plain, 1 painted in the colour of the single thing, 2 cut out of its picture, 3 a lamp), how rough, how much metal, which page.
+// One material for all of it.  tone: colour of plain faces.  make: what it is (0 plain, 1 painted in the colour of the single thing, 2 cut out of its picture, 3 a lamp, 4 cut out and painted), how rough, how much metal, which page.
 export function kitMaterial(pages,{glow=1}={}){
  const m=new T.MeshStandardMaterial({roughness:1,metalness:0,side:T.DoubleSide});const lean=leaning()?'L':'';m.customProgramCacheKey=()=>'town-kit'+lean;owns(m,{pages})
  m.onBeforeCompile=sh=>{
@@ -26,20 +26,21 @@ export function kitMaterial(pages,{glow=1}={}){
     if(make.x>.5&&make.x<1.5)vTone*=getBatchingColor(getIndirectIndex(gl_DrawID));
    #endif
    #ifdef USE_INSTANCING_COLOR
-    if(make.x>.5&&make.x<1.5)vTone*=instanceColor;
+    if(make.x>.5&&make.x<1.5)vTone*=instanceColor;else if(make.x>3.5)vTone*=instanceColor*1.5;
    #endif`).replace('#include <color_pars_vertex>','')
   sh.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray kitMap;uniform float zNight,zWet,kitGlow;varying vec3 vTone;flat varying vec4 vMake;varying vec2 vPic;vec3 kLamp;float kRed;\n'+sh.fragmentShader
    .replace('#include <color_pars_fragment>','').replace('#include <color_fragment>','')
    .replace('#include <map_fragment>',`vec4 pic=texture(kitMap,vec3(vPic,vMake.w));kLamp=vec3(0.);kRed=0.;
-    if(vMake.x>1.5&&vMake.x<2.5){vec2 t=vPic*float(textureSize(kitMap,0).x);float lv=max(0.,.5*log2(max(dot(dFdx(t),dFdx(t)),dot(dFdy(t),dFdy(t)))));if(pic.a*(1.+min(lv,5.)*.2)<.45)discard;}
+    if(vMake.x>1.5&&vMake.x<2.5||vMake.x>3.5){vec2 t=vPic*float(textureSize(kitMap,0).x);float lv=max(0.,.5*log2(max(dot(dFdx(t),dFdx(t)),dot(dFdy(t),dFdy(t)))));if(pic.a*(1.+min(lv,5.)*.2)<(vMake.x>3.5?.62:.45))discard;if(vMake.x>3.5)pic.rgb*=mix(.5,1.,smoothstep(.03,.26,pic.g));}
     else{kLamp=pic.rgb*pic.a*mix(.35,1.7,zNight)*kitGlow;kRed=clamp((pic.r-max(pic.g,pic.b))*2.-.3,0.,1.)*pic.a*zNight*kitGlow;}
    
-    diffuseColor.rgb=pic.rgb*vTone*vTone*(1.-.16*zWet);diffuseColor.rgb*=1.-.45*zNight*smoothstep(.3,.8,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)));if(vMake.x>2.5)kLamp=diffuseColor.rgb*mix(.35,3.2,zNight)*kitGlow;`)
+    diffuseColor.rgb=pic.rgb*vTone*vTone*(1.-.16*zWet);diffuseColor.rgb*=1.-.45*zNight*smoothstep(.3,.8,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)));if(vMake.x>2.5&&vMake.x<3.5)kLamp=diffuseColor.rgb*mix(.35,3.2,zNight)*kitGlow;`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(vMake.y/255.,.28,zWet*.55);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=vMake.z/255.*.7;')
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
     totalEmissiveRadiance+=kLamp;
     if(kRed>0.){float c_=clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);totalEmissiveRadiance+=vec3(1.5,.5,.12)*kRed*c_*c_*c_;}      // red paper with a lamp in it: warm and bright in the middle`)
+  sh.fragmentShader=sh.fragmentShader.replace('#include <aomap_fragment>','#include <aomap_fragment>\n reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(mix(9.,1.7,zNight)));')
   sunlit(sh,{out:'.7'})
  }
  return m
@@ -47,12 +48,12 @@ export function kitMaterial(pages,{glow=1}={}){
 // ---- places.  kit.json: for every thing a list of [x cm, z cm, height cm, bearing x 100, size %, colour]
 const LIT=/^(vend|lantern|kiosk|shelter|[vsp]\d)/,MANY=/^(ac|lantern|bike)$/,SMALL=/^(lantern|ac|bag|cone|pot|crate|box$|lantern_w|bin)/,ROOF=/^(hvac|fans|tank|dish|duct|ac|mast|crane|stairs)$/
 const PAINT=[[1,1,1],[.86,.88,.9],[.07,.075,.08],[.62,.05,.05],[.05,.16,.42],[.06,.3,.2],[.86,.62,.1],[.55,.74,.78],[.8,.78,.7]].map(c=>new T.Color(...c))
-// how far a thing is worth its full model, and how far it is worth drawing at all, from its size
-const reachOf=(id,size)=>id==='crane'?[130,2400]:id==='mast'?[60,900]:id==='torii'||id==='shrine'?[60,420]:[Math.min(60,9+size*8),(ROOF.test(id)?1.5:1)*Math.min(330,58+size*52)]
+// how far a thing is worth its full model, and how far it is worth drawing at all, from its size. What is only a painted card from afar (card) keeps its shape longer, or one sees it change; what stands in the town only a few times never becomes one
+const reachOf=(id,size,card)=>id==='crane'?[130,2400]:id==='mast'?[60,900]:id==='torii'||id==='shrine'?[60,420]:[card&&!/^(hvac|fans|tank|dish)$/.test(id)?Math.min(75,14+size*22):Math.min(60,Math.max(24,9+size*8)),(ROOF.test(id)?1.5:1)*Math.min(330,58+size*52)]
 export function kitPlaces(S,things,places,material,{low=false,tier=2}={}){
  const o=new T.Object3D(),all=[],groups={lit:{near:null,far:null,n:0},plain:{near:null,far:null,n:0}},batch={lit:[],plain:[]},many=[];let total=0
  for(const id in places){const t=things[id];if(!t)continue
-  const b=t.box,size=Math.max(b[3]-b[0],b[4]-b[1],b[5]-b[2]),[near,far]=reachOf(id,size),list=low?places[id].filter((_,i)=>!SMALL.test(id)&&id!=='bike'||i%5<2):places[id],n=list.length,e={id,t,n,near:near*(low?.55:1),far:far*(low?.5:1),x:new Float32Array(n),z:new Float32Array(n),was:new Uint8Array(n),M:[]};if(!n)continue
+  const b=t.box,size=Math.max(b[3]-b[0],b[4]-b[1],b[5]-b[2]),[near,far]=reachOf(id,size,t.far.index.count<31),list=low?places[id].filter((_,i)=>!SMALL.test(id)&&id!=='bike'||i%5<2):places[id],n=list.length,e={id,t,n,near:id!=='crane'&&n*t.near.index.count<(low?36e3:6e4)?far:near*(low?t.near.index.count<2100||id==='stairs'?.65:.5:1),far:far*(low?.5:1),x:new Float32Array(n),z:new Float32Array(n),was:new Uint8Array(n),M:[]};if(!n)continue
   list.forEach(([x,z,y,a,k,c],i)=>{o.position.set(e.x[i]=x/100,y/100,e.z[i]=z/100);o.rotation.set(0,-a/100,0);o.scale.setScalar(k/100);o.updateMatrix();e.M.push(o.matrix.clone())});e.at=new Int32Array(n).fill(-1);e.paint=list.some(q=>q[5])?list.map(q=>PAINT[q[5]]||PAINT[0]):null
   total+=n;all.push(e);if(MANY.test(id))many.push(e);else batch[LIT.test(id)?'lit':'plain'].push(e)
   if(!SMALL.test(id))(S.userData.posts||=[]).push({parts:[[t.near]],places:e.M})}   // solid for the cameras (solid.js)
