@@ -408,7 +408,7 @@ export function simulate(all,keys,dt,clock){
  }
  for(const b of all)if(!b.time){
   const ai=!!b.i
-  if(course.free){if(zone.ready)contact(b);const g=ground(b.x,b.z);b.off=g===2;b.lane=0;b.s=b.valid=0;b.wrong=b.miss=false;continue}
+  if(course.free){zone.meet?.(b);if(zone.ready)contact(b);const g=ground(b.x,b.z);b.off=g===2;b.lane=0;b.s=b.valid=0;b.wrong=b.miss=false;continue}
   const n=nearest(b.x,b.z),prev=b.s
   wallContact(b,n)
   b.s=n.d+length*Math.round((prev-n.d)/length);b.lane=n.l;b.off=n.dist>road

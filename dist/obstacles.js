@@ -7,7 +7,7 @@ export function obstacles(S,cars){
  const coast=isCoastal(course.theme),free=course.free,space=S.userData.space,towers=free?[]:buildings,over=free?(x,z)=>height(x,z)+(ground(x,z)?.16:0):()=>0
  // The race fills the index in small steps. The drone does not wait for the rest.
  space.read(S,towers,0,true);space.read(S,towers,0,true)
- const bodies=cars.map(b=>({x:b.x,z:b.z,s:Math.sin(b.a),c:Math.cos(b.a),w:b.w,h:b.h,top:1.3+over(b.x,b.z)}))
+ const bodies=cars.map(b=>({x:b.x,z:b.z,s:Math.sin(b.a),c:Math.cos(b.a),w:b.w,h:b.h,top:(b.high||1.3)+over(b.x,b.z)}))
  // The lowest the drone may go over bare ground and over water. The swell grows away from the shore.
  const floor=(x,z)=>free?over(x,z)+.25:!coast||x>-24?.3:.75+1.5*Math.min(1,Math.max(0,(-60-x)/80))
  return {

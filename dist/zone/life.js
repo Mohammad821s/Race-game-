@@ -36,14 +36,11 @@ export function trackWires(Z){const out=[]
 export function signalLamps(m,time){
  const was=m.onBeforeCompile,key=m.customProgramCacheKey?.()||'';m.customProgramCacheKey=()=>'signal'+key
  m.onBeforeCompile=(sh,r)=>{was?.call(m,sh,r);sh.uniforms.sigTime=time;sh.uniforms.zNight=U.zNight
-  sh.vertexShader='uniform float sigTime;varying vec3 vPut;flat varying vec3 vSig;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  sh.vertexShader='uniform float sigTime;attribute vec3 sigFrom,sigFor;varying vec3 vPut;flat varying vec3 vSig;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    vPut=position;vSig=vec3(0.);
    #ifdef USE_INSTANCING
-   {vec3 o=instanceMatrix[3].xyz;bool grand=dot(o.xz,o.xz)<2300.,turned=abs(instanceMatrix[0].x)<abs(instanceMatrix[0].z);vec2 cell=floor((o.xz+vec2(1034.,1040.))/84.);
-    float t=mod(sigTime+(grand?0.:fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453)*44.),44.),A=grand?13.:19.,B=grand?16.5:22.5,E=B+A;
-    vec2 street=vec2(t<A?0.:t<A+3.?1.:2.,t>B&&t<E?0.:t>=E&&t<E+3.?1.:2.),walk=vec2(t<A-4.?1.:t<A?step(.5,fract(t*2.))*2.-1.:0.,t>B&&t<E-4.?1.:t>B&&t<E?step(.5,fract(t*2.))*2.-1.:0.);
-    if(grand)walk=vec2(t>33.&&t<40.?1.:t>=40.&&t<43.5?step(.5,fract(t*2.))*2.-1.:0.);
-    vSig=turned?vec3(street.y,walk.y,walk.x):vec3(street.x,walk.x,walk.y);}
+   {vec3 u=mod(vec3(sigTime)-sigFrom,44.),n=sigFor;float on=step(.5,fract(sigTime*2.))*2.-1.;      // walkers: 1 they go, on and off in the last four seconds, 0 they wait
+    vSig=vec3(u.x<n.x?0.:u.x<n.x+3.?1.:2.,u.y<n.y-4.?1.:u.y<n.y?on:0.,u.z<n.z-4.?1.:u.z<n.z?on:0.);}
    #endif`)
   sh.fragmentShader='uniform float zNight;varying vec3 vPut;flat varying vec3 vSig;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`
    {vec3 lamp=vec3(0.);vec2 d=vec2(vPut.y-5.52,0.);float car=0.;

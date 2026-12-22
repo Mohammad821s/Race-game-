@@ -87,8 +87,8 @@ function settingsTab(step){
 let shaken=!matchMedia('(prefers-reduced-motion: reduce)').matches
 try{if(localStorage.rushShake)shaken=localStorage.rushShake==='on';$('driftTest').hidden=localStorage.rushDriftTest!=='on'}catch{}
 // The view's lunge in a crash follows the same wish until the player picks a strength of their own.
-let jolt=shaken?'medium':'off',handsMove=true
-try{if(IMPACT_LEVELS.some(([k])=>k===localStorage.rushImpact))jolt=localStorage.rushImpact;handsMove=localStorage.rushHands!=='off'}catch{}
+let jolt=shaken?'medium':'off',handsMove=true,traffic='normal'
+try{if(IMPACT_LEVELS.some(([k])=>k===localStorage.rushImpact))jolt=localStorage.rushImpact;handsMove=localStorage.rushHands!=='off';if(['off','few'].includes(localStorage.rushTraffic))traffic=localStorage.rushTraffic}catch{}
 display.impact?.(jolt);display.hands?.(handsMove)
 for(const [i,g] of GRADES.entries()){
  const b=document.createElement('button');b.type='button';b.textContent=g.key;b.tabIndex=-1
@@ -122,6 +122,9 @@ function settingsPanels(){
   field('Shake and screen break','Moves the picture on big drift grades',toggle('Shake and screen break',()=>shaken,on=>{
    shaken=on;try{localStorage.rushShake=on?'on':'off'}catch{}
    if(!on)display.effects?.clear()
+  })),
+  field('City traffic','Other cars in Shibuya. They keep left and wait at red lights',segmented('City traffic',[['off','Off'],['few','Few'],['normal','Normal']],()=>traffic,level=>{
+   traffic=level;try{localStorage.rushTraffic=level}catch{}display.traffic?.(level)
   })),
   field('Impact camera','The view lunges when you hit something. The car drives the same',segmented('Impact camera',IMPACT_LEVELS,()=>jolt,level=>{
    jolt=level;display.impact?.(level);try{localStorage.rushImpact=level}catch{}
