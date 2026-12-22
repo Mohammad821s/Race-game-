@@ -40,9 +40,7 @@ export function sites({put,H,gap,ground,r,seed,solid,trees,line,clear}){
   hang(P[0],P[2],.55);hang(P[2],P[4],.55);hang(P[1],P[3],.55);hang(P[3],P[5],.55);hang(P[0],P[1],.3);hang(P[4],P[5],.3);hang(P[0],P[3],.5);hang(P[2],P[5],.5)
   for(const s of[-1,1])for(const [u,v]of[[13.6,-2.6],[13.9,.3],[13.5,3.1],[16.6,-1.2],[16.8,1.9]]){const [x,z]=at(s*u,v);if(free(x,z,1.2))put('tables',x,z,r()*TAU,{on:[1,2,3],pad:.1})}
   for(const s of[-1,1])for(const u of[-6.1,-2.05,2.05,6.1]){const [x,z]=at(u,s*5.2);put(['crate','bin','crate','boxes'][Math.floor(r()*4)],x,z,r()*TAU,{on:[1,2,3],pad:-.1})}}
- // ---- the square west of the station: the old green carriage on its last piece of track, a clock, trees to meet under
- {let best=[-9];for(let a=0;a<Math.PI;a+=.05)for(let x=16;x<=32;x+=.5)for(let z=60;z<=76;z+=.5){const s=Math.sin(a),c=Math.cos(a);let m=9;for(const [u,v]of[[0,0],[2.1,7.3],[-2.1,7.3],[2.1,-7.3],[-2.1,-7.3],[2.1,0],[-2.1,0],[0,7.3],[0,-7.3]]){const X=x+c*u-s*v,Y=z+s*u+c*v;if(!free(X,Y,.3)){m=-9;break}m=Math.min(m,gap(X,Y))}if(m>best[0])best=[m,x,z,a]}
-  if(best[0]>0){put('tram',best[1],best[2],best[3],{...any,solid:true});console.log('the old carriage stands at',best.slice(1).map(v=>+v.toFixed(2)).join(' '),'room',best[0].toFixed(1))}else console.log('no room for the old carriage')}
+ // ---- the square west of the station: a clock to meet under (the old green carriage stood here until v16.54; the owner: a train belongs on rails)
  put('clock',24,33,Math.PI*.25,{...any,solid:true})
  // ---- groves: trees with seats under them
  const grove=(cx,cz,R,n,kind,seats=1)=>{seed(cx*7+cz*3);const T=[];for(let t=0;t<900&&T.length<n;t++){const a=r()*TAU,q=Math.sqrt(r())*R,x=cx+Math.sin(a)*q,z=cz-Math.cos(a)*q;if(!free(x,z,2.3)||!clear(x,z,1.6,H(x,z)+.13)||T.some(p=>Math.hypot(p[0]-x,p[1]-z)<6.2))continue;{let road=0;for(let b=0;b<8;b++)if(ground(x+Math.sin(b*TAU/8)*1.7,z-Math.cos(b*TAU/8)*1.7)===0)road++;if(road&&road<8)continue}T.push([x,z]);if(n<16&&free(x,z,1.9))put('bed',x,z,r()*TAU,{...any,solid:true,rad:1.5});trees(x,z,kind===2?8+r()*4:7+r()*3,kind===3?(r()<.5?2:r()<.5?0:1):kind===2?2:r()<.5?0:1)}

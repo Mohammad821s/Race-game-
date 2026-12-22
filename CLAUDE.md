@@ -6,15 +6,16 @@ When a release or a working rule changes, update this file too.
 
 ## Current state (2026-12-22)
 
-- Live: v16.54 · bright streets - https://mohammad821s.github.io/Race-game-/
-- v16.54: by day the tar in the shade is grey like the tracks' road, not black (`LIFT` in `zone/tokyo.js`); Balanced mirrors the houses by day and at sunset too. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.53`.
+- Live: v16.55 · pin and route - https://mohammad821s.github.io/Race-game-/
+- v16.55: pin on the full city map with a line along the roads (`zone/route.js`, check `scripts/route-check.mjs`), next turn at the top left, D-pad up opens the map; the green carriage left the plaza; grey shade at sunset too. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.54`.
+- v16.54: by day the tar in the shade is grey like the tracks' road, not black (`LIFT` in `zone/tokyo.js`); Balanced mirrors the houses by day and at sunset too. Undo: tag `checkpoint-v16.53`.
 - v16.53: the dry road of the city mirrors exactly like the race tracks by day and at sunset (his orders; `SHINE` in `zone/tokyo.js`; a dull one needs his yes), no grain on wet pavements. Undo: tag `checkpoint-v16.52`.
 - v16.52: nothing flickers, jumps or sparkles in the town, no loose leaves; `scripts/city-faces.mjs` guards it. Undo: tag `checkpoint-v16.51`.
 - v16.51: opening flight over the crossing (once a visit, any key or tap ends it, `?noflight`), houses built in a worker (`zone/builder.js`: on a slow phone the town stands at the start instead of 11 s later), no branches low over the lanes. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.50`.
 - v16.50: the look of the whole open world built anew on the owner's overnight order (map unchanged): walls, rooms, light, ground, skies, signs, 13,906 real things, day and sunset as good as night, every weather, Sky window (key T), no camera through things in the city and
   on all tracks. **Read `docs/city-look.md` before any work on the city.** Not checked: real phone, controller, sound. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.49`.
 - v16.49: split screen removed completely on the owner's order (one player only). Undo: `git revert` of the v16.49 commit, tag `checkpoint-v16.48`.
-- v16.45: new street layout, full map, Sketchfab furniture, shop fronts. Traffic is only a plan (`docs/city-traffic-plan.md`): no code before the owner's phone report. Read the top of `docs/city-mode-handoff.md`. Undo: `git revert` of the v16.45 commits, tag `checkpoint-v16.44`.
+- v16.45: new street layout, full map, Sketchfab furniture, shop fronts. Traffic was ordered on 2026-12-22 (cars of real makes, no pedestrians; see "In work" in `AGENTS.md`). Read the top of `docs/city-mode-handoff.md`. Undo: `git revert` of the v16.45 commits, tag `checkpoint-v16.44`.
 - v16.47: Miyashita Park, railway, every bridge a single deck, the real street under the park open, faults pass (left: `docs/city-remaining.md`). Undo: tag `checkpoint-v16.46`.
 - v16.46: expressway over Route 246 on supports (scenery only), source files of the city models in `sources/city/`. Undo: tag `checkpoint-v16.45`.
 - Never use the owner's saved GitHub login or any stored credential except to publish a version he approved; models only through the repo's fetch workflow. Anything else: ask him first.

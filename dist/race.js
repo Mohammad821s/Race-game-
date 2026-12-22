@@ -4,6 +4,7 @@ import {menuPad} from './menu-pad.js'
 import {lobby,award,roster,usd,refreshGarageSummary} from './lobby.js'
 import {cityHud} from './zone/minimap.js'
 import {bigMap} from './zone/bigmap.js'
+import {metres} from './zone/route.js'
 import {GRADES,driftScore} from './drift.js'
 import {driftShow} from './driftshow.js'
 import {photoMode} from './photo.js'
@@ -791,10 +792,11 @@ function poll() {
  else if (modal===$('tour') && tap(3)) $('apply').click()
  else if (modal===$('settingsPanel') && (tap(4) || tap(5))) settingsTab(tap(5) ? 1 : -1)
  else if (modal && (tap(1) || state === 'map' && (tap(9) || tap(8)))) modal.close()
- else if (state === 'map') cityMapBox.pad(controller, pressed)
+ else if (state === 'map') cityMapBox.pad(controller, pressed, tap)
  else if (driving) {
   if (tap(9)) pause()
   else if (tap(8)) openPhoto()
+  else if (tap(12)) openMap()
   if (tap(3)) reset()
  } else if (state === 'film') {
   if (tap(0) || tap(1)) end()
@@ -896,7 +898,19 @@ function hud(){
  ghostGap()
  const lapNews=watch.news(clock)
  $('notice').textContent=course.free?(p.flash>0?'Nitro full':p.hit>.15?'Contact':p.burn>.5?'Burnout':p.drift&&Math.abs(p.v)>8?'Drift':''):p.miss?'Returning to track':p.off?'Off road · Return to track':p.returned>0?'Back on track':p.wrong?'Wrong way':lapNews?(lapNews.old?'New best lap ':'Lap saved ')+time(lapNews.time):p.flash>0?'Nitro full':p.hit>.15?'Contact':p.burn>.5?'Burnout':p.drift&&Math.abs(p.v)>8?'Drift':''
- if(course.free)cityHud($('map'),p,mobileWeather);else map($('map'),all)
+ if(course.free)tellWay(cityHud($('map'),p,mobileWeather));else{map($('map'),all);tellWay(null)}
+}
+// The next turn on the way to the pin on the city map, top left.
+let told=''
+function tellWay(q){
+ const line=!q?'':q==='there'?'there':[q.way,metres(q.to),metres(q.left)].join('|')
+ if(line===told)return
+ told=line;const box=$('way');box.hidden=!line
+ if(!line)return
+ const [way,to,left]=line.split('|'),last=way==='end'||way==='there'
+ box.querySelector('use').setAttribute('href','icons/ui.svg#'+({left:'turnleft',right:'turnright',back:'turnback'}[way]||'pin'))
+ box.querySelector('strong').textContent=way==='there'?'Arrived':to
+ box.querySelector('small').textContent=last?'':left+' in all'
 }
 let elapsed=0
 function showFinish(){

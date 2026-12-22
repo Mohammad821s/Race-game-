@@ -23,6 +23,7 @@ signals are scenery and stop nobody.
 | Signs | `dist/zone/signs.js`, `signs*.ktx2` | 158 invented signs and prints in one picture. Codes on the sign mesh (`tone.a`): 0 picture, 1-12 screens, 20 line of light (night), 21 day and night, 30 plain paint, 31 picture on a shutter, 32 poster, 33 paint with slats |
 | Things | `dist/zone/kit.js`, `kit.bin`, `kit.json`, `kit*.ktx2` | 89 kinds of things, 13,906 places: vending machines, bicycles, scooters, planters, boards, bins, air conditioners, tanks, masts, tables, building sites, a shrine, a night market. All in one file of points and one shared picture, drawn in very few calls. `reachOf`: how far the real model reaches before a light card takes over (painted cards farther, because they show it most; what stands in town only a few times never becomes a card). Kind 4 of a point: cut out and painted (far bicycles) |
 | Loose things | `dist/zone/knock.js` | Cones, boxes, bags, boards, bins, bicycles, tables fly when a car hits them, land, roll out, and stand in their place again when the car is far away. They do not slow the car much and never block it |
+| Maps | `dist/zone/minimap.js`, `bigmap.js`, `route.js` | Small map, full map with the pin, the way along the roads (plain numbers, runs in node: `scripts/route-check.mjs`) |
 | Life | `dist/zone/life.js` | Trains on the real lines, signals with a 44 s round, falling blossom and petals on the ground, red lamps on towers |
 | Skies | `sky_day*.webp`, `sky_eve*.webp` | Own skies of the city; the sun stands where it stands over Shibuya |
 | Look | `LOOKS.tokyo`, `tokyoEve`, `tokyoNight` in `dist/look.js` | Sun, air, grading; `cityEye` in `tokyo.js` opens the eye in dark lanes |
@@ -32,7 +33,7 @@ signals are scenery and stop nobody.
 
 Also new in the town: 1,950 -> 3,133 houses (the real ones around the zone took the place of the invented far blocks, trees between them), three heights of Mark City corrected, Miyashita tubes,
 pillars under every deck, fronts and names for the big shops, tree beds, 8 car parks (160 bays), a yard to drift in (249,-282), the shrine (540,235), the night market (151,40), the green
-railway carriage (16,75), the clock (24,33), 20 groves. All names and brands are invented; real names from the map never ship.
+the clock (24,33), 20 groves. All names and brands are invented; real names from the map never ship.
 
 Three kinds of light stay fixed while driving: one static sun shadow (`tokyo.js`), the light volume, and the lamps of the car. `owns(material,{name:texture})` in `light.js` names a picture that only a shader
 knows, so `clearTrack()` frees it: use it for every new one, or the pictures of the city stay in memory after the garage.
@@ -53,7 +54,7 @@ again (`renew`) and the light of the sky is made again (`relight()` in `scene.js
 
 - Nothing may lie in one plane with something else: it flickers while driving. A flag, board or sign keeps 1 cm and more from what is behind it. `scripts/city-faces.mjs` (in `npm test`) finds walls and signs, `coplanar.mjs` every kind of face with its place.
 - The dry road mirrors as the race tracks do, by the owner's order ("asphalt on dry days must match the race tracks exactly"; `docs/city-mode-handoff.md`, order of 2026-12-20 E and older items G). The numbers are the tracks' own (`waterfilm.js`): `SHINE` in `zone/tokyo.js` = near the car, how much more at the flattest,
-  how late that comes, how blurred. Compare with `tune.mjs` (several strengths side by side) and `tmp/trackroad.mjs` (the same light on a race track). Their tar has no shade by day at all; ours keeps the shadows, but `LIFT` makes dry tar in the shade 0.9 of its sky light brighter (v16.54), sunlit tar stays as it is.
+  how late that comes, how blurred. Compare with `tune.mjs` (several strengths side by side) and `tmp/trackroad.mjs` (the same light on a race track). Their tar has no shade by day at all; ours keeps the shadows, but `LIFT` makes dry tar in the shade 0.9 of its sky light brighter by day (v16.54) and 1.0 at sunset (v16.55), sunlit tar stays as it is.
   The houses stand in the mirror on Balanced, High and Ultra in every light (`all` in `scene.js`). A dull road as in photos is `TAR` 1.65 / 2.4 and `SHINE` `[.012,.34,11,.042]` / `[.02,.42,6.2,.042]` for day / sunset and `LIFT` 0 (then `const all=tier>1&&sunset||...` in `scene.js` keeps the houses out of the mirror by day, 50 draws less). It needs his yes.
 - Blurred mirrors (road, wet stone) take their taps with `even()`, never with white noise, and cap each tap at 1.15: otherwise a lamp turns into grain.
 
