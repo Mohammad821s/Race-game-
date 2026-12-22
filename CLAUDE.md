@@ -6,7 +6,8 @@ When a release or a working rule changes, update this file too.
 
 ## Current state (2026-12-22)
 
-- Live: v16.50 · new tokyo - https://mohammad821s.github.io/Race-game-/
+- Live: v16.51 · first flight - https://mohammad821s.github.io/Race-game-/
+- v16.51: opening flight over the crossing (once a visit, any key or tap ends it, `?noflight`), houses built in a worker (`zone/builder.js`: on a slow phone the town stands at the start instead of 11 s later), no branches low over the lanes. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.50`.
 - v16.50: the look of the whole open world built anew on the owner's overnight order (map unchanged): walls, rooms, light, ground, skies, signs, 13,906 real things, day and sunset as good as night, every weather, Sky window (key T), no camera through things in the city and
   on all tracks. **Read `docs/city-look.md` before any work on the city.** Not checked: real phone, controller, sound. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.49`.
 - v16.49: split screen removed completely on the owner's order (one player only). Undo: `git revert` of the v16.49 commit, tag `checkpoint-v16.48`.

@@ -22,6 +22,8 @@ const SKY_F=`
  #endif
 `
 const BEGIN=sun=>T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );',`getDirectionalLightInfo( directionalLight, directLight );\n\t\tzSun=${sun};directLight.color*=zSun;`)
+ // the blue light that hangs over the car: a wall or a bridge right beside it must not burn white, so from 6 m on it grows no more
+ .replace('getPointLightInfo( pointLight, geometryPosition, directLight );','getPointLightInfo( pointLight, geometryPosition, directLight );{vec3 l_=pointLight.position-geometryPosition;directLight.color*=min(1.,dot(l_,l_)*.028);}')
 // Sky light comes from where the sky is open, the sun's return from the town around.  out: how far in front of the face the light is read; occ: extra shade;
 // dull: share of the shine left; open: another measure of the open sky; wet: how much the thing mirrors; spec: a mirror of its own
 // shiny: where the thing mirrors sharply enough to need the sky as it is; elsewhere its blurred picture does (skyPicture)

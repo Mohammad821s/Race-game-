@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.50 · new tokyo** (2026-12-22). Before it: v16.49 · one player.
+- Live: **v16.51 · first flight** (2026-12-22). Before it: v16.50 · new tokyo.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -184,10 +184,11 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-**v16.50 · new tokyo** (2026-12-22, the owner's overnight order; live on Pages a8c7b7c, verified 748 hosted files): the look of the whole open world built anew, the map unchanged. **Read `docs/city-look.md` before any work on the city** (how each part is made, rules that
-are easy to break, how to bake again, checks); numbers: "City look (v16.50)" in `docs/performance.md`. New walls, rooms, ground, light, skies, signs, 13,906 real things (89 kinds), day and sunset as good as night, every weather; **Sky window** (time and weather on
-the spot: button Sky, key T, pause window); loose things fly when hit; trains and working signals (scenery, no traffic). **No camera passes through things**, city and all tracks (`dist/solid.js`; new scenery enters itself through `userData.solids`, `posts`,
-`plants` or `fillSolids`). Abbey GP: two stands moved behind the barrier. Not checked: real phone, real controller, sound by ear. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.49`.
+**v16.51 · first flight** (2026-12-22, the owner's overnight order, branch `city-flight`): the city opens with a nine second flight over the crossing (`zone/flight.js`; once a visit, any key, tap or Skip ends it, `?noflight` leaves it out); the houses are
+built beside the page in a worker (`zone/builder.js`, `beside.js`; without one the page builds as before), so on a slow phone the whole town stands at the start; no branches low over the lanes (`treeturn.mjs`). Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.50`.
+**v16.50 · new tokyo** (2026-12-22; Pages a8c7b7c, 748 files verified): the look of the whole open world built anew, the map unchanged. **Read `docs/city-look.md` before any work on the city** (how each part is made, rules that
+are easy to break, how to bake again, checks); numbers in `docs/performance.md`. **Sky window** (button Sky, key T); trains and signals are scenery, no traffic. **No camera passes through things**, city and all tracks (`dist/solid.js`;
+new scenery enters itself through `userData.solids`, `posts`, `plants` or `fillSolids`). Not checked: real phone, real controller, sound by ear. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.49`.
 **v16.49**: split screen is gone, one player. **v16.48**: 1,583 entrances (now 1,905) and 12 original anime ads (`docs/city-buildings.md`).
 **City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2 (traffic, people, missions) is NOT started.
 Bake tools: `sources/city/tools/`; older ones and shots outside the repo (`D:/Projects/_tokyo`, `D:/Projects/_shibuya`). Rules, gaps, undo of the streets and decks: `docs/city-mode-handoff.md`.

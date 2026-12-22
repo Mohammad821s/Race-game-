@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import {serve,chromium,GPU} from './lib.mjs'
 export const DIST=(process.env.DIST||'D:/Projects/Race-game-/dist/').replace(/([^/])$/,'$1/')
-export async function open({port=+process.env.PORT||8301,width=1600,height=900,query='',track=8,light='day',quality='High',distance='Normal',car=0,driver='m',camera='normal',count=2,uncapped=true,dpr=1,mobile=false,cpu=0,hook,rain,patch=[]}={}){
+export async function open({port=+process.env.PORT||8301,width=1600,height=900,query='',track=8,light='day',quality='High',distance='Normal',car=0,driver='m',camera='normal',count=2,uncapped=true,dpr=1,mobile=false,cpu=0,slow=cpu,fly=false,hook,rain,patch=[]}={}){
  const server=await serve({'/':DIST},port)
  const browser=await chromium.launch({channel:'msedge',headless:true,args:[...GPU,...(uncapped?['--disable-gpu-vsync','--disable-frame-rate-limit']:[])]})
  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,serviceWorkers:'block',...(mobile?{isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 13; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36'}:{})}),page=await ctx.newPage()
@@ -17,9 +17,10 @@ export async function open({port=+process.env.PORT||8301,width=1600,height=900,q
   t=t.replace("  if(dome.visible){\n   fade=Math.min(1,fade+dt/1.25)","  if(window.__cam){const k=window.__cam;C.position.set(...k.p);C.lookAt(...k.t);C.fov=k.fov||54;C.near=.12;C.updateMatrixWorld()}\n  if(dome.visible){\n   fade=Math.min(1,fade+dt/1.25)")
   await r.fulfill({body:t,contentType:'text/javascript'})})
  for(const f of new Set(patch.map(p=>p.file)))await page.route('**/'+f,r=>{let t=fs.readFileSync(DIST+f,'utf8').replace(/\r\n/g,'\n');for(const q of patch)if(q.file===f){if(!t.includes(q.from))throw Error('patch does not fit '+f+': '+q.from.slice(0,60));t=t.replace(q.from,()=>q.to)}return r.fulfill({body:t,contentType:'text/javascript'})})
+ if(slow>1)await page.route('**/zone/builder.js',r=>{let t=fs.readFileSync(DIST+'zone/builder.js','utf8').replace(/\r\n/g,'\n');const a='const o=r.value,move=[]',b="onmessage=async({data:{key,size,opts,body,det}})=>{";if(!t.includes(a)||!t.includes(b))throw Error('builder.js: the brake does not fit');t=t.replace(a,`{const e=performance.now()+(performance.now()-__t)*${slow-1};while(performance.now()<e);}const o=r.value,move=[]`).replace('do r=g.next()','const __t=performance.now();do r=g.next()').replace('const Z=await r.json();','const __s=performance.now(),Z=await r.json();').replace('return {Z,cells:zoneIndex(Z,{size}).cells}','{const cells=zoneIndex(Z,{size}).cells,e=performance.now()+(performance.now()-__s)*'+(slow-1)+';while(performance.now()<e);return {Z,cells}}');return r.fulfill({body:t,contentType:'text/javascript'})})
  if(cpu){const c=await ctx.newCDPSession(page);await c.send('Emulation.setCPUThrottlingRate',{rate:cpu})}
  const wx=query.includes('rain=')||rain!==undefined?`cloud=${rain?.8:0}&rain=${rain??0}&wind=.3&direction=1&fog=${rain?.2:0}&lightning=0`:'cloud=0&rain=0&wind=.2&direction=1&fog=0&lightning=0'
- await page.goto('http://127.0.0.1:'+port+'/?'+wx+(query?'&'+query:''))
+ await page.goto('http://127.0.0.1:'+port+'/?'+wx+(fly?'':'&noflight=1')+(query?'&'+query:''))   // the opening flight only where a test asks for it
  await page.waitForFunction(()=>window.__race&&!document.getElementById('start').disabled,null,{timeout:240000})
  return {browser,ctx,page,log,async close(){await browser.close();server.close()}}
 }

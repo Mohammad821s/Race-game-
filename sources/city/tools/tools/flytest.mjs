@@ -2,8 +2,10 @@
 import {track} from './track.mjs'
 import {open,race,draw,settle,put} from './game.mjs'
 const CITY=[[48,4,-90],[-52,-52,-60],[190,-14,80],[30,246,65],[-462,117,-10],[218,177,-104]]
+// the page forgets the shapes of the houses once they are on the graphics card (tokyo.js, handOver); a test that measures them keeps them
+const KEEP=[{file:'zone/tokyo.js',from:'a.onUpload(up);return m}',to:'0;return m}'}]
 for(const id of process.argv[2].split(',')){
- const city=id==='city',t0=Date.now(),g=city?await open({quality:'High',width:480,height:270}):await track(+id,{quality:'High',width:480,height:270});let sum={flights:0,stopped:0,through:0},names={},intro=''
+ const city=id==='city',t0=Date.now(),g=city?await open({patch:KEEP,quality:'High',width:480,height:270}):await track(+id,{quality:'High',width:480,height:270});let sum={flights:0,stopped:0,through:0},names={},intro=''
  try{
   if(city)await race(g.page)
   else intro=await g.page.evaluate(async()=>{const R=window.__race,D=R.display.dbg,sp=D.scene.userData.space,c=await import('/circuit.js'),bad=[];for(let i=0;i<3;i++)sp.read(D.scene,c.buildings,0,true);for(let i=0;i<=200;i++){R.display.intro(i/200);R.display.drive(R.all,1/20,480,270,null,R.currentProfile(),0);const p=D.C.position;if(sp.hit(p.x,p.y,p.z,.15))bad.push([i/200,...p.toArray().map(v=>+v.toFixed(1))])}R.display.intro(null);return 'intro inside '+bad.length+(bad.length?' '+JSON.stringify(bad.slice(0,6)):'')})
