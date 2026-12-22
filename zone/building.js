@@ -149,7 +149,7 @@ export function building(ch,b,cs,lights,detail,H,door){
     for(const s of[-1,1]){const e=Pt(f,o0+wd/2);lights.push([e[0]+tx*s*.9,e[1]+tz*s*.9,art[4],art[5],art[6],wd*ht*.3,y0+ht/2,tx*s,tz*s])}}
    const strip=(f0,f1,o,y0,y1,ink)=>{face(S,Pt(f1,o),Pt(f0,o),y0,y1,n,ZERO,ink,20)}
    // a ledge or a canopy
-   const ledge=(f0,f1,y,th,out,col=[.82,.82,.84],lay=L.blank)=>{const p=Pt(f1,out),q=Pt(f0,out),s=Pt(f0,0),t=Pt(f1,0),u=(f1-f0)*l/W;if(out>.5)solid(p,q,s,t,y,y+th);x.quad([p[0],y,p[1]],[q[0],y,q[1]],[q[0],y+th,q[1]],[p[0],y+th,p[1]],n,[[0,.3],[u,.3],[u,.3+th/3.3],[0,.3+th/3.3]],col,lay);x.quad([q[0],y+th,q[1]],[s[0],y+th,s[1]],[t[0],y+th,t[1]],[p[0],y+th,p[1]],[0,1,0],[[0,0],[0,out/3],[u,out/3],[u,0]],col,L.roofslab);x.quad([p[0],y,p[1]],[t[0],y,t[1]],[s[0],y,s[1]],[q[0],y,q[1]],[0,-1,0],[[0,0],[0,out/3],[u,out/3],[u,0]],col.map(v=>v*.75),L.roofslab)
+   const ledge=(f0,f1,y,th,out,col=[.82,.82,.84],lay=L.blank)=>{y-=.007;const p=Pt(f1,out),q=Pt(f0,out),s=Pt(f0,0),t=Pt(f1,0),u=(f1-f0)*l/W;if(out>.5)solid(p,q,s,t,y,y+th);x.quad([p[0],y,p[1]],[q[0],y,q[1]],[q[0],y+th,q[1]],[p[0],y+th,p[1]],n,[[0,.3],[u,.3],[u,.3+th/3.3],[0,.3+th/3.3]],col,lay);x.quad([q[0],y+th,q[1]],[s[0],y+th,s[1]],[t[0],y+th,t[1]],[p[0],y+th,p[1]],[0,1,0],[[0,0],[0,out/3],[u,out/3],[u,0]],col,L.roofslab);x.quad([p[0],y,p[1]],[t[0],y,t[1]],[s[0],y,s[1]],[q[0],y,q[1]],[0,-1,0],[[0,0],[0,out/3],[u,out/3],[u,0]],col.map(v=>v*.75),L.roofslab)
     if(out>.3)for(const [f,s2]of[[f0,1],[f1,-1]]){const e=Pt(f,out),i0=Pt(f,0),q2=s2>0?[e,i0]:[i0,e];x.quad([q2[0][0],y,q2[0][1]],[q2[1][0],y,q2[1][1]],[q2[1][0],y+th,q2[1][1]],[q2[0][0],y+th,q2[0][1]],[tx*s2,0,tz*s2],[[0,.3],[out/W,.3],[out/W,.4],[0,.4]],col,lay)}}
    const art=(k,n)=>SG[k][seq(k,SG[k].length)],board=k=>{const a=SG.H[k]||SG.H.misc;return a[seq('h'+k,a.length)]},floorY=q=>yg+g+q*(top-yg-g)/floors
    // ---- corners at the crossing with a face of their own
@@ -162,7 +162,7 @@ export function building(ch,b,cs,lights,detail,H,door){
     if(s[2]&&wd>2.2){const bw=Math.min(4.8,wd*.9);boxed(m,bw,yg+g-1.04,yg+g-1.04+Math.min(.78,bw/5.33*.98),0,.2,board(s[2]),.92,{glow:.8})}
     // cloth over the window, flags by the door
     if((key==='cafe'||key==='bakery'||key==='tavern'||key==='old'&&r()<.5)&&wd>3){const a=art('A'),u=uvOf(a),p=Pt(f1-.25/l,1.05),q=Pt(f0+.25/l,1.05),s2=Pt(f0+.25/l,.02),t=Pt(f1-.25/l,.02),y1=yg+g-1.12,y0=y1-.42;solid(p,q,s2,t,y0-.2,y1);const rp=Math.max(.2,wd/5.4);const U=[[u[0],u[1]],[u[0]+(u[2]-u[0])*rp,u[1]],[u[0]+(u[2]-u[0])*rp,u[3]],[u[0],u[3]]];S.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[s2[0],y1,s2[1]],[t[0],y1,t[1]],[nx*.38,.92,nz*.38],U,[.9,.9,.9],0);S.quad([q[0],y0,q[1]],[p[0],y0,p[1]],[t[0],y1,t[1]],[s2[0],y1,s2[1]],[-nx*.38,-.92,-nz*.38],U,[.55,.55,.55],0);S.quad([p[0],y0-.2,p[1]],[q[0],y0-.2,q[1]],[q[0],y0,q[1]],[p[0],y0,p[1]],n,U,[.9,.9,.9],0);S.quad([q[0],y0-.2,q[1]],[p[0],y0-.2,p[1]],[p[0],y0,p[1]],[q[0],y0,q[1]],[-nx,0,-nz],U,[.6,.6,.6],0)}
-    if((key==='ramen'||key==='curry'||key==='tavern'||key==='drug'||key==='game'||key==='izakaya')&&r()<.55&&wd>3)for(let q=0,nq=1+Math.floor(r()*2);q<nq;q++){const f=f0+(.06+q*.86)*(f1-f0),a=art('N'),u=uvOf(a),o=.42,p=Pt(f,o),e=Pt(f+.5/l,o),yy=y+.5;face(S,e,p,yy,yy+1.65,n,u,[.95,.95,.95],0);face(S,p,e,yy,yy+1.65,[-nx,0,-nz],[u[2],u[1],u[0],u[3]],[.7,.7,.7],0);face(S,Pt(f+.02/l,o),Pt(f-.02/l,o),y,yy+1.72,n,ZERO,[.75,.76,.78],30)}}
+    if((key==='ramen'||key==='curry'||key==='tavern'||key==='drug'||key==='game'||key==='izakaya')&&r()<.55&&wd>3)for(let q=0,nq=1+Math.floor(r()*2);q<nq;q++){const f=f0+(.06+q*.86)*(f1-f0),a=art('N'),u=uvOf(a),o=.4,p=Pt(f,o),e=Pt(f+.5/l,o),yy=y+.5;face(S,e,p,yy,yy+1.65,n,u,[.95,.95,.95],0);face(S,p,e,yy,yy+1.65,[-nx,0,-nz],[u[2],u[1],u[0],u[3]],[.7,.7,.7],0);for(const s of[1,-1])face(S,Pt(f+s*.02/l,o+s*.012),Pt(f-s*.02/l,o+s*.012),y,yy+1.72,[nx*s,0,nz*s],ZERO,[.75,.76,.78],30)}}      // the pole stands clear of its cloth, or the two flicker
    // a ledge between the shops and the storeys, and what hangs over the pavement
    if(l>3&&h>6&&!b.lm){const deep=st==='tower'?1.5:st==='office'||st==='retail'?.55+r()*.7:r()<.6?.22+r()*.3:0;if(deep)ledge(.004,.996,yg+g-.14,st==='tower'?.34:.2,deep,tint.map(v=>v*.6+.25));if(podium)ledge(0,1,yg+g+podium-.2,.4,.5)
     if(!tall&&r()<.35&&floors>2)for(let q=1;q<floors;q++)ledge(0,1,floorY(q)-.09,.16,.14,tint.map(v=>v*.7+.2))}
@@ -181,7 +181,7 @@ export function building(ch,b,cs,lights,detail,H,door){
    // tenants' directory beside the stairs, blades up the edges of the house
    if(shops&&floors>=1&&l>3&&!tall)for(const f of l>11?[.035,.965]:[r()<.5?.05:.95])if(r()<busy*.95){const nS=1+Math.floor(r()*Math.min(5,floors*.9));let y=yg+g+.35;for(let q=0;q<nS;q++){const ht=2.6+Math.floor(r()*3)*.65,wd=ht/3.75;if(y+ht>top+.4)break;blade(f,y,ht,Math.min(1.15,wd),art('V'));y+=ht+.18}}
    if(shops&&floors>=3&&l>6&&r()<busy*.6){const y0=yg+g+.6+r()*1.5;if(y0+5<top)boxed(.2+r()*.6,1.4,y0,y0+5.25,0,.26,art('V'),.95)}
-   if(shops&&floors>=2&&l>5&&r()<busy*.6){const y0=floorY(1+Math.floor(r()*Math.min(3,floors-1)))+.4;boxed(.25+r()*.5,1.5,y0,y0+1.5,.12,.34,art('S'),.95)}
+   if(shops&&floors>=2&&l>5&&r()<busy*.6){const y0=floorY(1+Math.floor(r()*Math.min(3,floors-1)))+.4;boxed(.25+r()*.5,1.5,y0,y0+1.5,.12,.46,art('S'),.95)}
    // tenant boards, one per floor
    if(floors>=3&&l>6.5&&r()<busy*.8&&!tall&&upper!==L.show){const nT=Math.min(floors-1,hot?8:lane?5:3),wd=Math.min(5.6,l*.42),ht=wd/5.33,kinds=['tavern','game','stairs','grill','street','drug','curry','misc','izakaya','barber'];for(const fx of l>16?[wd/2/l+.05,1-wd/2/l-.05]:[r()<.5?wd/2/l+.07:1-wd/2/l-.07])for(let q=0;q<nT;q++){const y0=floorY(q)+.06;if(y0+ht<top-.5&&(hot||r()<.75))boxed(fx,wd,y0,y0+ht,0,.2,board(kinds[Math.floor(r()*kinds.length)]),.95)}}
    // big pictures: screens and printed boards on frames
@@ -203,7 +203,7 @@ export function building(ch,b,cs,lights,detail,H,door){
    lights.push([(p[0]+q[0])/2+nx*1.5,(p[1]+q[1])/2+nz*1.5,.7,.8,1,(f1-f0)*l*(y1-y0)*.12,(y0+y1)/2,nx,nz]);u+=(f1-f0)*l}}
  if(S&&CROWN[b.id]!==undefined&&h-mn>6)crowns(b,S,lights,CROWN[b.id],top,h-mn,solid)
  // a house that bridges a street shows its underside, with lamps let into it
- if(b.cap&&mn>.5){const {v,i:ix}=b.cap,k=w.p.length/3,y=yg+mn+.02;for(let q=0;q<v.length;q+=2)w.v(v[q]/100,y,v[q+1]/100,0,-1,0,v[q]/100/W,v[q+1]/100/2.7,[.62,.61,.6],L.roofslab);for(let q=0;q<ix.length;q+=3)w.i.push(k+ix[q],k+ix[q+2],k+ix[q+1])}
+ if(b.cap&&mn>.5){const {v,i:ix}=b.cap,k=w.p.length/3,y=yg+mn+.034;for(let q=0;q<v.length;q+=2)w.v(v[q]/100,y,v[q+1]/100,0,-1,0,v[q]/100/W,v[q+1]/100/2.7,[.62,.61,.6],L.roofslab);for(let q=0;q<ix.length;q+=3)w.i.push(k+ix[q],k+ix[q+2],k+ix[q+1])}
  if(b.cap)roof(ch,b,{r,w,x,S,top,yg,h,st,tint,tall,lights,zone})
 }
 // Flat roofs of the town: bare concrete, the green and grey coats that keep the rain out, a few red ones.
