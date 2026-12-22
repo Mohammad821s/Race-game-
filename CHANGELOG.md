@@ -5,6 +5,12 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.56 whole car, branch `car-body` from v16.55. Claude, a fault found while testing the traffic: after a race, back in the city, the player's car had no body, only its window frames, lamps and driver (seen by day and in rain at night, on Balanced and Performance). It came with the town's light on the cars in v16.50: v16.49 passes the new check, v16.51 and v16.55 fail it.
+  - Cause: three.js keeps one set of shader values for a material, the one of the shader built last, but uses shaders it built before again. In the city a car wears the town's light. After the garage and a race it got its old town shader back, with the values of the track: 14 pictures and numbers were missing, two kinds of picture shared one place, and WebGL refuses such a draw (`GL_INVALID_OPERATION`, 256 times).
+  - Repair: fourth change in `scripts/three-patch.mjs`: a new set takes over what the set before it held and it lacks itself. Costs nothing per picture. It also covers rain on a car in a second wet race.
+  - New release check `scripts/perf/back.mjs` (city, garage, a race, the city again; day on Balanced, rain at night on Performance): no shader may miss a value, the graphics card may refuse nothing. v16.55 fails it with 29 and 34 materials.
+  - Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.55`.
+
 - 2026-12-22 v16.55 pin and route published (main merge f13bf99, Pages 4c9ead7). Release checks passed with 64 scenery comparisons. The live label and all 752 hosted files matched.
 
 - 2026-12-22 v16.55 pin and route, branch `golden-hour` from v16.54. Claude, the owner's order of the afternoon: a pin on the city map with a line along the roads only, never through houses; the green carriage does not belong in the plaza. Traffic with real makes and real trains (the same order) come next, see "In work" in `AGENTS.md`.
