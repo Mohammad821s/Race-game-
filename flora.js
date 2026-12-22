@@ -91,14 +91,22 @@ export function plant(name,small=false){
  }).catch(e=>{files.delete(key);problem('plant '+name+': '+String(e?.message||e).slice(0,120));console.warn('plant missing',name,e);throw e}))
  return files.get(key)
 }
+// A street tree: what hangs lower than this (metres of the model) round the trunk is cut, as a city does over its lanes.
+export function pruned(g,low){
+ const q=new T.BufferGeometry(),p=g.attributes.position,ix=g.index.array,keep=[],stays=v=>p.getY(v)>low||Math.hypot(p.getX(v),p.getZ(v))<.45
+ for(const k in g.attributes)q.setAttribute(k,g.attributes[k])
+ for(let i=0;i<ix.length;i+=3)if(stays(ix[i])||stays(ix[i+1])||stays(ix[i+2]))keep.push(ix[i],ix[i+1],ix[i+2])
+ q.setIndex(keep);q.boundingBox=g.boundingBox;return q
+}
 const CELL=40
 // spots: {x,z,y,k (size),a (turn),tint:[r,g,b]}. kind: tree, bush or ground, a row group of distances.js.
 export async function field(S,renderer,name,kind,spots,detail,snow=false){
  const small=!!S.userData.small,p=await plant(name,small)
  if(small)later(S,()=>plant(name).then(full=>{files.delete('lean '+name);if(!S.userData.disposed)swap([p.map,p.bark].filter(Boolean),[full.map,full.bark].filter(Boolean))}))
  if(S.userData.disposed||!spots.length)return ()=>{}
- (S.userData.plants||=[]).push({near:p.levels.near,spots,kind})   // trees are solid for the cameras (solid.js)
- const {near,mid}=p.levels,material=plantMaterial(p.map,p.bark,p.height,snow),depth=kind==='ground'?null:shade(p.map)
+ const {near,mid}=detail.prune?Object.fromEntries(Object.entries(p.levels).map(([k,g])=>[k,pruned(g,detail.prune)])):p.levels
+ ;(S.userData.plants||=[]).push({near,spots,kind})   // trees are solid for the cameras (solid.js)
+ const material=plantMaterial(p.map,p.bark,p.height,snow),depth=kind==='ground'?null:shade(p.map)
  const dummy=new T.Object3D(),colour=new T.Color(),cells=new Map(),size=p.levels.near.boundingBox,wide=Math.hypot(Math.max(-size.min.x,size.max.x),Math.max(-size.min.z,size.max.z))
  let widest=0
  for(const s of spots){

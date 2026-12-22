@@ -33,6 +33,7 @@ import {createSea} from './sea.js'
 import {profiles,distanceScale} from './quality.js'
 import {D,applyDistances,photoDistances,measureView,look as lookAhead} from './distances.js'
 import {town,cityEye,cityMood} from './zone/tokyo.js'
+import {flight} from './zone/flight.js'
 import {townLit,thrift} from './zone/walls.js'
 import {skyPicture} from './zone/light.js'
 let freeLift=0
@@ -895,15 +896,20 @@ export function graphics(el){
    if(shot===2)C.position.set(x+side*(4+u*4),5+u*6,z+6+u*7)
    C.lookAt(x,.66,z);C.fov=(w<h?68:42)+[2,-2,6][shot]
   }
-  if(introTime!==null)flyover(all,introTime)
-  if(course.free&&all[0]){freeLift+=(height(all[0].x,all[0].z)-freeLift)*Math.min(1,dt*8);C.position.y+=freeLift;C.updateMatrixWorld();if(wet){wet.position.y=height(all[0].x,all[0].z);wet.updateMatrixWorld()}}
+  if(course.free&&all[0])freeLift+=(height(all[0].x,all[0].z)-freeLift)*Math.min(1,dt*8)
+  // On the opening flight the town is shown from where the camera is, not from the car.
+  const flies=introTime!==null&&!!course.free
+  if(flies)flight(C,introTime,freeLift)
+  else if(introTime!==null)flyover(all,introTime)
+  const ex=flies?C.position.x:x,ez=flies?C.position.z:z
+  if(course.free&&all[0]){C.position.y+=freeLift;C.updateMatrixWorld();if(wet){wet.position.y=height(all[0].x,all[0].z);wet.updateMatrixWorld()}}
   // No camera of the race goes through a wall, a bridge, a tree or a lamp.
   {const space=scene.userData.space.read(scene,course.free?NONE:buildings,introTime===null?1.2:4)
    if(!inCar&&introTime===null){const lift=course.free?freeLift:0;if(replay)aimAt.set(x,.66+lift,z);else aimAt.set(x+s*(mode==='immersive'?5:7),.95+lift,z-c*(mode==='immersive'?5:7));arm(space,C,x,1.2+lift,z,dt,aimAt)&&C.updateMatrixWorld()}}
   if(dome.visible){
    fade=Math.min(1,fade+dt/1.25)
    air(replay?0:all[0].lightning??0,scale)
-   if(course.free)R.toneMappingExposure=look.exposure*cityEye(x,z,s,c,dt,look.eye??0)
+   if(course.free)R.toneMappingExposure=look.exposure*cityEye(ex,ez,s,c,dt,look.eye??0)
   }
   waveTime.value=now%600
   if(seaPending&&seaPending.S===scene){
@@ -918,7 +924,7 @@ export function graphics(el){
   measureView(h,C.fov)
   C.getWorldDirection(view3)
   lookAhead(profiles.indexOf(profile)<2&&!replay&&introTime===null,C.position,view3.x,view3.z,profile.shadows>0)
-  begin('scenery');breeze(now);weather(x,z,now,0,player,dt);end()
+  begin('scenery');breeze(now);weather(ex,ez,now,0,player,dt);end()
   if(!wetMat.uniforms.reflected.value){
    const near=buildings.filter(b=>Math.hypot(b.x-x,b.z-z)<420&&(b.x-x)*s-(b.z-z)*c>-20).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))
    wetMat.uniforms.blocks.value.forEach((v,i)=>{const b=near[i];b?v.set(b.x,b.z,b.w,b.height):v.set(0,0,0,0)})
