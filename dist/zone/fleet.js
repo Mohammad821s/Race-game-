@@ -38,8 +38,8 @@ export function carMaterial(pages,{glass=false,beat={value:0},plates=[0,0,1,1],f
     if(kind==1&&!gl_FrontFacing)diffuseColor.rgb=vec3(.03,.03,.032);else if(kind==1||kind==10)lacquer(vTone.rgb,kind==1?1.:pic.a);
     bool head=(state&1)!=0,brake=(state&2)!=0,blink=fract(carBeat*1.45)<.5;float lens=mix(.3,1.,smoothstep(.02,.5,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))));
     if(kind==6)cLamp=head?vec3(1.,.95,.86)*3.3*lens:vec3(0.);
-    else if(kind==7)cLamp=vec3(1.,.012,.006)*(brake?1.9:head?.5:0.)*lens;
-    else if(kind==13)cLamp=vec3(1.,.012,.006)*(brake?2.6:0.);
+    else if(kind==7)cLamp=vec3(1.,.002,.012)*(brake?mix(.9,1.9,zNight):head?.5:0.)*lens;
+    else if(kind==13)cLamp=vec3(1.,.002,.012)*(brake?mix(1.1,2.4,zNight):0.);
     else if(kind==8)cLamp=vec3(1.,.36,.02)*((state&4)!=0&&blink?2.6:0.);
     else if(kind==9)cLamp=vec3(1.,.36,.02)*((state&8)!=0&&blink?2.6:0.);
     else if(kind==5)diffuseColor.rgb=vec3(.012,.014,.015);`}`)
@@ -90,7 +90,7 @@ export async function fleet(S,beat,J,{tier=2,low=false,night=false,file,R,pictur
  const lm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{gain:{value:1}},
   vertexShader:`attribute vec4 at,shine;varying vec2 q;varying vec3 c;uniform float gain;
    void main(){q=position.xy;vec3 eye=cameraPosition-at.xyz;float far=length(eye);eye/=far;vec2 way=vec2(sin(at.w),-cos(at.w));float face=smoothstep(.02,.75,dot(eye.xz,way));
-    vec3 col=shine.w<.5?vec3(1.,.93,.8):shine.w<1.5?vec3(1.,.06,.025):vec3(1.,.42,.04);c=col*shine.x*face*gain*exp(-far*.0035);
+    vec3 col=shine.w<.5?vec3(1.,.93,.8):shine.w<1.5?vec3(1.,.035,.03):vec3(1.,.42,.04);c=col*shine.x*face*gain*exp(-far*.0035);
     vec4 v=viewMatrix*vec4(at.xyz+vec3(way.x,0.,way.y)*.06,1.);v.xy+=position.xy*max(shine.y,far*.0032);gl_Position=projectionMatrix*v;vec4 n=projectionMatrix*vec4(v.xyz*(1.-min(.5,.3/far)),1.);gl_Position.z=n.z/n.w*gl_Position.w;if(shine.x*face<.01)gl_Position=vec4(2.,2.,2.,1.);}`,
   fragmentShader:`varying vec2 q;varying vec3 c;void main(){float d=dot(q,q),a=exp(-d*5.5)*(1.-smoothstep(.6,1.,d))+.9*exp(-d*60.);gl_FragColor=vec4(c*a,1.);
    #include <tonemapping_fragment>

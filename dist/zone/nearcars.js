@@ -69,8 +69,8 @@ export function nearMaterial(pages,fine,{glass=false,beat={value:0},plain=false,
     ${glass?'':'if(gl_FrontFacing&&(kind==1||kind==10))lacquer(kind==1?diffuseColor.rgb:vCoat.rgb,kind==1||!has?1.:pic.a);det.z=mix(det.z,.07,cCoat);'}float lampy=has?pic.a:1.;
     bool head=(state&1)!=0,brake=(state&2)!=0,blink=fract(carBeat*1.45)<.5;float top=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),lens=mix(.3,1.,smoothstep(.02,.5,top)),red=smoothstep(.62,.9,(diffuseColor.r-max(diffuseColor.g,diffuseColor.b))/max(diffuseColor.r,.01));
     if(kind==6)cLamp=head?vec3(1.,.95,.86)*3.3*lens:vec3(0.);
-    else if(kind==7)cLamp=vec3(1.,.012,.006)*(brake?1.9:head?.5:0.)*lens*red;
-    else if(kind==13)cLamp=vec3(1.,.012,.006)*(brake?2.6:0.);
+    else if(kind==7)cLamp=vec3(1.,.002,.012)*(brake?mix(.9,1.9,zNight):head?.5:0.)*lens*red;
+    else if(kind==13)cLamp=vec3(1.,.002,.012)*(brake?mix(1.1,2.4,zNight):0.);
     else if(kind==8)cLamp=vec3(1.,.36,.02)*((state&4)!=0&&blink?2.6:0.);
     else if(kind==9)cLamp=vec3(1.,.36,.02)*((state&8)!=0&&blink?2.6:0.);cLamp*=lampy;`)
    .replace('#include <color_pars_fragment>','').replace('#include <color_fragment>','')
@@ -86,15 +86,16 @@ export function nearMaterial(pages,fine,{glass=false,beat={value:0},plain=false,
  return m
 }
 // ---- which kinds are here.  most: so many full cars at once, by tier; kept: so many kinds stay on the graphics card
-const MOST=[3,5,8,12],KEPT=[3,5,7,10],WHEELS=4
+const MOST=[2,4,8,12],KEPT=[3,5,7,10],WHEELS=4
 // picture(name, small, srgb): a page of a car as a stack of one.  R: the renderer, which gets a new kind in small steps
 export function showroom({R,tier=2,low=false,beat,plates,picture,dir='zone/cars/'}){
  const group=new T.Group(),kinds=new Map(),K=new T.Matrix4(),M=new T.Matrix4(),s=low?'_s':'';const asked=[];let clock=0,busy=0,gone=false,round=0
  group.name='zone prop cars near'                                    // never in the mirror: the light version stands there for it (fleet.js)
  const mesh=(g,m,n,glass)=>{const q=new T.InstancedMesh(g,m,n);q.instanceMatrix.setUsage(T.DynamicDrawUsage);g.setAttribute('coat',new T.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(T.DynamicDrawUsage));q.frustumCulled=false;q.receiveShadow=!glass;q.count=0;if(glass)q.renderOrder=3;return q}
- // two cars of nothing, so that the shaders are ready before the first real one is here
+ // two cars of nothing: they stand in the first pictures, so that all is made ready for the first real one before anybody drives
+ const seeds=[];let seen=0
  {const g=()=>{const g=new T.BufferGeometry();for(const [name,A,k,norm]of[['position',Int16Array,4,false],['normal',Int16Array,2,true],['uv',Uint16Array,2,true],['tone',Uint8Array,4,true],['make',Uint8Array,4,false]])g.setAttribute(name,new T.BufferAttribute(new A(3*k),k,norm));g.setIndex(new T.BufferAttribute(new Uint32Array(3),1));return g}
-  for(const glass of[false,true]){const q=mesh(g(),nearMaterial(null,null,{glass,beat,plates}),1,glass);q.visible=false;group.add(q)}}
+  for(const glass of[false,true]){const q=mesh(g(),nearMaterial(null,null,{glass,beat,plates}),1,glass);q.count=1;group.add(q);seeds.push(q)}}
  const drop=k=>{kinds.delete(k.id);for(const q of k.meshes||[]){group.remove(q);q.geometry.dispose();q.dispose()}for(const m of k.mats||[])m.dispose();for(const t of k.pages||[])t?.dispose()}
  // what the graphics card holds the page need not hold a second time
  const once=g=>{const up=function(){this.array=new this.array.constructor(0)};for(const n of['position','normal','uv','tone','make'])g.attributes[n].onUpload(up);g.index.onUpload(up);return g}
@@ -112,7 +113,7 @@ export function showroom({R,tier=2,low=false,beat,plates,picture,dir='zone/cars/
   begin(){round++;asked.length=0;for(const k of kinds.values())k.n=0},
   put(k,O,wheels,r,g,b,state){const i=k.n;if(i>=k.most)return false;k.n++;K.makeScale(k.size,k.size,k.size);for(const q of[k.body,k.glass])if(q){q.setMatrixAt(i,M.multiplyMatrices(O,K));q.geometry.attributes.coat.setXYZW(i,r,g,b,state)}
    for(let j=0;j<WHEELS;j++){k.wheel.setMatrixAt(i*WHEELS+j,M.multiplyMatrices(wheels[j],K));k.wheel.geometry.attributes.coat.setXYZW(i*WHEELS+j,r,g,b,state)}return true},
-  end(dt=0){clock+=dt;asked.sort((a,b)=>a.d-b.d);if(asked.length>KEPT[tier])asked.length=KEPT[tier]
+  end(dt=0){clock+=dt;if(seen<9&&++seen===9)for(const q of seeds)q.visible=false;asked.sort((a,b)=>a.d-b.d);if(asked.length>KEPT[tier])asked.length=KEPT[tier]
    for(const t of asked){let k=kinds.get(t.id);if(k?.lost!==undefined){if(clock-k.lost>20)kinds.delete(t.id);continue}if(!k){if(busy>1)continue;kinds.set(t.id,k={id:t.id,t,n:0});fetchKind(k)}k.seen=clock}
    if(kinds.size>KEPT[tier]){let old=null;for(const k of kinds.values())if(k.seen!==clock&&!k.n&&(!old||k.seen<old.seen))old=k;if(old)drop(old)}
    let up=false;for(const k of kinds.values()){if(k.steps?.length&&!up){k.steps.shift()();up=true}

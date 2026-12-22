@@ -23,6 +23,10 @@ export function network(J){
   for(let i=0;i<n;i++){const s=min(g.len,i*2),h0=way(g,s-1.7),h1=way(g,s+1.7),turn=wrap(h1-h0)/(min(g.len,s+1.7)-max(0,s-1.7)||1),k=abs(turn);bend[i]=k>.016?1:0;if(k>.002)g.r=min(g.r,1/k);v[i]=min(g.top,sqrt(SIDE/max(k,1e-3)))}
   for(let i=n-2;i>=0;i--)v[i]=min(v[i],sqrt(v[i+1]**2+2*EASY*2))
   g.x0=min(...g.x);g.x1=max(...g.x);g.z0=min(...g.z);g.z1=max(...g.z)}
+ // who waits at the end of a lane leaves room for those who turn across in front of it, their rear wheels cut the corner: so many metres before the line it stops
+ for(const l of seg.slice(0,first)){l.back=0;if(!l.outs.length)continue;const h=way(l,l.len),sn=sin(h),cs=cos(h),ex=l.x[l.x.length-1],ez=l.z[l.z.length-1]
+  for(const k of seg.slice(first)){if(k.a===l||k.junction!==l.outs[0].junction)continue;const R=k.turn==='s'?1.2:1.6;for(let s=0;s<=k.len;s+=.4){const p=point(k,s),dx=p[0]-ex,dz=p[1]-ez,b=dz*cs-dx*sn,w=max(0,abs(dx*cs+dz*sn)-.95);if(b<2&&w<R)l.back=max(l.back,b+sqrt(R*R-w*w)-.5)}}
+  l.back=min(l.back,3)}
  return {seg,lanes:seg.slice(0,first),links:seg.slice(first),sig:J.sig}
 }
 const O=[0,0]
@@ -153,15 +157,15 @@ export function traffic(N,types,{count=24,seed=1,hidden=()=>false,clear=()=>true
    if(k){const e=k.v[0];if(c.v>e)least(free(c.v,sqrt(e*e+2*EASY*max(0,A))))
     if(A<c.v*c.v/3.4+7){let ok=true;const w=g.sig>=0?light(N,g.sig,t):0
      if(w===2||w===1&&A>c.v*c.v/6.4){ok=false;red=true;if(c.go&&A>c.v*c.v/6.4)c.go=false}
-     if(ok&&g.must&&!c.stood){if(c.v<.25&&A<1.8){if((c.held+=dt)>.7)c.stood=true}ok=false}
+     if(ok&&g.must&&!c.stood){if(c.v<.25&&A<1.8+g.back){if((c.held+=dt)>.7)c.stood=true}ok=false}
      if(ok&&!c.go){const x=room(c,k);if(!x)ok=false
       else{const b=barred(c,k,A);if(b<1e8&&!(k.turn==='r'&&g.sig>=0&&b>A+4.5))ok=false}
       if(ok){c.go=true;c.goAt=t}}
-     if(!ok&&!c.go)least(press(c.v,0,max(.05,A-.15),c.v,.35,.55))
-     else if(c.go){next(c,k.b,A+k.len+k.b.len);const b=barred(c,k,A);if(b<1e8)least(press(c.v,0,max(.05,b),c.v,.3,.55))}}}
+     if(!ok&&!c.go)least(press(c.v,0,max(.05,A-.15-g.back),c.v,.35,.55))
+     else if(c.go){next(c,k.b,A+k.len+k.b.len-k.b.back);const b=barred(c,k,A);if(b<1e8)least(press(c.v,0,max(.05,b),c.v,.3,.55))}}}
    else if(!g.outs.length){if(D<16)c.gone=true;least(press(c.v,0,max(.05,A-1),c.v,.5,.8))}
    else choose(c)}
-  else{next(c,g.b,g.len-c.s-c.nose+g.b.len);const b=barred(c,g,-c.s-c.nose);if(b<1e8)least(press(c.v,0,max(.05,b),c.v,.3,.55))}
+  else{next(c,g.b,g.len-c.s-c.nose+g.b.len-g.b.back);const b=barred(c,g,-c.s-c.nose);if(b<1e8)least(press(c.v,0,max(.05,b),c.v,.3,.55))}
   // the player
   const block=mind(c)
   // waiting
