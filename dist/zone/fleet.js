@@ -65,11 +65,11 @@ export const PLAIN=[
 export async function fleet(S,beat,J,{tier=2,low=false,night=false}={}){
  await loadZone();const N=network(J)
  const types=PLAIN.map(t=>({...t})),pages=null,parts=types.map(standIn)
- const count=COUNT[tier],eye={x:0,z:0,dx:0,dz:-1,cos:.2}
+ const count=COUNT[tier],eye={x:0,z:0,dx:0,dz:-1,cos:.2,y:3}
  // Nobody sees a place that lies behind the camera or behind a house.
- const hidden=(x,z)=>{const dx=x-eye.x,dz=z-eye.z,d=Math.hypot(dx,dz);if(d<24)return false;if((dx*eye.dx+dz*eye.dz)/d<eye.cos)return true;let solid=0;for(let t=5;t<d-3;t+=2.4)if(gap(eye.x+dx/d*t,eye.z+dz/d*t)<-.8&&++solid>2)return true;return false}
+ const hidden=(x,z)=>{const dx=x-eye.x,dz=z-eye.z,d=Math.hypot(dx,dz);if(d<24||!(d<1e4))return false;if((dx*eye.dx+dz*eye.dz)/d<eye.cos)return true;if(eye.y>25)return false;let solid=0;for(let t=5;t<d-3;t+=2.4)if(gap(eye.x+dx/d*t,eye.z+dz/d*t)<-.8&&++solid>2)return true;return false}
  const clear=(x,z,r)=>gap(x,z)>r&&ground(x,z)===0
- const W=traffic(N,types,{count,seed:1+Math.floor(Math.random()*1e6),hidden,clear,reach:[110,low?270:330]});W.limit=Math.round(count*wish())
+ const W=traffic(N,types,{count,seed:1+Math.floor(Math.random()*1e6),hidden,clear,reach:[90,low?230:290]});W.limit=Math.round(count*wish())
  // ---- one draw for bodies and wheels
  const verts=parts.reduce((s,p)=>s+p.near.attributes.position.count+p.far.attributes.position.count+p.wheel.attributes.position.count,0),corners=parts.reduce((s,p)=>s+p.near.index.count+p.far.index.count+p.wheel.index.count,0)
  const material=carMaterial(pages),B=new T.BatchedMesh(count*5,verts,corners,material);B.name=tier<2?'zone prop cars':'zone lit cars';B.frustumCulled=false;B.sortObjects=false;B.castShadow=!low;B.receiveShadow=true
@@ -82,7 +82,7 @@ export async function fleet(S,beat,J,{tier=2,low=false,night=false}={}){
  const soft=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
  const flat=(name,map,color,opt,order)=>{const g=new T.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({map,color,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,...opt}),count);m.name=name;m.frustumCulled=false;m.renderOrder=order;m.count=0;S.add(m);return m}
  const dark=flat('zone paint cars',spotMap((x,y)=>(1-soft(.52,1,Math.abs(x)))*(1-soft(.7,1,Math.abs(y)))),0x000000,{opacity:.72},-4)
- const beam=flat('zone paint beams',spotMap((x,y)=>{const u=(1-y)/2,w=.2+u*.72,l=Math.abs(Math.abs(x)-.16*(1-u*.4));return Math.exp(-((l/w)**2)*3.2)*soft(0,.12,u)*(1-soft(.35,1,u))*.9}),new T.Color(.5,.44,.34),{blending:T.AdditiveBlending,opacity:.34},-3)
+ const beam=flat('zone paint beams',spotMap((x,y)=>{const u=(1-y)/2,w=.2+u*.72,l=Math.abs(Math.abs(x)-.16*(1-u*.4));return Math.exp(-((l/w)**2)*3.2)*soft(0,.12,u)*(1-soft(.35,1,u))*.9}),new T.Color(.5,.44,.34),{blending:T.AdditiveBlending,opacity:.27},-3)
  // ---- lamps: a soft glow round each, turned to the eye, only seen from the side it shines to
  const MANY=count*8,at=new Float32Array(MANY*4),shine=new Float32Array(MANY*4),lg=new T.InstancedBufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));lg.setIndex([0,1,2,0,2,3]);const la=new T.InstancedBufferAttribute(at,4).setUsage(T.DynamicDrawUsage),ls=new T.InstancedBufferAttribute(shine,4).setUsage(T.DynamicDrawUsage);lg.setAttribute('at',la);lg.setAttribute('shine',ls);lg.instanceCount=0
  const lm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{gain:{value:1}},
@@ -102,7 +102,7 @@ export async function fleet(S,beat,J,{tier=2,low=false,night=false}={}){
   const vx=body.vx,vz=body.vz;if(!collide(p,body))continue;W.strike(c,body.vx-vx,body.vz-vz,body.yaw*1.6,wall);c.loose.x+=body.x-o2[0];c.loose.z+=body.z-o2[1]}}
  zone.meet=meet;(S.userData.impostorTargets||=[]).push({dispose(){if(zone.meet===meet)zone.meet=null}})
  let started=false,clock=0,lit=night,rain=0,me=null
- const veil=(c,t)=>{if(!me||c.near>18)return 0;W.middle(c,o2);const sn=Math.sin(c.a),cs=Math.cos(c.a),g=height(o2[0],o2[1]);let t0=0,t1=1;const cut=(p,q,lo,hi)=>{const d=q-p;if(Math.abs(d)<1e-6){if(p<lo||p>hi)t1=-1;return}const a=(lo-p)/d,b=(hi-p)/d;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b))}
+ const veil=(c,t)=>{if(!me||c.near>18||Math.hypot(eye.x-me.x,eye.z-me.z)>15)return 0;W.middle(c,o2);const sn=Math.sin(c.a),cs=Math.cos(c.a),g=height(o2[0],o2[1]);let t0=0,t1=1;const cut=(p,q,lo,hi)=>{const d=q-p;if(Math.abs(d)<1e-6){if(p<lo||p>hi)t1=-1;return}const a=(lo-p)/d,b=(hi-p)/d;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b))}
   const ex=eye.x-o2[0],ez=eye.z-o2[1],px=me.x-o2[0],pz=me.z-o2[1];cut(ex*cs+ez*sn,px*cs+pz*sn,-c.hw-.3,c.hw+.3);cut(ex*sn-ez*cs,px*sn-pz*cs,-c.len/2-.3,c.len/2+.3);cut(eye.y-g,1.1+height(me.x,me.z)-g,-.5,(t.high||1.5)+.2);return t0<t1?6:0}
  const place=(c,s,x,z,scale,dt)=>{
   const t=c.t;if(s.type!==c.t||s.born!==c.born){s.type=t;s.born=c.born;s.level=-1;const p=t.paint||paintOf(c.paint);s.rgb=p}
@@ -128,16 +128,17 @@ export async function fleet(S,beat,J,{tier=2,low=false,night=false}={}){
  const out={W,N,B,eye,count,material,
   mood(kind){lit=kind!=='day'},rain(v){rain=v},
   update(x,z,scale,car,dt){
+   if(!W.limit){if(B.visible){B.visible=dark.visible=beam.visible=lamps.visible=false}return}B.visible=true
    clock+=dt||0;material.userData.beat.value=clock%60;rain=U.zWet.value
    const C=S.userData.eye;if(C){C.getWorldDirection(V);const l=Math.hypot(V.x,V.z)||1;eye.x=C.position.x;eye.y=C.position.y;eye.z=C.position.z;eye.dx=V.x/l;eye.dz=V.z/l;eye.cos=Math.cos(Math.min(1.5,Math.atan(Math.tan(C.fov*.00873)*C.aspect)+.12))}
    me=car
    if(car&&!started){started=true;W.fill(car,beat.run)}
    if(car&&dt>0)W.step(dt,beat.run,car)
    nl=0;dark.count=beam.count=0
-   for(let i=0;i<count;i++){const c=W.cars[i],s=slots[i];if(!c||c.off||!W.limit){if(s.level!==-1){s.level=-1;s.type=null;B.setVisibleAt(s.body,false);for(const w of s.wheels)B.setVisibleAt(w,false)}continue}place(c,s,x,z,scale,dt)}
+   for(let i=0;i<count;i++){const c=W.cars[i],s=slots[i];if(!c||c.off){if(s.level!==-1){s.level=-1;s.type=null;B.setVisibleAt(s.body,false);for(const w of s.wheels)B.setVisibleAt(w,false)}continue}place(c,s,x,z,scale,dt)}
    lg.instanceCount=nl;lamps.visible=nl>0;if(nl){la.clearUpdateRanges();ls.clearUpdateRanges();la.addUpdateRange(0,nl*4);ls.addUpdateRange(0,nl*4);la.needsUpdate=ls.needsUpdate=true}
    dark.visible=dark.count>0;beam.visible=beam.count>0;dark.instanceMatrix.needsUpdate=beam.instanceMatrix.needsUpdate=true}}
  // for the settings (off, few, normal), and for the drone of Photo Mode, which may not fly through them
- S.userData.traffic={set(level){W.limit=Math.round(count*(SHARE[level]??1))},bodies:()=>W.cars.filter(c=>!c.off&&W.limit).map(c=>{W.middle(c,o2);return {x:o2[0],z:o2[1],a:c.a,w:c.hw,h:c.len/2,high:c.t.high}})}
+ S.userData.traffic={set(level){W.limit=Math.round(count*(SHARE[level]??1));if(!W.limit)W.clear();else if(!W.cars.some(c=>!c.off))started=false},bodies:()=>W.cars.filter(c=>!c.off&&W.limit).map(c=>{W.middle(c,o2);return {x:o2[0],z:o2[1],a:c.a,w:c.hw,h:c.len/2,high:c.t.high}})}
  return out
 }

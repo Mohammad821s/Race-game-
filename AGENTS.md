@@ -206,7 +206,7 @@ pictures or quality tiers.** Open for the owner: lower sharpness, hide the W14 o
 **Koenigsegg One Pro** (v16.36, `scripts/one-pro.mjs`): its licence text contradicts its CC BY label; published on the owner's explicit order, the author was NOT asked. If the
 author objects, or the game ever earns money: `git revert` the v16.36 commit and publish.
 
-**In work (owner's order, 2026-12-22):** car traffic with real makes (his order replaces "generic models" and "only after the phone report"; no pedestrians), a fixed number, on the lanes, obeying the lights; real trains on the rails. The models wait for his yes to start the fetch workflow.
+**In work (owner's order, 2026-12-22), local branch `traffic`, not for publishing yet:** car traffic with real makes (replaces "generic models" and "only after the phone report"; no pedestrians, a fixed number). Done: lanes, lights, right of way, stop signs, crashes, setting "City traffic", arrows on the road by lane (`zone/traffic.js`, `zone/fleet.js`, `zone/lanes.json`, `scripts/traffic-check.mjs`). **The cars are boxes until the real models are in: never publish the boxes.** Models of cars and trains wait for his yes to start the fetch workflow.
 Earlier feature notes moved to CHANGELOG.md (city-buildings; v16.45 to v16.47 of the city).
 
 Open:

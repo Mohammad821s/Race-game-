@@ -48,7 +48,7 @@ export function traffic(N,types,{count=24,seed=1,hidden=()=>false,clear=()=>true
    const s=c.len+dice()*max(0,l.len-c.len-7);if(s>l.len-2)continue
    point(l,s,spot);const d=hypot(spot[0]-px,spot[1]-pz);if(d>r1||d<(first?26:r0))continue
    if(fast>12&&((spot[0]-px)*player.vx+(spot[1]-pz)*player.vz)/d/fast<-.2&&dice()<.75)continue            // who drives fast meets those ahead, not those behind
-   if(!first&&!(hidden(spot[0],spot[1])||d>r1*.86))continue
+   if(!first&&!(hidden(spot[0],spot[1])||d>300))continue
    if(cars.some(o=>o!==c&&!o.off&&hypot(o.x-spot[0],o.z-spot[1])<13+max(0,o.v)))continue
    const a=way(l,s);enter(c,l,s);Object.assign(c,{v:min(l.v[floor(s/2)]||0,l.top)*.75,acc:0,lat:0,goal:0,shift:0,passing:0,wait:0,still:0,held:0,x:spot[0],z:spot[1],rx:spot[0]-sin(a)*c.base,rz:spot[1]+cos(a)*c.base,a,steer:0,lean:0,dip:0,brake:0,signal:0,hazard:false,loose:null,off:false,born:T.time})
    if(c.link){const D=l.len-s-c.nose;if(D<c.v*c.v/3)c.v=sqrt(max(0,D-1)*2)}
@@ -207,6 +207,7 @@ export function traffic(N,types,{count=24,seed=1,hidden=()=>false,clear=()=>true
     // off the map, far away, more than there should be, or hopelessly stuck: away, if nobody sees it
     const lost=c.wait>38;if(c.gone||i>=T.limit||c.near>T.far*1.08||lost)if(c.near>T.far*1.6||hidden(c.x,c.z)&&c.near>40||!player){if(lost)T.stuck++;c.gone=false;drop(c)}}}
  }
+ T.clear=()=>{for(const c of cars)if(!c.off)drop(c)}
  // for the checks: what keeps a car waiting
  T.why=c=>{const g=c.g;if(!g)return 'none';const k=g.lane?c.link:g,A=g.len-c.s-c.nose;return {on:g.i,lane:g.lane,left:+(g.len-c.s).toFixed(1),turn:k?.turn,to:k?.b?.i,go:c.go,stood:c.stood,must:g.must,light:g.lane&&g.sig>=0?light(N,g.sig,T.time):-1,room:k?room(c,k):null,bar:k?+barred(c,k,g.lane?A:-c.s-c.nose).toFixed(1):null,wait:+c.wait.toFixed(0),v:+c.v.toFixed(1),x:Math.round(c.x),z:Math.round(c.z)}}
  // all at their places before the first picture
