@@ -4,6 +4,8 @@ import * as T from 'three'
 export const LV=20,COLS=5
 export const G={skyVol:{value:null},extVol:{value:null},footMap:{value:null},stoneMap:{value:null},volBox:{value:new T.Vector4()},footBox:{value:new T.Vector4()},extGain:{value:new T.Vector3()},zLamps:{value:new T.Vector3()},cityHaze:{value:new T.Vector4(0,0,0,0)},hazeDir:{value:new T.Vector3(0,1,0)},skyAll:{value:null}}
 // The sky as rough things see it: the most blurred step of the scene's own light, laid out flat on 32 x 32 points (a sphere folded to a square). One look at it stands in for a long way through three's packed cube.
+// What a material of the town reads goes with it: whoever clears a scene throws away the pictures it finds on the materials.
+export function owns(m,pics){for(const k in pics)Object.defineProperty(m,'town_'+k,{enumerable:true,configurable:true,get:()=>pics[k]?.isTexture?pics[k]:pics[k]?.value});return m}
 let disc=null
 export function skyPicture(R,env){
  if(!env)return
@@ -13,7 +15,7 @@ export function skyPicture(R,env){
  const was=R.getRenderTarget(),auto=R.autoClear;disc.m.envMap=env;disc.m.uniforms.envMap.value=env;R.setRenderTarget(disc.t);R.autoClear=true;R.render(disc.S,disc.C);R.setRenderTarget(was);R.autoClear=auto;G.skyAll.value=disc.t.texture
 }
 const V={x:-621.5,z:-398.1,w:311,h:200,cell:4,gw:1243,gh:796}
-async function pixels(name){const r=await fetch('zone/'+name);if(!r.ok)throw Error(name+' '+r.status);const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=b.width;c.height=b.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0);const d=g.getImageData(0,0,b.width,b.height);b.close();return d}
+export async function pixels(name){const r=await fetch('zone/'+name);if(!r.ok)throw Error(name+' '+r.status);const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=b.width;c.height=b.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0);const d=g.getImageData(0,0,b.width,b.height);b.close();return d}
 function volume(data,n,format){const t=new T.Data3DTexture(data,V.w,V.h,LV);Object.assign(t,{format,type:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,unpackAlignment:1,generateMipmaps:false});t.needsUpdate=true;t.userData={bytes:data.length};return t}
 // slices lie side by side, five to a row
 const each=(W,f)=>{for(let l=0,o=0;l<LV;l++)for(let z=0;z<V.h;z++){let s=((Math.floor(l/COLS)*V.h+z)*W+(l%COLS)*V.w)*4;for(let x=0;x<V.w;x++,s+=4,o++)f(o,s)}}

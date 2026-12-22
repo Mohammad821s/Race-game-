@@ -2,7 +2,7 @@
 // Pictures: land_col / land_nor, 18 layers (tools: landpack.mjs). Which stone lies where and how it is turned: blue of foot.webp (tools: pavemap.mjs).
 import * as T from 'three'
 import {U,sunlit,leaning} from './walls.js'
-import {G} from './light.js'
+import {G,owns} from './light.js'
 import {basin} from '../waterfilm.js'
 import {beamShader} from '../lamps.js'
 export const LAND=18
@@ -31,7 +31,7 @@ const LIT={out:'.5',open:'openHere()',occ:'gOcc'}
 // ---- pavements, kerbs, grass, gravel; with paint: the marks and lids that lie on them
 export function landMaterial(col,nor,{paint=false,fine=true,race=null}={}){
  const lean=leaning()?'L':''
- const m=new T.MeshStandardMaterial({roughness:1,metalness:0,...paint?{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}:{}});m.customProgramCacheKey=()=>'town-land'+lean+(paint?1:0)+(fine?1:0)+(race?1:0)
+ const m=new T.MeshStandardMaterial({roughness:1,metalness:0,...paint?{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}:{}});m.customProgramCacheKey=()=>'town-land'+lean+(paint?1:0)+(fine?1:0)+(race?1:0);owns(m,{col,nor})
  m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,{stoneMap:G.stoneMap,landCol:{value:col},landNor:{value:nor},zNight:U.zNight,zWet:U.zWet,glowMap:U.glowMap,glowBox:U.glowBox})
   if(race)for(const k of['textureMatrix','tDiffuse','reflected'])sh.uniforms[k]=race.uniforms[k]   // the mirror of the road beside it
@@ -103,7 +103,7 @@ export function landMaterial(col,nor,{paint=false,fine=true,race=null}={}){
 // ---- the carriageway.  It hangs in the mirror's frame (x, -z, height) and shares every uniform of the race road (waterfilm.js): mirror, rain, puddles, wakes, headlights.
 export function roadMaterial(col,nor,race,{fine=true}={}){
  const lean=leaning()?'L':''
- const m=new T.MeshStandardMaterial({roughness:1,metalness:0});m.customProgramCacheKey=()=>'town-road'+lean+(fine?1:0)
+ const m=new T.MeshStandardMaterial({roughness:1,metalness:0});m.customProgramCacheKey=()=>'town-road'+lean+(fine?1:0);owns(m,{col,nor})
  m.onBeforeCompile=sh=>{
   const own=new Set(Object.keys(sh.uniforms));for(const k in race.uniforms)if(!own.has(k))sh.uniforms[k]=race.uniforms[k]
   Object.assign(sh.uniforms,{stoneMap:G.stoneMap,landCol:{value:col},landNor:{value:nor},zNight:U.zNight,zWet:U.zWet,glowMap:U.glowMap,glowBox:U.glowBox,houses:U.houses,tarTone:U.tar})

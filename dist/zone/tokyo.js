@@ -7,7 +7,7 @@ import {forecast} from '../weather.js'
 import {zoneData} from './data.js'
 import {pictures} from '../packed.js'
 import {zoneIndex,buildRing,buildChunk,buildPaint,terrain,treeFoot,TRIM} from './tokyo-build.js'
-import {far,U,sunlit,townLit,facadeMaterial,signMaterial} from './walls.js'
+import {far,U,sunlit,townLit,facadeMaterial,signMaterial,wallDepth} from './walls.js'
 import {townLight,G as TL} from './light.js'
 import {LAYERS} from './building.js'
 import {LAND,landMaterial,roadMaterial} from './land.js'
@@ -120,14 +120,14 @@ const BODY=['walls','ground'],DETAIL=['extra','signs',...TRIM],TAR={day:1.4,suns
 export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const low=q.has('small')||detail.phone||tier===0,w=low?1024:2048,s=low?'_s':'',size=Number(q.get('chunk')||250)
  const t0=performance.now(),kit=Promise.all([readKit(),fetch('zone/kit.json').then(r=>r.json()),strip(low?'kit_s':'kit',low?1024:2048,low?1024:2048,2,true)]),Z=await zoneData(),t1=performance.now(),H=terrain(Z.terrain)
- const [fc,fn,rooms,gc,gn,atlas,anime,light,marks]=await Promise.all([strip(`walls_col${s}`,low?1024:2048,low?256:512,LAYERS,true),strip(`walls_nor${s}`,low?512:1024,low?128:256,LAYERS),low?null:strip('rooms',1024,512,16,true),strip(`land_col${s}`,w/2,w/2,LAND,true),strip(`land_nor${s}`,w/4,w/4,LAND),pictures.loadAsync(`zone/signs${s}.0.ktx2`),pictures.loadAsync(`zone/anime${s}.0.ktx2`),townLight(night?'night':sunDir().y<.25?'sunset':'day'),fetch('zone/marks.json').then(r=>r.json())])
- foot=light.foot;const t2=performance.now(),opts={detail:true,step:low?14:9},index=zoneIndex(Z,{size}),ring=buildRing(Z,opts);stats.ring=performance.now()-t2
+ const deep=!low&&tier>1,[fc,fn,rooms,gc,gn,atlas,anime,light,marks,relief]=await Promise.all([strip(`walls_col${s}`,low?1024:2048,low?256:512,LAYERS,true),strip(`walls_nor${s}`,low?512:1024,low?128:256,LAYERS),low?null:strip('rooms',1024,512,16,true),strip(`land_col${s}`,w/2,w/2,LAND,true),strip(`land_nor${s}`,w/4,w/4,LAND),pictures.loadAsync(`zone/signs${s}.0.ktx2`),pictures.loadAsync(`zone/anime${s}.0.ktx2`),townLight(night?'night':sunDir().y<.25?'sunset':'day'),fetch('zone/marks.json').then(r=>r.json()),deep?wallDepth():null])
+ foot=light.foot;if(relief)stats.texture+=relief.image.data.length*4/3;const t2=performance.now(),opts={detail:true,step:low?14:9},index=zoneIndex(Z,{size}),ring=buildRing(Z,opts);stats.ring=performance.now()-t2
  Object.assign(anime,{colorSpace:T.SRGBColorSpace,anisotropy:4});stats.texture+=sized(anime)
  atlas.addEventListener('dispose',()=>anime.dispose())
  Object.assign(atlas,{colorSpace:T.SRGBColorSpace,anisotropy:8});stats.texture+=sized(atlas)
  U.zNight.value=night?1:0;U.tar.value=TAR[night?'night':sunDir().y<.25?'sunset':'day'];stats.texture+=light.bytes
  ;(S.userData.fillSolids||=[]).push(space=>solidTown(space,Z,H))
- const facade=facadeMaterial(fc,fn,rooms,{relief:!low&&tier>1}),land=landMaterial(gc,gn,{fine:!low,race:road?.material}),paint=landMaterial(gc,gn,{paint:true,race:road?.material}),clock={value:0},signs=signMaterial(atlas,anime,clock)
+ const facade=facadeMaterial(fc,fn,rooms,{relief}),land=landMaterial(gc,gn,{fine:!low,race:road?.material}),paint=landMaterial(gc,gn,{paint:true,race:road?.material}),clock={value:0},signs=signMaterial(atlas,anime,clock)
  const look={walls:[facade,1],extra:[facade,1],ground:[land,0],signs:[signs,1]};for(const k of TRIM)look[k]=[signs,0]
  const add=(o,k,pack)=>{const [m,cast]=look[k],a=o[k]=mesh(pack,m,'zone '+k);a.castShadow=!!cast;a.receiveShadow=m!==signs;S.add(a);return a}
  // ---- the outer ring and every carriageway: built now, kept for good

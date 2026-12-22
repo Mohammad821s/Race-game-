@@ -2,7 +2,7 @@
 // and the patch that puts every other thing (furniture, trees) into the same light.
 import * as T from 'three'
 import {L,HIGH,LAYERS,STREET} from './building.js'
-import {G,LIGHT} from './light.js'
+import {G,LIGHT,owns,pixels} from './light.js'
 // ---- the one sun shadow of everything that never moves
 export const far={map:{value:null},matrix:{value:new T.Matrix4()},on:{value:0}}
 export const U={zNight:{value:0},zWet:{value:0},glowMap:{value:null},glowBox:{value:new T.Vector4()},signGain:{value:1},relief:{value:55},shopDay:{value:.5},houses:{value:0},tar:{value:1.4}}
@@ -69,9 +69,18 @@ const ROOMS={office:[16,4,.34],home:[20,4,.42],mix:[24,8,.6],bar:[26,4,.85]}
 const KIND={tile2:'home',tileB:'mix',tileN:'home',tileD:'mix',conc:'mix',concR:'office',spandrel:'office',grid:'office',fins:'office',curtA:'office',curtB:'office',aptG:'home',aptT:'home',aptR:'home',panel:'mix',perf:'bar',louver:'mix',stone:'office',show:'bar',old:'home',siding:'home',back:'home',brick:'mix',retro:'mix',tin:'home',blank:'home'}
 const FRONT={mart:[0,0],izakaya:[3,3],boutique:[1,1],lobby:[6,6],cafe:[2,2],noodle:[4,3],drug:[5,0],shut:[1,1],game:[7,7],rest:[3,2],bank:[6,6],lux:[1,1],oldshop:[2,6],gback:[0,0],garage:[6,6],hall:[6,6]}
 const meta=Array.from({length:LAYERS},()=>new T.Vector4(3.6,0,0,0));for(const n in L){const i=L[n],f=FRONT[n],k=ROOMS[KIND[n]]||[16,4,0];meta[i].set(HIGH[i],f?f[0]:k[0],f?f[1]:k[1],f?1:k[2])}
+// How deep every point of a wall picture lies, exactly: 255 the furthest out, 0 = 1.6 m behind it. The packed normals carry the same number, but
+// packing mixes it with the pattern of the wall, and seen from the side every frame came out wavy. 16 pictures to a file, four by four.
+export async function wallDepth(){
+ const W=1024,H=256,out=new Uint8Array(W*H*LAYERS)
+ await Promise.all(Array.from({length:Math.ceil(LAYERS/16)},async(_,p)=>{const {data,width}=await pixels(`walls_deep.${p}.webp`),part=new Uint32Array(data.buffer)
+  for(let k=p*16;k<Math.min(LAYERS,p*16+16);k++){const q=k-p*16,at=(q>>2)*H*width+(q%4)*W;for(let y=0,o=k*W*H;y<H;y++)for(let s=at+y*width,e=s+W;s<e;)out[o++]=part[s++]&255}}))
+ const t=new T.DataArrayTexture(out,W,H,LAYERS);Object.assign(t,{format:T.RedFormat,type:T.UnsignedByteType,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,generateMipmaps:true,unpackAlignment:1});t.needsUpdate=true;return t
+}
 // Walls.  uv: x in pictures of 10.8 m, y in storeys.  tone: the paint of the house and the picture.  normal.w: the number of the house.
-export function facadeMaterial(col,nor,rooms,{relief=true}={}){
- const m=new T.MeshStandardMaterial({roughness:1,metalness:0});const lean=LEAN?'L':'';m.customProgramCacheKey=()=>'town-wall'+lean+(relief?1:0)+(rooms?1:0)
+// relief: the depths (wallDepth), or nothing for walls that are only painted
+export function facadeMaterial(col,nor,rooms,{relief=null}={}){
+ const m=new T.MeshStandardMaterial({roughness:1,metalness:0});const lean=LEAN?'L':'';m.customProgramCacheKey=()=>'town-wall'+lean+(relief?1:0)+(rooms?1:0);owns(m,{col,nor,rooms,relief,sky:G.skyVol,back:G.extVol,foot:G.footMap,stone:G.stoneMap,glow:U.glowMap})
  m.onBeforeCompile=sh=>{
   sunlit(sh,{sun:'farSun()*zShade',out:'2.2',occ:'zOcc',shiny:'zGlass>.02||material.roughness<SHARP',spec:`
    {vec3 rw=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);float clear_=smoothstep(.3,.62,zoneClear(rw));
@@ -83,9 +92,9 @@ export function facadeMaterial(col,nor,rooms,{relief=true}={}){
      town=mix(vec3(.3),textureLod(wallCol,vec3(tuv.x,-tuv.y,16.+pick_),3.2).rgb,.6)*(iblIrradiance*.4+irradiance*.45+sunC*.06*step(.2,zo))+zNight*vec3(.02,.025,.04);}
     #endif
     radiance=mix(radiance*mix(1.,clamp(zo*1.6,0.,1.),.9),mix(town,radiance,clear_),zGlass);}`})
-  Object.assign(sh.uniforms,{wallCol:{value:col},wallNor:{value:nor},rooms:{value:rooms},meta:{value:meta},zNight:U.zNight,zWet:U.zWet,reliefFar:U.relief,shopDay:U.shopDay})
+  Object.assign(sh.uniforms,{wallCol:{value:col},wallNor:{value:nor},wallDeep:{value:relief},rooms:{value:rooms},meta:{value:meta},zNight:U.zNight,zWet:U.zWet,reliefFar:U.relief,shopDay:U.shopDay})
   sh.vertexShader='attribute vec4 tone;attribute float seed;varying vec3 vTint;flat varying vec2 vKind;varying vec2 vWall;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vTint=tone.rgb*1.275;vKind=vec2(tone.a*255.,seed*.5+.5);vWall=uv;')
-  sh.fragmentShader=(relief?'#define RELIEF\n':'')+(rooms?'#define ROOMS\n':'')+`precision highp sampler2DArray;uniform sampler2DArray wallCol,wallNor,rooms;uniform vec4 meta[${LAYERS}];uniform float zNight,zWet,reliefFar,shopDay;varying vec3 vTint;flat varying vec2 vKind;varying vec2 vWall;
+  sh.fragmentShader=(relief?'#define RELIEF\n':'')+(rooms?'#define ROOMS\n':'')+`precision highp sampler2DArray;uniform sampler2DArray wallCol,wallNor,rooms;\n#ifdef RELIEF\nuniform sampler2DArray wallDeep;\n#endif\nuniform vec4 meta[${LAYERS}];uniform float zNight,zWet,reliefFar,shopDay;varying vec3 vTint;flat varying vec2 vKind;varying vec2 vWall;
    float zGlass,zShade,zOcc,zSeed;vec3 zNor,zEmit,zU;
    float hh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
    float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}\n`+sh.fragmentShader
@@ -96,8 +105,8 @@ export function facadeMaterial(col,nor,rooms,{relief=true}={}){
     if(!street&&!special&&(layer<${L.spandrel}||layer>${L.curtB}))uv.x+=.5*step(.5,hh(vec2(storey,zSeed*250.)));
     vec3 V=cameraPosition-vPlace;float away=length(V);V/=away;vec3 vt=vec3(dot(V,zU),dot(V,zV),dot(V,N));
     vec2 gX=vec2(gx.x,-gx.y),gY=vec2(gy.x,-gy.y);float lod=.5*log2(max(dot(gx*vec2(1024.,256.),gx*vec2(1024.,256.)),dot(gy*vec2(1024.,256.),gy*vec2(1024.,256.)))+1e-9);
-    zShade=1.;zOcc=1.;float side=0.,sunk=0.,dlod=max(lod,1.2);vec2 sideN=vec2(0.),inner=vec2(0.);
-    #define DEEP(p) (1.-textureLod(wallNor,AT(p),dlod).a)
+    zShade=1.;zOcc=1.;float side=0.,sunk=0.,dlod=max(lod,0.);vec2 sideN=vec2(0.),inner=vec2(0.);
+    #define DEEP(p) (1.-textureLod(wallDeep,AT(p),dlod).r)
     #define AT(p) vec3((p).x,street?-clamp((p).y,storey+.002,storey+.998):-(p).y,float(layer))
     #ifdef RELIEF
     if(away<reliefFar&&!flat_&&vt.z>.06){
@@ -114,6 +123,7 @@ export function facadeMaterial(col,nor,rooms,{relief=true}={}){
     #endif
     vec4 wall=textureGrad(wallCol,AT(uv),gX,gY),deep=textureGrad(wallNor,AT(uv),gX,gY);
     #ifdef RELIEF
+    deep.a=textureGrad(wallDeep,AT(uv),gX,gY).r;
     if(side>.01){float soft=max(lod+1.,mix(3.,4.6,smoothstep(.5,.9,abs(sideN.y))));wall=mix(wall,textureLod(wallCol,AT(uv+inner),soft),side);vec4 q=textureLod(wallNor,AT(uv+inner),max(lod,1.));deep.rgb=mix(deep.rgb,vec3(sideN*.5+.5,clamp(q.b,.45,.9)),side);}
     if(sunk>0.){wall=mix(wall,vec4(.15,.147,.142,0.),sunk);deep=mix(deep,vec4(.5,.8,.9,.93),sunk);}
     #endif
@@ -122,7 +132,13 @@ export function facadeMaterial(col,nor,rooms,{relief=true}={}){
     // the sun falls into the depth of the wall: frames, balconies and units throw their shadow
     #if NUM_DIR_LIGHTS>0&&!defined(LEAN)
     if(!flat_&&away<160.){vec3 sd=inverseTransformDirection(directionalLights[0].direction,viewMatrix),lt=vec3(dot(sd,zU),dot(sd,zV),dot(sd,N));float dep=(1.-deep.a)*1.6;
-     if(lt.z>.02&&dep>.035){vec2 s=lt.xy/max(lt.z,.12)*dep/size;for(int i=1;i<=4;i++){float f=float(i)*.25;float z=(1.-textureLod(wallNor,AT(uv+s*f),lod).a)*1.6;zShade=min(zShade,smoothstep(-.11,-.035,z-dep*(1.-f)));}}}
+     if(lt.z>.02&&dep>.035){vec2 s=lt.xy/max(lt.z,.12)*dep/size;for(int i=1;i<=4;i++){float f=float(i)*.25;float z=1.6*
+     #ifdef RELIEF
+      (1.-textureLod(wallDeep,AT(uv+s*f),lod).r);
+     #else
+      (1.-textureLod(wallNor,AT(uv+s*f),lod).a);
+     #endif
+     zShade=min(zShade,smoothstep(-.11,-.035,z-dep*(1.-f)));}}}
     #endif
     vec3 base=wall.rgb;
     #ifdef LEAN
