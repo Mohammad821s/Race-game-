@@ -34,7 +34,7 @@ const MAPS=({out='.6',occ='1.',spec,open='zoneOpen(zn)',wet,leaf,dull,shiny='mat
   #endif
   zoneRead(vPlace+vFace*${out});float zo=${open},lampHere=zoneLamp(zo);
   zo/=1.-.58*(1.-zo);                                             // light that has met more than one wall
-  vec3 up=normalize(zSide+zn*.35+vec3(0.,.5,0.));iblIrradiance=skyFrom(up)*PI;iblIrradiance=mix(iblIrradiance,vec3(dot(iblIrradiance,vec3(.3,.5,.2))),extGain.y>0.?.3:.52)*zo*${occ};
+  vec3 up=normalize(zSide+zn*.35+vec3(0.,.5,0.));iblIrradiance=skyFrom(up)*PI;iblIrradiance=mix(iblIrradiance,vec3(dot(iblIrradiance,vec3(.3,.5,.2)))*(extGain.y>0.?vec3(1.02,.98,1.04):vec3(1.)),extGain.y>0.?.6:.52)*zo*${occ};
   vec3 sunC=vec3(0.);
   #if NUM_DIR_LIGHTS>0
    sunC=directionalLights[0].color;
