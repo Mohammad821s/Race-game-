@@ -184,7 +184,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
 **In work, branch `shibuya-next` (from v16.49, NOT published)**: the city's look rebuilt on the owner's order of 2026-12-22 (map stays; new walls with rooms, baked light, ground, skies, signs; day and sunset as good as
-night). Read `docs/city-next.md`. Done: walls, light, ground, road, skies, looks. Open: models for roofs and streets, camera that cannot pass through things (city and tracks), phone tiers, full check. Undo: tag `checkpoint-v16.49`.
+night). Read `docs/city-next.md`. Done: walls, light, ground, road, skies, looks; no camera passes through things, city and tracks (`dist/solid.js`, new scenery enters itself through `userData.solids`, `posts`, `plants` or `fillSolids`). Open: models for roofs and streets, phone tiers, full check. Undo: tag `checkpoint-v16.49`.
 **v16.49** (live on the owner's order 2026-12-22, Pages 7065546): split screen is gone completely, the game is for one player. Everything else is the same. Notes: top of `CHANGELOG.md`. Undo: `git revert` of the v16.49 commit, tag `checkpoint-v16.48`.
 - v16.48 Tokyo nights (Pages e34c4a7). 1,583 entrances, city lighting and 12 original anime ads. Review and phone limitations in docs/city-buildings.md. Rollback base is checkpoint-before-city-buildings.
 **City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2 (traffic,

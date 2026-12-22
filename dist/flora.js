@@ -97,6 +97,7 @@ export async function field(S,renderer,name,kind,spots,detail,snow=false){
  const small=!!S.userData.small,p=await plant(name,small)
  if(small)later(S,()=>plant(name).then(full=>{files.delete('lean '+name);if(!S.userData.disposed)swap([p.map,p.bark].filter(Boolean),[full.map,full.bark].filter(Boolean))}))
  if(S.userData.disposed||!spots.length)return ()=>{}
+ (S.userData.plants||=[]).push({near:p.levels.near,spots,kind})   // trees are solid for the cameras (solid.js)
  const {near,mid}=p.levels,material=plantMaterial(p.map,p.bark,p.height,snow),depth=kind==='ground'?null:shade(p.map)
  const dummy=new T.Object3D(),colour=new T.Color(),cells=new Map(),size=p.levels.near.boundingBox,wide=Math.hypot(Math.max(-size.min.x,size.max.x),Math.max(-size.min.z,size.max.z))
  let widest=0

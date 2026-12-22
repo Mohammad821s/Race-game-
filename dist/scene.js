@@ -35,9 +35,12 @@ import {D,applyDistances,photoDistances,measureView,look as lookAhead} from './d
 import {town,cityEye,cityMood} from './zone/tokyo.js'
 import {townLit} from './zone/walls.js'
 let freeLift=0
+// The arm the race camera hangs on (solid.js).
+const arm=boom(),aimAt=new T.Vector3(),NONE=[]
 import {loadZone,ride,height} from './zone/collide.js'
 import {createDarkroom} from './darkroom.js'
 import {obstacles} from './obstacles.js'
+import {Solids,boom} from './solid.js'
 import {createLamps,shineOn,headlight} from './lamps.js'
 import {begin,end,watch,gpuBegin,gpuEnd,tallyStart,tallyEnd,stage,problem} from './perf.js'
 const basic=(color,opt)=>new T.MeshBasicMaterial({color,...opt})
@@ -293,6 +296,8 @@ export function graphics(el){
   S.updateMatrixWorld=function(force){arrange(this,force)}
   // Scenery that streams in after the start warms itself up as it arrives.
   S.userData.warm=o=>warm(o)
+  // What no camera may pass through (solid.js). Scenery writes itself in; the race fills the rest in while it runs.
+  S.userData.space=new Solids()
   S.userData.mirrorCars=mirrorCars
   S.environment=env.texture;S.environmentIntensity=.91
   S.fog=new T.FogExp2(0x754678,.0042)
@@ -475,7 +480,7 @@ export function graphics(el){
  let outline=null
  const lighter=profile=>profiles.indexOf(profile)<2&&!!outline
  function makeGhost(car,profile){
-  ghost?.dispose();ghost=createGhost(car.obj,lighter(profile)?outline:null);scene.add(ghost.group)
+  ghost?.dispose();ghost=createGhost(car.obj,lighter(profile)?outline:null);ghost.group.userData.isCar=true;scene.add(ghost.group)
  }
  function lineup(all,startTier=profiles[1]){
   const small=profiles.indexOf(startTier)<2
@@ -493,7 +498,7 @@ export function graphics(el){
   setMood()
   yaw=all[0].a
   rigs=all.map(b=>{
-   let group=new T.Group();scene.add(group)
+   let group=new T.Group();group.userData.isCar=true;scene.add(group)
    b.car.obj.removeFromParent();b.car.obj.rotation.set(0,0,0)
    if(!b.car.restore)batchCar(b.car,{ahead:b.i===0&&b.car.helm?b.car.helm.position.z+REACH:null})
    fillCar(b.car.obj)
@@ -876,6 +881,9 @@ export function graphics(el){
   }
   if(introTime!==null)flyover(all,introTime)
   if(course.free&&all[0]){freeLift+=(height(all[0].x,all[0].z)-freeLift)*Math.min(1,dt*8);C.position.y+=freeLift;C.updateMatrixWorld();if(wet){wet.position.y=height(all[0].x,all[0].z);wet.updateMatrixWorld()}}
+  // No camera of the race goes through a wall, a bridge, a tree or a lamp.
+  {const space=scene.userData.space.read(scene,course.free?NONE:buildings,introTime===null?1.2:4)
+   if(!inCar&&introTime===null){const lift=course.free?freeLift:0;if(replay)aimAt.set(x,.66+lift,z);else aimAt.set(x+s*(mode==='immersive'?5:7),.95+lift,z-c*(mode==='immersive'?5:7));arm(space,C,x,1.2+lift,z,dt,aimAt)&&C.updateMatrixWorld()}}
   if(dome.visible){
    fade=Math.min(1,fade+dt/1.25)
    air(replay?0:all[0].lightning??0,scale)
@@ -962,7 +970,7 @@ export function graphics(el){
    shoot.sea=sea?.mood(!day);if(sea&&shoot.sea!==!day)sea.mood(shoot.sea)
    shoot.smoke=fx?.shade(0);fx?.shade(shoot.smoke)
    shoot.mirror=sea?.mirror(mobileWeather?512:1024)
-   shoot.space=obstacles(scene.userData,all)
+   shoot.space=obstacles(scene,all)
    dark??=createDarkroom(R)
    C.getWorldDirection(forward)
    return {x:C.position.x,y:C.position.y,z:C.position.z,yaw:Math.atan2(forward.x,-forward.z),pitch:Math.asin(clamp(forward.y,-1,1)),fov:C.fov}
@@ -974,7 +982,7 @@ export function graphics(el){
    try{await Promise.race([into(buffer,()=>R.compileAsync(scene,C)),new Promise(r=>setTimeout(r,5000))])}catch(e){console.warn('photo',e)}
   },
   light:()=>shoot?.now,mood:photoMood,
-  blocked:(x,y,z)=>shoot.space.blocked(x,y,z),floor:(x,z)=>shoot.space.floor(x,z),
+  blocked:(x,y,z)=>shoot.space.blocked(x,y,z),floor:(x,z)=>shoot.space.floor(x,z),over:(x,z)=>shoot?.space.over(x,z)??0,
   // shot: x, y, z, yaw, pitch, roll, fov, focus, power, exposure, filter, subject (metres to what the photo is about).
   render(shot,w,h,more={}){
    const {all}=shoot,player=all[0],t=stopped,{x,y,z}=shot,tier=PHOTO_TIER,scale=distanceScale()

@@ -72,10 +72,28 @@ function sunShadow(R,box,size,tall){
 // One thing standing in many places. A spot: x, z, turn, height, size, and for a rail panel its slope along itself and its stretch.
 function stand(S,levels,spots,reach,shadow=true){
  const o=new T.Object3D(),ms=spots.map(([x,z,a,y=0,k=1,slope=0,long=1])=>{o.position.set(x,y,z);o.rotation.set(0,-a,slope,'YXZ');o.scale.set(k*long,k,k);o.updateMatrix();return o.matrix.clone()})
+ ;(S.userData.posts||=[]).push({parts:levels[0].map(([g])=>[g]),places:ms})   // solid for the cameras (solid.js)
  const meshes=levels.map((l,i)=>l.map(([g,m])=>{const e=new T.InstancedMesh(g,m,spots.length);e.frustumCulled=false;e.count=0;e.castShadow=shadow&&!i&&!m.isMeshBasicMaterial;e.receiveShadow=true;e.name='zone prop';S.add(e);return e}));let lx=1e9,lz=1e9,ls=0
  return (x,z,scale)=>{if(Math.hypot(x-lx,z-lz)<6&&ls===scale)return;lx=x;lz=z;ls=scale;const n=levels.map(()=>0)
   spots.forEach((s,i)=>{const d=Math.hypot(s[0]-x,s[1]-z),l=reach.findIndex(r=>d<r*scale);if(l<0)return;for(const e of meshes[l])e.setMatrixAt(n[l],ms[i]);n[l]++})
   meshes.forEach((l,i)=>l.forEach(e=>{e.count=n[i];e.visible=n[i]>0;e.instanceMatrix.needsUpdate=true}))}
+}
+// The town as the cameras feel it: every house by its outline, bridges with their rails, stairs, columns and beams.
+function* solidTown(space,Z,H){
+ let n=0
+ for(const b of Z.buildings){const y=(b.yt??b.y??0)/100,top=y+b.h/100,mn=b.mn/100;space.prism(b.rings.map(r=>Float32Array.from(r.c.flat(),v=>v/100)),b.st==='roof'?top-.5:mn>.5?y+mn:(b.y??0)/100-3,b.st==='roof'||b.h<600?top:top+.1);if(++n%120===0)yield}
+ for(const d of Z.decks||[]){const v=d.v,P=i=>[v[i*3]/100,v[i*3+1]/100,v[i*3+2]/100],gd=d.gd/100,par=d.par/100
+  for(let i=0;i<d.i.length;i+=3){space.slab(P(d.i[i]),P(d.i[i+1]),P(d.i[i+2]),gd);if(++n%200===0)yield}
+  for(let i=0;i<d.e.length;i+=7){const e=d.e,a=[e[i]/100,e[i+1]/100],b=[e[i+3]/100,e[i+4]/100],ya=e[i+2]/100,yb=e[i+5]/100,f=e[i+6];space.wall(a,b,f>1?H(...a)-1:ya-gd,ya+(f&&f!==3?par:0),f>1?H(...b)-1:yb-gd,yb+(f&&f!==3?par:0));if(++n%200===0)yield}
+  for(const l of d.m)for(let i=0;i+1<l.length;i++)space.wall([l[i][0]/100,l[i][1]/100],[l[i+1][0]/100,l[i+1][1]/100],l[i][2]/100,l[i][2]/100+.9,l[i+1][2]/100,l[i+1][2]/100+.9)}
+ yield
+ for(const r of Z.roofs||[])for(let i=0;i<r.i.length;i+=3){const P=k=>[r.v[r.i[i+k]*2]/100,r.v[r.i[i+k]*2+1]/100,r.y/100];space.slab(P(0),P(1),P(2),.5)}
+ for(const [wd,c]of Z.stairs||[])for(let i=0;i+1<c.length;i++){const a=c[i].map(v=>v/100),b=c[i+1].map(v=>v/100),l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.03)continue;const nx=(b[1]-a[1])/l*wd/200,nz=-(b[0]-a[0])/l*wd/200,q=[[a[0]-nx,a[1]-nz,a[2]],[a[0]+nx,a[1]+nz,a[2]],[b[0]+nx,b[1]+nz,b[2]],[b[0]-nx,b[1]-nz,b[2]]];space.slab(q[0],q[1],q[2],.5);space.slab(q[0],q[2],q[3],.5)
+  for(const [p,s]of[[q[0],q[3]],[q[1],q[2]]])space.wall(p,s,p[2]-.4,p[2]+1.1,s[2]-.4,s[2]+1.1)}
+ yield
+ for(const [x,z,top,wd,a,k]of Z.pill||[]){const thin=k==='foot'||k==='col',hx=thin?.35:wd/2,hz=thin?.35:.9;space.box(x,z,a,hx,hz,H(x,z)-1,top);if(!thin&&k!=='bent')space.box(x,z,a,hx*2.6,hz*1.1,top-.2,top+1.4)}
+ for(const [x,z,top,a,s0,s1,off]of Z.bents||[]){const m=(s0+s1)/2;space.box(x+Math.cos(a)*m,z+Math.sin(a)*m,a,(s1-s0)/2,1.05,top-(off.length>1?1.9:2.2),top)}
+ for(const [x,z,y,a,sx,sy,sz]of Z.boxes||[])space.box(x,z,a,sx/2,sz/2,y,y+sy)
 }
 // Guard rails as panels of about two metres, end to end along each line and up and down with the ground.
 function panels(rails=[],H){
@@ -104,6 +122,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  atlas.addEventListener('dispose',()=>anime.dispose())
  Object.assign(atlas,{colorSpace:T.SRGBColorSpace,anisotropy:8});stats.texture+=sized(atlas)
  U.zNight.value=night?1:0;stats.texture+=light.bytes
+ ;(S.userData.fillSolids||=[]).push(space=>solidTown(space,Z,H))
  const facade=facadeMaterial(fc,fn,rooms,{relief:!low&&tier>1}),land=landMaterial(gc,gn,{fine:!low}),paint=landMaterial(gc,gn,{paint:true}),clock={value:0},signs=signMaterial(atlas,anime,clock)
  const look={walls:[facade,1],extra:[facade,1],ground:[land,0],signs:[signs,1]}
  const add=(o,k,pack)=>{const [m,cast]=look[k],a=o[k]=mesh(pack,m,'zone '+k);a.castShadow=!!cast;a.receiveShadow=k!=='signs';S.add(a);return a}
@@ -173,6 +192,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  // One chunk from data to screen, in steps small enough for a frame: build, its sign light, its meshes, its shadow.
  function* work(c,body,det){
   const o=yield* buildChunk(Z,c.cell,{...opts,want:{walls:body,ground:body,extra:det,signs:det}})
+  if(o.solid&&!c.solid){c.solid=true;S.userData.space?.quads(o.solid);yield}
   if(!c.lit){for(let i=0;i<o.lights.length;i+=150){shine(o.lights.slice(i,i+150));if(night)yield}c.lit=true}
   const fresh=[]
   for(const k of[...body?BODY:[],...det?DETAIL:[]])if(o[k]&&!c[k]){const [m,cast]=look[k],a=mesh(o[k],m,'zone '+k);a.castShadow=!!cast;a.receiveShadow=k!=='signs';fresh.push([k,a]);yield}

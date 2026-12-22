@@ -135,7 +135,7 @@ const GY={asphalt:0,sett:0,pave:.13,gravel:.12,grass:.17,kerb:.135,flower:.2}
 // Returns {key,x,z,top,lights,...packed parts}.
 export function* buildChunk(zone,cell,{detail=true,step=9,want=null}={}){
  const H=H_(zone),up=[0,1,0],lights=[],cs=state(cell.key),keep=k=>!want||want[k]
- const ch={key:cell.key,x:cell.x,z:cell.z,top:0}
+ const ch={key:cell.key,x:cell.x,z:cell.z,top:0,solid:!want||want.extra?[]:null}
  for(const k of['walls','extra','ground','signs'])ch[k]=keep(k)?new Mesh:NOWHERE
  for(const n of cell.b){building(ch,zone.buildings[n],cs,lights,detail,H,zone.doors?.[n]);yield}
  for(const k of['walls','extra','signs'])ch[k].s=0
@@ -180,7 +180,7 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null}={}){
   }
  }
  yield
- const o={key:ch.key,x:ch.x,z:ch.z,top:ch.top,lights}
+ const o={key:ch.key,x:ch.x,z:ch.z,top:ch.top,lights,solid:ch.solid}
  for(const k of['walls','extra','ground','signs'])if(ch[k]!==NOWHERE&&ch[k].i.length){o[k]=yield* ch[k].packing();yield}
  return o
 }

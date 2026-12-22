@@ -158,7 +158,7 @@ export function photoMode({display,size,track,car,shutter,exit}){
   b.onlostpointercapture=()=>{lift=0;b.classList.remove('held')}
   b.oncontextmenu=e=>e.preventDefault()
  }
- const subject=()=>({x:car().x,y:.7,z:car().z})
+ const subject=()=>({x:car().x,y:.7+display.photo.over(car().x,car().z),z:car().z})
  function setLock(on){
   lock=on;orbit=null;dirty=true
   if(on)measure();else{goal.yaw=cam.yaw;goal.pitch=cam.pitch}
@@ -168,7 +168,7 @@ export function photoMode({display,size,track,car,shutter,exit}){
   const s=subject(),dx=cam.x-s.x,dy=cam.y-s.y,dz=cam.z-s.z,r=Math.max(2,Math.hypot(dx,dy,dz))
   orbit={r,around:Math.atan2(-dx,dz),up:Math.asin(clamp(dy/r,-1,1))}
  }
- const allowed=(x,y,z)=>Math.hypot(x-car().x,y,z-car().z)<=LEASH&&!display.photo.blocked(x,y,z)
+ const allowed=(x,y,z)=>Math.hypot(x-car().x,y-display.photo.over(car().x,car().z),z-car().z)<=LEASH&&!display.photo.blocked(x,y,z)
  // Small steps, one axis at a time, so the drone slides along whatever it meets.
  function travel(dx,dy,dz){
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dy,dz)/.35)),free={x:true,y:true,z:true}

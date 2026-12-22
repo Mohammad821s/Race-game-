@@ -5,6 +5,10 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 cameras, branch `shibuya-next` (not published). Claude, the owner's order: no camera goes through things any more, in the city and on all eight tracks. New `dist/solid.js`: one index of everything solid (houses, bridges, stairs, pillars, stands, rocks, trees with trunk and crown, lamps, signs, banners, barriers, boats).
+  - Race camera (chase, immersive, replay): hangs on an arm that shortens or rises before a wall is reached and comes back slowly. Photo Mode's drone uses the same index; in the city it now knows the hills (height and "look at my car" were wrong there).
+  - Checked by test: 155,000 camera steps along every street of the town and 680,000 on the tracks, none inside a wall; 323 random drone flights in the town and 2,170 on the tracks, none through a mesh (checked with rays); the road itself is free everywhere; the intro flight touches nothing on any track. Cost: 0.03 ms a picture, the index is read in small steps (8 ms in the town, 90 to 430 ms on a track, spread over the start).
+  - Abbey GP: two grandstands reached over the race road in bends (one stood with a post on it). They stand behind the barrier now.
 - 2026-12-22 city, branch `shibuya-next` (not published). Claude, the owner's order: new walls (48 pictures with depth and rooms behind the glass), baked light for the whole town, new ground and road, own skies for day and evening, new signs. Night mirror as strong as before. Notes: `docs/city-next.md`.
 - 2026-12-22 v16.49 published on the owner's order. Main merge f4064ac and Pages 7065546. The rebuild matched the tested files and the live label shows one player. All 725 hosted files matched the service worker manifest.
 
