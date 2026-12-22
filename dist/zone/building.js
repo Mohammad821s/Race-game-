@@ -30,7 +30,7 @@ export const district=(x,z)=>x>290&&z<150?'chic':Math.hypot(x,z)<150||x<-30&&x>-
 const pickW=(o,r)=>{let s=0;for(const k in o)s+=o[k];let q=r()*s;for(const k in o)if((q-=o[k])<0)return k;return Object.keys(o)[0]}
 const NEUTRAL=[[1,1,1],[1.04,1.02,.97],[.94,.95,.97],[1.05,.98,.9],[.86,.86,.88],[.97,.93,.86],[.78,.78,.8],[.72,.7,.68],[.9,.84,.76],[.68,.73,.78],[.6,.6,.62]]
 const CLAY=[[1,.95,.88],[.95,.8,.66],[.8,.6,.5],[1,1,1],[.82,.84,.88],[.68,.55,.48],[1,.92,.76],[.6,.6,.64],[.74,.8,.76]]
-const BOLD=[[.14,.15,.17],[1,1,1],[.62,.12,.1],[.12,.22,.42],[.8,.5,.24],[.18,.34,.29],[.9,.83,.68],[.4,.41,.45],[.95,.62,.66],[.55,.7,.8],[1.05,.98,.86]]
+const BOLD=[[.14,.15,.17],[.8,.81,.82],[.62,.12,.1],[.12,.22,.42],[.8,.5,.24],[.18,.34,.29],[.84,.77,.62],[.4,.41,.45],[.66,.36,.3],[.46,.6,.7],[.86,.8,.69]]
 const tintFor=(l,r)=>{const set=l===L.panel||l===L.perf||l===L.show?BOLD:l===L.tileB||l===L.tileN||l===L.brick||l>=L.aptG&&l<=L.aptR?CLAY:NEUTRAL,j=.92+r()*.14;return set[Math.floor(r()*set.length)].map(v=>Math.min(1.27,v*j))}
 const isGlass=l=>l===L.curtA||l===L.curtB||l===L.fins
 const uvOf=([x,y,w,h])=>[x/SG.W[0],1-(y+h)/SG.W[1],(x+w)/SG.W[0],1-y/SG.W[1]]
@@ -48,6 +48,20 @@ function crowns(b,S,lights,k,top,high){
   S.quad([p[0],y0,p[1]],[t[0],y0,t[1]],[s[0],y0,s[1]],[q[0],y0,q[1]],[0,-1,0],ZERO,rim,30);S.quad([q[0],y1,q[1]],[s[0],y1,s[1]],[t[0],y1,t[1]],[p[0],y1,p[1]],[0,1,0],ZERO,rim,30)
   const g=at(.5,1.2);lights.push([g[0],g[1],art[4],art[5],art[6],wd*ht*.35,(y0+y1)/2,nx,nz])}}
 const rand=s=>{s=(s*48271+11)%2147483647||7;return ()=>(s=(s*16807)%2147483647)/2147483647}
+// Closed shops: the colour of the shutter, and what somebody painted or pasted on it. Without S: only the colour.
+const STEEL=[[.62,.64,.67],[.84,.8,.7],[.46,.55,.64],[.4,.5,.43],[.7,.64,.55],[.44,.32,.27],[.27,.34,.48],[.8,.8,.79],[.55,.22,.18],[.35,.36,.38]]
+const crop=(q,top,ht)=>[q[0],q[1],q[2],top,ht],MURAL=[crop(SG.Q[0],60,368),crop(SG.Q[0],300,368),crop(SG.Q[0],528,368),crop(SG.Q[1],118,368),...SG.M.map(q=>crop(q,40,257)),...SG.B.map(q=>crop(q,4,248))]
+const PAINTED=['izakaya','tavern','old','barber','ramen','curry','bakery','cafe','misc','wear','grill','street','hyaku']
+function shutter(b,i,q,key,S,face,Pt,n,f0,f1,l,cut,y,high){
+ const u=rand(b.seed*9+i*31+q*7+5),steel=STEEL[Math.floor(u()*STEEL.length)],k=key==='shut'?u():0
+ const kind=PAINTED[Math.floor(u()*PAINTED.length)],j=Math.floor(u()*SG.H[kind].length),named=k>=.3&&k<.6,c=named?SG.K[kind][j]:steel;if(!S||k<.3)return c
+ const wd=(f1-f0)*l,sc=cut*W/wd,x0=.35/sc,x1=Math.min(5.05/sc,wd),w=x1-x0,h=2.72*high/4,y0=y+.08*high/4,y1=y0+h,at=X=>f1-X/wd*(f1-f0);if(w<2)return c
+ const lay=(a,d,s,t,o,uv,col,code)=>face(S,Pt(at(a),o),Pt(at(d),o),s,t,n,uv,col,code)
+ if(named){const e=SG.H[kind][j],bw=Math.min(w*.92,4.3),bh=bw*72/468,m=(x0+x1)/2,yc=y0+h*(.5+u()*.16);lay(x0,x1,y0,y1,.012,[0,0,1,1],c,33);lay(m-bw/2,m+bw/2,yc-bh/2,yc+bh/2,.022,uvOf([e[0]+22,e[1]+12,468,72]),[1,1,1],31)}
+ else if(k<.84){const [X,Y,pw,top,ht]=MURAL[Math.floor(u()*MURAL.length)],cw=Math.min(pw,ht*w/h);lay(x0,x1,y0,y1,.012,uvOf([X+(pw-cw)/2,Y+top,cw,ht]),[.9,.9,.9],31)}
+ // posters, never quite straight
+ else{const m=2+Math.floor(u()*3),pw=Math.min(1.1,w/(m+.4))/2,ph=pw*320/224,first=Math.floor(u()*9),step=u()<.5?0:2;for(let e=0;e<m;e++){const X=x0+w*(e+.5)/m+(u()-.5)*.12,Y=y0+h*.52+(u()-.5)*.25,t=(u()-.5)*.07,ca=Math.cos(t),sa=Math.sin(t),v=uvOf(SG.P[(first+e*step)%9]),P=(a,d)=>{const g=Pt(at(X+a*pw*ca-d*ph*sa),.016);return [g[0],Y+a*pw*sa+d*ph*ca,g[1]]};S.quad(P(-1,-1),P(1,-1),P(1,1),P(-1,1),n,[[v[0],v[1]],[v[2],v[1]],[v[2],v[3]],[v[0],v[3]]],[.95,.95,.95],32)}}
+ return c}
 // note: only for the tools (furnish.mjs), it hears what stands where.  H: height of the ground. cs: what runs through a chunk (last shop, sign counters).  door: edge -> where along it the entrance is.
 export function building(ch,b,cs,lights,detail,H,door){
  const solid=(p,q,s,t,y0,y1)=>{ch.solid?.push(p[0],p[1],q[0],q[1],s[0],s[1],t[0],t[1],y0,y1)}
@@ -119,7 +133,7 @@ export function building(ch,b,cs,lights,detail,H,door){
    const segs=[]
    if(k===1||b.far){if(b.far&&k===0)front(0,1,u0,u0+nb/4,whole);else{const y=front(0,1,u0,u0+nb/4,L.gback,[1,1,1]);ch.note?.('yard',{b,a:A,d:B,n:[nx,nz],l,y,g:yg+g,top,st,tall,rows})}if(b.far||!x)continue}
    else if(!shops||b.lm){const m=Math.max(1,Math.round(l/W*2)/2),d=door?.[i],s=d!==undefined&&whole!==L.bank?((.39-m+d*m)%1+1)%1:l<8?.14:0;front(0,1,s,s+(l<8?l/W:m),b.lm?L.boutique:whole,b.lm?[1,1,1]:tintFor(whole,r));ch.note?.('hall',{b,a:A,d:B,n:[nx,nz],l,y:foot(.5),g:yg+g,st,door:door?.[i]})}
-   else{const m=Math.max(1,Math.round(l/SHOPW));for(let q=0;q<m;q++){const key=l<3.4?pickW({stairs:3,shut2:1,izakaya:3,cafe:2,ramen:2,wear:2},r):nextShop(),s=SHOP[key],wd=l/m,cut=Math.min(.5,wd/W*1.06),ua=s[1]+(key==='stairs'||key==='izakaya'||key==='ramen'||key==='old'?(.5-cut)*.5:key==='cafe'||key==='wear'?.5-cut:0);segs.push([q/m,(q+1)/m,key,front(q/m,(q+1)/m,ua,ua+cut,s[0],tint.map(v=>v*.35+.6))]);ch.note?.('shop',{b,key,a:at(q/m),d:at((q+1)/m),n:[nx,nz],l:wd,y:segs[segs.length-1][3],g:yg+g,far:!!b.far})}}
+   else{const m=Math.max(1,Math.round(l/SHOPW));for(let q=0;q<m;q++){const key=l<3.4?pickW({stairs:3,shut2:1,izakaya:3,cafe:2,ramen:2,wear:2},r):nextShop(),s=SHOP[key],wd=l/m,cut=Math.min(.5,wd/W*1.06),ua=s[1]+(key==='stairs'||key==='izakaya'||key==='ramen'||key==='old'?(.5-cut)*.5:key==='cafe'||key==='wear'?.5-cut:0);segs.push([q/m,(q+1)/m,key,front(q/m,(q+1)/m,ua,ua+cut,s[0],s[0]===L.shut?shutter(b,i,q,key):tint.map(v=>v*.35+.6)),cut,q]);ch.note?.('shop',{b,key,a:at(q/m),d:at((q+1)/m),n:[nx,nz],l:wd,y:segs[segs.length-1][3],g:yg+g,far:!!b.far})}}
    if(k!==0||st==='kiosk'||!x)continue
    // ---- things that stand out from the wall, all on the street side
    const Pt=(f,o)=>[A[0]+(B[0]-A[0])*f+nx*o,A[1]+(B[1]-A[1])*f+nz*o],tx=nz,tz=-nx
@@ -144,7 +158,7 @@ export function building(ch,b,cs,lights,detail,H,door){
     boxed(.5,width,base,cap,0,.34,[0,0,1,1,.8,.85,1],.95,{code:corner,glow:2.5});for(const y of[base-.24,cap+.1,yg+3.98,top-.4])strip(.01,.99,.36,y,y+.12,ink);strip(.012,.012+.14/l,.36,yg+4,top-.3,ink)
     const n2=Math.min(4,Math.floor((top-cap-.8)/4.4));for(let j=0;j<n2;j++){const y=cap+.6+j*4.4;blade(.04,y,4.1,1.1,SG.V[(corner*7+j*5)%64]);const wd=Math.min(8,l*.6);boxed(.58,wd,y+.3,y+.3+wd/5.33,0,.24,SG.H[['tavern','stairs','game','grill','izakaya','drug'][(corner+j)%6]][j%3],.95)}
     if(i!==6||b.id!==116806281)for(const [f0,f1,key,y]of segs)boxed((f0+f1)/2,Math.min(4.7,(f1-f0)*l*.9),y+2.98,y+3.76,0,.2,board(SHOP[key][2]||'misc'),.95);continue}
-   for(const [f0,f1,key,y]of segs){const s=SHOP[key],wd=(f1-f0)*l,m=(f0+f1)/2;if(s[3]){const e=Pt(m,1.6);lights.push([e[0],e[1],...s[3],s[4]*Math.min(2.2,wd*.36),y+1.5,nx,nz])}
+   for(const [f0,f1,key,y,cut,q]of segs){const s=SHOP[key],wd=(f1-f0)*l,m=(f0+f1)/2;if(key==='shut')shutter(b,i,q,key,S,face,Pt,n,f0,f1,l,cut,y,yg+g-y);if(s[3]){const e=Pt(m,1.6);lights.push([e[0],e[1],...s[3],s[4]*Math.min(2.2,wd*.36),y+1.5,nx,nz])}
     if(s[2]&&wd>2.2){const bw=Math.min(4.8,wd*.9);boxed(m,bw,yg+g-1.04,yg+g-1.04+Math.min(.78,bw/5.33*.98),0,.2,board(s[2]),.92,{glow:.8})}
     // cloth over the window, flags by the door
     if((key==='cafe'||key==='bakery'||key==='tavern'||key==='old'&&r()<.5)&&wd>3){const a=art('A'),u=uvOf(a),p=Pt(f1-.25/l,1.05),q=Pt(f0+.25/l,1.05),s2=Pt(f0+.25/l,.02),t=Pt(f1-.25/l,.02),y1=yg+g-1.12,y0=y1-.42;solid(p,q,s2,t,y0-.2,y1);const rp=Math.max(.2,wd/5.4);const U=[[u[0],u[1]],[u[0]+(u[2]-u[0])*rp,u[1]],[u[0]+(u[2]-u[0])*rp,u[3]],[u[0],u[3]]];S.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[s2[0],y1,s2[1]],[t[0],y1,t[1]],[nx*.38,.92,nz*.38],U,[.9,.9,.9],0);S.quad([q[0],y0,q[1]],[p[0],y0,p[1]],[t[0],y1,t[1]],[s2[0],y1,s2[1]],[-nx*.38,-.92,-nz*.38],U,[.55,.55,.55],0);S.quad([p[0],y0-.2,p[1]],[q[0],y0-.2,q[1]],[q[0],y0,q[1]],[p[0],y0,p[1]],n,U,[.9,.9,.9],0);S.quad([q[0],y0-.2,q[1]],[p[0],y0-.2,p[1]],[p[0],y0,p[1]],[q[0],y0,q[1]],[-nx,0,-nz],U,[.6,.6,.6],0)}
