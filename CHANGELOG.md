@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.54 bright streets published (main merge 2e1e3d6, Pages 478902b). The first scenery run hit GL_OUT_OF_MEMORY while other test browsers were open. The isolated rerun passed 64 of 64. Verified the live label and all 751 hosted files.
+
 - 2026-12-22 v16.54 bright streets, branch `day-tar` from v16.53. Claude, the same overnight order (day as good as night) and the owner's rule for the city's road ("asphalt on dry days must match the race tracks exactly"): v16.53 took over the tracks' mirror, this one their grey.
   - By day the tar in the shade of the houses was almost black (40 to 60 of 255); the road of the tracks is a medium grey and knows no shade (about 145). It is grey asphalt with its cracks and its mirror now (75 to 100), shadows stay visible, sunlit tar is unchanged (it matched already). Patches and painted lines go with it. `LIFT` in `zone/tokyo.js`, `BACK` in `zone/land.js`. Only dry days: rain, sunset and night are unchanged.
   - Balanced: the houses stand in the dry road by day and at sunset too, as on the tracks and as on High and Ultra (at night they already did). It had left them out to save work. A drive on the phone profile (processor 4 times slower): 18.2 ms a picture instead of 17.5 by day, 18.2 instead of 17.8 at sunset, the night 18.6. Performance has no mirror, as before.
@@ -1193,3 +1195,9 @@ Scenery the drone must not enter goes into `obstacles.js` through `userData`.
 full map (`zone/bigmap.js`), last street furniture from Sketchfab, a door in every shop. Unchecked: a real phone. Undo: `git revert` of the
 v16.45 commits; local tags `checkpoint-v16.44`, `checkpoint-v16.44-pages`. **No traffic or pedestrian code before the owner's phone Performance report** (plan: `docs/city-traffic-plan.md`).
 All details: top of `docs/city-mode-handoff.md`.
+
+## v16.50 notes moved from AGENTS.md
+
+**v16.50 · new tokyo** (2026-12-22; Pages a8c7b7c, 748 files verified): the look of the whole open world built anew, the map unchanged. **Read `docs/city-look.md` before any work on the city** (how each part is made, rules that
+are easy to break, how to bake again, checks); numbers in `docs/performance.md`. **Sky window** (button Sky, key T); trains and signals are scenery, no traffic. **No camera passes through things**, city and all tracks (`dist/solid.js`;
+new scenery enters itself through `userData.solids`, `posts`, `plants` or `fillSolids`). Not checked: real phone, real controller, sound by ear. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.49`.

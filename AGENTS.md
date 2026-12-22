@@ -184,13 +184,11 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-**v16.54 · bright streets** (2026-12-22): by day the tar in the shade is grey like the tracks' road, not black (`LIFT`), and Balanced mirrors the houses by day and at sunset too. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.53`.
+**v16.54 · bright streets** (Pages 478902b, 751 hosted files verified): by day the tar in the shade is grey like the tracks' road, not black (`LIFT`), and Balanced mirrors the houses by day and at sunset too. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.53`.
 **v16.53 · mirror roads** (Pages 7b3780e): the dry road of the city mirrors exactly like the race tracks by day and at sunset (the owner's orders E and G; `SHINE` in `zone/tokyo.js`), night unchanged. A dull road needs his yes. Undo: tag `checkpoint-v16.52`.
 **v16.52 · calm city** (Pages 18f8d97): nothing flickers, jumps or sparkles in the town, signs readable at night, no loose leaves; `scripts/city-faces.mjs`: no wall or sign in one plane with another. Undo: tag `checkpoint-v16.51`.
 **v16.51 · first flight**: opening flight over the crossing (`zone/flight.js`, `?noflight`), houses built beside the page in a worker (`zone/builder.js`), no branches low over the lanes. Undo: tag `checkpoint-v16.50`.
-**v16.50 · new tokyo** (2026-12-22; Pages a8c7b7c, 748 files verified): the look of the whole open world built anew, the map unchanged. **Read `docs/city-look.md` before any work on the city** (how each part is made, rules that
-are easy to break, how to bake again, checks); numbers in `docs/performance.md`. **Sky window** (button Sky, key T); trains and signals are scenery, no traffic. **No camera passes through things**, city and all tracks (`dist/solid.js`;
-new scenery enters itself through `userData.solids`, `posts`, `plants` or `fillSolids`). Not checked: real phone, real controller, sound by ear. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.49`.
+**v16.50**: Tokyo rebuilt. Read `docs/city-look.md` before changing the city. Earlier release details moved to CHANGELOG.md.
 **v16.49**: split screen is gone, one player. **v16.48**: 1,583 entrances (now 1,905) and 12 original anime ads (`docs/city-buildings.md`).
 **City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2 (traffic, people, missions) is NOT started.
 Bake tools: `sources/city/tools/`; older ones and shots outside the repo (`D:/Projects/_tokyo`, `D:/Projects/_shibuya`). Rules, gaps, undo of the streets and decks: `docs/city-mode-handoff.md`.
