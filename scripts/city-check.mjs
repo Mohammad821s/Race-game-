@@ -6,7 +6,8 @@
 //  5. raised ways: barriers only on outer edges and never through another deck, room between crossing decks, headroom over streets, a support in
 //     reach of every point, stairs that end on the ground or on a deck;
 //  6. the ground as drawn (city-ground.mjs): no slit along any kerb, every tree on the ground or on a roof;
-//  4. models: source file in the repo, author, licence and link in both credit lists.
+//  4. models: source file in the repo, author, licence and link in both credit lists, for the single models and for every part of the kit;
+//  7. the kit (kit.json): nothing that stands on the pavement reaches over the asphalt, everything has a place inside the town.
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
@@ -38,8 +39,8 @@ const LIMIT={carWidth:1.96,clear:(1.96+.5)/2,post:.5,overhang:4.5,buildingOnAsph
 // ================= 1. on the road, in 3D
 const sizes={lamp:.15,signal:.15,bus:null,metro:1.1,bench:.3,bin:.3,bollard:.1,column:.4,poster:.3,flag:.1}   // radius of the foot; null = a box, below
 let nb=0,area=0,low=0,noCol=0,over=0,shop=0
-const cols=(Z.pill||[]).filter(p=>p[5]==='col')
-for(const b of Z.buildings){if(b.far||b.st==='roof')continue
+const cols=(Z.pill||[]).filter(p=>p[5]==='col'||p[5]==='ad')   // plain columns and round ones with posters
+for(const b of Z.buildings){if(b.far||b.gone||b.st==='roof')continue
  const c=b.rings[0].c.map(([x,z])=>[x/100,z/100]);if(c.length<3)continue
  let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const [x,z] of c){x0=Math.min(x0,x);z0=Math.min(z0,z);x1=Math.max(x1,x);z1=Math.max(z1,z)}
  const inB=(x,z)=>{let k=false;for(let i=0,j=c.length-1;i<c.length;j=i++)if((c[i][1]>z)!==(c[j][1]>z)&&x<c[i][0]+(z-c[i][1])*(c[j][0]-c[i][0])/(c[j][1]-c[i][1]))k=!k;return k}
@@ -139,7 +140,22 @@ const models=fs.readdirSync(path.join(DIST,'zone')).filter(f=>/^tk_.*\.glb$/.tes
 for(const f of models){const row=MD.find(l=>l.startsWith('|')&&l.includes('`'+f+'`'))?.split('|').map(c=>c.trim());if(!row){lost.push(f+': no row in docs/city-credits.md');continue}
  const [,,,src,,author,licence,link]=row,uid=/[0-9a-f]{32}/.exec(link||'')?.[0];if(!fs.existsSync(path.join(ROOT,'sources/city',(src||'').replaceAll('`',''))))lost.push(f+': no source file '+src)
  if(!author||!/^CC (0|BY 4\.0)$/.test(licence||''))lost.push(f+': author or licence missing');if(!uid||!PAGE.includes(uid)||!PAGE.includes(author))lost.push(f+': not in the credits page')}
-if(lost.length)fails.push(...lost);console.log('city models',models.length,'with source file and credit',models.length-new Set(lost.map(l=>l.split(':')[0])).size)
+// the kit: every part named in kit.json has a row; a row from Sketchfab has its source file, licence and a line in the credits page
+const KIT=JSON.parse(fs.readFileSync(path.join(DIST,'zone/kit.json'),'utf8')),named=new Set();let kitRows=0
+for(const l of MD.slice(MD.findIndex(l=>l.startsWith('## The kit')),MD.findIndex(l=>l.startsWith('## Pictures')))){const c=l.split('|').map(v=>v.trim());if(c.length<9||!/^`/.test(c[2]))continue
+ const parts=[...c[2].matchAll(/`([^`]+)`/g)].map(m=>m[1]).slice(1);parts.forEach(v=>named.add(v));kitRows++;const [,what,,src,model,author,licence,link]=c,uid=/[0-9a-f]{32}/.exec(link)?.[0]
+ if(licence==='own')continue
+ if(licence==='CC0'){if(!link.startsWith('https://polyhaven.com/a/')||!PAGE.includes(link))lost.push('kit '+what+': not in the credits page');continue}
+ if(licence!=='CC BY 4.0'||!author)lost.push('kit '+what+': author or licence missing');if(!fs.existsSync(path.join(ROOT,'sources/city',src.replaceAll('`',''))))lost.push('kit '+what+': no source file '+src)
+ if(!uid||!PAGE.includes(uid)||!PAGE.includes(author.replaceAll('&','&amp;')))lost.push('kit '+what+': not in the credits page')}
+for(const id in KIT)if(!/^\+/.test(id)&&!named.has(id))lost.push('kit '+id+': no row in docs/city-credits.md')
+if(lost.length)fails.push(...lost);console.log('city models',models.length,'and',kitRows,'rows of the kit, faults',lost.length)
+// ================= 7. the kit on the ground: heights in cm, the same places the game reads
+{const FLOOR=/^(vend_|bike|scooter|booth|post|ubox_|bench|bin|bollard|shelter|board|tables|crate|box|bag|pot_|tub|bed|meter|kiosk|stall|clock|lpost|pboard|sign_|[vsp]\d)/,R0={shelter:.9,kiosk:1.4,tables:.6,bed:.8,bench:.5},cut=[];let n=0,far=0
+ for(const id in KIT)for(const q of KIT[id]){const x=q[0]/100,z=q[1]/100,y=q[2]/100;if(![x,z,y].every(Number.isFinite)||Math.abs(x)>764||Math.abs(z)>543){far++;continue}
+  if(!FLOOR.test(id)||!inPlay(x,z)||Math.abs(y-H(x,z))>1||/^sign_/.test(id)&&nearClosure(x,z,9))continue;n++;const d=off(x,z)-(R0[id]??.2);if(d<-.12)cut.push([id,x,z,d])}
+ for(const [id,x,z,d]of cut)bad('kit over the lane',`${id} ${(-d).toFixed(2)} m`,x,z);if(cut.length)fails.push(`${cut.length} things of the kit reach over the asphalt`);if(far)fails.push(`${far} things of the kit lie outside the town`)
+ console.log('city kit',JSON.stringify({parts:Object.keys(KIT).length,things:Object.values(KIT).reduce((s,l)=>s+l.length,0),onPavement:n,overTheLane:cut.length}))}
 const {ground}=await import('./city-ground.mjs'),laid=await ground(DIST,Z);fails.push(...laid.fails);console.log('city ground',JSON.stringify(laid.out))
 
 {
@@ -147,7 +163,7 @@ const {ground}=await import('./city-ground.mjs'),laid=await ground(DIST,Z);fails
  const {entrances}=await import('../dist/zone/entrances.js')
  const required=new Set(),ids=new Set()
  Z.buildings.forEach((b,i)=>{
-  if(!b.far&&b.st!=='roof'&&b.mn<50&&!(b.st==='kiosk'&&Math.hypot(b.x,b.z)<70)&&b.rings[0].e.some(([k])=>k===0))required.add(i)
+  if(!b.far&&!b.gone&&b.st!=='roof'&&b.mn<50&&!(b.st==='kiosk'&&Math.hypot(b.x,b.z)<70)&&b.rings[0].e.some(([k])=>k===0))required.add(i)
  })
  const obstacles=[...Object.values(Z.props).flat(),...Z.trees,...Z.vend,...Z.poles,...Z.blocks,...Z.signs,...Z.pill]
  const doors=entrances(Z)
