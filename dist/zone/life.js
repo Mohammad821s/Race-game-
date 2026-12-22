@@ -1,30 +1,9 @@
-// What moves in the town by itself: trains on the real lines, blossom that falls, the red lamps on the towers.
+// What moves in the town by itself: blossom that falls, the red lamps on the towers, the lamps of the signals; and the lines the trains (trains.js) follow.
 import * as T from 'three'
 import {air} from '../flora.js'
 import {U,townLit} from './walls.js'
-// ---- trains.  A line is a row of tracks of zone.json, end to end; a minus means that one is run backwards. They come out of the haze and go into the station.
-const GREEN=[.72,.93,.42],LINES=[
- {t:[-4,-2,-5,-3],n:8,c:GREEN,every:74,at:20,v:13},{t:[13,16,11,14],n:8,c:GREEN,every:74,at:52,v:13},      // round the city: into the station, out of it
- {t:[-10,-17,-12,-15],n:8,c:[.99,.7,.3],every:118,at:34,v:15.5},{t:[8,7,9,6],n:8,c:[.3,.84,.74],every:137,at:96,v:15.5},
- {t:[18],n:7,c:GREEN,every:74,at:30,v:13},{t:[19],n:7,c:GREEN,every:74,at:66,v:13},
- {t:[-32,-31],n:5,c:[1,.86,.3],every:61,at:12,v:10,s:.82},{t:[36,-35],n:5,c:[1,.86,.3],every:61,at:42,v:10,s:.82}]
+// ---- lines.  A row of tracks of zone.json, end to end; a minus means that one is run backwards.  Each point: x, top of the rail, z, metres from the start.
 export function linePath(Z,list){const p=[];for(const i of list){const c=Z.tracks[Math.abs(i)],q=i<0?[...c].reverse():c;for(const [x,z,y]of q){const l=p[p.length-1],X=x/100,W=z/100;if(l&&Math.hypot(l[0]-X,l[2]-W)<.3)continue;p.push([X,y/100+.2,W,l?l[3]+Math.hypot(X-l[0],W-l[2]):0])}}return p}
-export function trains(S,things,material,Z){
- const LONG=20.02,runs=LINES.map(l=>({s:1,...l,p:linePath(Z,l.t),k:0})),o=new T.Object3D(),A=[0,0,0],B=[0,0,0],col=new T.Color();o.rotation.order='YXZ'
- const make=(g,n)=>{const m=new T.InstancedMesh(g,material,n);m.name='zone lit trains';m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;m.instanceMatrix.setUsage(T.DynamicDrawUsage);S.add(m);return m}
- const H=make(things.train_h.near,runs.length*2),C=make(things.train_c.near,runs.reduce((s,r)=>s+r.n-2,0));let h=0,c=0
- for(const r of runs){r.len=r.p[r.p.length-1][3];r.h=h;r.c0=c;for(let i=0;i<2;i++)H.setColorAt(h++,col.setRGB(...r.c));for(let i=0;i<r.n-2;i++)C.setColorAt(c++,col.setRGB(...r.c))}
- const at=(r,s,q)=>{const p=r.p;let k=r.k;while(k<p.length-2&&p[k+1][3]<s)k++;while(k>0&&p[k][3]>s)k--;r.k=k;const a=p[k],b=p[k+1],f=(s-a[3])/(b[3]-a[3]);for(let i=0;i<3;i++)q[i]=a[i]+(b[i]-a[i])*f}
- let time=0
- const update=dt=>{if(dt>0)time+=dt;else if(time)return
-  for(const r of runs){const L=LONG*r.s,head=((time+r.at)%r.every)*r.v
-   for(let i=0;i<r.n;i++){const s=head-(i+.5)*L,last=i===r.n-1,out=s<-9||s>r.len+9
-    if(out)o.scale.setScalar(0)
-    else{at(r,s-6.9*r.s,A);at(r,s+6.9*r.s,B);const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],l=Math.hypot(dx,dz);o.position.set((A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2);o.rotation.set(Math.atan2(dy,l)*(last?-1:1),-Math.atan2(dx,-dz)+(last?Math.PI:0),0);o.scale.setScalar(r.s)}
-    o.updateMatrix();if(i===0||last)H.setMatrixAt(r.h+(last?1:0),o.matrix);else C.setMatrixAt(r.c0+i-1,o.matrix)}}
-  H.instanceMatrix.needsUpdate=C.instanceMatrix.needsUpdate=true}
- update(0);return {update,runs}
-}
 // The lines a train draws its power from: one to touch, one that carries it. Pairs of points for the town's wires.
 const WIRED=[[-4,-2,-5,-3],[8,7,9,6],[-14,-11,-16,-13],[15,12,17,10],[18],[-19],[-22,-21]]
 export function trackWires(Z){const out=[]
@@ -36,14 +15,11 @@ export function trackWires(Z){const out=[]
 export function signalLamps(m,time){
  const was=m.onBeforeCompile,key=m.customProgramCacheKey?.()||'';m.customProgramCacheKey=()=>'signal'+key
  m.onBeforeCompile=(sh,r)=>{was?.call(m,sh,r);sh.uniforms.sigTime=time;sh.uniforms.zNight=U.zNight
-  sh.vertexShader='uniform float sigTime;varying vec3 vPut;flat varying vec3 vSig;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  sh.vertexShader='uniform float sigTime;attribute vec3 sigFrom,sigFor;varying vec3 vPut;flat varying vec3 vSig;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    vPut=position;vSig=vec3(0.);
    #ifdef USE_INSTANCING
-   {vec3 o=instanceMatrix[3].xyz;bool grand=dot(o.xz,o.xz)<2300.,turned=abs(instanceMatrix[0].x)<abs(instanceMatrix[0].z);vec2 cell=floor((o.xz+vec2(1034.,1040.))/84.);
-    float t=mod(sigTime+(grand?0.:fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453)*44.),44.),A=grand?13.:19.,B=grand?16.5:22.5,E=B+A;
-    vec2 street=vec2(t<A?0.:t<A+3.?1.:2.,t>B&&t<E?0.:t>=E&&t<E+3.?1.:2.),walk=vec2(t<A-4.?1.:t<A?step(.5,fract(t*2.))*2.-1.:0.,t>B&&t<E-4.?1.:t>B&&t<E?step(.5,fract(t*2.))*2.-1.:0.);
-    if(grand)walk=vec2(t>33.&&t<40.?1.:t>=40.&&t<43.5?step(.5,fract(t*2.))*2.-1.:0.);
-    vSig=turned?vec3(street.y,walk.y,walk.x):vec3(street.x,walk.x,walk.y);}
+   {vec3 u=mod(vec3(sigTime)-sigFrom,44.),n=sigFor;float on=step(.5,fract(sigTime*2.))*2.-1.;      // walkers: 1 they go, on and off in the last four seconds, 0 they wait
+    vSig=vec3(u.x<n.x?0.:u.x<n.x+3.?1.:2.,u.y<n.y-4.?1.:u.y<n.y?on:0.,u.z<n.z-4.?1.:u.z<n.z?on:0.);}
    #endif`)
   sh.fragmentShader='uniform float zNight;varying vec3 vPut;flat varying vec3 vSig;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`
    {vec3 lamp=vec3(0.);vec2 d=vec2(vPut.y-5.52,0.);float car=0.;

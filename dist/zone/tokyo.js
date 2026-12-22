@@ -13,7 +13,9 @@ import {townLight,G as TL} from './light.js'
 import {LAYERS} from './building.js'
 import {LAND,landMaterial,roadMaterial} from './land.js'
 import {readKit,kitMaterial,kitPlaces} from './kit.js'
-import {trains,trackWires,petals,towerLamps,signalLamps} from './life.js'
+import {trackWires,petals,towerLamps,signalLamps} from './life.js'
+import {trains} from './trains.js'
+import {fleet} from './fleet.js'
 import {ground as groundAt,loadZone} from './collide.js'
 import {SIZE} from '../country.js'
 import {GLTFLoader} from '../GLTFLoader.js'
@@ -46,9 +48,9 @@ const sized=t=>t.mipmaps.reduce((a,m)=>a+m.data.byteLength,0)
 async function strip(name,w,h,n,srgb){
  const per=Math.max(1,Math.min(n,Math.floor(11e6/(w*h)))),parts=await Promise.all(Array.from({length:Math.ceil(n/per)},(_,p)=>pictures.loadAsync(`zone/${name}.${p}.ktx2`)))
  let t=parts[0]
- if(parts.length>1){
+ if(parts.length>1||!t.isCompressedArrayTexture){                                        // a file with one page comes as a plain picture: the shaders ask for a stack of them
   const mips=t.mipmaps.map((m,i)=>{const d=new m.data.constructor(parts.reduce((a,q)=>a+q.mipmaps[i].data.length,0));let o=0;for(const q of parts){d.set(q.mipmaps[i].data,o);o+=q.mipmaps[i].data.length}return {data:d,width:m.width,height:m.height}})
-  t=new T.CompressedArrayTexture(mips,w,h,n,t.format,t.type);parts.forEach(q=>q.dispose())
+  t=new T.CompressedArrayTexture(mips,w,h,parts.length>1?n:1,t.format,t.type);parts.forEach(q=>q.dispose())
  }
  Object.assign(t,{colorSpace:srgb?T.SRGBColorSpace:T.NoColorSpace,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,anisotropy:8});t.needsUpdate=true
  stats.texture=(stats.texture||0)+sized(t);return t
@@ -75,13 +77,15 @@ function sunShadow(R,box,size,tall){
  }
 }
 // One thing standing in many places. A spot: x, z, turn, height, size, and for a rail panel its slope along itself and its stretch.
-function stand(S,levels,spots,reach,shadow=true){
+// own: numbers that belong to each single one, by name: {size, a list for each spot}
+function stand(S,levels,spots,reach,shadow=true,own=null){
  const o=new T.Object3D(),ms=spots.map(([x,z,a,y=0,k=1,slope=0,long=1])=>{o.position.set(x,y,z);o.rotation.set(0,-a,slope,'YXZ');o.scale.set(k*long,k,k);o.updateMatrix();return o.matrix.clone()})
  ;(S.userData.posts||=[]).push({parts:levels[0].map(([g])=>[g]),places:ms})   // solid for the cameras (solid.js)
- const meshes=levels.map((l,i)=>l.map(([g,m])=>{const e=new T.InstancedMesh(g,m,spots.length);e.frustumCulled=false;e.count=0;e.castShadow=shadow&&!i&&!m.isMeshBasicMaterial;e.receiveShadow=true;e.name='zone prop';S.add(e);return e}));let lx=1e9,lz=1e9,ls=0
+ const meshes=levels.map((l,i)=>l.map(([g,m])=>{let q=g;if(own){q=new T.BufferGeometry();q.setIndex(g.index);for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);for(const p of g.groups)q.addGroup(p.start,p.count,p.materialIndex);for(const k in own)q.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(spots.length*own[k].size),own[k].size))}
+  const e=new T.InstancedMesh(q,m,spots.length);e.frustumCulled=false;e.count=0;e.castShadow=shadow&&!i&&!m.isMeshBasicMaterial;e.receiveShadow=true;e.name='zone prop';S.add(e);return e}));let lx=1e9,lz=1e9,ls=0
  return (x,z,scale)=>{if(Math.hypot(x-lx,z-lz)<6&&ls===scale)return;lx=x;lz=z;ls=scale;const n=levels.map(()=>0)
-  spots.forEach((s,i)=>{const d=Math.hypot(s[0]-x,s[1]-z),l=reach.findIndex(r=>d<r*scale);if(l<0)return;for(const e of meshes[l])e.setMatrixAt(n[l],ms[i]);n[l]++})
-  meshes.forEach((l,i)=>l.forEach(e=>{e.count=n[i];e.visible=n[i]>0;e.instanceMatrix.needsUpdate=true}))}
+  spots.forEach((s,i)=>{const d=Math.hypot(s[0]-x,s[1]-z),l=reach.findIndex(r=>d<r*scale);if(l<0)return;for(const e of meshes[l]){e.setMatrixAt(n[l],ms[i]);if(own)for(const k in own)e.geometry.attributes[k].array.set(own[k].list[i],n[l]*own[k].size)}n[l]++})
+  meshes.forEach((l,i)=>l.forEach(e=>{e.count=n[i];e.visible=n[i]>0;e.instanceMatrix.needsUpdate=true;if(own)for(const k in own)e.geometry.attributes[k].needsUpdate=true}))}
 }
 // The town as the cameras feel it: every house by its outline, bridges with their rails, stairs, columns and beams.
 function* solidTown(space,Z,H){
@@ -126,7 +130,7 @@ const BODY=['walls','ground'],DETAIL=['extra','signs',...TRIM],TAR={day:1.4,suns
  SHINE={day:[.155,.2,12,.0126],sunset:[.29,.36,14,.0126],night:[.2,.62,2.7,.02]},LIFT={day:.9,sunset:1,night:0}   // how much lighter dry tar is in the shade: towards the tone of the race tracks
 export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const low=q.has('small')||detail.phone||tier===0,w=low?1024:2048,s=low?'_s':'',size=Number(q.get('chunk')||250)
- const t0=performance.now(),kit=Promise.all([readKit(),fetch('zone/kit.json').then(r=>r.json()),strip(low?'kit_s':'kit',low?1024:2048,low?1024:2048,2,true)]),Z=await zoneData(),t1=performance.now(),H=terrain(Z.terrain)
+ const t0=performance.now(),laneFile=fetch('zone/lanes.json').then(r=>r.json()),kit=Promise.all([readKit(),fetch('zone/kit.json').then(r=>r.json()),strip(low?'kit_s':'kit',low?1024:2048,low?1024:2048,2,true)]),carFile=q.has('notraffic')?null:Promise.all([readKit('zone/fleet.bin'),strip(low?'fleet_s':'fleet',low?1024:2048,low?1024:2048,2,true),strip('carplates',1024,512,1,true)]).catch(e=>{console.warn('fleet',e);return null}),trainFile=q.has('notrains')?null:Promise.all([readKit('zone/trains.bin'),strip(low?'trains_s':'trains',low?1024:2048,low?1024:2048,1,true)]).catch(e=>{console.warn('trains',e);return null}),page=(name,size,srgb)=>strip(name,size,size,1,srgb),Z=await zoneData(),t1=performance.now(),H=terrain(Z.terrain)
  const deep=!low&&tier>1,arrive=Promise.all([strip(`walls_col${s}`,low?1024:2048,low?256:512,LAYERS,true),strip(`walls_nor${s}`,low?512:1024,low?128:256,LAYERS),low?null:strip('rooms',1024,512,16,true),strip(`land_col${s}`,w/2,w/2,LAND,true),strip(`land_nor${s}`,w/4,w/4,LAND),pictures.loadAsync(`zone/signs${s}.0.ktx2`),pictures.loadAsync(`zone/anime${s}.0.ktx2`),townLight(night?'night':sunDir().y<.25?'sunset':'day'),fetch('zone/marks.json').then(r=>r.json()),deep?wallDepth():null])
  // The chunks, and which of them are missing. The nearest are asked for at once: their shapes are worked out beside the page while the pictures come in (beside.js).
  const opts={detail:true,step:low?14:9},index=zoneIndex(Z,{size}),chunks=[...index.cells.values()].map(cell=>({key:cell.key,x:cell.x,z:cell.z,cell,d:0,body:false,det:false,lit:false,walls:null,extra:null,ground:null,signs:null})),half=size*.71
@@ -184,18 +188,23 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const share=[.6,.85,1,1][tier],updates=await Promise.all(Object.entries(groups).map(([name,l])=>field(S,R,name,'tree',l.filter(e=>e.r<share),name==='oak_big'?{...detail,prune:PRUNE}:detail)));for(const o of S.children)if(/^flora /.test(o.name))townLit(o.material,{out:'2.',lift:'7.',leaf:true})
  // ---- street furniture
  const props=[]
- const beat={value:0},lanterns=[],moods=[];props.push((x,z,s,car,dt)=>{if(dt>0)beat.value=(beat.value+dt)%44})
+ const beat={value:0,run:0},lanterns=[],moods=[];props.push((x,z,s,car,dt)=>{if(dt>0){beat.run+=dt;beat.value=beat.run%44}})      // the round of the signals; run goes on without end
  // real models: lamp, signal, utility pole, vending machines, bench, bollard, road-closed blocks, signs.  [near, far] metres
  const lit=m=>m.emissiveMap||m.emissive.r+m.emissive.g+m.emissive.b>0
- const putReal=async(name,spots,near,reach,{shadow=true,glow=[1,1],y=.13,tone=1,each=null}={})=>{if(!spots?.length)return;const m=await real(name);for(const mat of new Set([...m.near,...m.far].map(q=>q[1]))){townLit(mat);mat.color.multiplyScalar(mat.transparent?.16:tone);each?.(mat)};for(const [,mat]of m.near)if(lit(mat)){lanterns.push([mat,mat.emissiveIntensity||1,glow]);mat.emissiveIntensity=(mat.emissiveIntensity||1)*glow[night?1:0]}
-  props.push(stand(S,[m.near,m.far.length?m.far:m.near],spots.map(([x,z,r=0,k=1,h,slope,long])=>[x,z,r,h??H(x,z)+y,k,slope,long]),[near,reach],shadow));stats.real=(stats.real||0)+spots.length}
- await Promise.all([putReal('lamp',Z.props.lamp,low?45:70,low?260:420,{glow:[0,1.5]}),putReal('signal',Z.props.signal,low?50:80,low?200:320,{each:m=>signalLamps(m,beat)}),putReal('pole',Z.poles,low?40:60,low?170:300,{tone:.74}),
+ const putReal=async(name,spots,near,reach,{shadow=true,glow=[1,1],y=.13,tone=1,each=null,own=null}={})=>{if(!spots?.length)return;const m=await real(name);for(const mat of new Set([...m.near,...m.far].map(q=>q[1]))){townLit(mat);mat.color.multiplyScalar(mat.transparent?.16:tone);each?.(mat)};for(const [,mat]of m.near)if(lit(mat)){lanterns.push([mat,mat.emissiveIntensity||1,glow]);mat.emissiveIntensity=(mat.emissiveIntensity||1)*glow[night?1:0]}
+  props.push(stand(S,[m.near,m.far.length?m.far:m.near],spots.map(([x,z,r=0,k=1,h,slope,long])=>[x,z,r,h??H(x,z)+y,k,slope,long]),[near,reach],shadow,own));stats.real=(stats.real||0)+spots.length}
+ // the plan of every signal: when its own cars go, when those walk who cross beside it and in front of it (lanes.json, the same plan the traffic keeps to)
+ const lanes=await laneFile,heads=Z.props.signal.map((_,i)=>lanes.heads[i]||[0,19,0,19,22,19])
+ await Promise.all([putReal('lamp',Z.props.lamp,low?45:70,low?260:420,{glow:[0,1.5]}),putReal('signal',Z.props.signal,low?50:80,low?200:320,{each:m=>signalLamps(m,beat),own:{sigFrom:{size:3,list:heads.map(h=>[h[0],h[2],h[4]])},sigFor:{size:3,list:heads.map(h=>[h[1],h[3],h[5]])}}}),putReal('pole',Z.poles,low?40:60,low?170:300,{tone:.74}),
   putReal('block',Z.blocks,40,low?160:240,{y:0}),putReal('metro',Z.props.metro,60,low?220:300,{glow:[.3,.32]}),putReal('guard',panels(Z.guard,H),low?50:90,low?150:240,{shadow:false,tone:.62})])
  // everything else that stands about: the kit, placed by tools/furnish.mjs
  {const [k,places,pages]=await kit,m=kitMaterial(pages),f=kitPlaces(S,k.things,places,m,{low,tier});props.push(f.update);stats.things=f.total;stats.kit=f
-  for(const [what,...c]of[[/^stall/,1,.72,.4,3],[/^lpost$/,1,.8,.52,4],[/^clock$/,1,.95,.85,1.4],[/^tram$/,1,.84,.6,3],[/^pboard$/,.6,.8,1,1.4],[/^shelter$/,.9,.95,1,1.4],[/^kiosk/,1,.8,.5,3],[/^lantern/,1,.42,.16,.3],[/^[vsp]\d/,.95,.9,.85,.5]])for(const id in places)if(what.test(id))shine(places[id].map(([x,z])=>[x/100,z/100,...c]))   // what the things throw on the ground at night
-  if(k.things.train_h){const t=trains(S,k.things,m,Z);props.push((x,z,s,car,dt)=>t.update(dt));stats.trains=t.runs.length}
+  for(const [what,...c]of[[/^stall/,1,.72,.4,3],[/^lpost$/,1,.8,.52,4],[/^clock$/,1,.95,.85,1.4],[/^pboard$/,.6,.8,1,1.4],[/^shelter$/,.9,.95,1,1.4],[/^kiosk/,1,.8,.5,3],[/^lantern/,1,.42,.16,.3],[/^[vsp]\d/,.95,.9,.85,.5]])for(const id in places)if(what.test(id))shine(places[id].map(([x,z])=>[x/100,z/100,...c]))   // what the things throw on the ground at night
   await loadZone();const fall=petals(S,bloom,H,{low,mood:hour}),red=towerLamps(S,Z);red.mood(hour);moods.push(fall.mood,red.mood);props.push((x,z,s,car,dt)=>{fall(dt);red(dt)})}
+ // ---- the traffic
+ const carKit=await carFile;if(carKit){const f=await fleet(S,beat,lanes,{tier,low,night,file:carKit,plates:carKit[2],R,picture:page});props.push(f.update);f.mood(hour);moods.push(f.mood);stats.cars=f.count;stats.fleet=f}
+ // ---- the trains
+ const trainKit=await trainFile;if(trainKit){const t=trains(S,Z,{file:trainKit,tier,low,night,R,picture:page});props.push((x,z,s,car,dt)=>t.update(x,z,s,dt));t.mood(hour);moods.push(t.mood);S.userData.trains=t;stats.trains=t}
  // ---- overhead wires between the poles: three sagging lines
  if(Z.wires?.length){const p=[];for(const [i,j]of Z.wires){const a=Z.poles[i],b=Z.poles[j],ya=H(a[0],a[1]),yb=H(b[0],b[1]);for(const [h,sag,off]of[[10.3,.5,.8],[10.3,.5,-.8],[9.4,.6,.6],[9.4,.6,-.6],[7.4,.9,0],[7.0,1.,.1]]){const ox=Math.cos(a[2])*off,oz=Math.sin(a[2])*off;let last=null
     for(let k=0;k<=6;k++){const f=k/6,x=a[0]+(b[0]-a[0])*f+ox,z=a[1]+(b[1]-a[1])*f+oz,y=ya+(yb-ya)*f+h+.13-sag*4*f*(1-f);if(last)p.push(...last,x,y,z);last=[x,y,z]}}}
@@ -261,7 +270,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const shade=()=>{const t=sun.bake(sunDir(),[...trees,...casts(outer),...chunks.flatMap(c=>casts(c))]);(S.userData.impostorTargets||=[]).push(t)}
  // After a graphics reset: the shadow of what the page still holds, then the chunks once more, the near ones at once and the rest in the next seconds.
  const renew=()=>{job=null;for(const c of chunks){for(const k of[...BODY,...DETAIL])if(c[k]){S.remove(c[k]);c[k]=null}c.body=c.det=false}shade();hurry=performance.now()+5000;pump(at[0],at[1],400,true)}
- shade();(S.userData.rebake||=[]).push(renew)
+ shade();(S.userData.rebake||=[]).push(renew);(S.userData.loading||=[]).push(()=>ST.pending>0)
  // Another hour of the day while the town stands (scene.js, changeSky): first its light is fetched, then all that hangs on it follows; the sun's shadow is drawn anew once the sun stands in its new place.
  S.userData.retime=async kind=>{
   if(kind===hour)return
@@ -273,7 +282,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  }
  S.userData.reshade=()=>{S.userData.impostorTargets=S.userData.impostorTargets.filter((t,i,a)=>a.indexOf(t)===i);shade()}
  ST.loaded=chunks.filter(c=>c.body).length;ST.detail=chunks.filter(c=>c.det).length
- stats.total=performance.now()-t0;console.log('zone',JSON.stringify({...stats,kit:undefined}));window.__zone={stats,chunks,outer,Z,facade,land,U,H,stream:ST,side}
+ stats.total=performance.now()-t0;console.log('zone',JSON.stringify({...stats,kit:undefined,fleet:undefined,trains:undefined}));window.__zone={stats,chunks,outer,Z,facade,land,U,H,stream:ST,side}
  // While the rest of the game still loads (cars, shaders), keep building round the start in short slices between its tasks.
  const ready=performance.now();let driving=false
  {const [sx,sz]=Z.spots.cross||[0,0],idle=()=>{if(driving||S.userData.disposed)return;pump(sx,sz,side.made.size?24:8);if(ST.pending)setTimeout(idle,side.gone||side.made.size?0:20);else ST.idle=performance.now()-ready};setTimeout(idle,0)}

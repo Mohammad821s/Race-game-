@@ -1,6 +1,7 @@
 # Plan: civilian traffic and pedestrians in the Tokyo zone (design only, no code)
 
-Status 2026-12-21: **the owner has answered the three questions (section 6); not started.** No code before he has sent his phone Performance report.
+Status 2026-12-22: **the traffic is built (v16.57), read `docs/city-traffic.md`; this is the older plan.** The owner changed two answers of section 6: real makes instead of generic models, and a definite number of cars instead of one that follows the frame time.
+**Pedestrians and drivers: nothing until he brings his own idea for them (his words, 2026-12-22).**
 Left out of everything below: the expressway over Route 246 (second level, to look at only). It has no lanes, no graph, no walk line; its columns are obstacles in `collide.png`.
 Numbers marked (measured) come from the current map data or the phone-profile test; the rest are targets to be proven.
 

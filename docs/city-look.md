@@ -4,8 +4,8 @@ Owner's order, 2026-12-22: check the whole open world, rebuild its look from the
 sunset must become just as good, and every weather. The camera must not pass through buildings and objects, in the city and on the race tracks. Built on branch `shibuya-next` from v16.49.
 Undo: tag `checkpoint-v16.49` (main), `checkpoint-v16.49-pages` (gh-pages), or `git revert -m 1` of the merge.
 
-What did not change: the streets and their driving graph, road widths, paint, the driving physics, the 12 approved anime campaigns. No traffic and no pedestrians: the trains and the traffic
-signals are scenery and stop nobody.
+What did not change: the streets and their driving graph, road widths, paint, the driving physics, the 12 approved anime campaigns. Since v16.57 cars of real makes drive through the town and real
+trains run on its lines: `docs/city-traffic.md`. No pedestrians and no drivers before the owner brings his own idea for them.
 
 ## How the town is made now
 
@@ -21,10 +21,11 @@ signals are scenery and stop nobody.
 | Light | `dist/zone/light.js` | One picture in space (4 m, 20 heights): how much sky a place sees and from where, the sun coming back from walls and street (`light_a`, `light_b`), at night the light of 48,622 signs and lamps (`light_n`). Read by walls, ground, road, props, trees and cars. `cover.webp`: what the rain meets first |
 | Ground | `dist/zone/land.js` | Pavements laid along their street (`foot.webp`: r open sky, g height, b age and turn of the tar; `stone.webp`: which stone, true distance to the edge), kerbs, paint, 5,201 lids, grates and marks (`marks.json`). The road shares mirror, rain, puddles and wakes with the race road. Without a mirror wet streets show the lights as upright strands (`strands()`) |
 | Signs | `dist/zone/signs.js`, `signs*.ktx2` | 158 invented signs and prints in one picture. Codes on the sign mesh (`tone.a`): 0 picture, 1-12 screens, 20 line of light (night), 21 day and night, 30 plain paint, 31 picture on a shutter, 32 poster, 33 paint with slats |
-| Things | `dist/zone/kit.js`, `kit.bin`, `kit.json`, `kit*.ktx2` | 89 kinds of things, 13,906 places: vending machines, bicycles, scooters, planters, boards, bins, air conditioners, tanks, masts, tables, building sites, a shrine, a night market. All in one file of points and one shared picture, drawn in very few calls. `reachOf`: how far the real model reaches before a light card takes over (painted cards farther, because they show it most; what stands in town only a few times never becomes a card). Kind 4 of a point: cut out and painted (far bicycles) |
+| Things | `dist/zone/kit.js`, `kit.bin`, `kit.json`, `kit*.ktx2` | 88 kinds of things, 13,905 places: vending machines, bicycles, scooters, planters, boards, bins, air conditioners, tanks, masts, tables, building sites, a shrine, a night market. All in one file of points and one shared picture, drawn in very few calls. `reachOf`: how far the real model reaches before a light card takes over (painted cards farther, because they show it most; what stands in town only a few times never becomes a card). Kind 4 of a point: cut out and painted (far bicycles) |
 | Loose things | `dist/zone/knock.js` | Cones, boxes, bags, boards, bins, bicycles, tables fly when a car hits them, land, roll out, and stand in their place again when the car is far away. They do not slow the car much and never block it |
 | Maps | `dist/zone/minimap.js`, `bigmap.js`, `route.js` | Small map, full map with the pin, the way along the roads (plain numbers, runs in node: `scripts/route-check.mjs`) |
-| Life | `dist/zone/life.js` | Trains on the real lines, signals with a 44 s round, falling blossom and petals on the ground, red lamps on towers |
+| Traffic | `dist/zone/traffic.js`, `fleet.js`, `nearcars.js`, `trains.js`, `lanes.json` | Since v16.57: cars, their lanes and signals, trains. All in `docs/city-traffic.md` |
+| Life | `dist/zone/life.js` | Signals with a 44 s round, falling blossom and petals on the ground, red lamps on towers |
 | Skies | `sky_day*.webp`, `sky_eve*.webp` | Own skies of the city; the sun stands where it stands over Shibuya |
 | Look | `LOOKS.tokyo`, `tokyoEve`, `tokyoNight` in `dist/look.js` | Sun, air, grading; `cityEye` in `tokyo.js` opens the eye in dark lanes |
 | Sky window | `openSky` in `dist/race.js`, `changeSky` in `dist/scene.js` | Time of day and weather changed on the spot, without leaving the city: button Sky, key T, or "Time and weather" in the pause window. Photo Mode's time of day uses the same way |
@@ -103,5 +104,7 @@ Results for v16.52: flicker by day, 470 places on High: median of the worst bloc
 Results for v16.54: by day 312 views (half on High, half on Balanced) and at sunset 210 on Balanced, all looked at; night, sunset and rain on High equal to v16.53 to the pixel (24 pictures).
 
 Results for v16.53: 312 views by day and 312 at sunset, all looked at; the 56 barriers on the rim from the driver's seat: the town goes on behind each (bare ground begins 95 m and more outside, nobody gets there). Flicker, sparks and speed as in v16.52. Night the same picture.
+
+Since v16.57: tests and results of the cars and trains are in `docs/city-traffic.md`; `vscost` measures two versions against each other by turns.
 
 Open: real phone, a real controller, sounds by ear. Backs of the big billboards are plain grey. The town takes 358 MB on the phone profile (v16.49: 222), less than Abbey GP (416) and Dusk Marina (455).

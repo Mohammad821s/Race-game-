@@ -1,0 +1,6 @@
+// What lies in a box of a car (metres as fleetmats.mjs prints them, x with its sign): materials and parts, triangles, colour, own box.   node whatat.mjs <id> x0 y0 z0 x1 y1 z1      env RAW: as in the file, without the repairs
+import {model} from './kitlib.mjs'
+import {load,srgb,boxOf,FLEET} from './fleetconv.mjs'
+model.fine=true
+const [,,id,...n]=process.argv,B=n.map(Number),k={...FLEET.find(k=>k.id===id),...process.env.RAW?{fix:[],mirror:false}:{}},{parts}=await load(k),out=new Map(),f=v=>v.toFixed(2)
+for(const p of parts){let c=0;const b=[9,9,9,-9,-9,-9];for(let i=0;i<p.ix.length;i+=3){const m=[0,1,2].map(j=>(p.pos[p.ix[i]*3+j]+p.pos[p.ix[i+1]*3+j]+p.pos[p.ix[i+2]*3+j])/3);if(m.every((v,j)=>v>=B[j]&&v<=B[j+3])){c++;for(let j=0;j<3;j++){b[j]=Math.min(b[j],m[j]);b[j+3]=Math.max(b[j+3],m[j])}}}if(c){const w=boxOf([p]);console.log(String(c).padStart(6)+'/'+(p.ix.length/3|0),(p.mat.name+'').padEnd(24),(p.mat.as||'').padEnd(6),srgb(p.mat.f.slice(0,3)).map(v=>Math.round(v*255)).join()+(p.mat.f[3]<1?' a'+f(p.mat.f[3]):'')+(p.mat.pic?' pic':''),'here x',f(b[0])+'..'+f(b[3]),'y',f(b[1])+'..'+f(b[4]),'z',f(b[2])+'..'+f(b[5]),' whole x',f(w[0])+'..'+f(w[3]),'y',f(w[1])+'..'+f(w[4]),'z',f(w[2])+'..'+f(w[5]),p.path.split('/').slice(-2,-1)[0].slice(-46))}}
