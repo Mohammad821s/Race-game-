@@ -47,9 +47,9 @@ const sized=t=>t.mipmaps.reduce((a,m)=>a+m.data.byteLength,0)
 async function strip(name,w,h,n,srgb){
  const per=Math.max(1,Math.min(n,Math.floor(11e6/(w*h)))),parts=await Promise.all(Array.from({length:Math.ceil(n/per)},(_,p)=>pictures.loadAsync(`zone/${name}.${p}.ktx2`)))
  let t=parts[0]
- if(parts.length>1){
+ if(parts.length>1||!t.isCompressedArrayTexture){                                        // a file with one page comes as a plain picture: the shaders ask for a stack of them
   const mips=t.mipmaps.map((m,i)=>{const d=new m.data.constructor(parts.reduce((a,q)=>a+q.mipmaps[i].data.length,0));let o=0;for(const q of parts){d.set(q.mipmaps[i].data,o);o+=q.mipmaps[i].data.length}return {data:d,width:m.width,height:m.height}})
-  t=new T.CompressedArrayTexture(mips,w,h,n,t.format,t.type);parts.forEach(q=>q.dispose())
+  t=new T.CompressedArrayTexture(mips,w,h,parts.length>1?n:1,t.format,t.type);parts.forEach(q=>q.dispose())
  }
  Object.assign(t,{colorSpace:srgb?T.SRGBColorSpace:T.NoColorSpace,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,anisotropy:8});t.needsUpdate=true
  stats.texture=(stats.texture||0)+sized(t);return t
@@ -129,7 +129,7 @@ const BODY=['walls','ground'],DETAIL=['extra','signs',...TRIM],TAR={day:1.4,suns
  SHINE={day:[.155,.2,12,.0126],sunset:[.29,.36,14,.0126],night:[.2,.62,2.7,.02]},LIFT={day:.9,sunset:1,night:0}   // how much lighter dry tar is in the shade: towards the tone of the race tracks
 export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const low=q.has('small')||detail.phone||tier===0,w=low?1024:2048,s=low?'_s':'',size=Number(q.get('chunk')||250)
- const t0=performance.now(),laneFile=fetch('zone/lanes.json').then(r=>r.json()),kit=Promise.all([readKit(),fetch('zone/kit.json').then(r=>r.json()),strip(low?'kit_s':'kit',low?1024:2048,low?1024:2048,2,true)]),Z=await zoneData(),t1=performance.now(),H=terrain(Z.terrain)
+ const t0=performance.now(),laneFile=fetch('zone/lanes.json').then(r=>r.json()),kit=Promise.all([readKit(),fetch('zone/kit.json').then(r=>r.json()),strip(low?'kit_s':'kit',low?1024:2048,low?1024:2048,2,true)]),carFile=q.has('notraffic')?null:Promise.all([readKit('zone/fleet.bin'),strip(low?'fleet_s':'fleet',low?1024:2048,low?1024:2048,2,true)]).catch(e=>{console.warn('fleet',e);return null}),Z=await zoneData(),t1=performance.now(),H=terrain(Z.terrain)
  const deep=!low&&tier>1,arrive=Promise.all([strip(`walls_col${s}`,low?1024:2048,low?256:512,LAYERS,true),strip(`walls_nor${s}`,low?512:1024,low?128:256,LAYERS),low?null:strip('rooms',1024,512,16,true),strip(`land_col${s}`,w/2,w/2,LAND,true),strip(`land_nor${s}`,w/4,w/4,LAND),pictures.loadAsync(`zone/signs${s}.0.ktx2`),pictures.loadAsync(`zone/anime${s}.0.ktx2`),townLight(night?'night':sunDir().y<.25?'sunset':'day'),fetch('zone/marks.json').then(r=>r.json()),deep?wallDepth():null])
  // The chunks, and which of them are missing. The nearest are asked for at once: their shapes are worked out beside the page while the pictures come in (beside.js).
  const opts={detail:true,step:low?14:9},index=zoneIndex(Z,{size}),chunks=[...index.cells.values()].map(cell=>({key:cell.key,x:cell.x,z:cell.z,cell,d:0,body:false,det:false,lit:false,walls:null,extra:null,ground:null,signs:null})),half=size*.71
@@ -202,7 +202,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
   if(k.things.train_h){const t=trains(S,k.things,m,Z);props.push((x,z,s,car,dt)=>t.update(dt));stats.trains=t.runs.length}
   await loadZone();const fall=petals(S,bloom,H,{low,mood:hour}),red=towerLamps(S,Z);red.mood(hour);moods.push(fall.mood,red.mood);props.push((x,z,s,car,dt)=>{fall(dt);red(dt)})}
  // ---- the traffic
- if(!q.has('notraffic')){const f=await fleet(S,beat,lanes,{tier,low,night});props.push(f.update);moods.push(f.mood);stats.cars=f.count;stats.fleet=f}
+ if(!q.has('notraffic')){const f=await fleet(S,beat,lanes,{tier,low,night,file:await carFile});props.push(f.update);moods.push(f.mood);stats.cars=f.count;stats.fleet=f}
  // ---- overhead wires between the poles: three sagging lines
  if(Z.wires?.length){const p=[];for(const [i,j]of Z.wires){const a=Z.poles[i],b=Z.poles[j],ya=H(a[0],a[1]),yb=H(b[0],b[1]);for(const [h,sag,off]of[[10.3,.5,.8],[10.3,.5,-.8],[9.4,.6,.6],[9.4,.6,-.6],[7.4,.9,0],[7.0,1.,.1]]){const ox=Math.cos(a[2])*off,oz=Math.sin(a[2])*off;let last=null
     for(let k=0;k<=6;k++){const f=k/6,x=a[0]+(b[0]-a[0])*f+ox,z=a[1]+(b[1]-a[1])*f+oz,y=ya+(yb-ya)*f+h+.13-sag*4*f*(1-f);if(last)p.push(...last,x,y,z);last=[x,y,z]}}}

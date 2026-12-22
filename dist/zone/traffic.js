@@ -13,9 +13,14 @@ export function network(J){
  for(const k of J.links){const g=Object.assign(line(k.p),{i:seg.length,lane:false,a:seg[k.a],b:seg[k.b],turn:k.t,junction:k.j,top:min(seg[k.a].top,seg[k.b].top)});seg.push(g);g.a.outs.push(g);g.b.ins.push(g)}
  for(let i=0;i<J.meet.length;i+=7){const a=seg[first+J.meet[i]],b=seg[first+J.meet[i+1]],[a0,a1,b0,b1]=[2,3,4,5].map(k=>J.meet[i+k]/10),f=J.meet[i+6],kind=a.a===b.a?1:a.b===b.b?2:0   // 1 they part, 2 they join, 0 they cross
   a.meets.push({o:b,a0,a1,b0,b1,kind,give:f===1?1:f===2?-1:0});b.meets.push({o:a,a0:b0,a1:b1,b0:a0,b1:a1,kind,give:f===2?1:f===1?-1:0})}
+ // two lanes that turn side by side: room for two cars, but not for a long one beside another
+ for(const g of seg.slice(first)){const r=seg[g.a.right];if(!r||g.turn==='s')continue;for(const k of r.outs)if(k.turn===g.turn){const m={a0:0,a1:g.len+3,b0:0,b1:k.len+3,kind:0,give:0,long:true};g.meets.push({o:k,...m});k.meets.push({o:g,...m,a1:k.len+3,b1:g.len+3})}}
+ // where a way crosses the beginning of a lane that is not its own: the lane knows the way, and the ways into that lane know how far the crossing reaches
+ for(let i=0,l=J.over||[];i<l.length;i+=6){const k=seg[first+l[i]],g=seg[l[i+1]],[k0,k1,s0,s1]=[2,3,4,5].map(j=>l[i+j]/10);g.meets.push({o:k,a0:s0,a1:s1,b0:k0,b1:k1,kind:0,give:-1})
+  for(const B of g.ins){for(const m of k.meets)if(m.o===B){m.a0=min(m.a0,k0);m.a1=max(m.a1,k1);m.b1=max(m.b1,B.len+s1)}for(const m of B.meets)if(m.o===k){m.a1=max(m.a1,B.len+s1);m.b0=min(m.b0,k0);m.b1=max(m.b1,k1)}}}
  // every 2 m: the speed the bend allows, and already the braking for what comes behind it
- for(const g of seg){const n=max(2,Math.ceil(g.len/2)+1),v=g.v=new Float32Array(n);g.r=1e3
-  for(let i=0;i<n;i++){const s=min(g.len,i*2),h0=way(g,s-1.7),h1=way(g,s+1.7),k=abs(wrap(h1-h0))/(min(g.len,s+1.7)-max(0,s-1.7)||1);if(k>.002)g.r=min(g.r,1/k);v[i]=min(g.top,sqrt(SIDE/max(k,1e-3)))}
+ for(const g of seg){const n=max(2,Math.ceil(g.len/2)+1),v=g.v=new Float32Array(n),bend=g.bend=new Uint8Array(n);g.r=1e3
+  for(let i=0;i<n;i++){const s=min(g.len,i*2),h0=way(g,s-1.7),h1=way(g,s+1.7),turn=wrap(h1-h0)/(min(g.len,s+1.7)-max(0,s-1.7)||1),k=abs(turn);bend[i]=k>.016?1:0;if(k>.002)g.r=min(g.r,1/k);v[i]=min(g.top,sqrt(SIDE/max(k,1e-3)))}
   for(let i=n-2;i>=0;i--)v[i]=min(v[i],sqrt(v[i+1]**2+2*EASY*2))
   g.x0=min(...g.x);g.x1=max(...g.x);g.z0=min(...g.z);g.z1=max(...g.z)}
  return {seg,lanes:seg.slice(0,first),links:seg.slice(first),sig:J.sig}
@@ -30,8 +35,9 @@ const SURE=6         // a car that has stood this long at a place where nothing 
 // types: {len, wide, base (between the axles), nose (front axle to bumper), radius (wheel), turn (a big one: the tightest bend it takes, main streets only), share}
 export function traffic(N,types,{count=24,seed=1,hidden=()=>false,clear=()=>true,reach=[110,330]}={}){
  let sd=seed*7919%2147483647||1;const dice=()=>(sd=sd*16807%2147483647)/2147483647
- const cars=[],lanes=N.lanes.filter(l=>l.len>6),weigh=l=>l.len*(l.rank>=4?1.9:l.rank>=2?1.6:.5),T={cars,time:0,moved:0,hits:0,stuck:0,far:reach[1],count,limit:count},share=types.reduce((s,t)=>s+(t.share??1),0)
- const kind=()=>{let r=dice()*share;for(const t of types)if((r-=t.share??1)<=0)return t;return types[0]}
+ const cars=[],lanes=N.lanes.filter(l=>l.len>6),weigh=l=>l.len*(l.rank>=4?1.9:l.rank>=2?1.6:.5),T={cars,time:0,moved:0,hits:0,stuck:0,far:reach[1],count,limit:count},left=types.map(t=>t.share??1)
+ // dealt like cards: a kind that has just come is five times less likely to be the next one, so few cars are still many kinds
+ const kind=()=>{let r=dice()*left.reduce((s,v)=>s+v,0),i=0;while(i<left.length-1&&(r-=left[i])>0)i++;left[i]*=.2;return types[i]}
  const make=i=>{const t=kind();return {i,t,len:t.len,hw:t.wide/2,nose:t.nose,tail:t.len-t.nose,base:t.base,g:null,s:0,v:0,acc:0,lat:0,goal:0,link:null,go:false,goAt:0,wait:0,still:0,held:0,stood:false,mood:.86+dice()*.22,gapT:1.15+dice()*.7,x:0,z:0,rx:0,rz:0,a:0,steer:0,roll:0,lean:0,dip:0,brake:0,signal:0,hazard:false,loose:null,body:null,round:null,off:true,born:0,paint:dice(),near:1e9,passing:0,shift:0}}
  // ---- which way next
  const choose=c=>{const l=c.g;c.link=null;c.go=false;c.stood=false;if(!l.lane||!l.outs.length)return
@@ -50,7 +56,7 @@ export function traffic(N,types,{count=24,seed=1,hidden=()=>false,clear=()=>true
    if(fast>12&&((spot[0]-px)*player.vx+(spot[1]-pz)*player.vz)/d/fast<-.2&&dice()<.75)continue            // who drives fast meets those ahead, not those behind
    if(!first&&!(hidden(spot[0],spot[1])||d>300))continue
    if(cars.some(o=>o!==c&&!o.off&&hypot(o.x-spot[0],o.z-spot[1])<13+max(0,o.v)))continue
-   const a=way(l,s);enter(c,l,s);Object.assign(c,{v:min(l.v[floor(s/2)]||0,l.top)*.75,acc:0,lat:0,goal:0,shift:0,passing:0,wait:0,still:0,held:0,x:spot[0],z:spot[1],rx:spot[0]-sin(a)*c.base,rz:spot[1]+cos(a)*c.base,a,steer:0,lean:0,dip:0,brake:0,signal:0,hazard:false,loose:null,off:false,born:T.time})
+   const a=way(l,s);enter(c,l,s);Object.assign(c,{v:min(l.v[floor(s/2)]||0,l.top)*.75,acc:0,lat:0,goal:0,shift:0,passing:0,wait:0,still:0,held:0,x:spot[0],z:spot[1],rx:spot[0]-sin(a)*c.base,rz:spot[1]+cos(a)*c.base,a,steer:0,lean:0,dip:0,brake:0,signal:0,hazard:false,loose:null,askew:false,off:false,born:T.time})
    if(c.link){const D=l.len-s-c.nose;if(D<c.v*c.v/3)c.v=sqrt(max(0,D-1)*2)}
    T.moved++;return true}
   return false}
@@ -69,7 +75,7 @@ export function traffic(N,types,{count=24,seed=1,hidden=()=>false,clear=()=>true
   for(const m of g.meets){const da0=D+m.a0,da1=D+m.a1+c.len;if(da1<=0)continue
    const B=m.o,inside=da0<0
    const look=(o,p)=>{        // p: where its axle is on B
-    if(o===c||o.off)return
+    if(o===c||o.off||m.long&&!c.t.turn&&!o.t.turn)return
     const nose=p+o.nose,rear=p-o.tail;if(rear>m.b1)return
     if(m.kind===1){if(p>=0&&rear<m.b1){const gap=D+rear;if(gap>-c.len)least(press(c.v,0,max(.05,gap),c.v-o.v,1.6,c.gapT))}return}
     const taken=nose>m.b0
@@ -135,7 +141,11 @@ export function traffic(N,types,{count=24,seed=1,hidden=()=>false,clear=()=>true
   if(g.lane&&D<40)for(const q of g.outs)for(const o of q.on){const d=D+o.s-o.tail-c.nose;if(o.s<o.tail+.6&&d<gap){gap=d;ahead=o}}
   if(!ahead||ahead.g!==g){let q=k||(g.lane?null:g.b),far=D;for(let n=0;q&&n<2&&far<55;n++){for(const o of q.on){if(o===c)continue;const d=far+o.s-o.tail-c.nose;if(d<gap){gap=d;ahead=o}}if(ahead&&ahead.g===q)break;far+=q.len;q=q.lane?null:q.b}}
   if(ahead&&gap<70)least(press(c.v,0,max(.05,gap),c.v-ahead.v,2,c.gapT))
+  // in a bend a long car needs more than its lane: nobody goes beside it there
+  if(g.lane&&(g.left>=0||g.right>=0)){let far=false;for(let j=i;j<i+8&&j<g.bend.length;j++)if(g.bend[j]){far=true;break}
+   if(far)for(const n of[g.left,g.right])if(n>=0)for(const o of N.seg[n].on){if(!c.t.turn&&!o.t.turn)continue;const u=way(g,c.s),f=(o.x-c.x)*sin(u)-(o.z-c.z)*cos(u);if(f<=0||f>40||f<1&&o.i>c.i)continue;least(max(-3,press(c.v,0,max(.05,f-o.tail-c.nose),c.v-o.v,.6,.5)))}}
   if(g.lane){const A=D-c.nose           // from the nose to the line
+   if(g.meets.length){const b=barred(c,g,-c.s-c.nose);if(b<1e8)least(press(c.v,0,max(.05,b),c.v,.3,.55))}
    // a signal of a crossing on the way
    for(const [s,q] of g.gates){const d=s-c.s-c.nose;if(d<-.5)continue;const w=light(N,q,t);if(w===2||w===1&&d>c.v*c.v/6.4){least(press(c.v,0,max(.05,d),c.v,.35,.55));if(d<3)red=true}break}
    if(k){const e=k.v[0];if(c.v>e)least(free(c.v,sqrt(e*e+2*EASY*max(0,A))))
@@ -166,8 +176,9 @@ export function traffic(N,types,{count=24,seed=1,hidden=()=>false,clear=()=>true
   const hit=b.wall?.(b,c);const m=c.nose-c.len/2;c.x=b.x-sin(c.a)*m;c.z=b.z+cos(c.a)*m;c.rx=c.x-sin(c.a)*c.base;c.rz=c.z+cos(c.a)*c.base;c.v=max(0,ff);c.brake=1
   if(sp<.15&&abs(b.yaw)<.05){b.rest+=dt
    if(b.rest>1.6&&!b.gone){const l=b.home;let bd=1e9,at=0;if(l)for(let s=max(0,b.s-12);s<min(l.len,b.s+45);s+=.5){point(l,s,Q);const d=hypot(Q[0]-c.x,Q[1]-c.z);if(d<bd){bd=d;at=s}}
-    if(l&&bd<2.6&&abs(wrap(way(l,at)-c.a))<.6&&at<l.len-1){
-     if(!cars.some(o=>o!==c&&!o.off&&hypot(o.x-c.x,o.z-c.z)<(o.len+c.len)/2+.5+o.v)){c.loose=null;enter(c,l,at);if(!l.lane)c.go=true;point(l,at,Q);const h=way(l,at);c.lat=(c.x-Q[0])*cos(h)+(c.z-Q[1])*sin(h);c.goal=0;c.hazard=false;c.v=0;c.wait=0;c.held=0;return}
+    let off=9;if(l&&bd<2.6)for(let n=0;n<3;n++){point(l,at,Q);const h=way(l,at);off=(c.x-Q[0])*sin(h)-(c.z-Q[1])*cos(h);at=max(0,min(l.len,at+off))}      // exactly beside where it stands
+    if(l&&bd<2.6&&abs(off)<.05&&abs(wrap(way(l,at)-c.a))<.6&&at<l.len-1){
+     if(!cars.some(o=>o!==c&&!o.off&&hypot(o.x-c.x,o.z-c.z)<(o.len+c.len)/2+.5+o.v)){c.loose=null;c.askew=true;enter(c,l,at);if(!l.lane)c.go=true;point(l,at,Q);const h=way(l,at);c.lat=(c.x-Q[0])*cos(h)+(c.z-Q[1])*sin(h);c.goal=0;c.hazard=false;c.v=0;c.wait=0;c.held=0;return}
      if(b.rest<9)return}
     b.gone=true;c.hazard=true}}
   else b.rest=0}
@@ -175,6 +186,8 @@ export function traffic(N,types,{count=24,seed=1,hidden=()=>false,clear=()=>true
  T.strike=(c,vx,vz,yaw,wall)=>{const m=c.nose-c.len/2;if(!c.loose)c.loose={x:c.x+sin(c.a)*m,z:c.z-cos(c.a)*m,vx:sin(c.a)*c.v,vz:-cos(c.a)*c.v,yaw:0,t:0,rest:0,gone:false,wall};const b=c.loose;if(c.g){b.home=c.g;b.s=c.s;leave(c)}b.vx+=vx;b.vz+=vz;b.yaw=max(-4,min(4,b.yaw+yaw));b.t=0;b.rest=0;c.hazard=true;c.go=true;c.goAt=T.time;c.passing=0;T.hits++}
  // the middle of a car's body
  T.middle=(c,o)=>{const m=c.nose-c.len/2;o[0]=c.x+sin(c.a)*m;o[1]=c.z-cos(c.a)*m;return o}
+ // after a blow it stands across its lane, its tail in the next one: the others have to see that until it is straight again
+ const askew=c=>{const u=way(c.g,c.s);return c.askew=abs((c.rx-c.x)*cos(u)+(c.rz-c.z)*sin(u))>.3||abs(c.lat)>.3}
  const drive=(c,dt)=>{
   c.v=max(0,c.v+c.acc*dt);if(c.v<.03&&c.acc<=0)c.v=0
   c.brake+=((c.acc<-.55||c.v<.1?1:0)-c.brake)*min(1,dt*9)
@@ -196,7 +209,7 @@ export function traffic(N,types,{count=24,seed=1,hidden=()=>false,clear=()=>true
   const k=g.lane?c.link:g;c.signal=c.shift?c.shift:k&&k.turn!=='s'&&(!g.lane||g.len-c.s<32)?(k.turn==='l'?-1:1):0}
  let turn=0
  T.step=(dt,time,p)=>{if(!(dt>0))return;player=p||null;T.time=time;dt=min(dt,.1);turn++
-  things.length=0;if(player)things.push(player);for(const c of cars)if(!c.off&&(c.loose||c.passing||abs(c.lat)>.7))things.push(thing(c,c.loose))
+  things.length=0;if(player)things.push(player);for(const c of cars)if(!c.off&&(c.loose||c.passing||abs(c.lat)>.7||c.askew&&askew(c)))things.push(thing(c,c.loose))
   while(cars.length<T.limit&&cars.length<count){const c=make(cars.length);cars.push(c)}
   for(let i=0;i<cars.length;i++){const c=cars[i]
    if(c.off){if(i<T.limit&&(turn+i)%5===0)place(c,T.time<1.5&&turn<40);continue}

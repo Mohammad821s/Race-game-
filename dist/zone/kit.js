@@ -5,12 +5,12 @@ import {MeshoptDecoder} from '../meshopt_decoder.module.js'
 import {U,sunlit,leaning} from './walls.js'
 import {owns} from './light.js'
 import {knocking} from './knock.js'
-// kit.bin: 'KIT1', length of the table, table (what is where), then points and corners of every thing, near and far
+// kit.bin: 'KIT1', length of the table, table (what is where), then points and corners of every thing, near and far (cars, fleet.bin: also mid, and what the car is: info)
 export async function readKit(url='zone/kit.bin'){
  const r=await fetch(url);if(!r.ok)throw Error('kit '+r.status);const b=await r.arrayBuffer(),v=new DataView(b);if(v.getUint32(0,true)!==0x3154494b)throw Error('kit: not a kit')
  const n=v.getUint32(4,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(b,8,n))),things={};await MeshoptDecoder.ready;let at=8+n
- for(const id in head.things){const q=head.things[id],o=things[id]={box:q.box}
-  for(const l of['near','far']){const [vn,xn,vb,xb]=q[l],pts=new Uint8Array(vn*20),ix=new Uint8Array(xn*4);MeshoptDecoder.decodeVertexBuffer(pts,vn,20,new Uint8Array(b,at,vb));at+=vb;MeshoptDecoder.decodeIndexBuffer(ix,xn,4,new Uint8Array(b,at,xb));at+=xb
+ for(const id in head.things){const q=head.things[id],o=things[id]={box:q.box,info:q.info}
+  for(const l of['near','mid','far']){if(!q[l])continue;const [vn,xn,vb,xb]=q[l],pts=new Uint8Array(vn*20),ix=new Uint8Array(xn*4);MeshoptDecoder.decodeVertexBuffer(pts,vn,20,new Uint8Array(b,at,vb));at+=vb;MeshoptDecoder.decodeIndexBuffer(ix,xn,4,new Uint8Array(b,at,xb));at+=xb
    const d=new DataView(pts.buffer),P=new Float32Array(vn*3),N=new Int8Array(vn*4),uv=new Uint16Array(vn*2),tone=new Uint8Array(vn*4),make=new Uint8Array(vn*4),k=q.k/32767
    for(let i=0,o=0;i<vn;i++,o+=20){P[i*3]=d.getInt16(o,true)*k;P[i*3+1]=d.getInt16(o+2,true)*k;P[i*3+2]=d.getInt16(o+4,true)*k;N[i*4]=pts[o+8]<<24>>24;N[i*4+1]=pts[o+9]<<24>>24;N[i*4+2]=pts[o+10]<<24>>24;uv[i*2]=d.getUint16(o+12,true);uv[i*2+1]=d.getUint16(o+14,true);tone.set(pts.subarray(o+16,o+19),i*4);make[i*4]=pts[o+19];make[i*4+1]=pts[o+11];make[i*4+2]=pts[o+7];make[i*4+3]=pts[o+6]}
    const g=o[l]=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,4,true));g.setAttribute('uv',new T.BufferAttribute(uv,2,true));g.setAttribute('tone',new T.BufferAttribute(tone,4,true));g.setAttribute('make',new T.BufferAttribute(make,4));g.setIndex(new T.BufferAttribute(new Uint32Array(ix.buffer),1));g.computeBoundingBox();g.computeBoundingSphere()}}

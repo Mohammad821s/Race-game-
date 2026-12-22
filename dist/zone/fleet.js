@@ -1,5 +1,5 @@
 // The cars of the town as they are seen: all bodies and wheels in one draw, the soft dark under them in one, their lamps in one, the light they throw on the road in one.
-// How they drive: traffic.js.  What they are: fleet.json (tools: fleet.mjs), models in credits.html.
+// How they drive: traffic.js.  What they are: fleet.bin and its picture fleet.0.ktx2 (tools: fleetlist, fleetconv, fleetpack.mjs), models in credits.html.
 import * as T from 'three'
 import {U,sunlit,leaning} from './walls.js'
 import {owns} from './light.js'
@@ -12,8 +12,8 @@ export const COUNT=[14,20,28,32]
 const SHARE={off:0,few:.5,normal:1},wish=()=>{try{return SHARE[localStorage.rushTraffic]??1}catch{return 1}}
 // Colours as they are on Japanese streets: mostly white, black, silver
 const PAINT=[[.84,.85,.86,30],[.02,.021,.024,22],[.42,.44,.46,15],[.16,.17,.19,9],[.62,.64,.62,6],[.03,.07,.2,6],[.36,.02,.03,5],[.25,.38,.5,3],[.5,.42,.32,2],[.05,.14,.1,2]]
-const paintOf=d=>{let s=0;for(const p of PAINT)s+=p[3];let r=d*s;for(const p of PAINT)if((r-=p[3])<=0)return p;return PAINT[0]}
-// make.x: 0 plain, 1 painted in the colour of the car, 2 cut out of its picture, 5 glass, 6 head lamp, 7 tail lamp, 8 left indicator, 9 right indicator
+const paintOf=(d,list=PAINT)=>{let s=0;for(const p of list)s+=p[3];let r=d*s;for(const p of list)if((r-=p[3])<=0)return p;return list[0]}
+// make.x: 0 plain, 1 painted in the colour of the car, 2 cut out of its picture, 5 glass, 6 head lamp, 7 tail lamp, 8 left indicator, 9 right indicator, 10 a picture of the car: alpha is how much of its paint is there, the rest of its colour is in the picture
 // make.y how rough, make.z how much metal, make.w which page
 export function carMaterial(pages){
  const m=new T.MeshStandardMaterial({roughness:.4,metalness:0,side:T.DoubleSide}),lean=leaning()?'L':'';m.customProgramCacheKey=()=>'town-car'+lean+(pages?'p':'');if(pages)owns(m,{pages})
@@ -22,21 +22,21 @@ export function carMaterial(pages){
   Object.assign(sh.uniforms,{zNight:U.zNight,zWet:U.zWet,carBeat:m.userData.beat,...pages?{carMap:{value:pages}}:{}})
   sh.vertexShader='attribute vec4 tone,make;varying vec3 vTone;flat varying vec4 vMake;flat varying float vState;varying vec2 vPic;\n'+sh.vertexShader.replace('#include <color_vertex>',`vTone=tone.rgb*tone.rgb;vMake=make;vPic=uv;vState=0.;
    #ifdef USE_BATCHING_COLOR
-    {int n=textureSize(batchingColorTexture,0).x,i=int(getIndirectIndex(gl_DrawID));vec4 c=texelFetch(batchingColorTexture,ivec2(i%n,i/n),0);vState=c.a;if(make.x>.5&&make.x<1.5)vTone*=c.rgb;}
+    {int n=textureSize(batchingColorTexture,0).x,i=int(getIndirectIndex(gl_DrawID));vec4 c=texelFetch(batchingColorTexture,ivec2(i%n,i/n),0);vState=c.a;if(make.x>.5&&make.x<1.5)vTone*=c.rgb;else if(make.x>9.5)vTone=c.rgb;}
    #endif`).replace('#include <color_pars_vertex>','')
   sh.fragmentShader=(pages?'precision highp sampler2DArray;uniform sampler2DArray carMap;\n':'')+'uniform float zNight,zWet,carBeat;varying vec3 vTone;flat varying vec4 vMake;flat varying float vState;varying vec2 vPic;vec3 cLamp;\n'+sh.fragmentShader
    .replace('#include <color_pars_fragment>','').replace('#include <color_fragment>','')
    .replace('#include <map_fragment>',`vec4 pic=${pages?'texture(carMap,vec3(vPic,vMake.w))':'vec4(1.)'};int kind=int(vMake.x+.5),state=int(vState+.5),veil=state/16;cLamp=vec3(0.);
     if(veil>0&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<float(veil)/7.)discard;      // it stands between the camera and the player's car
     if(kind==2&&pic.a<.5)discard;
-    diffuseColor.rgb=pic.rgb*vTone;
-    bool head=(state&1)!=0,brake=(state&2)!=0,blink=fract(carBeat*1.45)<.5;
-    if(kind==6)cLamp=head?vec3(1.,.95,.86)*5.:vec3(0.);
-    else if(kind==7)cLamp=vec3(1.,.012,.006)*(brake?1.9:head?.5:0.);
+    diffuseColor.rgb=kind==10?pic.rgb+vTone*pic.a:pic.rgb*vTone;
+    bool head=(state&1)!=0,brake=(state&2)!=0,blink=fract(carBeat*1.45)<.5;float lens=mix(.3,1.,smoothstep(.02,.5,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))));
+    if(kind==6)cLamp=head?vec3(1.,.95,.86)*5.*lens:vec3(0.);
+    else if(kind==7)cLamp=vec3(1.,.012,.006)*(brake?1.9:head?.5:0.)*lens;
     else if(kind==8)cLamp=vec3(1.,.36,.02)*((state&4)!=0&&blink?2.6:0.);
     else if(kind==9)cLamp=vec3(1.,.36,.02)*((state&8)!=0&&blink?2.6:0.);
-    else if(kind==5)diffuseColor.rgb*=.06;`)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=kind==5?.08:kind==1?mix(vMake.y/255.,.16,zWet*.5):mix(vMake.y/255.,.3,zWet*.4);')
+    else if(kind==5)diffuseColor.rgb=vec3(.012,.014,.015);`)
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=kind==5?.08:kind==1||kind==10?mix(vMake.y/255.,.16,zWet*.5):mix(vMake.y/255.,.3,zWet*.4);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=vMake.z/255.;')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=cLamp;')
   sunlit(sh,{out:'.9'})
@@ -62,18 +62,20 @@ export const PLAIN=[
  {id:'kei',len:3.4,wide:1.48,high:1.7,base:2.45,nose:.6,radius:.28,mass:850,share:4},{id:'saloon',len:4.6,wide:1.75,high:1.45,base:2.7,nose:.85,radius:.32,mass:1350,share:5},{id:'hatch',len:4,wide:1.7,high:1.5,base:2.55,nose:.78,radius:.31,mass:1100,share:3},
  {id:'suv',len:4.6,wide:1.83,high:1.68,base:2.66,nose:.9,radius:.35,mass:1650,share:3},{id:'van',len:4.8,wide:1.7,high:1.98,base:2.57,nose:.95,radius:.32,mass:1800,share:3},{id:'truck',len:6.2,wide:2.05,high:2.3,base:3.4,nose:1.1,radius:.38,mass:4200,share:1.6,turn:7,box:true}]
 // ---- all together.  Answers an update for every frame.
-export async function fleet(S,beat,J,{tier=2,low=false,night=false}={}){
+export async function fleet(S,beat,J,{tier=2,low=false,night=false,file=null}={}){
  await loadZone();const N=network(J)
- const types=PLAIN.map(t=>({...t})),pages=null,parts=types.map(standIn)
+ const [kit,pages]=file||[null,null],types=kit?Object.keys(kit.things).filter(id=>kit.things[id].info).map(id=>({id,...kit.things[id].info})):PLAIN.map(t=>({...t}))
+ // a car's shapes: near, mid and far (its wheels in it), a wheel near and mid. A weak phone never holds the near ones.
+ const parts=types.map(t=>{if(!kit){const s=standIn(t);return [s.near,s.near,s.far,s.wheel,s.wheel]}const o=kit.things[t.id],w=kit.things[t.id+'_w'];return [low?null:o.near,o.mid,o.far,low?null:w.near,w.mid]})
  const count=COUNT[tier],eye={x:0,z:0,dx:0,dz:-1,cos:.2,y:3}
  // Nobody sees a place that lies behind the camera or behind a house.
  const hidden=(x,z)=>{const dx=x-eye.x,dz=z-eye.z,d=Math.hypot(dx,dz);if(d<24||!(d<1e4))return false;if((dx*eye.dx+dz*eye.dz)/d<eye.cos)return true;if(eye.y>25)return false;let solid=0;for(let t=5;t<d-3;t+=2.4)if(gap(eye.x+dx/d*t,eye.z+dz/d*t)<-.8&&++solid>2)return true;return false}
  const clear=(x,z,r)=>gap(x,z)>r&&ground(x,z)===0
  const W=traffic(N,types,{count,seed:1+Math.floor(Math.random()*1e6),hidden,clear,reach:[90,low?230:290]});W.limit=Math.round(count*wish())
  // ---- one draw for bodies and wheels
- const verts=parts.reduce((s,p)=>s+p.near.attributes.position.count+p.far.attributes.position.count+p.wheel.attributes.position.count,0),corners=parts.reduce((s,p)=>s+p.near.index.count+p.far.index.count+p.wheel.index.count,0)
+ const shapes=new Set(parts.flat().filter(Boolean)),verts=[...shapes].reduce((s,g)=>s+g.attributes.position.count,0),corners=[...shapes].reduce((s,g)=>s+g.index.count,0)
  const material=carMaterial(pages),B=new T.BatchedMesh(count*5,verts,corners,material);B.name=tier<2?'zone prop cars':'zone lit cars';B.frustumCulled=false;B.sortObjects=false;B.castShadow=!low;B.receiveShadow=true
- for(const [i,p]of parts.entries())types[i].g=[B.addGeometry(p.near),B.addGeometry(p.far),B.addGeometry(p.wheel)]
+ {const id=new Map();for(const g of shapes)id.set(g,B.addGeometry(g));for(const [i,p]of parts.entries())types[i].g=p.map(g=>id.get(g))}
  const O=new T.Matrix4(),X=new T.Matrix4(),Y=new T.Matrix4(),col=new T.Color(),E=new T.Euler(0,0,0,'YXZ'),Q=new T.Quaternion(),V=new T.Vector3(),ONE=new T.Vector3(1,1,1),slots=[]
  for(let i=0;i<count;i++){const s={body:B.addInstance(0),wheels:[0,1,2,3].map(()=>B.addInstance(0)),type:null,level:-1,state:-1};B.setColorAt(s.body,col.setRGB(1,1,1));for(const w of s.wheels){B.setColorAt(w,col);B.setVisibleAt(w,false)}B.setVisibleAt(s.body,false);slots.push(s)}
  S.add(B)
@@ -105,22 +107,22 @@ export async function fleet(S,beat,J,{tier=2,low=false,night=false}={}){
  const veil=(c,t)=>{if(!me||c.near>18||Math.hypot(eye.x-me.x,eye.z-me.z)>15)return 0;W.middle(c,o2);const sn=Math.sin(c.a),cs=Math.cos(c.a),g=height(o2[0],o2[1]);let t0=0,t1=1;const cut=(p,q,lo,hi)=>{const d=q-p;if(Math.abs(d)<1e-6){if(p<lo||p>hi)t1=-1;return}const a=(lo-p)/d,b=(hi-p)/d;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b))}
   const ex=eye.x-o2[0],ez=eye.z-o2[1],px=me.x-o2[0],pz=me.z-o2[1];cut(ex*cs+ez*sn,px*cs+pz*sn,-c.hw-.3,c.hw+.3);cut(ex*sn-ez*cs,px*sn-pz*cs,-c.len/2-.3,c.len/2+.3);cut(eye.y-g,1.1+height(me.x,me.z)-g,-.5,(t.high||1.5)+.2);return t0<t1?6:0}
  const place=(c,s,x,z,scale,dt)=>{
-  const t=c.t;if(s.type!==c.t||s.born!==c.born){s.type=t;s.born=c.born;s.level=-1;const p=t.paint||paintOf(c.paint);s.rgb=p}
+  const t=c.t;if(s.type!==c.t||s.born!==c.born){s.type=t;s.born=c.born;s.level=-1;s.rgb=t.paint||paintOf(c.paint,t.colors)}
   const ax=Math.sin(c.a),az=-Math.cos(c.a),mx=(c.x+c.rx)/2,mz=(c.z+c.rz)/2,hf=height(c.x,c.z),hr=height(c.rx,c.rz),hs=height(mx-az*.8,mz+ax*.8)-height(mx+az*.8,mz-ax*.8),d=Math.hypot(mx-x,mz-z)
   E.set(Math.atan2(hf-hr,c.base)+(c.dip||0),-c.a,Math.atan2(hs,1.6)*1+(c.lean||0));Q.setFromEuler(E);O.compose(V.set(mx,(hf+hr)/2,mz),Q,ONE)
-  const level=d<(low?26:tier<2?42:70)*scale?0:1
-  if(level!==s.level){s.level=level;B.setGeometryIdAt(s.body,t.g[level]);for(const w of s.wheels){if(!level)B.setGeometryIdAt(w,t.g[2]);B.setVisibleAt(w,!level)}}
+  const level=!low&&d<(tier<2?18:30)*scale?0:d<(low?26:tier<2?46:78)*scale?1:2
+  if(level!==s.level){s.level=level;B.setGeometryIdAt(s.body,t.g[level]);for(const w of s.wheels){if(level<2)B.setGeometryIdAt(w,t.g[3+level]);B.setVisibleAt(w,level<2)}}
   B.setVisibleAt(s.body,true);B.setMatrixAt(s.body,O)
-  if(!level)for(let i=0;i<4;i++){const front=i<2,left=i%2;X.makeTranslation((left?-1:1)*(t.track||t.wide/2-.12),t.radius,(front?-1:1)*t.base/2);Y.makeRotationFromEuler(E.set(left?c.roll:-c.roll,(front?-c.steer:0)+(left?Math.PI:0),0));B.setMatrixAt(s.wheels[i],X.multiply(Y).premultiply(O))}
+  if(level<2)for(let i=0;i<4;i++){const front=i<2,left=i%2;X.makeTranslation((left?-1:1)*(t.track||t.wide/2-.12),t.radius,(front?-1:1)*t.base/2);Y.makeRotationFromEuler(E.set(left?c.roll:-c.roll,(front?-c.steer:0)+(left?Math.PI:0),0));B.setMatrixAt(s.wheels[i],X.multiply(Y).premultiply(O))}
   if(dt>0){const v=veil(c,t);s.veil=(s.veil||0)+Math.max(-dt*24,Math.min(dt*24,v-(s.veil||0)))}const thin=Math.round(s.veil||0)
   if(thin!==s.thin){s.thin=thin;for(const w of s.wheels)B._colorsTexture.image.data[w*4+3]=thin*16;B._colorsTexture.needsUpdate=true}
   // lamps: at dusk, at night and in rain the lights are on
   const on=lit||rain>.15,blink=clock*1.45%1<.5,L=c.hazard||c.signal<0,Rr=c.hazard||c.signal>0,state=(on?1:0)+(c.brake>.5?2:0)+(L?4:0)+(Rr?8:0)+thin*16
   if(state!==s.state||s.painted!==c.born){s.state=state;s.painted=c.born;B.setColorAt(s.body,col.setRGB(s.rgb[0],s.rgb[1],s.rgb[2]));B._colorsTexture.image.data[s.body*4+3]=state}
-  if(d<(low?120:260)*scale){const w=t.wide/2-.24,f=-t.base/2-t.nose,b=f+t.len,y=t.lampY||.7,tail=t.tailY||.76
+  if(d<(low?120:260)*scale){const f0=-t.base/2-t.nose,[w,y,f]=t.head||[t.wide/2-.24,.7,f0],[wt,tail,b]=t.tail||[w,.76,f0+t.len]
    if(on){lampAt(O,-w,y,f,c.a,.62,.3,0);lampAt(O,w,y,f,c.a,.62,.3,0)}
-   const r=c.brake>.5?.85:on?.26:0;if(r){lampAt(O,-w,tail,b,c.a+Math.PI,r,c.brake>.5?.3:.2,1);lampAt(O,w,tail,b,c.a+Math.PI,r,c.brake>.5?.3:.2,1)}
-   if(blink&&(L||Rr)&&d<110)for(const [on_,sx]of[[L,-1],[Rr,1]])if(on_){lampAt(O,sx*(w+.14),y,f,c.a+sx*.5,.7,.2,2);lampAt(O,sx*(w+.14),tail,b,c.a+Math.PI-sx*.5,.7,.2,2)}}
+   const r=c.brake>.5?.85:on?.26:0;if(r){lampAt(O,-wt,tail,b,c.a+Math.PI,r,c.brake>.5?.3:.2,1);lampAt(O,wt,tail,b,c.a+Math.PI,r,c.brake>.5?.3:.2,1)}
+   if(blink&&(L||Rr)&&d<110)for(const [on_,sx]of[[L,-1],[Rr,1]])if(on_){lampAt(O,sx*(w+.14),y,f,c.a+sx*.5,.7,.2,2);lampAt(O,sx*(wt+.1),tail,b,c.a+Math.PI-sx*.5,.7,.2,2)}}
   // what lies on the road
   if(d<(low?90:190)*scale){const k=dark.count++;X.makeScale(t.wide+.75,1,t.len+.7);Y.makeTranslation(0,.035,(t.len/2-t.base/2-t.nose));dark.setMatrixAt(k,X.premultiply(Y).premultiply(O))
    if(on){const n=beam.count++,f=-t.base/2-t.nose;const q=height(c.x+ax*12,c.z+az*12);E.set(Math.atan2(q-hf,12),-c.a,0);Q.setFromEuler(E);X.compose(V.set(c.x+ax*(t.nose+7),(hf+q)/2+.05,c.z+az*(t.nose+7)),Q,ONE);beam.setMatrixAt(n,X.multiply(Y.makeScale(7.5,1,14.5)))}}
