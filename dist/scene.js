@@ -94,7 +94,7 @@ export function graphics(el){
   cover()
  }
  el.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=revive=true;console.warn('WebGL context lost')})
- el.addEventListener('webglcontextrestored',()=>{lost=false;screen?.restored();try{for(const bake of scene?.userData.rebake||[])bake()}catch(e){console.warn('rebake',e)};console.warn('WebGL context restored')})
+ el.addEventListener('webglcontextrestored',()=>{lost=false;screen?.restored();try{relight();for(const bake of scene?.userData.rebake||[])bake()}catch(e){console.warn('rebake',e)};console.warn('WebGL context restored')})
  R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.85
  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap
  const room=new RoomEnvironment(),pm=new T.PMREMGenerator(R);let env=pm.fromScene(room,.03);room.dispose()
@@ -601,6 +601,8 @@ export function graphics(el){
   // The plants of a track are only asked for once its houses are known, so the list grows while it is being waited for. A slow line
   // gets its time: the race goes ahead without the rest after ten seconds without anything new, or after 45 in all.
   const done=()=>{news=performance.now();if(scene===S)step(2,++placed/loads.length,placed+' / '+loads.length)}
+  // What the cameras may not pass through is read while the pictures are on their way, so it is all there from the first picture on.
+  const solids=ms=>{if(scene===S&&!lost)S.userData.space?.read(S,course.free?NONE:buildings,ms)},pump=setInterval(()=>scene===S?solids(6):clearInterval(pump),20)
   const follow=()=>{for(;seen<loads.length;seen++)loads[seen].then(done,e=>{done();problem('scenery: '+String(e?.message||e).slice(0,160))})}
   for(const began=news;scene===S&&!lost;){
    follow();const n=loads.length
@@ -635,12 +637,20 @@ export function graphics(el){
   warmShadows();cover();stage('raceStart','shaders and pictures')
   screen??=createScreen(R)
   await Promise.race([screen.warm().catch(e=>console.warn('screen',e)),new Promise(r=>setTimeout(r,5000))])
-  check(S);stage('raceStart','effects');step(3,1)
+  clearInterval(pump);solids(500);check(S);stage('raceStart','effects');step(3,1)
  }
  // A race is never begun on graphics that went away while it was loading.
  function check(S){
   if(lost||R.getContext().isContextLost())throw Error('The graphics were reset while the race was loading (WebGL context lost)')
   if(scene!==S)throw Error('The track was changed while it was loading')
+ }
+ // A reset in the middle of a drive: the light of the sky lives on the card only, so it is made again on the spot.
+ function relight(){
+  if(!scene||!skyReady())return
+  env.dispose();const room=new RoomEnvironment();env=pm.fromScene(room,.03);room.dispose()
+  for(const t of skyLight.values())t.dispose();skyLight.clear()
+  if(nightCity){const S=scene;nightCity=null;lightNight().then(()=>{if(scene===S&&!lost)setMood()})}
+  setMood()
  }
  // After a reset: waits until the device gives the graphics back, then everything that was drawn on the card itself (light from
  // the sky, the garage, the track) is made again. Pictures from files go back by themselves.

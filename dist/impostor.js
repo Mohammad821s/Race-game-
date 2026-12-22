@@ -52,7 +52,7 @@ export function bakeLit(renderer,parts,{frames=12,size=256}={}){
   const old={target:renderer.getRenderTarget(),colour:renderer.getClearColor(new T.Color()),alpha:renderer.getClearAlpha(),shadow:renderer.shadowMap.autoUpdate}
   renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0,0)
   targets.forEach((target,k)=>{
-   const w=size*small(k),tall=h*small(k),room=new T.WebGLRenderTarget(w,tall,{colorSpace:space(k)}),spot=new T.Vector2()
+   const w=size*small(k),tall=h*small(k),room=new T.WebGLRenderTarget(w,tall,{colorSpace:space(k)})
    mode.value=k;renderer.initRenderTarget(target)
    // Around the building the surface is neutral (facing us, rough, not metal), so its edges never go wrong.
    k===1?renderer.setClearColor(new T.Color(.5,.5,.8),1):renderer.setClearColor(0,0)
@@ -61,8 +61,9 @@ export function bakeLit(renderer,parts,{frames=12,size=256}={}){
     const a=i/frames*Math.PI*2
     camera.position.set(mid.x+Math.sin(a)*reach*3,box.min.y,mid.z+Math.cos(a)*reach*3);camera.lookAt(mid.x,box.min.y,mid.z);camera.updateMatrixWorld()
     renderer.setRenderTarget(room);renderer.clear();renderer.render(scene,camera)
-    target.texture.generateMipmaps=i===frames-1
-    renderer.copyTextureToTexture(room.texture,target.texture,null,spot.set(i%cols*w,Math.floor(i/cols)*tall))
+    // Copied by hand: three's own copyTextureToTexture keeps two framebuffers from before a lost graphics context and fails after it.
+    const gl=renderer.getContext();renderer.state.bindTexture(gl.TEXTURE_2D,renderer.properties.get(target.texture).__webglTexture)
+    gl.copyTexSubImage2D(gl.TEXTURE_2D,0,i%cols*w,Math.floor(i/cols)*tall,0,0,w,tall);if(i===frames-1)gl.generateMipmap(gl.TEXTURE_2D);renderer.state.unbindTexture()
    }
    room.dispose()
   })

@@ -27,15 +27,18 @@ export function kitMaterial(pages,{glow=1}={}){
    #ifdef USE_INSTANCING_COLOR
     if(make.x>.5&&make.x<1.5)vTone*=instanceColor;
    #endif`).replace('#include <color_pars_vertex>','')
-  sh.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray kitMap;uniform float zNight,zWet,kitGlow;varying vec3 vTone;flat varying vec4 vMake;varying vec2 vPic;vec3 kLamp;\n'+sh.fragmentShader
+  sh.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray kitMap;uniform float zNight,zWet,kitGlow;varying vec3 vTone;flat varying vec4 vMake;varying vec2 vPic;vec3 kLamp;float kRed;\n'+sh.fragmentShader
    .replace('#include <color_pars_fragment>','').replace('#include <color_fragment>','')
-   .replace('#include <map_fragment>',`vec4 pic=texture(kitMap,vec3(vPic,vMake.w));kLamp=vec3(0.);
+   .replace('#include <map_fragment>',`vec4 pic=texture(kitMap,vec3(vPic,vMake.w));kLamp=vec3(0.);kRed=0.;
     if(vMake.x>1.5&&vMake.x<2.5){vec2 t=vPic*float(textureSize(kitMap,0).x);float lv=max(0.,.5*log2(max(dot(dFdx(t),dFdx(t)),dot(dFdy(t),dFdy(t)))));if(pic.a*(1.+min(lv,5.)*.2)<.45)discard;}
-    else kLamp=pic.rgb*pic.a*mix(.35,1.7,zNight)*kitGlow;
+    else{kLamp=pic.rgb*pic.a*mix(.35,1.7,zNight)*kitGlow;kRed=clamp((pic.r-max(pic.g,pic.b))*2.-.3,0.,1.)*pic.a*zNight*kitGlow;}
+   
     diffuseColor.rgb=pic.rgb*vTone*vTone*(1.-.16*zWet);diffuseColor.rgb*=1.-.45*zNight*smoothstep(.3,.8,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)));if(vMake.x>2.5)kLamp=diffuseColor.rgb*mix(.35,3.2,zNight)*kitGlow;`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(vMake.y/255.,.28,zWet*.55);')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=vMake.z/255.*.7;')
-   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=kLamp;')
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    totalEmissiveRadiance+=kLamp;
+    if(kRed>0.){float c_=clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);totalEmissiveRadiance+=vec3(1.5,.5,.12)*kRed*c_*c_*c_;}      // red paper with a lamp in it: warm and bright in the middle`)
   sunlit(sh,{out:'.7'})
  }
  return m

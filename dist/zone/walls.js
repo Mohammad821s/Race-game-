@@ -181,6 +181,7 @@ export function signMaterial(atlas,ads,clock){
     sGlow=ad*mix(.95,1.62/(1.+1.05*dot(ad,vec3(.3,.6,.1))),zNight);diffuseColor.rgb=vec3(.02);sGloss=.2;
    }else{vec4 s=texture2D(map,vMapUv);diffuseColor.rgb*=s.rgb*vInk.r*mix(1.,.45,s.a*zNight);sGlow=s.rgb*s.a*mix(.1,1.42/(1.+.7*dot(s.rgb,vec3(.3,.6,.1))),zNight)*signGain;sGloss=mix(.55,.22,s.a);}`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=sGloss;')
+   .replace('#include <aomap_fragment>','#include <aomap_fragment>\n reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(mix(4.,.22,zNight)));')      // headlights do not wash a sign out
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=sGlow;')
  }
  return m
