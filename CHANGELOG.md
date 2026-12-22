@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.55 pin and route published (main merge f13bf99, Pages 4c9ead7). Release checks passed with 64 scenery comparisons. The live label and all 752 hosted files matched.
+
 - 2026-12-22 v16.55 pin and route, branch `golden-hour` from v16.54. Claude, the owner's order of the afternoon: a pin on the city map with a line along the roads only, never through houses; the green carriage does not belong in the plaza. Traffic with real makes and real trains (the same order) come next, see "In work" in `AGENTS.md`.
   - Pin: tap a place on the full map (mouse, touch, Enter on the keyboard with a cross, A on a controller; D-pad up opens the map now, nothing on a controller did before). Tap the pin, press Delete or X, or use the button to take it away. A double click still only zooms. Near a named place the pin takes its name.
   - Way: shortest along the driving graph of `zone.json`, one-way streets count, small streets and U-turns cost more (`zone/route.js`, no page in it). Blue line on the full and on the small map, the next turn with its distance and the whole rest at the top left. Another street taken: a new line after 0.8 s. "Arrived" within 9 m, then all of it goes away. The pin stays while the map is shut and during a visit to the garage.
@@ -1209,3 +1211,7 @@ All details: top of `docs/city-mode-handoff.md`.
 **v16.50 · new tokyo** (2026-12-22; Pages a8c7b7c, 748 files verified): the look of the whole open world built anew, the map unchanged. **Read `docs/city-look.md` before any work on the city** (how each part is made, rules that
 are easy to break, how to bake again, checks); numbers in `docs/performance.md`. **Sky window** (button Sky, key T); trains and signals are scenery, no traffic. **No camera passes through things**, city and all tracks (`dist/solid.js`;
 new scenery enters itself through `userData.solids`, `posts`, `plants` or `fillSolids`). Not checked: real phone, real controller, sound by ear. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.49`.
+
+## v16.51 notes moved from AGENTS.md
+
+**v16.51 · first flight**: opening flight over the crossing (`zone/flight.js`, `?noflight`), houses built beside the page in a worker (`zone/builder.js`), no branches low over the lanes. Undo: tag `checkpoint-v16.50`.
