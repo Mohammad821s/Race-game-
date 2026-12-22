@@ -82,6 +82,11 @@ right with four sections (Lens, Light, Filter, Drone), the round shutter at the 
 right. The panel starts folded on phones. Notes are one line and go away by themselves. Every slider runs 0 to 100 so a controller can work it.
 Upright phones hide the settings gear during a race, because the camera button took its place (Settings is in the pause menu).
 
+## Sky window
+
+`#citySky`, city only: the one window (`.win`) with two segmented controls, time of day and weather, and one primary button. Opens from the Sky button under Garage, with T, or from "Time and weather" in the pause window; the drive waits
+meanwhile. The change itself happens behind the same dark curtain with a short title that covers a change of place, 0.4 to 2.6 s.
+
 ## Controller
 
 `menu-pad.js` moves the focus by position. `data-pad-up/down/left/right` override a jump. Menu opens settings, LB and RB change the car in the

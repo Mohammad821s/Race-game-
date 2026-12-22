@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/three.module.min.js"}}</script><body style="margin:0"></body>
+<script type="module">
+import * as T from 'three'
+import {readKit} from '/zone/kit.js'
+import {KTX2Loader} from '/KTX2Loader.js'
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.toneMapping=T.ACESFilmicToneMapping;document.body.append(R.domElement)
+const pm=new T.PMREMGenerator(R),es=new T.Scene();es.background=new T.Color(.75,.82,.92);{const f=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshBasicMaterial({color:0x777470}));f.rotation.x=-Math.PI/2;f.position.y=-4;es.add(f);const l=new T.Mesh(new T.SphereGeometry(3),new T.MeshBasicMaterial({color:new T.Color(12,11,9)}));l.position.set(8,14,-10);es.add(l)}const env=pm.fromScene(es,.03).texture
+const night=window.night={value:0}
+const pages=async(base)=>{const d=[];for(let i=0;i<4;i++){try{const get=async f=>{const r=await fetch(base+i+f);if(!r.ok)throw 0;const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=b.width;c.height=b.height;const g=c.getContext('2d');g.drawImage(b,0,0);return g.getImageData(0,0,b.width,b.height)},a=await get('_c.png'),b=await get('_a.png');for(let k=0;k<a.data.length;k+=4)a.data[k+3]=b.data[k];d.push(a)}catch{break}}
+ const w=d[0].width,o=new Uint8Array(w*w*4*d.length);d.forEach((e,i)=>o.set(e.data,i*w*w*4));const t=new T.DataArrayTexture(o,w,w,d.length);Object.assign(t,{format:T.RGBAFormat,colorSpace:T.SRGBColorSpace,generateMipmaps:true,magFilter:T.LinearFilter});t.needsUpdate=true;return t}
+window.start=async(bin,ktx)=>{const kit=await readKit(bin),t=ktx.endsWith('.ktx2')?await new KTX2Loader().setTranscoderPath('/basis/').detectSupport(R).loadAsync(ktx):await pages(ktx);t.anisotropy=8;t.minFilter=T.LinearMipmapLinearFilter
+ const m=new T.MeshStandardMaterial({roughness:1,metalness:0,side:T.DoubleSide});m.onBeforeCompile=sh=>{sh.uniforms.kitMap={value:t};sh.uniforms.night=night;sh.vertexShader='attribute vec4 tone,make;varying vec3 vTone;flat varying vec4 vMake;varying vec2 vPic;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTone=tone.rgb;vMake=make;vPic=uv;')
+  sh.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray kitMap;uniform float night;varying vec3 vTone;flat varying vec4 vMake;varying vec2 vPic;\n'+sh.fragmentShader.replace('#include <map_fragment>','vec4 pic=texture(kitMap,vec3(vPic,vMake.w));if(vMake.x>1.5&&vMake.x<2.5&&pic.a<.45)discard;diffuseColor.rgb=pic.rgb*vTone*vTone;').replace('#include <roughnessmap_fragment>','float roughnessFactor=vMake.y/255.;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vMake.z/255.*.7;').replace('#include <emissivemap_fragment>','if(vMake.x<1.5)totalEmissiveRadiance+=pic.rgb*pic.a*mix(.3,1.6,night);')}
+ window.ids=Object.keys(kit.things);window.shot=(id,w,h,yaw=Math.PI+.6,pitch=.25,n=0)=>{night.value=n;const o=kit.things[id],S=new T.Scene();S.environment=env;S.environmentIntensity=n?.25:1;S.background=n?new T.Color(.03,.03,.06):new T.Color(.55,.6,.66);const sun=new T.DirectionalLight(0xfff0dd,n?.1:2.4);sun.position.set(1,2,-1.6);S.add(sun)
+  const b=o.near.boundingBox,s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),r=s.length()/2,out=[];R.setSize(w,h,false)
+  for(const l of['near','far']){const e=new T.Mesh(o[l],m);S.add(e);const C=new T.PerspectiveCamera(30,w/h,r*.02,r*30),d=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));C.position.copy(c).addScaledVector(d,r/Math.sin(15*Math.PI/180)*.9);C.lookAt(c);R.render(S,C);S.remove(e);out.push(R.domElement.toDataURL('image/jpeg',.9))}
+  return {near:out[0],far:out[1],size:s.toArray().map(v=>+v.toFixed(2)),tris:[o.near.index.count/3,o.far.index.count/3],verts:o.near.attributes.position.count}};return ids}
+window.ready=1
+</script>

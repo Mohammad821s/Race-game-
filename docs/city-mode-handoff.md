@@ -1,7 +1,7 @@
 # City mode handoff: "Tokyo (beta)", phase 1
 
-Status: **v16.48 Tokyo nights is live (2026-12-22).** No traffic or pedestrian code before his phone Performance report.
-Last update: 2026-12-22, Codex.
+Status: **the look of the town was built anew in v16.50 (2026-12-22): read `docs/city-look.md` first.** This file keeps the history, the streets, decks and rules. Where the two disagree about looks, `city-look.md` wins. No traffic or pedestrian code before his phone Performance report.
+Last update: 2026-12-22, Claude.
 - 2026-12-22 v16.47 local - Scramble approved for expansion. Owner permits original AI anime ads. Packed 12 in shared KTX2. Hold publication and traffic.
 
 - 2026-12-22 v16.47 local - city-buildings from e85ad9b, tag checkpoint-before-city-buildings. Old audit edits in stash pre-city-buildings. Scramble only until approval. No publishing.

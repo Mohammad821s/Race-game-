@@ -1,6 +1,6 @@
 # City mode: models, pictures and fonts of the town
 
-The file each Sketchfab model was made from, exactly as downloaded, is in `sources/city/` of this repo (not part of the published game). `node scripts/city-check.mjs` fails when a model in `dist/zone` or a part of the kit has no source file, no row here or no line in `dist/credits.html`. All three lists are written by one tool from one table (`credits.mjs`, see `docs/city-next.md`).
+The file each Sketchfab model was made from, exactly as downloaded, is in `sources/city/` of this repo (not part of the published game). `node scripts/city-check.mjs` fails when a model in `dist/zone` or a part of the kit has no source file, no row here or no line in `dist/credits.html`. All three lists are written by one tool from one table (`credits.mjs`, see `docs/city-look.md`).
 
 ## Single models
 

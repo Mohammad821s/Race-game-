@@ -111,6 +111,8 @@ function mesh(pack,material,name){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pack.position,3));const nb=new T.InterleavedBuffer(pack.normal,4);g.setAttribute('normal',new T.InterleavedBufferAttribute(nb,3,0,true));g.setAttribute('seed',new T.InterleavedBufferAttribute(nb,1,3,true));g.setAttribute('uv',new T.BufferAttribute(pack.uv,2));g.setAttribute('tone',new T.BufferAttribute(pack.tone,4,true));g.setIndex(new T.BufferAttribute(pack.index,1));g.computeBoundingSphere()
  const m=new T.Mesh(g,material);m.name=name;m.matrixAutoUpdate=false;return m
 }
+// What the graphics card holds the page need not hold a second time: the numbers of a chunk go as soon as they are up there. After a graphics reset the chunks are built anew (renew).
+const handOver=m=>{const g=m.geometry,up=function(){this.array=new this.array.constructor(0)};for(const a of new Set([g.index,...Object.values(g.attributes).map(a=>a.data||a)]))a.onUpload(up);return m}
 // How the town is streamed. Distances are from the car to a chunk's centre less its half diagonal, as the visibility below.
 // BODY (walls, ground) is seen as far as the camera reaches: 1400 m x render distance on every tier, and the day haze hides
 // nothing at that range, so it loads out to there. DETAIL (roof machines, signs) only draws inside the sign range of
@@ -206,14 +208,14 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  // ---- streaming
  const ST={loaded:0,detail:0,total:chunks.length,built:0,disposed:0,lastMs:0,maxMs:0,pending:0,radius:[0,0]},budget=low?BUDGET[0]:BUDGET[Math.max(0,Math.min(3,tier))],half=size*.71
  const reach=()=>{const scale=D.houseLight/190;return [1400*distanceScale()+BODY_MORE,(low?420:900)*scale+DETAIL_MORE]}
- let job=null
+ let job=null,hurry=0;const at=[...Z.spots.cross||[0,0]]
  // One chunk from data to screen, in steps small enough for a frame: build, its sign light, its meshes, its shadow.
  function* work(c,body,det){
   const o=yield* buildChunk(Z,c.cell,{...opts,want:{walls:body,ground:body,extra:det,signs:det}})
   if(o.solid&&!c.solid){c.solid=true;S.userData.space?.quads(o.solid);yield}
   if(!c.lit){for(let i=0;i<o.lights.length;i+=150){shine(o.lights.slice(i,i+150));if(hour==='night')yield}c.lit=true}
   const fresh=[]
-  for(const k of[...body?BODY:[],...det?DETAIL:[]])if(o[k]&&!c[k]){const [m,cast]=look[k],a=mesh(o[k],m,'zone '+k);a.castShadow=!!cast;a.receiveShadow=m!==signs;fresh.push([k,a]);yield}
+  for(const k of[...body?BODY:[],...det?DETAIL:[]])if(o[k]&&!c[k]){const [m,cast]=look[k],a=handOver(mesh(o[k],m,'zone '+k));a.castShadow=!!cast;a.receiveShadow=m!==signs;fresh.push([k,a]);yield}
   // all of a chunk appears at once; once streaming, what only shows near is hidden until the next visibility pass (at load it stays, so its shaders are built before the first picture)
   for(const [k,a] of fresh){c[k]=a;if(job&&!BODY.includes(k))a.visible=false;S.add(a)}
   if(body)c.body=true;if(det)c.det=true;ST.built++
@@ -243,7 +245,9 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  glowTex.needsUpdate=true;glowDirty=0
  Object.assign(stats,{json:t1-t0,textures:t2-t1,sync:performance.now()-t3,build:stats.ring+performance.now()-t3,chunks:chunks.length+1})
  const shade=()=>{const t=sun.bake(sunDir(),[...trees,...casts(outer),...chunks.flatMap(c=>casts(c))]);(S.userData.impostorTargets||=[]).push(t)}
- shade();(S.userData.rebake||=[]).push(shade)
+ // After a graphics reset: the shadow of what the page still holds, then the chunks once more, the near ones at once and the rest in the next seconds.
+ const renew=()=>{job=null;for(const c of chunks){for(const k of[...BODY,...DETAIL])if(c[k]){S.remove(c[k]);c[k]=null}c.body=c.det=false}shade();hurry=performance.now()+5000;pump(at[0],at[1],400)}
+ shade();(S.userData.rebake||=[]).push(renew)
  // Another hour of the day while the town stands (scene.js, changeSky): first its light is fetched, then all that hangs on it follows; the sun's shadow is drawn anew once the sun stands in its new place.
  S.userData.retime=async kind=>{
   if(kind===hour)return
@@ -263,7 +267,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
   clock.value=performance.now()*.001
   const scale=D.houseLight/190,near=(m,d)=>{const s=m.geometry.boundingSphere;return Math.hypot(s.center.x-x,s.center.z-z)-s.radius<d*scale};U.zWet.value=T.MathUtils.smoothstep(forecast?.rain||0,0,.45)
   if(!driving){driving=true;ST.firstFrame={after:performance.now()-ready,built:ST.built,pending:ST.pending}}
-  pump(x,z,budget)
+  at[0]=x;at[1]=z;pump(x,z,hurry&&performance.now()<hurry?30:budget)
   for(const c of chunks){const d=c.d;if(c.extra)c.extra.visible=d<260*scale;if(c.signs)c.signs.visible=d<(low?420:900)*scale;for(const k of TRIM)if(c[k])c[k].visible=near(c[k],low?22:90)}
   for(const m of flat)m.visible=near(m,low?140:tier<2?260:420)
   if(chunks.wires)chunks.wires.visible=true

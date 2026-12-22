@@ -1,0 +1,10 @@
+// node tools/tri.mjs <tier> [old] : triangles and points that reach the graphics card, by kind of thing, at the usual places (what is in view)
+const [,,tier='Performance',old='new']=process.argv
+process.env.DIST=old==='old'?'D:/Projects/_shibuya/old/dist/':process.env.DIST2||'D:/Projects/Race-game-/dist/'
+const {open,race,draw,put}=await import('file:///D:/Projects/_tokyo/tools/game.mjs')
+const g=await open({...(process.env.PC?{}:{width:844,height:390,dpr:2.5,mobile:true}),quality:tier,light:process.env.L||'day',port:+process.env.PORT||8387})
+try{await race(g.page);for(let k=0;k<400;k++){if(await g.page.evaluate(()=>!window.__zone?.stream||window.__zone.stream.pending===0))break;await draw(g.page,4)}
+ const T={};const SP=(process.env.SPOTS||'scramble,meiji,dogenzaka,aoyama,r246').split(',')
+ for(const s of SP){await put(g.page,s);await draw(g.page,12);const o=await g.page.evaluate(async()=>{const r=window.__race,S=r.display.dbg.scene,R=r.display.dbg.R,out={},gl=R.getContext();const was=R.renderBufferDirect;R.renderBufferDirect=function(cam,sc,geo,mat,obj,grp){const a=R.info.render.triangles,c=R.info.render.calls;was.call(this,cam,sc,geo,mat,obj,grp);const t=R.info.render.triangles-a;let n=obj.name||obj.parent?.name||'?';n=(/^zone (walls|extra|ground|signs|road|paint|shade|wires|lit|prop)/.exec(n)?.[0]||(/^flora/.test(n)?'flora':'other '+n.slice(0,16)));const q=out[n]||=[0,0,0];q[0]+=t;q[1]+=1;q[2]+=(geo.attributes.position?.count||0)*(obj.isInstancedMesh?obj.count:1)};const p=r.currentProfile();r.display.drive(r.all,1/60,675,312,null,p,0);R.renderBufferDirect=was;return out});for(const k in o){const q=T[k]||=[0,0,0];o[k].forEach((v,i)=>q[i]+=v/SP.length)}}
+ const all=Object.values(T).reduce((a,b)=>a.map((v,i)=>v+b[i]),[0,0,0]);console.log(tier,old,'mean of',SP.length,'places: triangles',Math.round(all[0]/1e3)+'k','draws',Math.round(all[1]),'points',Math.round(all[2]/1e3)+'k');for(const [k,q]of Object.entries(T).sort((a,b)=>b[1][0]-a[1][0]).slice(0,22))console.log('  ',k.padEnd(26),'tri',(q[0]/1e3).toFixed(1).padStart(7)+'k','draws',q[1].toFixed(0).padStart(4),'points',(q[2]/1e3).toFixed(1).padStart(7)+'k')
+}finally{await g.close()}

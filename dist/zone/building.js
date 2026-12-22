@@ -1,6 +1,6 @@
 // One building of the town: its storeys, the shops at the street, signs with real thickness, ledges, parapets and roofs. Plain arrays only (page or Node).
 import {SG} from './signs.js'
-// ---- the wall pictures, in the order of the packed strips (sources/city/walls: 48 modules of 10.8 m by one storey, modelled and baked from CC0 material photos)
+// ---- the wall pictures, in the order of the packed strips (sources/city/tools/bake: 48 modules of 10.8 m by one storey, modelled and baked from CC0 material photos)
 const NAMES=['mart','izakaya','boutique','lobby','cafe','noodle','drug','shut','game','rest','bank','lux','oldshop','gback','garage','hall',
  'tile2','tileB','tileN','tileD','conc','concR','spandrel','grid','fins','curtA','curtB','aptG','aptT','aptR','panel','perf','louver','stone','show','old','siding','blank','back','brick','retro','tin',
  'mech','pier','girder','barrier','roofslab','kawara']

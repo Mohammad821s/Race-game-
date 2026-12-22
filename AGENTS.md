@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.49 · one player** (2026-12-22). Before it: v16.48 · Tokyo nights.
+- Live: **v16.49 · one player** (2026-12-22). Next: v16.50 · new Tokyo.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -50,7 +50,7 @@ Licence rules:
 
 ## Sources (where everything came from)
 
-Tokyo anime atlas: OpenAI ImageGen, original ads approved by Mohammad on 2026-12-22, docs/city-credits.md.
+The city: 43 Sketchfab models (CC BY 4.0) and CC0 models, photos and skies of Poly Haven and ambientCG, all in `docs/city-credits.md`, source files in `sources/city/`; its 12 anime ads: OpenAI ImageGen, original, approved by Mohammad on 2026-12-22.
 
 Every shipped asset, with link and licence, is in `dist/credits.html` (sound also in `dist/audio/CREDITS.md`); item by item: "Sources by
 feature" and "Sources list moved from AGENTS.md" in `CHANGELOG.md` (add new ones there). Search first: Sketchfab (most cars and buildings;
@@ -91,6 +91,7 @@ MIT libraries. Music (`dist/music/`) is Mohammad's own, made with Gemini. Fonts:
   - `raster.js`, `software.js` - fallback for devices without WebGL 2
   - `lamps.js` - head, tail and rain lights; `lampmap.js`, `lampmap.webp` - GENERATED lamp shapes (`scripts/lampmap`)
   - `fx.js` - tyre marks per tyre, smoke (`smoke.webp`); `exhaust.js`, `exhausts.js` - exhaust flames and pops (tips per car)
+  - `zone/` - the open world (file by file in `docs/city-look.md`); `solid.js` - what no camera may pass through; `mode.js` - city or track, height of the road
   - `sw.js` - GENERATED service worker; never edit by hand
   - `credits.html` - attribution page
 - `scripts/build-worker.mjs` - generates `dist/sw.js` (run through `npm run build`)
@@ -183,12 +184,13 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-**In work, branch `shibuya-next` (from v16.49, NOT published)**: the city's look rebuilt on the owner's order of 2026-12-22 (map stays; new walls with rooms, baked light, ground, skies, signs; day and sunset as good as
-night). Read `docs/city-next.md`. Done: walls, light, ground, road, skies, looks; no camera passes through things, city and tracks (`dist/solid.js`, new scenery enters itself through `userData.solids`, `posts`, `plants` or `fillSolids`). Open: models for roofs and streets, phone tiers, full check. Undo: tag `checkpoint-v16.49`.
-**v16.49** (live on the owner's order 2026-12-22, Pages 7065546): split screen is gone completely, the game is for one player. Everything else is the same. Notes: top of `CHANGELOG.md`. Undo: `git revert` of the v16.49 commit, tag `checkpoint-v16.48`.
-- v16.48 Tokyo nights (Pages e34c4a7). 1,583 entrances, city lighting and 12 original anime ads. Review and phone limitations in docs/city-buildings.md. Rollback base is checkpoint-before-city-buildings.
-**City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2 (traffic,
-people, missions) is NOT started. Bake tools and shots are outside the repo (`D:/Projects/_tokyo`). Rules, gaps, numbers, undo: `docs/city-mode-handoff.md`.
+**v16.50 · new Tokyo** (2026-12-22, the owner's overnight order; branch `shibuya-next`, from v16.49): the look of the whole open world built anew, the map unchanged. **Read `docs/city-look.md` before any work on the city** (how each part is made, rules that
+are easy to break, how to bake again, checks); numbers: "City look (v16.50)" in `docs/performance.md`. New walls, rooms, ground, light, skies, signs, 13,906 real things (89 kinds), day and sunset as good as night, every weather; **Sky window** (time and weather on
+the spot: button Sky, key T, pause window); loose things fly when hit; trains and working signals (scenery, no traffic). **No camera passes through things**, city and all tracks (`dist/solid.js`; new scenery enters itself through `userData.solids`, `posts`,
+`plants` or `fillSolids`). Abbey GP: two stands moved behind the barrier. Not checked: real phone, real controller, sound by ear. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.49`.
+**v16.49**: split screen is gone, one player. **v16.48**: 1,583 entrances (now 1,905) and 12 original anime ads (`docs/city-buildings.md`).
+**City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2 (traffic, people, missions) is NOT started.
+Bake tools: `sources/city/tools/`; older ones and shots outside the repo (`D:/Projects/_tokyo`, `D:/Projects/_shibuya`). Rules, gaps, undo of the streets and decks: `docs/city-mode-handoff.md`.
 
 **v16.42**: weak phones start and load ("Weak phones" in `docs/performance.md`; a failed start says why, `startup.js`). **A track asks for new files? Run `node scripts/race-files.mjs` (it rewrites
 `dist/racefiles.js`; `check` only tests). A plant, rock, ground or stand file changes? Run `node scripts/lean-textures.mjs`.** Undo: tag `checkpoint-before-v16.42`.

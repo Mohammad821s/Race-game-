@@ -1,0 +1,79 @@
+# The city's look (since v16.50)
+
+Owner's order, 2026-12-22: check the whole open world, rebuild its look from the start with better textures and real models, "totally different". The map stays. Night was fine; day and
+sunset must become just as good, and every weather. The camera must not pass through buildings and objects, in the city and on the race tracks. Built on branch `shibuya-next` from v16.49.
+Undo: tag `checkpoint-v16.49` (main), `checkpoint-v16.49-pages` (gh-pages), or `git revert -m 1` of the merge.
+
+What did not change: the streets and their driving graph, road widths, paint, the driving physics, the 12 approved anime campaigns. No traffic and no pedestrians: the trains and the traffic
+signals are scenery and stop nobody.
+
+## How the town is made now
+
+| Part | File | What it does |
+| --- | --- | --- |
+| Buildings | `dist/zone/building.js` | One building from its outline: shops of 5.4 m or whole fronts of 10.8 m, storeys, parapets, roofs, canopies, sign boards, blade signs, big names on the roofs (`crowns`), five kinds of district (`BOLD`, `STEEL`, `GRAND`, `HIGH`...), closed shops with painted shutters. Also says what is solid for cameras |
+| Chunks | `dist/zone/tokyo-build.js`, `tokyo.js` | Chunks of 250 m built while driving, in steps of at most a few ms; the houses beyond the zone and every carriageway are one chunk built at load |
+| Walls | `dist/zone/walls.js` | 48 wall pictures of 10.8 m by one storey. High and Ultra look into the depth of the wall (relief, with true sides of frames and pillars), rooms stand behind the glass, the sun falls into frames and balconies, the glass mirrors the town. Performance, Balanced and phones take the short way (`LEAN`): no relief, one picture less per point |
+| Depth | `walls_deep.0-2.webp` | How deep every point of a wall lies, exact and apart from the normals (packing bent it, frames came out wavy) |
+| Light | `dist/zone/light.js` | One picture in space (4 m, 20 heights): how much sky a place sees and from where, the sun coming back from walls and street (`light_a`, `light_b`), at night the light of 48,622 signs and lamps (`light_n`). Read by walls, ground, road, props, trees and cars. `cover.webp`: what the rain meets first |
+| Ground | `dist/zone/land.js` | Pavements laid along their street (`foot.webp`: r open sky, g height, b age and turn of the tar; `stone.webp`: which stone, true distance to the edge), kerbs, paint, 5,201 lids, grates and marks (`marks.json`). The road shares mirror, rain, puddles and wakes with the race road. Without a mirror wet streets show the lights as upright strands (`strands()`) |
+| Signs | `dist/zone/signs.js`, `signs*.ktx2` | 158 invented signs and prints in one picture. Codes on the sign mesh (`tone.a`): 0 picture, 1-12 screens, 20 line of light (night), 21 day and night, 30 plain paint, 31 picture on a shutter, 32 poster, 33 paint with slats |
+| Things | `dist/zone/kit.js`, `kit.bin`, `kit.json`, `kit*.ktx2` | 89 kinds of things, 13,906 places: vending machines, bicycles, scooters, planters, boards, bins, air conditioners, tanks, masts, tables, building sites, a shrine, a night market. All in one file of points and one shared picture, drawn in very few calls |
+| Loose things | `dist/zone/knock.js` | Cones, boxes, bags, boards, bins, bicycles, tables fly when a car hits them, land, roll out, and stand in their place again when the car is far away. They do not slow the car much and never block it |
+| Life | `dist/zone/life.js` | Trains on the real lines, signals with a 44 s round, falling blossom and petals on the ground, red lamps on towers |
+| Skies | `sky_day*.webp`, `sky_eve*.webp` | Own skies of the city; the sun stands where it stands over Shibuya |
+| Look | `LOOKS.tokyo`, `tokyoEve`, `tokyoNight` in `dist/look.js` | Sun, air, grading; `cityEye` in `tokyo.js` opens the eye in dark lanes |
+| Sky window | `openSky` in `dist/race.js`, `changeSky` in `dist/scene.js` | Time of day and weather changed on the spot, without leaving the city: button Sky, key T, or "Time and weather" in the pause window. Photo Mode's time of day uses the same way |
+| Cameras | `dist/solid.js` | Everything a camera may not pass through, city and all tracks, in one index. New scenery enters itself through `userData.solids`, `posts`, `plants` or `fillSolids` |
+| Hills | `ground`, `onGround` in `dist/mode.js` | Height of the road under a place (0 on race tracks). Tyre marks, smoke, spray, wakes and light trails lie on it |
+
+Also new in the town: 1,950 -> 3,133 houses (the real ones around the zone took the place of the invented far blocks, trees between them), three heights of Mark City corrected, Miyashita tubes,
+pillars under every deck, fronts and names for the big shops, tree beds, 8 car parks (160 bays), a yard to drift in (249,-282), the shrine (540,235), the night market (151,40), the green
+railway carriage (16,75), the clock (24,33), 20 groves. All names and brands are invented; real names from the map never ship.
+
+Three kinds of light stay fixed while driving: one static sun shadow (`tokyo.js`), the light volume, and the lamps of the car. `owns(material,{name:texture})` in `light.js` names a picture that only a shader
+knows, so `clearTrack()` frees it: use it for every new one, or the pictures of the city stay in memory after the garage.
+
+The page forgets the shapes of a chunk once the graphics card has them (`handOver` in `tokyo.js`), so nothing may read `geometry.attributes...array` of a chunk later. After a lost graphics context the chunks are built
+again (`renew`) and the light of the sky is made again (`relight()` in `scene.js`), checked with `losetest.mjs`.
+
+## Rules that are easy to break
+
+- The order of `Z.buildings` is fixed: `fronts.js` names houses by number, id and edge. A house that must not be drawn gets `gone:1`. After any change: `scripts/city-doors.py`.
+- At most 16 pictures per material (15 used). Nothing with `new` in the frame loops.
+- What stands on the pavement must be in `collide.png` too: `furnish.mjs` writes both. Never draw a thing by hand into only one of them.
+- Pictures for the graphics card: at most 11 million points per KTX2 file (the packer's limit), so long strips come in parts.
+- Every kit thing needs its row in `docs/city-credits.md`, its line in `dist/credits.html` and its source in `sources/city/`. `node tools/credits.mjs` writes all three from one list; `scripts/city-check.mjs` part 4 checks them.
+
+## Bake again
+
+Everything that baked the pictures is in `sources/city/tools/` (copy of `D:/Projects/_shibuya`, where the big inputs also are). Paths in the scripts point to that folder; its `README.md` lists what else is needed.
+All commands run from the work folder.
+
+- **Walls** (modules in `bake/ground.js`, `upper.js`, `special.js`): `PORT=8420 node tools/facade.mjs <names> 4096 160`, look with `node tools/lit.mjs shots/st.jpg 1200 <names> 2`, then `node tools/pack.mjs walls_col 0|1|2|3|4`, `walls_nor 0|1`,
+  `walls_col_s 0|1`, `walls_nor_s 0`, and always `node tools/depth.mjs`. Rooms: `tools/rooms.mjs`, `pack.mjs rooms`.
+- **Ground**: `tools/landdraw.mjs`, `tools/landpack.mjs col|nor|col_s|nor_s`.
+- **After a change of the town** (houses, signs, things), in this order:
+  1. `node tools/signs.mjs && node tools/packsign.mjs` (only for new signs)
+  2. `node tools/lots.mjs`, then `py/ring.py` (writes `zone.json`), then `scripts/city-doors.py` in the repo
+  3. `FINE=.80 node tools/kit.mjs` (only for new things), `py/ringtrees.py`, `node tools/furnish.mjs`
+  4. `node tools/buildtest.mjs` (builds the town in Node, finds faults, writes the list of lights)
+  5. `node tools/light.mjs` and `node tools/light.mjs neon light/lights.json`, copy `light/sky_a.webp`, `sky_b.webp`, `light_n.webp` to `dist/zone/light_a.webp`, `light_b.webp`, `light_n.webp`
+  6. `py/stones.py`, `node tools/cover.mjs`
+  7. `node tmp/onroad2.mjs` (must find 0), `node scripts/city-check.mjs`
+- Do not run `tools/pavemap.mjs` for `foot.webp` without comparing: later steps corrected the file.
+
+## Look and check
+
+`PORT=8301 node tools/look.mjs out.jpg <day|sunset|night|dayrain|sunsetrain|nightrain> <columns> <width> <view>...` renders free views in the real game (names in `spots.mjs`; heights count from the ground). `tour.mjs` takes a
+driver's picture every few metres of every street. `pickat.mjs` tells what a point of a picture is. Tests: `camtest` (camera against every wall), `flytest` (drone), `knocktest`, `skytest`, `backtest`, `losetest`, `leaktest`, `speed`.
+
+Results for v16.50 (this PC, real graphics card; no phone):
+
+- Looked at: every view of the day tour (692), large parts of the sunset, night and rain tours, all test places in all six lights, phone profile in rain by day, sunset and night.
+- Camera: 155,340 steps along every street, 0 inside a wall; 323 free flights, 0 through anything. Race tracks: 0 of 680,000.
+- Driving bot: 452 streets both ways, 50.22 km, 0 stuck, 0 collisions. City check: 1,905 doors, 13,906 things, nothing over the lane.
+- Race tracks against v16.49: 285 pictures, the same but for two stands of Abbey GP (moved off the road on purpose) and the crash camera that now keeps out of things.
+- Numbers: "City look (v16.50)" in `docs/performance.md`.
+
+Open: real phone, a real controller, sounds by ear. Backs of the big billboards are plain grey. The town takes 358 MB on the phone profile (v16.49: 222), less than Abbey GP (416) and Dusk Marina (455).

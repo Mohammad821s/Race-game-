@@ -1,5 +1,7 @@
 # Shibuya building survey
 
+**Since v16.50 the houses are drawn anew (`docs/city-look.md`) and 1,905 doors are placed by the same `scripts/city-doors.py`: it keeps every door that still stands free, places the new and the blocked ones, minds the things on the pavement and skips houses marked `gone`. The text below describes v16.48.**
+
 ## Tokyo expansion, 22 December 2026
 
 [Day and night gallery](city-tour/index.html) | [Building register](city-fronts.md) | [Exposure and review flags by street and entrance](city-survey.md)

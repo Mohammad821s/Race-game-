@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/three.module.min.js"}}</script><body style="margin:0;background:#222"></body>
+<script type="module">
+import * as T from 'three'
+import {bake,renderer} from './kit.js'
+import {upper} from './upper.js'
+for(const n of['DelaGothicOne','ZenAntique','YuseiMagic','NotoSansJP','RocknRollOne','BebasNeue','Righteous','PlayfairDisplay','Anton','ReggaeOne']){const f=new FontFace(n,`url(/fonts/${n}.ttf)`);await f.load().then(()=>document.fonts.add(f)).catch(()=>console.error('font '+n))}
+const extra=await import('./ground.js')
+const more=await import('./special.js')
+const all={...upper,...extra.ground,...more.special}
+window.names=Object.keys(all)
+const png=async(px,w,h)=>{const c=new OffscreenCanvas(w,h),g=c.getContext('2d'),d=g.createImageData(w,h);for(let y=0;y<h;y++)d.data.set(px.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);g.putImageData(d,0,0);return d}
+window.run=async(name,w,ao)=>{const t=performance.now(),M=await all[name](),o=await bake(M,{w,ao,...(M.opt||{})});window.last=o;return {name,h:M.h,w:o.w,ph:o.h,zTop:o.zTop,ms:Math.round(performance.now()-t)}}
+window.take=k=>{const a=window.last[k];let s='';const B=0x8000;for(let i=0;i<a.length;i+=B)s+=String.fromCharCode.apply(null,a.subarray(i,i+B));return btoa(s)}
+window.ready=true
+</script>

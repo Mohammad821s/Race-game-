@@ -1,0 +1,10 @@
+// builds the whole town in Node: triangles per part, slowest step, light list for the neon volume
+import fs from 'node:fs'
+const B=await import('file:///D:/Projects/Race-game-/dist/zone/tokyo-build.js'),Z=JSON.parse(fs.readFileSync('D:/Projects/Race-game-/dist/zone/zone.json','utf8'))
+const {cells}=B.zoneIndex(Z,{size:250}),sum={},lights=[];let slow=0,t0=performance.now()
+for(const c of cells.values()){const g=B.buildChunk(Z,c,{detail:true,step:9});let r;do{const t=performance.now();r=g.next();slow=Math.max(slow,performance.now()-t)}while(!r.done);const o=r.value;lights.push(...o.lights);for(const k of['walls','extra','ground','signs','trim0','trim1','trim2','trim3'])if(o[k]){sum[k]=(sum[k]||0)+o[k].index.length/3;for(let i=0;i<o[k].position.length;i++)if(!Number.isFinite(o[k].position[i]))throw Error('NaN in '+k+' of '+c.key)}}
+const ring=B.buildRing(Z,{step:9});console.log(JSON.stringify(sum),'ring',ring.walls.index.length/3,'lights',lights.length,'slowest step',slow.toFixed(1),'ms','all',Math.round(performance.now()-t0),'ms')
+const H=B.terrain(Z.terrain);for(const [x,z]of Z.props.lamp||[])lights.push([x,z,...(Math.sin(x+z)>0?[1,.78,.5]:[.7,.86,1]),26,H(x,z)+7,0,0]);for(const [x,z]of Z.vend||[])lights.push([x,z,.9,.95,1,1.2,H(x,z)+1.2,0,0]);for(const [x,z]of Z.props.metro)lights.push([x,z,.8,.95,1,2.4,H(x,z)+2.4,0,0])
+// what the kit adds: lanterns, standing signs, stalls, shelters
+{const K=JSON.parse(fs.readFileSync('D:/Projects/Race-game-/dist/zone/kit.json'));let n=0;for(const id in K){const q=/^lantern/.test(id)?[1,.4,.14,.55,.2]:/^[vsp]\d/.test(id)?[.95,.9,.85,.7,.9]:/^kiosk/.test(id)?[1,.8,.5,4,2.2]:id==='shelter'?[.9,.95,1,1.5,1.9]:/^stall/.test(id)?[1,.72,.4,3.4,2]:id==='lpost'?[1,.8,.52,9,3.9]:id==='clock'?[1,.95,.85,1.6,3.4]:id==='tram'?[1,.84,.6,3,1.9]:id==='pboard'?[.6,.8,1,1.6,3]:null;if(q)for(const [x,z,y]of K[id]){lights.push([x/100,z/100,q[0],q[1],q[2],q[3],y/100+q[4],0,0]);n++}}console.log('kit lights',n)}
+fs.writeFileSync('D:/Projects/_shibuya/light/lights.json',JSON.stringify(lights.map(l=>l.map(v=>+v.toFixed(3)))))

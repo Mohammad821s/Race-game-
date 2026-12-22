@@ -1,0 +1,14 @@
+// a car driving, drifting or on nitro along real streets at different heights: node tmp/spraytest.mjs out light what x,z,bearing ...
+import fs from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {open,race,draw,put,settle} from '../tools/game.mjs'
+const [,,out,light,what,...at]=process.argv,g=await open({light:/night/.test(light)?'night':'day',rain:/rain/.test(light)?1:undefined,quality:process.env.Q||'High',width:1280,height:720,mobile:!!process.env.MOBILE}),files=[],dir='tmp/spray_'+(process.env.PORT||8301);fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true})
+try{await race(g.page);await g.page.addStyleTag({content:'#hud,#touch,#minimap,.hud,#cityBar{visibility:hidden!important}'})
+ for(const [n,a]of at.entries()){const [x,z,b]=a.split(',').map(Number);await put(g.page,[x,z,b,0]);await draw(g.page,10);await settle(g.page)
+  const H=await g.page.evaluate(async([x,z,b,what])=>{const S=await import('./slide.js');const r=window.__race,c=r.all[0],p=r.currentProfile(),a0=b*Math.PI/180,v=what==='drift'?14:30,N=what==='burnout'?110:80;if(what==='drift'||what==='burnout'){Object.assign(c,{x,z,a:a0,v:what==='drift'?14:0,vx:what==='drift'?14*Math.sin(a0):0,vz:what==='drift'?-14*Math.cos(a0):0,turnRate:0,steer:0,off:false});S.enterSlide(c);for(let i=0;i<(what==='drift'?150:130);i++){c.steer=what==='drift'?.75:0;c.brake=true;c.throttle=true;for(let k=0;k<2;k++)S.slideStep(c,{gas:true,brake:true,assist:1},1/120,{grip:1,off:false,wet:false});c.drift=what==='drift';r.display.drive(r.all,1/60,1280,720,null,p,0)}return window.__zone.H(c.x,c.z).toFixed(1)+' spin '+(+c.spin).toFixed(1)+' at '+c.x.toFixed(0)+' '+c.z.toFixed(0)+' a '+(c.a*57.3).toFixed(0)}
+   for(let i=0;i<N;i++){const s=what==='burnout'?0:(i-N+1)*v/60,yaw=what==='drift'?.5:0;Object.assign(c,{x:x+Math.sin(a0)*s,z:z-Math.cos(a0)*s,a:a0+yaw,v,vx:v*Math.sin(a0),vz:-v*Math.cos(a0),cameraSpeed:v,steer:0,brake:false,boost:what==='nitro'})
+    if(what==='drift'||what==='burnout'){Object.assign(c,{sm:true,spin:1,tyreSlip:[what==='drift'?6:0,what==='drift'?6:0,16,16]});if(what==='burnout')Object.assign(c,{v:0,vx:0,vz:0})}else Object.assign(c,{sm:false,spin:0})
+    r.display.drive(r.all,1/60,1280,720,null,p,0)}return window.__zone.H(x,z).toFixed(1)},[x,z,b,what])
+  const d=await g.page.evaluate(()=>{const r=window.__race;r.display.drive(r.all,1/60,1280,720,null,r.currentProfile(),0);return r.display.dbg.R.domElement.toDataURL('image/jpeg',.92)}),f=`${dir}/${n}_${what} at ${H} m.jpg`;fs.writeFileSync(f,Buffer.from(d.split(',')[1],'base64'));files.push(f)}
+}catch(e){console.log('ERR',e.message.slice(0,500))}finally{const l=[...new Set(g.log)].filter(l=>!/sigmaRadians|X3577|log zone/.test(l)).join('\n').slice(0,900);if(l)console.log(l);await g.close()}
+console.log(execFileSync('node',['tools/sheet.mjs',out,'3','860',...files]).toString().trim())
