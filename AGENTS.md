@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.57 · real traffic** (2026-12-22). Before it: v16.56 · whole car.
+- Live: **v16.57 · real traffic** (2026-12-23). Before it: v16.56 · whole car.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -184,7 +184,7 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-**v16.57 · real traffic**: 14 kinds of everyday cars of real makes and, very rarely, 4 sports cars on lanes with signals, real trains on their rails, setting "City traffic". Read `docs/city-traffic.md` first (what may not be tried again stands there too). **No drivers, people or pedestrians before the owner brings his own idea.** Undo: tag `checkpoint-v16.56`.
+**v16.57 · real traffic** (Pages 7bce3b8, 850 files verified): 14 kinds of everyday cars of real makes and, very rarely, 4 sports cars on lanes with signals, real trains on their rails, setting "City traffic". Read `docs/city-traffic.md` first (what may not be tried again stands there too). **No drivers, people or pedestrians before the owner brings his own idea.** Undo: tag `checkpoint-v16.56`.
 **v16.56 · whole car** (Pages 471ea4f, 752 files verified): the car keeps its body when it comes back to the city from a race (`scripts/three-patch.mjs`, change 4; check `scripts/perf/back.mjs`). Undo: tag `checkpoint-v16.55`.
 **v16.55 · pin and route** (Pages 4c9ead7, 752 hosted files verified): a pin on the full city map, a line along the roads on both maps, the next turn at the top left (`zone/route.js`, `scripts/route-check.mjs`); no green carriage in the plaza. Undo: tag `checkpoint-v16.54`.
 **v16.54 · bright streets** (Pages 478902b, 751 hosted files verified): grey tar in the shade by day (`LIFT`), Balanced mirrors the houses too. Undo: tag `checkpoint-v16.53`.

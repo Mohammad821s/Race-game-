@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-23 v16.57 real traffic published (main merge 15b9dec, Pages 7bce3b8). Release checks passed, including 64 scenery comparisons. The live label and all 850 hosted files matched.
+
 - 2026-12-22 v16.57 real traffic, branch `traffic` from v16.55, with v16.56 merged in. Claude, the owner's orders of the afternoon and evening: cars of real makes from Sketchfab that keep to roads, marks and lights, and real trains on their rails instead of the green carriage in the plaza; full quality, clear interiors, sports cars very rarely, no drivers and no people for now. How it is made, what was left out and why: `docs/city-traffic.md`; numbers: `docs/performance.md`.
   - Cars: 14 everyday kinds of nine makes (Toyota, Honda, Suzuki, Mazda, Volkswagen, Hyundai, Nissan, Lexus, Subaru) and, 6 in 1,000, four sports cars of the garage. A fixed number: 14 on Performance, 20 on Balanced, 28 on High, 32 on Ultra. Full models with their interior close by, light and very light ones by the game's own distance table, same packing (meshopt, KTX2). Wheels turn and steer, lamps, brake lamps and indicators work, Japanese plates with invented numbers, steering wheel on the right.
   - Driving: 326 lanes, 469 ways through junctions, 58 signal groups, right of way, stop signs, changes of lane, a way round what stands in the road. They choose their way at random, leave at the rim and come in again there. A car that is hit slides, then drives on or puts its hazard lights on. New arrows on the road by lane. Setting "City traffic": Off, Few, Normal.
