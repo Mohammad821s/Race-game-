@@ -5,6 +5,12 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.53 mirror roads, branch `mirror-roads` from v16.52. Claude, the same overnight order ("the morning and afternoon to be just as good" as the night) and the owner's older orders for the city's road (2026-12-20 E, 2026-12-21 G: "asphalt on dry days must match the race tracks exactly"). v16.50 to v16.52 had missed those: their dry road mirrored 3 to 5 % in front of the car, the tracks 14 to 25 %.
+  - Dry road by day and at sunset: strength and sharpness of the mirror are the race tracks' own (`waterfilm.js`), compared at eight distances from 3 to 100 m: day 14 to 29 %, sunset 25 to 52 %. Trees, signs, pillars and the evening sky stand in the road. Numbers: `SHINE` in `zone/tokyo.js`. Night is unchanged (pictures compared: only leaves and moving signs differ), rain never mirrors less than a dry road.
+  - A yellow evening sky looked olive on dark tar, most of all on Balanced: its mirror picture turns a little towards copper, in the evening only.
+  - Wet pavements showed bright lamps and signs as coarse grain. Now a soft glow in the sign's own colour (taps spread evenly, brightness capped as on the road; two taps instead of one on Balanced).
+  - Checked: tour of the whole town by day and at sunset, 312 views each, all looked at; the 56 barriers on the rim seen from the driver's seat (the town goes on behind each); High, Balanced, Ultra, phone profile; flicker 470 places, median 2.0-2.2, 2 over the limit as in v16.52; no new sparks; same speed (High 5.8 ms, v16.52 beside it 5.8-5.9 ms). Not checked: a real phone, a real controller, sound by ear.
+  - The dull road of v16.52's notes (`mattroad.py`) is gone from `sources/`: it is only other numbers now, see `docs/city-look.md`. It needs the owner's yes. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.52`.
 - 2026-12-22 v16.52 calm city published. Main merge e719104 and Pages 18f8d97. Release checks passed, including 64 scenery comparisons. The live label and all 751 hosted files matched.
 
 - 2026-12-22 v16.52 calm city, branch `city-calm` from v16.51. Claude, the same overnight order. The town stands still while you drive: nothing flickers, jumps or sparkles. How it is made: `docs/city-look.md`.

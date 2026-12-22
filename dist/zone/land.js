@@ -9,6 +9,7 @@ export const LAND=18
 // ---- shared: noise, the paving map, the picture of all lights that reach the street
 const COMMON=`precision highp sampler2DArray;uniform sampler2DArray landCol,landNor;uniform sampler2D glowMap;uniform vec4 glowBox;uniform float zNight,zWet;
  float hh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+ float even(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}   // spreads blurred taps evenly over neighbouring pixels: a glow instead of grain
  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
  vec3 glow(vec2 p){return texture2D(glowMap,(p-glowBox.xy)*glowBox.zw).rgb;}
  // Maps with one metre cells and codes in them: the code most of the four cells round a place agree on, so borders come out smooth.
@@ -85,11 +86,11 @@ export function landMaterial(col,nor,{paint=false,fine=true,race=null}={}){
      totalEmissiveRadiance+=zNight*(min(glow(gp),vec3(.8))*diffuseColor.rgb*(.75-(reflected_<.5?.62:.4)*zWet)+streaks(gp,way)*hard*soft*(zWet*(.1+1.35*graze)+gPool*.5+.03*graze));}`)
   // rain: stone shines like the road, a little less sharp
   if(race)sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
-    if(zWet>.02&&reflected>.5&&vFace.y>.5&&vLay!=11&&vLay!=12){vec3 way=normalize(vPlace-cameraPosition);float c=clamp(-way.y,0.,1.),jit=hh(gl_FragCoord.xy*.731);vec2 at=vMir.xy/vMir.w+gNor.xy*vec2(.012,.024)*(1.-.9*gPool),wide=vec2(.0034,.02)*(1.-.85*gPool);vec3 show=vec3(0.);
+    if(zWet>.02&&reflected>.5&&vFace.y>.5&&vLay!=11&&vLay!=12){vec3 way=normalize(vPlace-cameraPosition);float c=clamp(-way.y,0.,1.),jit=even(gl_FragCoord.xy);vec2 at=vMir.xy/vMir.w+gNor.xy*vec2(.012,.024)*(1.-.9*gPool),wide=vec2(.0034,.02)*(1.-.85*gPool);vec3 show=vec3(0.);
      #ifdef FINE
-      for(int j=0;j<5;j++){float t=(float(j)+jit)/2.5-1.;show+=texture2D(tDiffuse,at+wide*vec2(t*(mod(float(j),2.)*2.-1.),t)).rgb*.2;}
+      float all=0.;for(int j=0;j<5;j++){float t=(float(j)+jit)/2.5-1.,w=1.-.85*abs(t);show+=min(texture2D(tDiffuse,at+wide*vec2(t*(mod(float(j),2.)*2.-1.),t)).rgb,vec3(1.15))*w;all+=w;}show/=all;
      #else
-      show=texture2D(tDiffuse,at+wide*vec2(jit-.5,jit*2.-1.)).rgb;
+      for(int j=0;j<2;j++){float t=float(j)+jit-1.;show+=min(texture2D(tDiffuse,at+wide*vec2(t*(float(j)*2.-1.),t)).rgb,vec3(1.15))*(.87-.74*abs(t));}
      #endif
      float shine=mix((.05+.66*pow(1.-c,3.2))*zWet,.1+.78*pow(1.-c,2.6),gPool);outgoingLight=mix(outgoingLight,show,clamp(shine,0.,.86)*diffuseColor.a);}
     #include <opaque_fragment>`)
@@ -103,9 +104,9 @@ export function roadMaterial(col,nor,race,{fine=true}={}){
  const m=new T.MeshStandardMaterial({roughness:1,metalness:0});m.customProgramCacheKey=()=>'town-road'+lean+(fine?1:0);owns(m,{col,nor})
  m.onBeforeCompile=sh=>{
   const own=new Set(Object.keys(sh.uniforms));for(const k in race.uniforms)if(!own.has(k))sh.uniforms[k]=race.uniforms[k]
-  Object.assign(sh.uniforms,{stoneMap:G.stoneMap,landCol:{value:col},landNor:{value:nor},zNight:U.zNight,zWet:U.zWet,glowMap:U.glowMap,glowBox:U.glowBox,houses:U.houses,tarTone:U.tar})
+  Object.assign(sh.uniforms,{stoneMap:G.stoneMap,landCol:{value:col},landNor:{value:nor},zNight:U.zNight,zWet:U.zWet,glowMap:U.glowMap,glowBox:U.glowBox,houses:U.houses,tarTone:U.tar,tarShine:U.shine})
   sh.vertexShader='uniform mat4 textureMatrix;varying vec4 vMir;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,0.,1.);').replace('#include <begin_vertex>','#include <begin_vertex>\n vMir=textureMatrix*vec4(position,1.);')
-  sh.fragmentShader=(fine?'#define FINE\n':'')+COMMON+`varying vec4 vMir;uniform sampler2D tDiffuse,tTar,rippleMap,wakeMap,skyMap,skySecond;uniform float reflected,rainfall,clockWet,detailWet,skyBlend,hasSky,skyRot,skyGain,skyTop,skyPack,houses,tarTone;uniform vec4 wakeArea;uniform vec3 foamLight,glint,sunDir,skyZenith,skyHorizon;
+  sh.fragmentShader=(fine?'#define FINE\n':'')+COMMON+`varying vec4 vMir;uniform sampler2D tDiffuse,tTar,rippleMap,wakeMap,skyMap,skySecond;uniform float reflected,rainfall,clockWet,detailWet,skyBlend,hasSky,skyRot,skyGain,skyTop,skyPack,houses,tarTone;uniform vec4 wakeArea,tarShine;uniform vec3 foamLight,glint,sunDir,skyZenith,skyHorizon;
    ${basin}
    ${beamShader}
    vec3 gNor,rayW;float gOcc,gPool,gRough,rough_,farAway,crest,foam,speck,facing;vec2 slope,ripple,toward;
@@ -157,11 +158,13 @@ export function roadMaterial(col,nor,race,{fine=true}={}){
      if(reflected<.5&&zWet>.01){if(zNight>.01)town+=zNight*zWet*strands(vPlace.xz,rayW,farAway);
       else{float turn=atan(rayW.x,rayW.z);town=mix(town,mix(vec3(dot(skyHorizon,vec3(.3,.55,.15))),skyHorizon,.3)*skyGain*(.1+.75*(vn(vec2(turn*34.,farAway*.03))*.6+vn(vec2(turn*88.+5.,farAway*.06))*.4)),zWet*.85);}}   // by day the pale walls
      vec3 show;
-     if(reflected>.5){vec3 sharp=texture2D(tDiffuse,at).rgb;vec2 wide=mix(mix(vec2(.005,.042),vec2(.0032,.02),zNight),vec2(.0022,.013),max(zWet,gPool));float jit=hh(gl_FragCoord.xy*.731);show=vec3(0.);for(int j=0;j<7;j++){float t=(float(j)+jit)/3.5-1.;show+=min(texture2D(tDiffuse,at+wide*vec2(t*(mod(float(j),2.)*2.-1.),t)).rgb,vec3(1.15))*(1.-.55*abs(t));}show*=.1965;   // a lamp may not break up into sparks
+     if(reflected>.5){vec3 sharp=texture2D(tDiffuse,at).rgb;vec2 wide=mix(vec2(.0024+.04*tarShine.w,tarShine.w),vec2(.0022,.013),max(zWet,gPool));float jit=even(gl_FragCoord.xy);show=vec3(0.);for(int j=0;j<7;j++){float t=(float(j)+jit)/3.5-1.;show+=min(texture2D(tDiffuse,at+wide*vec2(t*(mod(float(j),2.)*2.-1.),t)).rgb,vec3(1.15))*(1.-.55*abs(t));}show*=.1965;   // a lamp may not break up into sparks
       show=mix(show,sharp,gPool);if(houses<.5)show=mix(town,show,seen);}
      else show=mix(town,skySeen(up),seen);
-     // tar shines more the flatter it is seen, water nearly always
-     float dry=(mix(.035,.2,zNight)+.62*pow(1.-c,mix(4.2,2.7,zNight)))*(.72+.5*n)*mix(.78,1.,zNight),wet=.06+.8*pow(1.-c,3.2),mirror=mix(mix(dry,wet*.86,zWet),(.13+.8*pow(1.-c,2.6))*(1.-clamp(facing*2.4,-.45,.8)),gPool);
+     show*=mix(vec3(1.),skyHorizon/dot(skyHorizon,vec3(.333)),.18*(1.-zNight));
+     show.g-=.45*(1.-zNight)*step(sunDir.y,.25)*max(0.,min(show.r,show.g)-show.b);   // yellow evening sky on dark tar would look olive: a little towards copper
+     // Dry tar mirrors as on the race tracks (SHINE in tokyo.js), rain only ever adds to it.
+     float dry=(tarShine.x+tarShine.y*pow(1.-c,tarShine.z))*(.72+.5*n),wet=.06+.8*pow(1.-c,3.2),mirror=mix(mix(dry,max(wet*.86,dry*(1.-zNight)),zWet),(.13+.8*pow(1.-c,2.6))*(1.-clamp(facing*2.4,-.45,.8)),gPool);
      outgoingLight=mix(outgoingLight,show,clamp(mirror,0.,.92));
      if(gPool>0.){float strand=texture2D(tTar,p*vec2(.9,.9)).r*.6+texture2D(tTar,p*2.7).g*.55,churn=smoothstep(.95-.75*min(1.,foam),1.15-.5*min(1.,foam),strand+.22)*min(1.,foam*1.4);outgoingLight=mix(outgoingLight,foamLight*(.45+strand*.5),churn*.5);outgoingLight*=1.-.34*clamp(-crest*.8,0.,1.);outgoingLight+=foamLight*.36*smoothstep(.06,.9,crest);
       vec3 nn=normalize(vec3(-slope.x,1.,-slope.y));outgoingLight+=glint*pow(max(dot(reflect(rayW,nn),sunDir),0.),260.)*gPool*farSun();}}
