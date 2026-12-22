@@ -40,9 +40,9 @@ const CORNER={60739635:{1:2,2:3,3:4},116806281:{5:5,6:6,7:7},136690966:{0:8,6:9}
 // The big houses that carry their (invented) name: which one of the atlas.
 const GRAND=new Set([L.panel,L.perf])
 const CROWN={617560918:0,810356690:1,904652357:1,55441040:2,521569263:3,521569265:3,521569267:3,1200029947:4,521438304:4,55441047:5,680254745:6,1493582798:6,1246201081:7,451564412:7}
-function crowns(b,S,lights,k,top,high){
+function crowns(b,S,lights,k,top,high,solid){
  const art=SG.T[k],c=b.rings[0].c,E=b.rings[0].e,N=c.length,sides=E.map(([q,nh],i)=>{const a=c[i],d=c[(i+1)%N];return [Math.hypot(d[0]-a[0],d[1]-a[1])/100,i,q===0||q===2&&nh<b.h*.7]}).filter(q=>q[2]&&q[0]>11).sort((p,q)=>q[0]-p[0]).slice(0,3),uv=uvOf(art),ZERO=[[0,0],[0,0],[0,0],[0,0]],rim=[.09,.1,.11]
- for(const [l,i]of sides){const a=c[i].map(v=>v/100),d=c[(i+1)%N].map(v=>v/100),nx=(d[1]-a[1])/l,nz=-(d[0]-a[0])/l,wd=Math.min(l*.66,high>40?34:22),ht=wd/4,y1=high>40?top-1:top-(high-ht)*.42,y0=y1-ht,at=(f,o)=>[a[0]+(d[0]-a[0])*f+nx*o,a[1]+(d[1]-a[1])*f+nz*o],e=wd/2/l,p=at(.5+e,.5),q=at(.5-e,.5),s=at(.5-e,-.05),t=at(.5+e,-.05)
+ for(const [l,i]of sides){const a=c[i].map(v=>v/100),d=c[(i+1)%N].map(v=>v/100),nx=(d[1]-a[1])/l,nz=-(d[0]-a[0])/l,wd=Math.min(l*.66,high>40?34:22),ht=wd/4,y1=high>40?top-1:top-(high-ht)*.42,y0=y1-ht,at=(f,o)=>[a[0]+(d[0]-a[0])*f+nx*o,a[1]+(d[1]-a[1])*f+nz*o],e=wd/2/l,p=at(.5+e,.5),q=at(.5-e,.5),s=at(.5-e,-.05),t=at(.5+e,-.05);solid(p,q,s,t,y0,y1)
   S.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y1,q[1]],[p[0],y1,p[1]],[nx,0,nz],[[uv[0],uv[1]],[uv[2],uv[1]],[uv[2],uv[3]],[uv[0],uv[3]]],[1.15,1.15,1.15],0)
   for(const [u,v,n]of[[q,s,[nz,0,-nx]],[t,p,[-nz,0,nx]]])S.quad([u[0],y0,u[1]],[v[0],y0,v[1]],[v[0],y1,v[1]],[u[0],y1,u[1]],n,ZERO,rim,30)
   S.quad([p[0],y0,p[1]],[t[0],y0,t[1]],[s[0],y0,s[1]],[q[0],y0,q[1]],[0,-1,0],ZERO,rim,30);S.quad([q[0],y1,q[1]],[s[0],y1,s[1]],[t[0],y1,t[1]],[p[0],y1,p[1]],[0,1,0],ZERO,rim,30)
@@ -201,7 +201,7 @@ export function building(ch,b,cs,lights,detail,H,door){
    S.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y1,q[1]],[p[0],y1,p[1]],[nx,0,nz],[[ua,0],[ub,0],[ub,1],[ua,1]],[1,1,1],1)
    for(const [y,t]of[[y0-.35,y0-.05],[y1+.05,y1+.35]])S.quad([p[0],y,p[1]],[q[0],y,q[1]],[q[0],t,q[1]],[p[0],t,p[1]],[nx,0,nz],[[0,0],[0,0],[0,0],[0,0]],[.08,.55,1],20)
    lights.push([(p[0]+q[0])/2+nx*1.5,(p[1]+q[1])/2+nz*1.5,.7,.8,1,(f1-f0)*l*(y1-y0)*.12,(y0+y1)/2,nx,nz]);u+=(f1-f0)*l}}
- if(S&&CROWN[b.id]!==undefined&&h-mn>6)crowns(b,S,lights,CROWN[b.id],top,h-mn)
+ if(S&&CROWN[b.id]!==undefined&&h-mn>6)crowns(b,S,lights,CROWN[b.id],top,h-mn,solid)
  // a house that bridges a street shows its underside, with lamps let into it
  if(b.cap&&mn>.5){const {v,i:ix}=b.cap,k=w.p.length/3,y=yg+mn+.02;for(let q=0;q<v.length;q+=2)w.v(v[q]/100,y,v[q+1]/100,0,-1,0,v[q]/100/W,v[q+1]/100/2.7,[.62,.61,.6],L.roofslab);for(let q=0;q<ix.length;q+=3)w.i.push(k+ix[q],k+ix[q+2],k+ix[q+1])}
  if(b.cap)roof(ch,b,{r,w,x,S,top,yg,h,st,tint,tall,lights,zone})
