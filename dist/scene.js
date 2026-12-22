@@ -375,7 +375,7 @@ export function graphics(el){
    grass.material.dispose();grass.material=new T.MeshStandardMaterial({color:0x98a0a4,roughness:1})
    const detail=mobileWeather?{phone:true,frames:12,tree:128,bush:64}:{frames:[16,16,24,24][tier],tree:[128,192,256,256][tier],bush:64};let move=()=>{}
    ;(S.userData.loads||=[]).push(loadZone(),town(S,R,tier,detail,()=>sunDir,{night:!day,road:{material:wetMat,group:streets}}).then(f=>{move=f}))
-   weather=(x,z)=>move(x,z);rain=precipitation(S);return
+   weather=(x,z,t,y,car,dt)=>move(x,z,car,dt);rain=precipitation(S);return
   }
   for(let side of [-1,1]){
    strip(side*11.45,side*11.64,.015,basic(0xffefc9,{side:T.DoubleSide}))
@@ -493,7 +493,7 @@ export function graphics(el){
   fade=0
   clearCars()
   // Made before the mood, which puts them out by day: a light that is off costs nothing.
-  headlights=all.slice(0,1).map(b=>Object.assign(headlight(),{b}))
+  headlights=all.slice(0,1).map(b=>Object.assign(headlight(course.free?28:95),{b})      /* dipped in the town, which is bright enough */)
   for(const l of headlights)l.add(scene)
   setMood()
   yaw=all[0].a
@@ -902,7 +902,7 @@ export function graphics(el){
   measureView(h,C.fov)
   C.getWorldDirection(view3)
   lookAhead(profiles.indexOf(profile)<2&&!replay&&introTime===null,C.position,view3.x,view3.z,profile.shadows>0)
-  begin('scenery');breeze(now);weather(x,z,now);end()
+  begin('scenery');breeze(now);weather(x,z,now,0,player,dt);end()
   if(!wetMat.uniforms.reflected.value){
    const near=buildings.filter(b=>Math.hypot(b.x-x,b.z-z)<420&&(b.x-x)*s-(b.z-z)*c>-20).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z))
    wetMat.uniforms.blocks.value.forEach((v,i)=>{const b=near[i];b?v.set(b.x,b.z,b.w,b.height):v.set(0,0,0,0)})
@@ -1051,7 +1051,7 @@ export function graphics(el){
   }
  }
  const effects={hit:o=>screen?.hit(o),smash:()=>screen?.smash(),broken:()=>!!screen?.broken(),clear:()=>screen?.clear()}
- return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,recover,drive,clearCars,clearTrack,takeEvents:()=>fx?.takeEvents()??[],lost:()=>lost,info:()=>R.info,
+ return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,recover,drive,clearCars,clearTrack,takeEvents:()=>{const l=fx?.takeEvents()??[],n=scene?.userData.noises;if(n?.length)l.push(...n.splice(0));return l},lost:()=>lost,info:()=>R.info,
   // Everything that holds graphics memory, for the performance report.
   holdings:()=>({held:t=>!!R.properties.get(t).__webglTexture,roots:[scene,bay?.scene],targets:[wet?.getRenderTarget(),composer?.renderTarget1,composer?.renderTarget2,sun?.shadow.map,...(scene?.userData.impostorTargets||[])]})}
 }

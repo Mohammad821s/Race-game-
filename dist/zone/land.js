@@ -21,18 +21,20 @@ const COMMON=`precision highp sampler2DArray;uniform sampler2DArray landCol,land
 `
 const LIT={out:'.5',open:'openHere()',occ:'gOcc'}
 // ---- pavements, kerbs, grass, gravel; with paint: the marks and lids that lie on them
-export function landMaterial(col,nor,{paint=false,fine=true}={}){
- const m=new T.MeshStandardMaterial({roughness:1,metalness:0,...paint?{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}:{}});m.customProgramCacheKey=()=>'town-land'+(paint?1:0)+(fine?1:0)
+export function landMaterial(col,nor,{paint=false,fine=true,race=null}={}){
+ const m=new T.MeshStandardMaterial({roughness:1,metalness:0,...paint?{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}:{}});m.customProgramCacheKey=()=>'town-land'+(paint?1:0)+(fine?1:0)+(race?1:0)
  m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,{landCol:{value:col},landNor:{value:nor},zNight:U.zNight,zWet:U.zWet,glowMap:U.glowMap,glowBox:U.glowBox})
-  sh.vertexShader='attribute vec4 tone;varying vec3 vInk;flat varying int vLay;varying vec2 vAt;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vInk=tone.rgb*1.275;vLay=int(tone.a*255.+.5);vAt=uv;')
-  sh.fragmentShader=(fine?'#define FINE\n':'')+COMMON+`varying vec3 vInk;flat varying int vLay;varying vec2 vAt;vec3 gNor;float gOcc,gPool,gRough,gTall;vec2 gU;
+  if(race)for(const k of['textureMatrix','tDiffuse','reflected'])sh.uniforms[k]=race.uniforms[k]   // the mirror of the road beside it
+  sh.vertexShader=(race?'#define MIRROR\nuniform mat4 textureMatrix;varying vec4 vMir;\n':'')+'attribute vec4 tone;varying vec3 vInk;flat varying int vLay;varying vec2 vAt;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vInk=tone.rgb*1.275;vLay=int(tone.a*255.+.5);vAt=uv;'+(race?'vMir=textureMatrix*vec4(position.x,-position.z,position.y-.13,1.);':''))
+  sh.fragmentShader=(fine?'#define FINE\n':'')+(race?'#define MIRROR\nvarying vec4 vMir;uniform sampler2D tDiffuse;uniform float reflected;\n':'')+COMMON+`varying vec3 vInk;flat varying int vLay;varying vec2 vAt;vec3 gNor;float gOcc,gPool,gRough,gTall;vec2 gU;
    const vec2 STONE[8]=vec2[8](vec2(4.,2.4),vec2(5.,2.2),vec2(6.,2.4),vec2(7.,2.),vec2(8.,3.4),vec2(9.,1.7),vec2(13.,1.5),vec2(3.,3.2));\n`+sh.fragmentShader
    .replace('#include <map_fragment>',paint?`
     vec2 p=vPlace.xz;gU=vec2(1.,0.);gOcc=1.;gPool=0.;bool rows=vLay==14||vLay==17;vec2 at=vLay==14?p/3.7:vLay==17?vAt/1.2:vAt;
     vec4 land=texture(landCol,vec3(at,float(vLay))),deep=texture(landNor,vec3(at,float(vLay)));gNor=vec3((deep.xy*2.-1.)*(vLay==14?.35:1.),0.);gRough=deep.z;
     if(vLay==14){float worn=vn(p*.23)*.6+vn(p*1.1)*.4;land.a=mix(1.,land.a,smoothstep(.28,.62,worn));land.rgb*=.86+.14*vn(p*.6);}
     if(vLay==16){float worn=vn(p*.6)*.55+vn(p*3.1)*.45;land.a*=(.35+.65*smoothstep(.2,.46,worn))*.62;}
+    if(vLay==15&&vAt.y>.75)land.a*=mix(.72,.4,max(zNight,zWet));   // seams and patches of tar
     diffuseColor=vec4(land.rgb*min(vec3(1.),vInk)*(1.-.3*zWet),land.a);if(diffuseColor.a<.01)discard;`:`
     vec2 p=vPlace.xz,q=p,gx=dFdx(p),gy=dFdy(p);gOcc=1.;gPool=0.;gU=vec2(1.,0.);float layer=float(vLay),size=vLay==3?3.2:vLay==10?2.7:vLay==11?1.5:1.4;vec3 ink=min(vec3(1.),vInk);
     float broad=vn(p*.07)*.6+vn(p*.31+9.)*.4;bool slab=false;
@@ -49,14 +51,28 @@ export function landMaterial(col,nor,{paint=false,fine=true}={}){
      float spot=vn(p*9.);if(vLay==4){land.rgb*=1.-.2*smoothstep(.62,.9,vn(p*1.7+3.))-.28*smoothstep(.86,.93,spot);land.rgb*=mix(.82,1.,smoothstep(.0,.35,gTall));}
     #endif
     gPool=zWet*(vLay==4||vLay==3?smoothstep(.62-.3*zWet,.95,vn(p*.33+2.)*.7+vn(p*.9)*.3)*(1.-.5*gTall):0.);
-    diffuseColor.rgb*=land.rgb*ink*(1.-.36*zWet-.12*gPool);`)
+    diffuseColor.rgb*=land.rgb*ink*(1.-.52*zWet-.12*gPool)*(vLay==11||vLay==12?1.:mix(.77,.96,zNight));`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(clamp(gRough,.3,1.),.24,zWet*(vLay==11||vLay==12?.25:.8));roughnessFactor=mix(roughnessFactor,.05,gPool);')
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
     if(abs(vFace.y)>.5){vec2 d=gNor.xy*(1.-.6*zWet)*(1.-gPool);normal=normalize(normal+(viewMatrix*vec4(gU.x*d.x+gU.y*d.y,0.,gU.y*d.x-gU.x*d.y,0.)).xyz*.9);}`)
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
     if(zNight>.01){vec2 gp=vPlace.xz,way=gp-cameraPosition.xz;way/=max(length(way),.01);
      float graze=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.5),hard=vLay==11||vLay==12?.25:1.;
-     totalEmissiveRadiance+=zNight*(min(glow(gp),vec3(.8))*diffuseColor.rgb*.75+streaks(gp,way)*hard*(zWet*(.1+1.35*graze)+gPool*.5+.03*graze));}`)
+     float soft=1.;
+     #ifdef MIRROR
+      soft=mix(1.,.14,step(.5,reflected)*zWet);   // the real mirror below shows the lights
+     #endif
+     totalEmissiveRadiance+=zNight*(min(glow(gp),vec3(.8))*diffuseColor.rgb*.75+streaks(gp,way)*hard*soft*(zWet*(.1+1.35*graze)+gPool*.5+.03*graze));}`)
+  // rain: stone shines like the road, a little less sharp
+  if(race)sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
+    if(zWet>.02&&reflected>.5&&vFace.y>.5&&vLay!=11&&vLay!=12){vec3 way=normalize(vPlace-cameraPosition);float c=clamp(-way.y,0.,1.),jit=hh(gl_FragCoord.xy*.731);vec2 at=vMir.xy/vMir.w+gNor.xy*vec2(.012,.024)*(1.-.9*gPool),wide=vec2(.0034,.02)*(1.-.85*gPool);vec3 show=vec3(0.);
+     #ifdef FINE
+      for(int j=0;j<5;j++){float t=(float(j)+jit)/2.5-1.;show+=texture2D(tDiffuse,at+wide*vec2(t*(mod(float(j),2.)*2.-1.),t)).rgb*.2;}
+     #else
+      show=texture2D(tDiffuse,at+wide*vec2(jit-.5,jit*2.-1.)).rgb;
+     #endif
+     float shine=mix((.05+.66*pow(1.-c,3.2))*zWet,.1+.78*pow(1.-c,2.6),gPool);outgoingLight=mix(outgoingLight,show,clamp(shine,0.,.86)*diffuseColor.a);}
+    #include <opaque_fragment>`)
   sunlit(sh,{...LIT,wet:'max(zWet*.7,gPool)'})
  }
  return m
@@ -92,7 +108,7 @@ export function roadMaterial(col,nor,race,{fine=true}={}){
      if(wakeArea.w>0.&&w.x>0.&&w.x<1.&&w.y>0.&&w.y<1.){float e=1./wakeArea.w,rim=smoothstep(0.,.06,min(min(w.x,1.-w.x),min(w.y,1.-w.y)));vec4 here=texture2D(wakeMap,w);
       slope=vec2(texture2D(wakeMap,w+vec2(e,0.)).r-texture2D(wakeMap,w-vec2(e,0.)).r,texture2D(wakeMap,w+vec2(0.,e)).r-texture2D(wakeMap,w-vec2(0.,e)).r)*.04/(2.*e*wakeArea.z)*rim*gPool;slope/=1.+length(slope)*1.5;foam=here.b*rim*gPool;crest=here.r*rim*gPool;speck=min(1.,here.a)*rim;}
      facing=-dot(slope,toward);}
-    diffuseColor.rgb=tar*2.05*(1.-.42*zWet-.2*gPool)*(1.-.42*speck*(1.-gPool));`)
+    diffuseColor.rgb=tar*mix(1.4,2.05,zNight)*(1.-.42*zWet-.2*gPool)*(1.-.42*speck*(1.-gPool));`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(clamp(rough_,.5,1.),.3,zWet*.8);roughnessFactor=mix(roughnessFactor,.05,gPool);')
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
     {vec2 d=gNor.xy*(1.-.55*zWet)*(1.-gPool);normal=normalize(normal+(viewMatrix*vec4(ax.x*d.x+ax.y*d.y,0.,ax.y*d.x-ax.x*d.y,0.)).xyz*.8);}`)

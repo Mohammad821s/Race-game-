@@ -36,8 +36,17 @@ const isGlass=l=>l===L.curtA||l===L.curtB||l===L.fins
 const uvOf=([x,y,w,h])=>[x/SG.W[0],1-(y+h)/SG.W[1],(x+w)/SG.W[0],1-y/SG.W[1]]
 // Corners at the crossing that have a face of their own: which screen loop plays on which edge.
 const CORNER={60739635:{1:2,2:3,3:4},116806281:{5:5,6:6,7:7},136690966:{0:8,6:9}}
+// The big houses that carry their (invented) name: which one of the atlas.
+const CROWN={617560918:0,810356690:1,904652357:1,55441040:2,521569263:3,521569265:3,521569267:3,1200029947:4,521438304:4,55441047:5,680254745:6,1493582798:6,1246201081:7,451564412:7}
+function crowns(b,S,lights,k,top,high){
+ const art=SG.T[k],c=b.rings[0].c,E=b.rings[0].e,N=c.length,sides=E.map(([q,nh],i)=>{const a=c[i],d=c[(i+1)%N];return [Math.hypot(d[0]-a[0],d[1]-a[1])/100,i,q===0||q===2&&nh<b.h*.7]}).filter(q=>q[2]&&q[0]>11).sort((p,q)=>q[0]-p[0]).slice(0,3),uv=uvOf(art),ZERO=[[0,0],[0,0],[0,0],[0,0]],rim=[.09,.1,.11]
+ for(const [l,i]of sides){const a=c[i].map(v=>v/100),d=c[(i+1)%N].map(v=>v/100),nx=(d[1]-a[1])/l,nz=-(d[0]-a[0])/l,wd=Math.min(l*.66,high>40?34:22),ht=wd/4,y1=high>40?top-1:top-(high-ht)*.42,y0=y1-ht,at=(f,o)=>[a[0]+(d[0]-a[0])*f+nx*o,a[1]+(d[1]-a[1])*f+nz*o],e=wd/2/l,p=at(.5+e,.5),q=at(.5-e,.5),s=at(.5-e,-.05),t=at(.5+e,-.05)
+  S.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y1,q[1]],[p[0],y1,p[1]],[nx,0,nz],[[uv[0],uv[1]],[uv[2],uv[1]],[uv[2],uv[3]],[uv[0],uv[3]]],[1.15,1.15,1.15],0)
+  for(const [u,v,n]of[[q,s,[nz,0,-nx]],[t,p,[-nz,0,nx]]])S.quad([u[0],y0,u[1]],[v[0],y0,v[1]],[v[0],y1,v[1]],[u[0],y1,u[1]],n,ZERO,rim,30)
+  S.quad([p[0],y0,p[1]],[t[0],y0,t[1]],[s[0],y0,s[1]],[q[0],y0,q[1]],[0,-1,0],ZERO,rim,30);S.quad([q[0],y1,q[1]],[s[0],y1,s[1]],[t[0],y1,t[1]],[p[0],y1,p[1]],[0,1,0],ZERO,rim,30)
+  const g=at(.5,1.2);lights.push([g[0],g[1],art[4],art[5],art[6],wd*ht*.35,(y0+y1)/2,nx,nz])}}
 const rand=s=>{s=(s*48271+11)%2147483647||7;return ()=>(s=(s*16807)%2147483647)/2147483647}
-// H: height of the ground. cs: what runs through a chunk (last shop, sign counters).  door: edge -> where along it the entrance is.
+// note: only for the tools (furnish.mjs), it hears what stands where.  H: height of the ground. cs: what runs through a chunk (last shop, sign counters).  door: edge -> where along it the entrance is.
 export function building(ch,b,cs,lights,detail,H,door){
  const solid=(p,q,s,t,y0,y1)=>{ch.solid?.push(p[0],p[1],q[0],q[1],s[0],s[1],t[0],t[1],y0,y1)}
  const r=rand(b.seed+1),w=ch.walls,x=detail?ch.extra:null,S=ch.signs,h=b.h/100,mn=b.mn/100,st=b.st,yb=(b.y||0)/100-.5,yg=(b.yt??b.y??0)/100,top=yg+h,seed=(b.seed*37)%255-127
@@ -47,6 +56,7 @@ export function building(ch,b,cs,lights,detail,H,door){
  const pick=o=>L[pickW(o,r)]
  let upper=b.lm?L.curtA:st==='pencil'?pick(UPPER[zone]):pick(UPPER[st]||UPPER.work),tint=tintFor(upper,r);if(isGlass(upper))tint=[.94+r()*.12,.96+r()*.08,1]
  if(b.lm)tint=[1,1.03,1.06]
+ if(b.kind==='train_station'){upper=mn>.5?L.fins:L.curtB;tint=[1.02,1.04,1.06]}
  const shops=st==='pencil'||st==='retail'||st==='low'||st==='office'&&r()<.45||st==='apart'&&r()<.45||st==='tower'&&r()<.35
  // whole fronts of 10.8 m for the big ones, shops of 5.4 m for the rest
  const whole=st==='tower'||st==='office'?[L.lobby,L.lobby,L.bank,L.lobby][Math.floor(r()*4)]:st==='apart'?L.hall:st==='kiosk'?L.gback:L.lobby
@@ -74,7 +84,10 @@ export function building(ch,b,cs,lights,detail,H,door){
    const wall=(y,t,u0,u1,v0,v1,col,layer)=>wallQuad(w,A,B,n,y,t,u0,u1,v0,v1,col,layer)
    // the parapet: seen from above and across the street
    if(x&&!b.far&&h>6&&l>.6&&mn<.5&&st!=='kiosk'){const o=.24,a=[A[0]-nx*o,A[1]-nz*o],d=[B[0]-nx*o,B[1]-nz*o],q=[.8,.8,.82];x.quad([A[0]+nx*.05,top+.02,A[1]+nz*.05],[a[0],top+.02,a[1]],[d[0],top+.02,d[1]],[B[0]+nx*.05,top+.02,B[1]+nz*.05],[0,1,0],[[0,0],[0,.09],[l/W,.09],[l/W,0]],q,L.roofslab);x.quad([a[0],top-.95,a[1]],[d[0],top-.95,d[1]],[d[0],top+.02,d[1]],[a[0],top+.02,a[1]],[-nx,0,-nz],[[0,0],[l/W,0],[l/W,.28],[0,.28]],[.82,.82,.83],L.blank)}
-   if(k===2){const from=Math.max(mn>.5?yg+mn:yb,yg+nh/100);if(from<top-.3)wall(from,top,0,l/W,0,(top-from)/3.3,[tint[0]*.55+.4,tint[1]*.55+.4,tint[2]*.55+.4],L.blank);continue}
+   if(k===2){const from=Math.max(mn>.5?yg+mn:yb,yg+nh/100),plain=(y,t)=>{if(t-y>.05)wall(y,t,0,l/W,0,(t-y)/3.3,[tint[0]*.55+.4,tint[1]*.55+.4,tint[2]*.55+.4],L.blank)};let y0=from
+    // high over a neighbour's roof the front goes on with its windows; a low strip and the thin houses stay plain there
+    if(st!=='pencil'&&st!=='low'&&top-from>9&&l>=2.4){const u=(i*5+b.seed)%4/4,m=Math.max(1,Math.round(l/BAY))/4;for(const [layer,y,t,tn]of rows){if(t<from+2)continue;const n=Math.max(1,Math.round((t-y)/HIGH[layer])),e=(t-y)/n,skip=Math.min(n-1,Math.max(0,Math.ceil((from-y)/e-.05))),y1=y+skip*e;plain(y0,y1);wall(y1,t,u,u+m,0,n-skip,tn||tint,layer);y0=t}}
+    if(y0<top-.3)plain(y0,top);continue}
    const nb=Math.max(1,Math.round(l/BAY)),u0=Math.floor(r()*4)/4
    if(l<1.5||k===1&&l<2.4){
     // a round front is many short pieces: the picture runs on over them.  A cut corner is a pier of dark stone below and plain wall above
@@ -91,9 +104,9 @@ export function building(ch,b,cs,lights,detail,H,door){
    const foot=f=>{const p=at(f);return Math.max(yb+.4,Math.min(yg+.3,H(p[0]+nx*.7,p[1]+nz*.7)+.12))}
    const front=(f0,f1,ua,ub,layer,col=[.8,.8,.8])=>{const y=(foot(f0+(f1-f0)*.15)+foot(f1-(f1-f0)*.15))/2,a=at(f0),d=at(f1);wallQuad(w,a,d,n,y,yg+g,ua,ub,0,1,col,layer);if(y>yb+.05)wallQuad(w,a,d,n,yb,y,0,(f1-f0)*l/W,0,(y-yb)/3.6,[.8,.8,.8],L.pier);return y}
    const segs=[]
-   if(k===1||b.far){if(b.far&&k===0)front(0,1,u0,u0+nb/4,whole);else front(0,1,u0,u0+nb/4,L.gback,[1,1,1]);if(b.far||!x)continue}
-   else if(!shops||b.lm){const m=Math.max(1,Math.round(l/W*2)/2),d=door?.[i],s=d!==undefined&&whole!==L.bank?((.39-m+d*m)%1+1)%1:l<8?.14:0;front(0,1,s,s+(l<8?l/W:m),b.lm?L.boutique:whole,b.lm?[1,1,1]:tintFor(whole,r))}
-   else{const m=Math.max(1,Math.round(l/SHOPW));for(let q=0;q<m;q++){const key=l<3.4?pickW({stairs:3,shut2:1,izakaya:3,cafe:2,ramen:2,wear:2},r):nextShop(),s=SHOP[key],wd=l/m,cut=Math.min(.5,wd/W*1.06),ua=s[1]+(key==='stairs'||key==='izakaya'||key==='ramen'||key==='old'?(.5-cut)*.5:key==='cafe'||key==='wear'?.5-cut:0);segs.push([q/m,(q+1)/m,key,front(q/m,(q+1)/m,ua,ua+cut,s[0],tint.map(v=>v*.35+.6))])}}
+   if(k===1||b.far){if(b.far&&k===0)front(0,1,u0,u0+nb/4,whole);else{const y=front(0,1,u0,u0+nb/4,L.gback,[1,1,1]);ch.note?.('yard',{b,a:A,d:B,n:[nx,nz],l,y,g:yg+g,top,st,tall,rows})}if(b.far||!x)continue}
+   else if(!shops||b.lm){const m=Math.max(1,Math.round(l/W*2)/2),d=door?.[i],s=d!==undefined&&whole!==L.bank?((.39-m+d*m)%1+1)%1:l<8?.14:0;front(0,1,s,s+(l<8?l/W:m),b.lm?L.boutique:whole,b.lm?[1,1,1]:tintFor(whole,r));ch.note?.('hall',{b,a:A,d:B,n:[nx,nz],l,y:foot(.5),g:yg+g,st,door:door?.[i]})}
+   else{const m=Math.max(1,Math.round(l/SHOPW));for(let q=0;q<m;q++){const key=l<3.4?pickW({stairs:3,shut2:1,izakaya:3,cafe:2,ramen:2,wear:2},r):nextShop(),s=SHOP[key],wd=l/m,cut=Math.min(.5,wd/W*1.06),ua=s[1]+(key==='stairs'||key==='izakaya'||key==='ramen'||key==='old'?(.5-cut)*.5:key==='cafe'||key==='wear'?.5-cut:0);segs.push([q/m,(q+1)/m,key,front(q/m,(q+1)/m,ua,ua+cut,s[0],tint.map(v=>v*.35+.6))]);ch.note?.('shop',{b,key,a:at(q/m),d:at((q+1)/m),n:[nx,nz],l:wd,y:segs[segs.length-1][3],g:yg+g,far:!!b.far})}}
    if(k!==0||st==='kiosk'||!x)continue
    // ---- things that stand out from the wall, all on the street side
    const Pt=(f,o)=>[A[0]+(B[0]-A[0])*f+nx*o,A[1]+(B[1]-A[1])*f+nz*o],tx=nz,tz=-nx
@@ -152,8 +165,11 @@ export function building(ch,b,cs,lights,detail,H,door){
    S.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y1,q[1]],[p[0],y1,p[1]],[nx,0,nz],[[ua,0],[ub,0],[ub,1],[ua,1]],[1,1,1],1)
    for(const [y,t]of[[y0-.35,y0-.05],[y1+.05,y1+.35]])S.quad([p[0],y,p[1]],[q[0],y,q[1]],[q[0],t,q[1]],[p[0],t,p[1]],[nx,0,nz],[[0,0],[0,0],[0,0],[0,0]],[.08,.55,1],20)
    lights.push([(p[0]+q[0])/2+nx*1.5,(p[1]+q[1])/2+nz*1.5,.7,.8,1,(f1-f0)*l*(y1-y0)*.12,(y0+y1)/2,nx,nz]);u+=(f1-f0)*l}}
+ if(S&&CROWN[b.id]!==undefined&&h-mn>6)crowns(b,S,lights,CROWN[b.id],top,h-mn)
  if(b.cap)roof(ch,b,{r,w,x,S,top,yg,h,st,tint,tall,lights,zone})
 }
+// Flat roofs of the town: bare concrete, the green and grey coats that keep the rain out, a few red ones.
+const ROOFS=[[.74,.74,.75],[.74,.74,.75],[.62,.63,.64],[.4,.58,.47],[.45,.6,.52],[.36,.52,.45],[.5,.6,.64],[.62,.45,.38],[.4,.41,.43],[.82,.82,.8]]
 // ---- roofs: slabs behind a parapet, tiled roofs on small houses, machines, stair heads
 function roof(ch,b,{r,w,x,S,top,yg,h,st,tint,tall,zone}){
  const {v,i:ix}=b.cap,out=b.rings[0].c.map(([a,d])=>[a/100,d/100]),span=Math.sqrt(Math.abs(out.reduce((s,p,i)=>{const q=out[(i+1)%out.length];return s+p[0]*q[1]-q[0]*p[1]},0))/2),sunk=st!=='roof'&&st!=='kiosk'&&!b.far&&h>6&&b.mn<50
@@ -165,9 +181,10 @@ function roof(ch,b,{r,w,x,S,top,yg,h,st,tint,tall,zone}){
    w.quad([Q[0],lo,Q[1]],[P[0],lo,P[1]],[RP[0],top+rise,RP[1]],[RQ[0],top+rise,RQ[1]],N,U,col,L.kawara);w.quad([P[0],lo-.1,P[1]],[Q[0],lo-.1,Q[1]],[RQ[0],top+rise-.1,RQ[1]],[RP[0],top+rise-.1,RP[1]],[-N[0],-N[1],-N[2]],U,[.5,.45,.4],L.siding)}
   for(const [p,q,m]of[[e,a,m1],[c,d,m2]]){const l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=[(q[1]-p[1])/l,0,-(q[0]-p[0])/l],o=w.p?.length/3,T=[[q[0],top,q[1],0,0],[p[0],top,p[1],l/W,0],[m[0],top+rise,m[1],l/W/2,rise/3.3]];if(w.p){for(const t of T)w.v(t[0],t[1],t[2],...n,t[3],t[4],tint,L.blank);w.i.push(o,o+1,o+2)}}
   ch.solid?.push(...a,...c,...d,...e,top,top+rise*.55);return}
- const k=w.p.length/3,y=st==='roof'?top:sunk?top-.95:top-.02,col=[.86,.86,.88].map((q,i)=>q*(zone==='home'?[.9,.95,.92][i]:1)*(.85+r()*.25))
+ const k=w.p.length/3,y=st==='roof'?top:sunk?top-.95:top-.02,paint=ROOFS[Math.floor(((b.seed*.6180339)%1)*ROOFS.length)],col=paint.map(q=>q*(.85+r()*.25))
  for(let q=0;q<v.length;q+=2)w.v(v[q]/100,y,v[q+1]/100,0,1,0,v[q]/100/W,v[q+1]/100/2.7,col,L.roofslab);for(const q of ix)w.i.push(k+q)
  if(!x||span<7||st==='roof'||st==='kiosk')return
- const n2=span>26?4:span>15?2:1;for(let e=0;e<n2;e++){const hu=1.3+r()*Math.min(3.4,span*.13),hv=1.1+r()*Math.min(2.8,span*.11),y1=y+2.4+r()*2.2,X=b.x+(r()-.5)*span*.36,Z=b.z+(r()-.5)*span*.36,P=(a,c,t)=>[X+a*hu,t,Z+c*hv],U=hu=>[[0,0],[hu*2/W,0],[hu*2/W,(y1-y)/3.6],[0,(y1-y)/3.6]],m=r()<.6?L.mech:L.blank,c0=[.95,.95,.96];ch.solid?.push(X-hu,Z-hv,X+hu,Z-hv,X+hu,Z+hv,X-hu,Z+hv,y,y1)
+ const busy=[];ch.note?.('roof',{b,y,top,span,st,tall,h,out,busy})
+ const n2=span>26?4:span>15?2:1;for(let e=0;e<n2;e++){const hu=1.3+r()*Math.min(3.4,span*.13),hv=1.1+r()*Math.min(2.8,span*.11),y1=y+2.4+r()*2.2,X=b.x+(r()-.5)*span*.36,Z=b.z+(r()-.5)*span*.36,P=(a,c,t)=>[X+a*hu,t,Z+c*hv],U=hu=>[[0,0],[hu*2/W,0],[hu*2/W,(y1-y)/3.6],[0,(y1-y)/3.6]],m=r()<.6?L.mech:L.blank,c0=[.95,.95,.96];busy.push([X,Z,hu,hv]);ch.solid?.push(X-hu,Z-hv,X+hu,Z-hv,X+hu,Z+hv,X-hu,Z+hv,y,y1)
   x.quad(P(-1,1,y),P(1,1,y),P(1,1,y1),P(-1,1,y1),[0,0,1],U(hu),c0,m);x.quad(P(1,-1,y),P(-1,-1,y),P(-1,-1,y1),P(1,-1,y1),[0,0,-1],U(hu),c0,m);x.quad(P(1,1,y),P(1,-1,y),P(1,-1,y1),P(1,1,y1),[1,0,0],U(hv),c0,m);x.quad(P(-1,-1,y),P(-1,1,y),P(-1,1,y1),P(-1,-1,y1),[-1,0,0],U(hv),c0,m);x.quad(P(-1,1,y1),P(1,1,y1),P(1,-1,y1),P(-1,-1,y1),[0,1,0],[[0,0],[hu*2/W,0],[hu*2/W,hv*2/2.7],[0,hv*2/2.7]],[.8,.8,.82],L.roofslab)}
 }

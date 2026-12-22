@@ -29,7 +29,8 @@ void zoneRead(vec3 p){float h=max(p.y-zoneFoot(p.xz),-.9);vec3 q=vec3((p.xz-volB
 float zoneOpen(vec3 n){return clamp(zSky4.r+dot(zSide,n)*.6667,0.,1.);}        // share of its half of the world that is sky
 float zoneClear(vec3 d){return clamp(zSky4.r+dot(zSide,d),0.,1.);}             // is there sky in this direction
 float zoneLamp(float open){return 1.-smoothstep(.0,.13,open);}                 // under decks and in passages lamps burn all day
-vec3 zoneBack(vec3 sun){return extGain.y>0.?zExt*zExt*extGain:vec3(zExt.r*zExt.r*.625)*sun*extGain.x;}
+// a lamp close by must not burn out what stands under it: the strongest light is pressed together, as a film does
+vec3 zoneBack(vec3 sun){if(extGain.y>0.){vec3 e=zExt*zExt*extGain*1.12;return e/(1.+max(e.r,max(e.g,e.b))*.62);}return vec3(zExt.r*zExt.r*.625)*sun*extGain.x;}
 // the sky where it is open in that direction, else the walls of the town in the light that falls on them (at night the signs on that side)
 vec3 zoneMirror(vec3 p,vec3 d,vec3 sky,vec3 e){float seen=smoothstep(.2,.58,zoneClear(d));vec3 town=e*.16;if(extGain.y>0.){vec3 q=p+d*vec3(9.,4.,9.);float h=max(q.y-zoneFoot(q.xz),0.);vec3 n=texture(extVol,vec3((q.xz-volBox.xy)*volBox.zw,log2(1.+(h+1.)*.125)/4.95)).rgb;town+=n*n*.5;}return mix(town,sky,seen);}
 `

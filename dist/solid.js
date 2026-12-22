@@ -45,6 +45,7 @@ class Topped{
 class Cubes{
  constructor(g,m,k){this.g=g;this.m=m;this.k=k}
  hit(x,y,z,r){
+  if(this.off)return false                                                  // knocked away (zone/knock.js)
   const {g,m}=this,u=m[0]*x+m[1]*y+m[2]*z+m[3],v=m[4]*x+m[5]*y+m[6]*z+m[7],w=m[8]*x+m[9]*y+m[10]*z+m[11],R=r/this.k
   if(u<g.x-R||v<g.y-R||w<g.z-R||u>g.X+R||v>g.Y+R||w>g.Z+R)return false
   const c=g.cell,i0=Math.max(0,Math.floor((u-R-g.x)/c)),i1=Math.min(g.nx-1,Math.floor((u+R-g.x)/c)),j0=Math.max(0,Math.floor((v-R-g.y)/c)),j1=Math.min(g.ny-1,Math.floor((v+R-g.y)/c)),k0=Math.max(0,Math.floor((w-R-g.z)/c)),k1=Math.min(g.nz-1,Math.floor((w+R-g.z)/c))
@@ -188,7 +189,7 @@ function* fill(space,S,towers=[]){
   for(const p of s.spots){space.cubes(g,m.compose(at.set(p.x,p.y,p.z),turn.setFromAxisAngle(UP,p.angle),size.set(p.k,p.h,p.k)).multiply(back.makeTranslation(-mid.x,-base,-mid.z)),HARD);if(++n%60===0)yield}
   yield}
  for(const {near,spots,kind} of fresh('plants')){if(kind==='ground')continue;const shape=crownOf(near),tall=spots.filter(s=>shape.high*s.k*(s.tall??1)>2.1);for(let i=0;i<tall.length;i+=400){space.trees(shape,tall.slice(i,i+400));yield}}
- for(const {parts,places} of fresh('posts')){const g=yield* cubesOf(parts);let n=0;for(const q of places){space.cubes(g,q);if(++n%150===0)yield}yield}
+ for(const {parts,places} of fresh('posts')){const g=yield* cubesOf(parts);let n=0;for(const q of places){q.solid=space.cubes(g,q);if(++n%150===0)yield}yield}
  for(const f of fresh('fillSolids'))yield* f(space)
  space.ready=true
  space.seen.scan=S.children.length

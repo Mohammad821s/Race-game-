@@ -133,9 +133,9 @@ const GY={asphalt:0,sett:0,pave:.13,gravel:.12,grass:.17,kerb:.135,flower:.2}
 // ---- one chunk on its own. A generator: it stops after every building or piece of ground, so the caller can spread it over frames.
 // want: which parts to keep (walls, extra, ground, signs); what is not wanted is still worked out, so every chunk comes out the same.
 // Returns {key,x,z,top,lights,...packed parts}.
-export function* buildChunk(zone,cell,{detail=true,step=9,want=null}={}){
+export function* buildChunk(zone,cell,{detail=true,step=9,want=null,note=null}={}){
  const H=H_(zone),up=[0,1,0],lights=[],cs=state(cell.key),keep=k=>!want||want[k]
- const ch={key:cell.key,x:cell.x,z:cell.z,top:0,solid:!want||want.extra?[]:null}
+ const ch={key:cell.key,x:cell.x,z:cell.z,top:0,solid:!want||want.extra?[]:null,note}
  for(const k of['walls','extra','ground','signs'])ch[k]=keep(k)?new Mesh:NOWHERE
  for(const n of cell.b){building(ch,zone.buildings[n],cs,lights,detail,H,zone.doors?.[n]);yield}
  for(const k of['walls','extra','signs'])ch[k].s=0
@@ -196,7 +196,12 @@ export function buildZone(zone,{size=250,detail=true,step=9}={}){
 function raisedGround(zone,cell,g){
  const T=(q,l,f)=>{const k=g.p.length/3;for(const [x,y,z]of q)g.v(x,y,z,0,1,0,x,z,f,l);g.i.push(k,k+1,k+2)}
  for(let q=0;q<cell.deck.length;q+=3){if(cell.deck[q+1])continue;const d=zone.decks[cell.deck[q]],i=cell.deck[q+2];if(d.k==='road')continue
-  T([0,1,2].map(j=>{const a=d.i[i+j]*3;return [d.v[a]/100,d.v[a+2]/100,d.v[a+1]/100]}),d.k==='foot'?GROUND.pave:GROUND.gravel,d.k==='foot'?[.95,.95,.97]:[.46,.49,.58])}
+  T([0,1,2].map(j=>{const a=d.i[i+j]*3;return [d.v[a]/100,d.v[a+2]/100,d.v[a+1]/100]}),d.k==='foot'?GROUND.pave:GROUND.gravel,d.k==='foot'?[.95,.95,.97]:[.52,.485,.45])}
+ // the bed of every track: heaped up under the sleepers, brown from the brakes
+ for(let q=0;q<cell.track.length;q+=2){const c=zone.tracks[cell.track[q]],i=cell.track[q+1],a=c[i],b=c[i+1],ax=a[0]/100,az=a[1]/100,bx=b[0]/100,bz=b[1]/100,ya=a[2]/100,yb=b[2]/100,l=Math.hypot(bx-ax,bz-az);if(l<.05)continue
+  const nx=(bz-az)/l,nz=-(bx-ax)/l,o=[[-1.62,.005,.62],[-1.2,.07,1],[-.3,.07,.8],[.3,.07,.8],[1.2,.07,1],[1.62,.005,.62]],k=g.p.length/3
+  for(const [w,h,t]of o){const f=[.4*t+.06,.315*t+.06,.25*t+.06],s=w<-1.3?-.18:w>1.3?.18:0;g.v(ax+nx*w,ya+h,az+nz*w,nx*s,.98,nz*s,ax+nx*w,az+nz*w,f,GROUND.gravel);g.v(bx+nx*w,yb+h,bz+nz*w,nx*s,.98,nz*s,bx+nx*w,bz+nz*w,f,GROUND.gravel)}
+  for(let e=0;e<5;e++){const u=k+e*2;g.i.push(u,u+1,u+2,u+1,u+3,u+2)}}
  for(let q=0;q<cell.roofs.length;q+=2){const r=zone.roofs[cell.roofs[q]],i=cell.roofs[q+1];T([0,1,2].map(j=>{const a=r.i[i+j]*2;return [r.v[a]/100,r.y/100,r.v[a+1]/100]}),GROUND[r.k],[1,1,1])}
 }
 function raised(zone,cell,w,H,detail){
@@ -230,8 +235,8 @@ function raised(zone,cell,w,H,detail){
   }}
  // rails, and sleepers where there is power for them
  for(let q=0;q<cell.track.length;q+=2){const c=zone.tracks[cell.track[q]],i=cell.track[q+1],a=c[i],b=c[i+1],ax=a[0]/100,az=a[1]/100,ya=a[2]/100,bx=b[0]/100,bz=b[1]/100,yb=b[2]/100,l=Math.hypot(bx-ax,bz-az);if(l<.05)continue
-  const nx=(bz-az)/l,nz=-(bx-ax)/l,P=(f,o,h)=>[ax+(bx-ax)*f+nx*o,ya+(yb-ya)*f+h,az+(bz-az)*f+nz*o],iron=[.46,.42,.4]
-  for(const o of[-.57,.57]){w.quad(P(0,o-.05,.2),P(0,o+.05,.2),P(1,o+.05,.2),P(1,o-.05,.2),up,U(.1,l),[.8,.8,.82],L.pier)
-   if(detail)for(const s of[1,-1]){const Q=[P(0,o+.05*s,.03),P(1,o+.05*s,.03),P(1,o+.05*s,.2),P(0,o+.05*s,.2)];w.quad(...(s>0?flip(Q):Q),[nx*s,0,nz*s],U(l,.17),iron,L.pier)}}
-  if(detail)for(let s=.35;s<l;s+=.8)w.quad(P((s-.12)/l,-1,.06),P((s-.12)/l,1,.06),P((s+.12)/l,1,.06),P((s+.12)/l,-1,.06),up,U(2,.24),[.74,.72,.68],L.pier)}
+  const nx=(bz-az)/l,nz=-(bx-ax)/l,P=(f,o,h)=>[ax+(bx-ax)*f+nx*o,ya+(yb-ya)*f+h,az+(bz-az)*f+nz*o],iron=[.3,.2,.145]
+  for(const o of[-.57,.57]){w.quad(P(0,o-.045,.2),P(0,o+.045,.2),P(1,o+.045,.2),P(1,o-.045,.2),up,U(.1,l),[1.25,1.27,1.32],L.pier)
+   if(detail)for(const s of[1,-1]){const Q=[P(0,o+.05*s,.07),P(1,o+.05*s,.07),P(1,o+.05*s,.2),P(0,o+.05*s,.2)];w.quad(...(s>0?flip(Q):Q),[nx*s,0,nz*s],U(l,.17),iron,L.pier)}}
+  if(detail)for(let s=.35;s<l;s+=.8)w.quad(P((s-.12)/l,-1,.105),P((s-.12)/l,1,.105),P((s+.12)/l,1,.105),P((s+.12)/l,-1,.105),up,U(2,.24),[.98,.95,.9],L.pier)}
 }

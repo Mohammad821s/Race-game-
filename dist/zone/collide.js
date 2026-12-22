@@ -5,8 +5,9 @@ import {terrain} from './tokyo-build.js'
 let land=null
 export const height=(x,z)=>land?land(x,z):0
 export const zone={on:false,hits:0}
-let dist,kind,box
-export async function loadZone(){
+let dist,kind,box,loading=null
+export const loadZone=()=>loading||=load().catch(e=>{loading=null;throw e})   // read once, kept
+async function load(){
  const z=await zoneData(),i=await createImageBitmap(await (await fetch('zone/collide.png')).blob(),{colorSpaceConversion:'none'}),c=new OffscreenCanvas(i.width,i.height),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0)
  const d=g.getImageData(0,0,i.width,i.height).data,n=i.width*i.height;dist=new Uint8Array(n);kind=new Uint8Array(n)
  for(let k=0;k<n;k++){dist[k]=d[k*4];kind[k]=Math.round(d[k*4+2]/60)}

@@ -13,7 +13,7 @@ const SUN_F=`uniform highp sampler2DShadow farMap;uniform float farOn;varying ve
 const BEGIN=sun=>T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );',`getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= ${sun};`)
 // Sky light comes from where the sky is open, the sun's return from the town around.  out: how far in front of the face the light is read; occ: extra shade;
 // open: another measure of the open sky; wet: how much the thing mirrors; spec: a mirror of its own
-const MAPS=({out='.6',occ='1.',spec,open='zoneOpen(zn)',wet})=>`#include <lights_fragment_maps>
+const MAPS=({out='.6',occ='1.',spec,open='zoneOpen(zn)',wet,leaf})=>`#include <lights_fragment_maps>
  #if defined(USE_ENVMAP)&&defined(RE_IndirectDiffuse)
  {vec3 zn=inverseTransformDirection(geometryNormal,viewMatrix);zoneRead(vPlace+vFace*${out});float zo=${open},lampHere=zoneLamp(zo);
   zo/=1.-.58*(1.-zo);                                             // light that has met more than one wall
@@ -22,7 +22,8 @@ const MAPS=({out='.6',occ='1.',spec,open='zoneOpen(zn)',wet})=>`#include <lights
   #if NUM_DIR_LIGHTS>0
    sunC=directionalLights[0].color;
   #endif
-  irradiance*=zo;irradiance+=(zoneBack(sunC)*vec3(3.1,2.94,2.7)+lampHere*zLamps)*${occ};
+  irradiance*=zo;irradiance+=(zoneBack(sunC)*vec3(3.1,2.94,2.7)+lampHere*zLamps)*${occ};${leaf?`
+  {float g=extGain.y>0.?1.1:1.62;irradiance*=g;iblIrradiance*=g;if(extGain.y<=0.)irradiance+=sunC*farSun()*.17;}   // light goes round in a crown, and through it`:''}
   ${spec||`{vec3 rw=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);radiance=${wet?`mix(radiance*clamp(zo*1.6,0.,1.),zoneMirror(vPlace,rw,radiance,iblIrradiance+irradiance),clamp(${wet},0.,1.))`:'zoneMirror(vPlace,rw,radiance,iblIrradiance+irradiance)'};}`}}
  #endif`
 // Far things sink into the air, and the air is brighter towards the sun.
@@ -37,12 +38,15 @@ export function sunlit(sh,o={}){
   #ifdef USE_INSTANCING
    wp=instanceMatrix*wp;wn=mat3(instanceMatrix)*wn;
   #endif
+  #ifdef USE_BATCHING
+   wp=batchingMatrix*wp;wn=mat3(batchingMatrix)*wn;
+  #endif
   wp=modelMatrix*wp;vPlace=wp.xyz;vFace=normalize(mat3(modelMatrix)*wn);vFar=farMatrix*vec4(wp.xyz+${o.lift?`hazeDir*${o.lift}`:'vFace*.35'},1.);`)
  sh.fragmentShader=SUN_F+'precision highp sampler3D;'+LIGHT+sh.fragmentShader.replace('#include <lights_fragment_begin>',BEGIN(o.sun||'farSun()')).replace('#include <lights_fragment_maps>',MAPS(o)).replace('#include <fog_fragment>',FOG)
 }
 // Any other thing of the town (a prop, a tree): same sun shadow, same sky and street light.
 // lift: how far towards the sun its shadow is looked up, for crowns that would shade themselves.
-export function townLit(m,{out='.9',lift=''}={}){if(!m?.isMeshStandardMaterial||m.userData.town)return m;m.userData.town=1;const was=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{was?.call(m,sh,r);sunlit(sh,{out,lift})};const key=m.customProgramCacheKey?.()||'';m.customProgramCacheKey=()=>'town'+lift+key;m.needsUpdate=true;return m}
+export function townLit(m,{out='.9',lift='',leaf=false}={}){if(!m?.isMeshStandardMaterial||m.userData.town)return m;m.userData.town=1;const was=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{was?.call(m,sh,r);sunlit(sh,{out,lift,leaf,...leaf?{open:'mix(zoneOpen(zn),clamp(zSky4.r*1.15,0.,1.),.6)'}:{}})};const key=m.customProgramCacheKey?.()||'';m.customProgramCacheKey=()=>'town'+lift+key;m.needsUpdate=true;return m}
 // ---- what each wall picture is: height of a storey, rooms behind it (first of the list, how many; street floors: left and right shop), share of lit windows at night
 const ROOMS={office:[16,4,.34],home:[20,4,.42],mix:[24,8,.6],bar:[26,4,.85]}
 const KIND={tile2:'home',tileB:'mix',tileN:'home',tileD:'mix',conc:'mix',concR:'office',spandrel:'office',grid:'office',fins:'office',curtA:'office',curtB:'office',aptG:'home',aptT:'home',aptR:'home',panel:'mix',perf:'bar',louver:'mix',stone:'office',show:'bar',old:'home',siding:'home',back:'home',brick:'mix',retro:'mix',tin:'home',blank:'home'}
@@ -75,7 +79,7 @@ export function facadeMaterial(col,nor,rooms,{relief=true}={}){
     #define AT(p) vec3((p).x,street?-clamp((p).y,storey+.002,storey+.998):-(p).y,float(layer))
     #ifdef RELIEF
     if(away<reliefFar&&!flat_&&vt.z>.06){
-     vec2 k=-vt.xy/max(vt.z,.38)/size*1.6;float fade=smoothstep(reliefFar,reliefFar*.7,away)*smoothstep(.06,.2,vt.z);k*=fade;
+     vec2 k=-vt.xy/max(vt.z,.38)/size*1.6;float fade=smoothstep(reliefFar,reliefFar*.7,away)*smoothstep(.1,.52,vt.z);k*=fade;
      float n=floor(mix(mix(30.,12.,vt.z),10.,smoothstep(12.,45.,away))),st=1./n,d=0.,z=1.-textureLod(wallNor,AT(uv),lod).a,pz=z;
      for(int i=0;i<30;i++){if(d>=z||float(i)>=n)break;d+=st;pz=z;z=1.-textureLod(wallNor,AT(uv+k*d),lod).a;}
      // near by, the very edge is searched for: without it every step of the search shows as a comb
@@ -139,8 +143,8 @@ export function signMaterial(atlas,ads,clock){
     vec2 f=fract(vMapUv);float phase=screenTime*.2+mod(floor(vInk.a+.5)*5.,12.),t=fract(phase),wipe=smoothstep(.0,.12,t-.78*f.x-.08*f.y);
     vec2 local=clamp((f-.5)*(.99-.045*t)+.5,.008,.992);float k=mod(floor(phase),12.),j=mod(k+1.,12.);vec2 a=vec2(mod(k,3.),3.-floor(k/3.)),b=vec2(mod(j,3.),3.-floor(j/3.));
     vec3 ad=mix(textureGrad(ads,(a+local)/vec2(3.,4.),dFdx(vMapUv)/vec2(3.,4.),dFdy(vMapUv)/vec2(3.,4.)).rgb,textureGrad(ads,(b+clamp(f,.008,.992))/vec2(3.,4.),dFdx(vMapUv)/vec2(3.,4.),dFdy(vMapUv)/vec2(3.,4.)).rgb,wipe);
-    sGlow=ad*mix(.95,1.5,zNight);diffuseColor.rgb=vec3(.02);sGloss=.2;
-   }else{vec4 s=texture2D(map,vMapUv);diffuseColor.rgb*=s.rgb*vInk.r*mix(1.,.45,s.a*zNight);sGlow=s.rgb*s.a*mix(.1,1.35,zNight)*signGain;sGloss=mix(.55,.22,s.a);}`)
+    sGlow=ad*mix(.95,1.62/(1.+1.05*dot(ad,vec3(.3,.6,.1))),zNight);diffuseColor.rgb=vec3(.02);sGloss=.2;
+   }else{vec4 s=texture2D(map,vMapUv);diffuseColor.rgb*=s.rgb*vInk.r*mix(1.,.45,s.a*zNight);sGlow=s.rgb*s.a*mix(.1,1.42/(1.+.7*dot(s.rgb,vec3(.3,.6,.1))),zNight)*signGain;sGloss=mix(.55,.22,s.a);}`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=sGloss;')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=sGlow;')
  }
