@@ -1,0 +1,5 @@
+// What a model file says about itself: author and licence as Sketchfab wrote them, names of materials, nodes and pictures (to see where it comes from).   node glbinfo.mjs <id> ...
+import fs from 'node:fs'
+for(const id of process.argv.slice(2)){const f=`D:/Projects/_shibuya/cars/in/${id}.glb`,h=fs.openSync(f,'r'),b=Buffer.alloc(20);fs.readSync(h,b,0,20,0);const n=b.readUInt32LE(12),j=Buffer.alloc(n);fs.readSync(h,j,0,n,20);fs.closeSync(h);const g=JSON.parse(j.toString('utf8')),x=g.asset?.extras||{},uniq=l=>[...new Set(l.filter(Boolean))]
+ const nodes=uniq((g.nodes||[]).map(q=>(q.name||'').replace(/_\d+$|\.\d+/g,'').replace(/^Object$|^Sketchfab_model|^root$|^GLTF_SceneRootNode$|^RootNode$/,'')))
+ console.log(`== ${id}: ${x.title||''} | ${x.author||''} | ${x.license||''} | ${x.source||''}\n   generator ${g.asset?.generator} | ${(g.materials||[]).length} materials ${(g.meshes||[]).length} meshes ${(g.images||[]).length} pictures\n   MAT ${uniq((g.materials||[]).map(m=>m.name)).join(', ').slice(0,900)}\n   NODE ${nodes.join(', ').slice(0,700)}\n   IMG ${uniq((g.images||[]).map(m=>m.name)).join(', ').slice(0,300)}`)}

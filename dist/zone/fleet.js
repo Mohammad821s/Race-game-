@@ -16,41 +16,63 @@ const SHARE={off:0,few:.5,normal:1},wish=()=>{try{return SHARE[localStorage.rush
 // Colours as they are on Japanese streets: mostly white, black, silver
 const PAINT=[[.62,.63,.635,30],[.015,.016,.018,22],[.27,.285,.3,15],[.095,.102,.115,9],[.5,.5,.47,6],[.018,.045,.15,6],[.3,.008,.012,5],[.17,.27,.36,3],[.36,.3,.22,2],[.03,.1,.07,2]]
 const paintOf=(d,list=PAINT)=>{let s=0;for(const p of list)s+=p[3];let r=d*s;for(const p of list)if((r-=p[3])<=0)return p;return list[0]}
-// make.x: 0 plain, 1 painted in the colour of the car, 2 cut out of its picture, 5 glass, 6 head lamp, 7 tail lamp, 8 left indicator, 9 right indicator, 10 a picture of the car: alpha is how much of its paint is there, the rest of its colour is in the picture,
+// make.x: 0 plain, 1 painted in the colour of the car, 2 cut out of its picture, 3 inside a train (tone.a: how much light its lamps give there), 15 the same in the colour of the line, 11 the window of a far train, a sheet with the inside painted on it (alpha: how much of that light), 4 shines by itself (make.z: how much), 5 glass, 6 head lamp, 7 tail lamp, 8 left indicator, 9 right indicator, 10 a picture of the car: alpha is how much of its paint is there, the rest of its colour is in the picture,
 // 13 brake lamp, 14 number plate.  make.y how rough, make.z how much metal (of a clear window: how solid), make.w which page.  tone: colour, share of the sky it sees
-// Every car has a colour and a number: 1 head lamps, 2 brake, 4 left, 8 right, x 16 how far it is faded out (0 .. 7), x 128 which number plate, x 2048 its full model stands in its place
-// glass: the windows of the light cars.  plates: where the number plates lie in the picture.  full: 1 while the full models are drawn too
-export function carMaterial(pages,{glass=false,beat={value:0},plates=[0,0,1,1],full={value:0}}={}){
- const m=new T.MeshStandardMaterial({roughness:.4,metalness:0,side:T.DoubleSide,...glass?{transparent:true,depthWrite:false,premultipliedAlpha:true,forceSinglePass:true}:{}}),lean=leaning()?'L':'';m.customProgramCacheKey=()=>'town-car'+lean+(glass?'g':'');owns(m,{pages})
+// Every car has a colour and a number: 1 head lamps, 2 brake (of a train: its tail lamps), 4 left, 8 right, x 16 how far it is faded out (0 .. 7), x 128 which number plate, x 2048 its full model stands in its place, x 4096 it is a train
+// glass: the windows of the light cars.  plates: where the number plates lie in the picture.  full: 1 while the full models are drawn too.  plain: without the light of the town (for the tools)
+export function carMaterial(pages,{glass=false,beat={value:0},plates=[0,0,1,1],full={value:0},plain=false}={}){
+ const m=new T.MeshStandardMaterial({roughness:.4,metalness:0,side:T.DoubleSide,...glass?{transparent:true,depthWrite:false,premultipliedAlpha:true,forceSinglePass:true}:{}}),lean=leaning()?'L':'';m.customProgramCacheKey=()=>'town-car'+lean+(glass?'g':'')+(plain?'t':'');owns(m,{pages})
  m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,{zNight:U.zNight,zWet:U.zWet,carBeat:beat,carMap:{value:pages},carPlate:{value:new T.Vector4(...plates)},carFull:full})
   sh.vertexShader='attribute vec4 tone,make;uniform float carFull;varying vec4 vTone;flat varying vec4 vMake;flat varying float vState;varying vec2 vPic;\n'+sh.vertexShader.replace('#include <color_vertex>',`vTone=vec4(tone.rgb*tone.rgb,tone.a);vMake=make;vPic=uv;vState=0.;
    #ifdef USE_BATCHING_COLOR
-    {int n=textureSize(batchingColorTexture,0).x,i=int(getIndirectIndex(gl_DrawID));vec4 c=texelFetch(batchingColorTexture,ivec2(i%n,i/n),0);vState=c.a;if(make.x>.5&&make.x<1.5)vTone.rgb*=c.rgb;else if(make.x>9.5&&make.x<10.5)vTone.rgb=c.rgb;}
-   #endif`).replace('#include <color_pars_vertex>','').replace('#include <fog_vertex>','#include <fog_vertex>\n if(carFull>.5&&vState>2047.5)gl_Position=vec4(2.,2.,2.,1.);')
-  sh.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray carMap;uniform vec4 carPlate;uniform float zNight,zWet,carBeat;varying vec4 vTone;flat varying vec4 vMake;flat varying float vState;varying vec2 vPic;vec3 cLamp;'+LACQUER+sh.fragmentShader
+    {int n=textureSize(batchingColorTexture,0).x,i=int(getIndirectIndex(gl_DrawID));vec4 c=texelFetch(batchingColorTexture,ivec2(i%n,i/n),0);vState=c.a;if(make.x>.5&&make.x<1.5)vTone.rgb*=c.rgb;else if(make.x>9.5&&make.x<10.5||make.x>14.5)vTone.rgb=c.rgb;}
+   #endif`).replace('#include <color_pars_vertex>','').replace('#include <fog_vertex>','#include <fog_vertex>\n if(carFull>.5&&mod(floor(vState/2048.),2.)>.5)gl_Position=vec4(2.,2.,2.,1.);')
+  sh.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray carMap;uniform vec4 carPlate;uniform float zNight,zWet,carBeat;varying vec4 vTone;flat varying vec4 vMake;flat varying float vState;varying vec2 vPic;vec3 cLamp;float cSky;'+LACQUER+sh.fragmentShader
    .replace('#include <color_pars_fragment>','').replace('#include <color_fragment>','')
-   .replace('#include <map_fragment>',`vec4 pic=texture(carMap,vec3(vPic,vMake.w));int kind=int(vMake.x+.5),state=int(vState+.5),veil=(state/16)&7,cell=(state/128)&15;cLamp=vec3(0.);
+   .replace('#include <map_fragment>',`vec4 pic=texture(carMap,vec3(vPic,vMake.w));int kind=int(vMake.x+.5),state=int(vState+.5),veil=(state/16)&7,cell=(state/128)&15;cLamp=vec3(0.);cSky=kind==3||kind==15||kind==11?.16:vTone.a;
     if(veil>0&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<float(veil)/7.)discard;      // it stands between the camera and the player's car
     ${glass?'diffuseColor=vec4(pic.rgb*vTone.rgb,vMake.z/255.);':`if(kind==2&&pic.a<.5)discard;
     if(kind==14)pic=texture(carMap,vec3(carPlate.xy+(vec2(cell&3,cell>>2)+clamp(vPic,.03,.97))*.25*carPlate.zw,0.));
-    diffuseColor.rgb=kind==10?pic.rgb+vTone.rgb*pic.a:pic.rgb*vTone.rgb;
-    if(kind==1&&!gl_FrontFacing)diffuseColor.rgb=vec3(.03,.03,.032);else if(kind==1||kind==10)lacquer(vTone.rgb,kind==1?1.:pic.a);
-    bool head=(state&1)!=0,brake=(state&2)!=0,blink=fract(carBeat*1.45)<.5;float lens=mix(.3,1.,smoothstep(.02,.5,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))));
-    if(kind==6)cLamp=head?vec3(1.,.95,.86)*3.3*lens:vec3(0.);
-    else if(kind==7)cLamp=vec3(1.,.002,.012)*(brake?mix(.9,1.9,zNight):head?.5:0.)*lens;
+    diffuseColor.rgb=kind==10||kind==15?pic.rgb+vTone.rgb*pic.a:pic.rgb*vTone.rgb;
+    if(kind==1&&!gl_FrontFacing)diffuseColor.rgb=vec3(.03,.03,.032);else if(kind==1||kind==10){lacquer(vTone.rgb,kind==1?1.:pic.a);if((state&4096)!=0)cFlake=0.;}
+    bool head=(state&1)!=0,brake=(state&2)!=0,train=(state&4096)!=0,blink=fract(carBeat*1.45)<.5;float top=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),lens=mix(.3,1.,smoothstep(.02,.5,top));if(train)lens*=smoothstep(.02,.16,top);
+    if(kind==3||kind==15||kind==11)cLamp=diffuseColor.rgb*vec3(1.,.955,.87)*vTone.a*(kind==11?pic.a:1.)*mix(.3,1.05,zNight);
+    else if(kind==4)cLamp=diffuseColor.rgb*vMake.z/255.*mix(2.2,3.4,zNight);
+    else if(kind==6)cLamp=head?vec3(1.,.95,.86)*3.3*lens:vec3(0.);
+    else if(kind==7)cLamp=vec3(1.,.002,.012)*(brake?mix(.9,1.9,zNight):head&&!train?.5:0.)*lens;
     else if(kind==13)cLamp=vec3(1.,.002,.012)*(brake?mix(1.1,2.4,zNight):0.);
     else if(kind==8)cLamp=vec3(1.,.36,.02)*((state&4)!=0&&blink?2.6:0.);
     else if(kind==9)cLamp=vec3(1.,.36,.02)*((state&8)!=0&&blink?2.6:0.);
     else if(kind==5)diffuseColor.rgb=vec3(.012,.014,.015);`}`)
-   .replace('#include <roughnessmap_fragment>',glass?'float roughnessFactor=.05;':'float roughnessFactor=kind==5?.08:mix(mix(vMake.y/255.,min(vMake.y/255.,.3),zWet*step(.6,vTone.a)*.4),.07,cCoat);')
-   .replace('#include <metalnessmap_fragment>',glass?'float metalnessFactor=0.;':'float metalnessFactor=vMake.z/255.;')
+   .replace('#include <roughnessmap_fragment>',glass?'float roughnessFactor=.05;':'float roughnessFactor=kind==5?.08:mix(mix(vMake.y/255.,min(vMake.y/255.,.3),zWet*step(.6,cSky)*.4),.07,cCoat);')
+   .replace('#include <metalnessmap_fragment>',glass?'float metalnessFactor=0.;':'float metalnessFactor=kind==4?0.:vMake.z/255.;')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=cLamp;')
   if(glass)pane(sh)
-  sunlit(sh,lacquered('vTone.a','farSun()*smoothstep(.02,.3,vTone.a)'));flakes(sh)
+  if(plain)return
+  sunlit(sh,lacquered(glass?'vTone.a':'cSky',glass?'farSun()*smoothstep(.02,.3,vTone.a)':'farSun()*smoothstep(.02,.3,cSky)'));flakes(sh)
  }
  return m
 }
+// ---- lamps: a soft glow round each, turned to the eye, only seen from the side it shines to
+export function glows(S,MANY,name){
+ const at=new Float32Array(MANY*4),shine=new Float32Array(MANY*4),lg=new T.InstancedBufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));lg.setIndex([0,1,2,0,2,3]);const la=new T.InstancedBufferAttribute(at,4).setUsage(T.DynamicDrawUsage),ls=new T.InstancedBufferAttribute(shine,4).setUsage(T.DynamicDrawUsage);lg.setAttribute('at',la);lg.setAttribute('shine',ls);lg.instanceCount=0
+ const lm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{gain:{value:1}},
+  vertexShader:`attribute vec4 at,shine;varying vec2 q;varying vec3 c;uniform float gain;
+   void main(){q=position.xy;vec3 eye=cameraPosition-at.xyz;float far=length(eye);eye/=far;vec2 way=vec2(sin(at.w),-cos(at.w));float face=smoothstep(.02,.75,dot(eye.xz,way));
+    vec3 col=shine.w<.5?vec3(1.,.93,.8):shine.w<1.5?vec3(1.,.035,.03):vec3(1.,.42,.04);c=col*shine.x*face*gain*exp(-far*.0035);
+    vec4 v=viewMatrix*vec4(at.xyz+vec3(way.x,0.,way.y)*.06,1.);v.xy+=position.xy*max(shine.y,far*.0032);gl_Position=projectionMatrix*v;vec4 n=projectionMatrix*vec4(v.xyz*(1.-min(.5,.3/far)),1.);gl_Position.z=n.z/n.w*gl_Position.w;if(shine.x*face<.01)gl_Position=vec4(2.,2.,2.,1.);}`,
+  fragmentShader:`varying vec2 q;varying vec3 c;void main(){float d=dot(q,q),a=exp(-d*5.5)*(1.-smoothstep(.6,1.,d))+.9*exp(-d*60.);gl_FragColor=vec4(c*a,1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`});const mesh=new T.Mesh(lg,lm),V=new T.Vector3();mesh.name=name;mesh.frustumCulled=false;mesh.renderOrder=6;S.add(mesh);let n=0
+ return {mesh,begin(){n=0},
+  // M: where the car is; x, y, z: its lamp; a: the way it shines; kind: 0 white, 1 red, 2 amber
+  add(M,x,y,z,a,power,size,kind){if(n>=MANY)return;V.set(x,y,z).applyMatrix4(M);at.set([V.x,V.y,V.z,a],n*4);shine.set([power,size,0,kind],n*4);n++},
+  end(){lg.instanceCount=n;mesh.visible=n>0;if(n)for(const v of[la,ls]){v.clearUpdateRanges();v.addUpdateRange(0,n*4);v.needsUpdate=true}}}
+}
+// how far off a car is, and what is shown there: 0 the full model, 1 light, 2 very light, 3 hardly more than a shape, 4 nothing.  A little slack, as for the cars of a race (scene.js, carLevel)
+export const levelOf=(d,was)=>d<D.carLod1*(was>0?.95:1.05)?0:d<D.carLod2*(was>1?.95:1.05)?1:d<D.carLod2*2.1*(was>2?.95:1.05)?2:d<D.carCull*(was>3?.95:1)?3:4
 // ---- all together.  Answers an update for every frame.
 // file: what readKit made of fleet.bin, and its picture.  picture(name, size, srgb): a page of a full car; plates: the number plates; R: the renderer
 export async function fleet(S,beat,J,{tier=2,low=false,night=false,file,R,picture,plates}={}){
@@ -85,29 +107,16 @@ export async function fleet(S,beat,J,{tier=2,low=false,night=false,file,R,pictur
  const flat=(name,map,color,opt,order)=>{const g=new T.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({map,color,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,...opt}),count);m.name=name;m.frustumCulled=false;m.renderOrder=order;m.count=0;S.add(m);return m}
  const dark=flat('zone paint cars',spotMap((x,y)=>(1-soft(.52,1,Math.abs(x)))*(1-soft(.7,1,Math.abs(y)))),0x000000,{opacity:.72},-4)
  const beam=flat('zone paint beams',spotMap((x,y)=>{const u=(1-y)/2,w=.2+u*.72,l=Math.abs(Math.abs(x)-.16*(1-u*.4));return Math.exp(-((l/w)**2)*3.2)*soft(0,.12,u)*(1-soft(.35,1,u))*.9}),new T.Color(.5,.44,.34),{blending:T.AdditiveBlending,opacity:.27},-3)
- // ---- lamps: a soft glow round each, turned to the eye, only seen from the side it shines to
- const MANY=count*8,at=new Float32Array(MANY*4),shine=new Float32Array(MANY*4),lg=new T.InstancedBufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));lg.setIndex([0,1,2,0,2,3]);const la=new T.InstancedBufferAttribute(at,4).setUsage(T.DynamicDrawUsage),ls=new T.InstancedBufferAttribute(shine,4).setUsage(T.DynamicDrawUsage);lg.setAttribute('at',la);lg.setAttribute('shine',ls);lg.instanceCount=0
- const lm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{gain:{value:1}},
-  vertexShader:`attribute vec4 at,shine;varying vec2 q;varying vec3 c;uniform float gain;
-   void main(){q=position.xy;vec3 eye=cameraPosition-at.xyz;float far=length(eye);eye/=far;vec2 way=vec2(sin(at.w),-cos(at.w));float face=smoothstep(.02,.75,dot(eye.xz,way));
-    vec3 col=shine.w<.5?vec3(1.,.93,.8):shine.w<1.5?vec3(1.,.035,.03):vec3(1.,.42,.04);c=col*shine.x*face*gain*exp(-far*.0035);
-    vec4 v=viewMatrix*vec4(at.xyz+vec3(way.x,0.,way.y)*.06,1.);v.xy+=position.xy*max(shine.y,far*.0032);gl_Position=projectionMatrix*v;vec4 n=projectionMatrix*vec4(v.xyz*(1.-min(.5,.3/far)),1.);gl_Position.z=n.z/n.w*gl_Position.w;if(shine.x*face<.01)gl_Position=vec4(2.,2.,2.,1.);}`,
-  fragmentShader:`varying vec2 q;varying vec3 c;void main(){float d=dot(q,q),a=exp(-d*5.5)*(1.-smoothstep(.6,1.,d))+.9*exp(-d*60.);gl_FragColor=vec4(c*a,1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`});const lamps=new T.Mesh(lg,lm);lamps.name='zone lit carlamps';lamps.frustumCulled=false;lamps.renderOrder=6;S.add(lamps)
- let nl=0;const lampAt=(M,x,y,z,a,power,size,kind)=>{if(nl>=MANY)return;V.set(x,y,z).applyMatrix4(M);at.set([V.x,V.y,V.z,a],nl*4);shine.set([power,size,0,kind],nl*4);nl++}
+ const glow=glows(S,count*8,'zone lit carlamps'),lampAt=glow.add
  // ---- a blow between the player's car and one of these: the game's own rule for two cars (circuit.js)
  const o2=[0,0],body={x:0,z:0,a:0,w:1,h:2,vx:0,vz:0,yaw:0,inv:1,loose:0,hit:0}
  const wall=(b,c)=>{const g=gap(b.x,b.z),need=c.hw+.15;if(g>=need)return;const n=.6,ax=gap(b.x+n,b.z)-gap(b.x-n,b.z),az=gap(b.x,b.z+n)-gap(b.x,b.z-n),l=Math.hypot(ax,az);if(l<1e-3)return;const ux=ax/l,uz=az/l,into=b.vx*ux+b.vz*uz;b.x+=ux*(need-g);b.z+=uz*(need-g);if(into<0){b.vx-=ux*into*1.3;b.vz-=uz*into*1.3;b.yaw*=.6}}
  const meet=p=>{for(const c of W.cars){if(c.off||Math.abs(c.x-p.x)>9||Math.abs(c.z-p.z)>9)continue;W.middle(c,o2);const l=c.loose;Object.assign(body,{x:o2[0],z:o2[1],a:c.a,w:c.hw,h:c.len/2,vx:l?l.vx:Math.sin(c.a)*c.v,vz:l?l.vz:-Math.cos(c.a)*c.v,yaw:0,inv:1500/c.t.mass,loose:0,hit:0})
   const vx=body.vx,vz=body.vz;if(!collide(p,body))continue;W.strike(c,body.vx-vx,body.vz-vz,body.yaw*1.6,wall);c.loose.x+=body.x-o2[0];c.loose.z+=body.z-o2[1]}}
- zone.meet=meet;(S.userData.impostorTargets||=[]).push({dispose(){if(zone.meet===meet)zone.meet=null;near.dispose()}});(S.userData.rebake||=[]).push(()=>near.renew())
+ zone.meet=meet;(S.userData.impostorTargets||=[]).push({dispose(){if(zone.meet===meet)zone.meet=null;near.dispose()}});(S.userData.rebake||=[]).push(()=>near.renew());(S.userData.loading||=[]).push(()=>W.limit>0&&near.busy)
  let started=false,clock=0,lit=night,rain=0,me=null
  const veil=(c,t)=>{if(!me||c.near>18||Math.hypot(eye.x-me.x,eye.z-me.z)>15)return 0;W.middle(c,o2);const sn=Math.sin(c.a),cs=Math.cos(c.a),g=height(o2[0],o2[1]);let t0=0,t1=1;const cut=(p,q,lo,hi)=>{const d=q-p;if(Math.abs(d)<1e-6){if(p<lo||p>hi)t1=-1;return}const a=(lo-p)/d,b=(hi-p)/d;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b))}
   const ex=eye.x-o2[0],ez=eye.z-o2[1],px=me.x-o2[0],pz=me.z-o2[1];cut(ex*cs+ez*sn,px*cs+pz*sn,-c.hw-.3,c.hw+.3);cut(ex*sn-ez*cs,px*sn-pz*cs,-c.len/2-.3,c.len/2+.3);cut(eye.y-g,1.1+height(me.x,me.z)-g,-.5,(t.high||1.5)+.2);return t0<t1?6:0}
- // how far off, and what is shown there: 0 the full model, 1 light, 2 very light, 3 hardly more than a shape, 4 nothing.  A little slack, as for the cars of a race (scene.js, carLevel)
- const levelOf=(d,was)=>d<D.carLod1*(was>0?.95:1.05)?0:d<D.carLod2*(was>1?.95:1.05)?1:d<D.carLod2*2.1*(was>2?.95:1.05)?2:d<D.carCull*(was>3?.95:1)?3:4
  const wheels=[0,1,2,3].map(()=>new T.Matrix4()),line=[],CELL={white:c=>Math.floor(c.paint*997)%8,green:c=>8+Math.floor(c.paint*997)%4,yellow:c=>12+Math.floor(c.paint*997)%4}
  const write=(m,i,r,g,b,a)=>{const q=m._colorsTexture,d=q.image.data;d[i*4]=r;d[i*4+1]=g;d[i*4+2]=b;d[i*4+3]=a;q.needsUpdate=true}
  const away=s=>{if(s.level===-1)return;s.level=s.shape=-1;s.type=null;s.whole=null;B.setVisibleAt(s.body,false);G.setVisibleAt(s.glass,false);for(const w of s.wheels)B.setVisibleAt(w,false)}
@@ -135,20 +144,20 @@ export async function fleet(S,beat,J,{tier=2,low=false,night=false,file,R,pictur
  const out={W,N,B,G,near,types,eye,count,material,slots,
   mood(kind){lit=kind!=='day'},rain(v){rain=v},
   update(x,z,scale,car,dt){
-   if(!W.limit){if(B.visible)B.visible=G.visible=near.group.visible=dark.visible=beam.visible=lamps.visible=false;return}B.visible=G.visible=near.group.visible=true
+   if(!W.limit){if(B.visible)B.visible=G.visible=near.group.visible=dark.visible=beam.visible=glow.mesh.visible=false;return}B.visible=G.visible=near.group.visible=true
    clock+=dt||0;pulse.value=clock%60;rain=U.zWet.value
    const C=S.userData.eye;if(C){C.getWorldDirection(V);const l=Math.hypot(V.x,V.z)||1;eye.x=C.position.x;eye.y=C.position.y;eye.z=C.position.z;eye.dx=V.x/l;eye.dz=V.z/l;eye.cos=Math.cos(Math.min(1.5,Math.atan(Math.tan(C.fov*.00873)*C.aspect)+.12))}
    me=car
    if(car&&!started){started=true;W.fill(car,beat.run)}
    if(car&&dt>0)W.step(dt,beat.run,car)
-   nl=0;dark.count=beam.count=0
+   glow.begin();dark.count=beam.count=0
    // the nearest ones stand there in full, as many as the tier bears, as soon as their kind is here
    near.begin();line.length=0
    for(let i=0;i<count;i++){const c=W.cars[i],s=slots[i];if(!c||c.off){away(s);continue}if(s.type!==c.t||s.born!==c.born){s.type=c.t;s.born=c.born;s.level=s.shape=-1;s.rgb=paintOf(c.paint,c.t.colors).slice(0,3);s.cell=(CELL[c.t.tag]||CELL.white)(c);s.veil=0}
     const mx=(c.x+c.rx)/2,mz=(c.z+c.rz)/2,d=s.d=C?Math.hypot(mx-eye.x,mz-eye.z,Math.max(0,eye.y-height(mx,mz)-4)):Math.hypot(mx-x,mz-z);s.whole=null;s.level=levelOf(d,s.level<0?9:s.level);if(d<D.carLod1*1.5)near.want(c.t,d);if(s.level>0)continue;let k=line.length;while(k>0&&line[k-1].d>d)k--;line.splice(k,0,s)}
    for(let k=0,n=near.most+(D.full?6:0);k<line.length&&k<n;k++)line[k].whole=near.ready(line[k].type)||null
    for(let i=0;i<count;i++){const s=slots[i];if(s.type)s.level<4?place(W.cars[i],s,scale,dt):away(s)}near.end(dt)
-   lg.instanceCount=nl;lamps.visible=nl>0;if(nl){la.clearUpdateRanges();ls.clearUpdateRanges();la.addUpdateRange(0,nl*4);ls.addUpdateRange(0,nl*4);la.needsUpdate=ls.needsUpdate=true}
+   glow.end()
    dark.visible=dark.count>0;beam.visible=beam.count>0;dark.instanceMatrix.needsUpdate=beam.instanceMatrix.needsUpdate=true}}
  // for the settings (off, few, normal), and for the drone of Photo Mode, which may not fly through them
  S.userData.traffic={set(level){W.limit=Math.round(count*(SHARE[level]??1));if(!W.limit)W.clear();else if(!W.cars.some(c=>!c.off))started=false},bodies:()=>W.cars.filter(c=>!c.off&&W.limit).map(c=>{W.middle(c,o2);return {x:o2[0],z:o2[1],a:c.a,w:c.hw,h:c.len/2,high:c.t.high}})}

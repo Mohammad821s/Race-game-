@@ -52,8 +52,6 @@ export const KIT=[
  ...[3,6,7,9,11,19,20].map(i=>({id:'s'+i,src:'sign:S'+i,s:1,near:34,far:34,px:150,plain:0,small:0,whole:true})),
  ...[0,2,4,5,6,8].map(i=>({id:'p'+i,src:'sign:P'+i,s:1,near:24,far:24,px:110,plain:0,small:0,whole:true})),
  // ---- our own models
- {id:'train_h',src:'own:head',s:1,at:[0,0,0],near:900,far:900,whole:true,px:48,paint:/^line$/,small:4},
- {id:'train_c',src:'own:car',s:1,near:900,far:900,whole:true,px:48,paint:/^line$/,small:4},
  {id:'mast_a',src:'own:mast',keepAt:true,near:300,far:300,whole:true},
  {id:'mast_b',src:'own:mast2',keepAt:true,near:300,far:300,whole:true},
  {id:'frame',src:'own:frame',keepAt:true,near:3000,far:3000,whole:true,px:20},
@@ -64,7 +62,6 @@ export const KIT=[
  {id:'bed',src:'own:bed',keepAt:true,near:240,far:240,whole:true,px:78},
  {id:'lpost',src:'own:post',keepAt:true,near:120,far:120,whole:true},
  {id:'clock',src:'own:clock',keepAt:true,near:120,far:120,whole:true,px:110},
- {id:'tram',src:'own:tram',keepAt:true,near:900,far:900,whole:true,px:54},
  {id:'cabin',src:'own:cabin',keepAt:true,near:300,far:300,whole:true,px:44},
  ...[0,1,2].map(i=>({id:'fence'+i,src:'own:fence'+i,keepAt:true,near:60,far:60,whole:true,px:56})),
  // ---- roofs and walls

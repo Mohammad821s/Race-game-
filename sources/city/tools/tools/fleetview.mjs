@@ -1,0 +1,11 @@
+// Every converted car on one sheet: front left, rear right, side, then mid and far, and with its lamps on.   node fleetview.mjs out.jpg [test|game] [ids] [width]
+import fs from 'node:fs'
+import {createRequire} from 'node:module'
+import {serve,chromium,GPU} from './lib.mjs'
+const sharp=createRequire('D:/Projects/_lod-tools/x.js')('sharp'),[,,out,what='test',ids='',w='400']=process.argv,W=+w,H=Math.round(W*.62),port=+process.env.PORT||8441,dist=process.env.DIST||'D:/Projects/_shibuya/wt/dist/'
+const server=await serve({'/':dist,'/bake/':'D:/Projects/_shibuya/bake/','/s/':'D:/Projects/_shibuya/cars/'},port),b=await chromium.launch({channel:'msedge',headless:true,args:GPU}),p=await b.newPage();p.on('pageerror',e=>console.log('PAGEERROR',e.message.slice(0,300)));p.on('console',m=>{if(m.type()==='error')console.log('ERR',m.text().slice(0,300))})
+const PAINT=[[.84,.85,.86],[.36,.02,.03],[.42,.44,.46],[.03,.07,.2],[.02,.021,.024]],VIEW=[['near',-.62,.2,0,1],['near',2.5,.24,0,1],['near',-1.571,.05,0,1],['mid',-.62,.2,0,1],['far',-.62,.2,0,1],['near',2.6,.16,1,1],['near',-.5,.14,1,1]]
+try{await p.goto(`http://127.0.0.1:${port}/bake/fleetview.html`);await p.waitForFunction(()=>window.ready,null,{timeout:12000});const pages=fs.readdirSync('D:/Projects/_shibuya/cars/test').filter(f=>/^page\d_c/.test(f)).length;let L=await p.evaluate(([a,n])=>window.start(a,n),['/s/test/fleet.bin',pages]);if(ids)L=L.filter(i=>ids.split(',').includes(i.id));const comp=[];let i=0
+ for(const c of L){for(const [k,[l,yaw,pitch,state,near]]of VIEW.entries()){const d=await p.evaluate(a=>window.shot(...a),[c.id,l,W,H,yaw,pitch,c.info.colors?.[0]||PAINT[i%5],state,near]);comp.push({input:Buffer.from(d.split(',')[1],'base64'),left:k%4*W+(k>3?0:0),top:i*(H*2+20)+Math.floor(k/4)*H})}
+  comp.push({input:Buffer.from(`<svg width="${W*4}" height="20"><rect width="${W*4}" height="20" fill="#111"/><text x="6" y="14" font-family="Arial" font-size="13" fill="#fff">${c.id}  ${c.info.name||''}   ${c.info.len} x ${c.info.wide} x ${c.info.high} m, axles ${c.info.base}, wheel ${c.info.radius}   triangles ${c.tris.join(' / ')}, wheel ${c.wheel}</text></svg>`),left:0,top:i*(H*2+20)+H*2});i++}
+ await sharp({create:{width:W*4,height:i*(H*2+20),channels:3,background:'#222'}}).composite(comp).jpeg({quality:88}).toFile(out);console.log(out,i)}finally{await b.close();server.close()}

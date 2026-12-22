@@ -48,3 +48,25 @@ Some pictures still show makers' names or labels; the game's own versions have t
 | `tower-crane.glb` | Tower Crane | Chamod1999 | CC BY 4.0 | https://sketchfab.com/3d-models/none-49851dc7a51b43bda6aea06856c26a85 | 8,183,364 | `e7d22a8c8543481541ff` |
 | `electric-meter-with-fuse-boxes.glb` | Electric Meter with fuse boxes | BarrySArt | CC BY 4.0 | https://sketchfab.com/3d-models/none-33c41e0176cd41d8bbc40185683ee441 | 962,164 | `681436706ec06a9a5544` |
 | `atm-machine.glb` | ATM Machine | local.yany | CC BY 4.0 | https://sketchfab.com/3d-models/none-a46268e7c6ad4950bf5b346ce3981568 | 287,832 | `b0d16eba95720e86bcc5` |
+
+## Cars and trains of the traffic
+
+Not in the repo: 433 MB, two of them over GitHub's limit of 100 MB. The owner's PC has them, unchanged, in `D:/Projects/_shibuya/cars/in/` (fetched with `.github/workflows/sketchfab.yml`).
+
+| File | Model | Author | Licence | Link | Bytes | SHA-256 (start) |
+|---|---|---|---|---|---|---|
+| `corolla.glb` | 2014 Toyota Corolla E180 EU (with interior) | Armored Wave | CC BY 4.0 | https://sketchfab.com/3d-models/2014-toyota-corolla-e180-eu-with-interior-36f95efb0585464cae43a25a3b3392e8 | 18,501,296 | `a589c3210f64b8ee9805` |
+| `crownsd.glb` | Toyota Crown Super Deluxe Mild Hybrid | Andrasfi Games | CC BY 4.0 | https://sketchfab.com/3d-models/toyota-crown-super-deluxe-mild-hybrid-6e357d856df44d98a615cac1d0c30b56 | 5,423,756 | `deed70f20237d6cc2674` |
+| `carry.glb` | Suzuki Carry Minivan | ProPolyModels | CC BY 4.0 | https://sketchfab.com/3d-models/suzuki-carry-minivan-5c0007c0c6ed4d298b8c80646efa09d2 | 6,786,112 | `d16b32f3e47dc8716217` |
+| `hondae.glb` | FREE // Honda E (Detailed Interior) 2021 | Alex Murias | CC BY 4.0 | https://sketchfab.com/3d-models/free-honda-e-detailed-interior-2021-814cf3f8cfd64594b1c4f96e873c3cef | 113,356,688 | `866e6c78a6954292c3fb` |
+| `accord07.glb` | Honda Accord 2007 | cassanelliryan | CC BY 4.0 | https://sketchfab.com/3d-models/honda-accord-2007-fb53b8bc2a74417a8a38967930da12d3 | 14,961,236 | `c2c64320e3cd3180621d` |
+| `vitara.glb` | SuzukiVitara3DModel | TuMankito77 | CC BY 4.0 | https://sketchfab.com/3d-models/suzukivitara3dmodel-6c2f647e8874401abfee51dbe6a0bee9 | 15,309,612 | `78e5a54121d32aee2e18` |
+| `mazda3.glb` | Mazda 3 | Suchy2137 | CC BY 4.0 | https://sketchfab.com/3d-models/mazda-3-5d07aa27837243158c7e2e1ef29fefeb | 51,142,420 | `2889e72fdd6c1123813b` |
+| `t6.glb` | Volkswagen van T6 | IrisProcess | CC BY 4.0 | https://sketchfab.com/3d-models/volkswagen-van-t6-b36c0e9bf97b479f9193cce337f4d4c2 | 23,979,316 | `49e8aef2d76144570a94` |
+| `tucson.glb` | 2015 Hyundai Tucson | razor24 | CC BY 4.0 | https://sketchfab.com/3d-models/2015-hyundai-tucson-7674a3bd168a451daf73fc0a33d39589 | 1,152,688 | `4011dfd49efe2735387b` |
+| `sentra.glb` | Nissan Sentra B17 | Davidson | CC BY 4.0 | https://sketchfab.com/3d-models/nissan-sentra-b17-4e261bd2d93a438ebdabf8cc6b41cf58 | 9,693,096 | `f3e1d337e1e23001281b` |
+| `crv.glb` | Honda CR-V | karaman.arman | CC BY 4.0 | https://sketchfab.com/3d-models/honda-cr-v-4d0751311d76473b81377f5bd2da273b | 105,350,672 | `13264b5bd7b7f98f3306` |
+| `vitz.glb` | 2008 Toyota Vitz RS CVT [NPC91] | Raysh | CC BY 4.0 | https://sketchfab.com/3d-models/2008-toyota-vitz-rs-cvt-npc91-089990b5c9934a45940be32bb5c1cb40 | 14,974,200 | `e519cd854250149a8bdd` |
+| `lexusgs.glb` | Lexus GS 350 2011 | 3DShowroom | CC BY 4.0 | https://sketchfab.com/3d-models/lexus-gs-350-2011-a89d18432d5047549c4e8b9a66cb2d7d | 18,779,720 | `d0dd7d677d86bf45b425` |
+| `forester.glb` | Subaru Forester 1997 | Golden | CC BY 4.0 | https://sketchfab.com/3d-models/subaru-forester-1997-24c934fdef954cb189930cf809ef7b01 | 11,287,220 | `7cdb4d596d8c531407fd` |
+| `train.glb` | Semi-Modern Train | Yarek212 | CC BY 4.0 | https://sketchfab.com/3d-models/semi-modern-train-f2933788134647ae9f98238e00ec97a4 | 22,668,920 | `1983c06e79a335379367` |

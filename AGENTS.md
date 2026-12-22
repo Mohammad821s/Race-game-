@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.56 · whole car** (2026-12-22). Before it: v16.55 · pin and route.
+- Live: **v16.57 · real traffic** (2026-12-22). Before it: v16.56 · whole car.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -50,7 +50,7 @@ Licence rules:
 
 ## Sources (where everything came from)
 
-The city: 43 Sketchfab models (CC BY 4.0) and CC0 models, photos and skies of Poly Haven and ambientCG, all in `docs/city-credits.md`, source files in `sources/city/`; its 12 anime ads: OpenAI ImageGen, original, approved by Mohammad on 2026-12-22.
+The city: 43 Sketchfab models of things, 14 of cars, one of trains (CC BY 4.0) and CC0 models, photos and skies of Poly Haven and ambientCG, all in `docs/city-credits.md`, source files in `sources/city/`; its 12 anime ads: OpenAI ImageGen, original, approved by Mohammad on 2026-12-22.
 
 Every shipped asset, with link and licence, is in `dist/credits.html` (sound also in `dist/audio/CREDITS.md`); item by item: "Sources by
 feature" and "Sources list moved from AGENTS.md" in `CHANGELOG.md` (add new ones there). Search first: Sketchfab (most cars and buildings;
@@ -91,7 +91,7 @@ MIT libraries. Music (`dist/music/`) is Mohammad's own, made with Gemini. Fonts:
   - `raster.js`, `software.js` - fallback for devices without WebGL 2
   - `lamps.js` - head, tail and rain lights; `lampmap.js`, `lampmap.webp` - GENERATED lamp shapes (`scripts/lampmap`)
   - `fx.js` - tyre marks per tyre, smoke (`smoke.webp`); `exhaust.js`, `exhausts.js` - exhaust flames and pops (tips per car)
-  - `zone/` - the open world (file by file in `docs/city-look.md`); `solid.js` - what no camera may pass through; `mode.js` - city or track, height of the road
+  - `zone/` - the open world (file by file in `docs/city-look.md`, cars and trains in `docs/city-traffic.md`); `solid.js` - what no camera may pass through; `mode.js` - city or track, height of the road
   - `sw.js` - GENERATED service worker; never edit by hand
   - `credits.html` - attribution page
 - `scripts/build-worker.mjs` - generates `dist/sw.js` (run through `npm run build`)
@@ -184,6 +184,7 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
+**v16.57 · real traffic**: 14 kinds of everyday cars of real makes and, very rarely, 4 sports cars on lanes with signals, real trains on their rails, setting "City traffic". Read `docs/city-traffic.md` first (what may not be tried again stands there too). **No drivers, people or pedestrians before the owner brings his own idea.** Undo: tag `checkpoint-v16.56`.
 **v16.56 · whole car** (Pages 471ea4f, 752 files verified): the car keeps its body when it comes back to the city from a race (`scripts/three-patch.mjs`, change 4; check `scripts/perf/back.mjs`). Undo: tag `checkpoint-v16.55`.
 **v16.55 · pin and route** (Pages 4c9ead7, 752 hosted files verified): a pin on the full city map, a line along the roads on both maps, the next turn at the top left (`zone/route.js`, `scripts/route-check.mjs`); no green carriage in the plaza. Undo: tag `checkpoint-v16.54`.
 **v16.54 · bright streets** (Pages 478902b, 751 hosted files verified): grey tar in the shade by day (`LIFT`), Balanced mirrors the houses too. Undo: tag `checkpoint-v16.53`.
@@ -191,7 +192,7 @@ demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 **v16.52 · calm city** (Pages 18f8d97): nothing flickers, jumps or sparkles in the town; `scripts/city-faces.mjs`: no wall or sign in one plane with another. Undo: tag `checkpoint-v16.51`.
 **v16.50**: Tokyo rebuilt. Read `docs/city-look.md` before changing the city. Earlier release details moved to CHANGELOG.md.
 **v16.49**: split screen is gone, one player. **v16.48**: 1,583 entrances (now 1,905) and 12 original anime ads (`docs/city-buildings.md`).
-**City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. Phase 2: traffic in work, people and missions not ordered.
+**City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. People and missions: not ordered.
 Bake tools: `sources/city/tools/`; older ones and shots outside the repo (`D:/Projects/_tokyo`, `D:/Projects/_shibuya`). Rules, gaps, undo of the streets and decks: `docs/city-mode-handoff.md`.
 
 **v16.42**: weak phones start and load ("Weak phones" in `docs/performance.md`; a failed start says why, `startup.js`). **A track asks for new files? Run `node scripts/race-files.mjs` (it rewrites
@@ -206,7 +207,6 @@ pictures or quality tiers.** Open for the owner: lower sharpness, hide the W14 o
 **Koenigsegg One Pro** (v16.36, `scripts/one-pro.mjs`): its licence text contradicts its CC BY label; published on the owner's explicit order, the author was NOT asked. If the
 author objects, or the game ever earns money: `git revert` the v16.36 commit and publish.
 
-**In work (owner's order, 2026-12-22), local branch `traffic`, not for publishing yet:** car traffic with real makes (replaces "generic models" and "only after the phone report"; no pedestrians, a fixed number). Done: lanes, lights, right of way, stop signs, crashes, setting "City traffic", arrows on the road by lane (`zone/traffic.js`, `zone/fleet.js`, `zone/lanes.json`, `scripts/traffic-check.mjs`). **The cars are boxes until the real models are in: never publish the boxes.** Models of cars and trains wait for his yes to start the fetch workflow.
 Earlier feature notes moved to CHANGELOG.md (city-buildings; v16.45 to v16.47 of the city).
 
 Open:

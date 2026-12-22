@@ -6,7 +6,7 @@
 //  5. raised ways: barriers only on outer edges and never through another deck, room between crossing decks, headroom over streets, a support in
 //     reach of every point, stairs that end on the ground or on a deck;
 //  6. the ground as drawn (city-ground.mjs): no slit along any kerb, every tree on the ground or on a roof;
-//  4. models: source file in the repo, author, licence and link in both credit lists, for the single models and for every part of the kit;
+//  4. models: source file in the repo, author, licence and link in both credit lists, for the single models, for every part of the kit and for the cars and trains of the traffic;
 //  7. the kit (kit.json): nothing that stands on the pavement reaches over the asphalt, everything has a place inside the town, the trees are turned away from the lanes;
 //  8. no wall and no sign lies in one plane with another (city-faces.mjs): such a pair flickers while driving.
 import fs from 'node:fs'
@@ -145,14 +145,25 @@ for(const f of models){const row=MD.find(l=>l.startsWith('|')&&l.includes('`'+f+
 const KIT=JSON.parse(fs.readFileSync(path.join(DIST,'zone/kit.json'),'utf8')),named=new Set();let kitRows=0
 // the trees are turned so that no branch hangs low over a lane: the turns count through Z.trees and then the kit's own, so they are out of date once a tree comes or goes
 {const n=Z.trees.length+(KIT['+trees']||[]).length;if(Z.turnOf!==n||(Z.turn||[]).some(q=>q[0]<1||q[0]>n))fails.push(`${n} trees, but their turns were worked out for ${Z.turnOf}: run sources/city/tools/tools/treeturn.mjs write`)}
-for(const l of MD.slice(MD.findIndex(l=>l.startsWith('## The kit')),MD.findIndex(l=>l.startsWith('## Pictures')))){const c=l.split('|').map(v=>v.trim());if(c.length<9||!/^`/.test(c[2]))continue
+for(const l of MD.slice(MD.findIndex(l=>l.startsWith('## The kit')),MD.findIndex(l=>l.startsWith('## Cars and trains')))){const c=l.split('|').map(v=>v.trim());if(c.length<9||!/^`/.test(c[2]))continue
  const parts=[...c[2].matchAll(/`([^`]+)`/g)].map(m=>m[1]).slice(1);parts.forEach(v=>named.add(v));kitRows++;const [,what,,src,model,author,licence,link]=c,uid=/[0-9a-f]{32}/.exec(link)?.[0]
  if(licence==='own')continue
  if(licence==='CC0'){if(!link.startsWith('https://polyhaven.com/a/')||!PAGE.includes(link))lost.push('kit '+what+': not in the credits page');continue}
  if(licence!=='CC BY 4.0'||!author)lost.push('kit '+what+': author or licence missing');if(!fs.existsSync(path.join(ROOT,'sources/city',src.replaceAll('`',''))))lost.push('kit '+what+': no source file '+src)
  if(!uid||!PAGE.includes(uid)||!PAGE.includes(author.replaceAll('&','&amp;')))lost.push('kit '+what+': not in the credits page')}
 for(const id in KIT)if(!/^\+/.test(id)&&!named.has(id))lost.push('kit '+id+': no row in docs/city-credits.md')
-if(lost.length)fails.push(...lost);console.log('city models',models.length,'and',kitRows,'rows of the kit, faults',lost.length)
+// the traffic: every kind of car and the train has its full models, a row with author and licence, and a line in the credits page; nothing lies in zone/cars that no row names
+let trafficRows=0
+{const head=f=>{const b=fs.readFileSync(path.join(DIST,'zone',f));return JSON.parse(b.subarray(8,8+b.readUInt32LE(4)))},CARS=path.join(DIST,'zone/cars'),there=fs.readdirSync(CARS),rows=MD.slice(MD.findIndex(l=>l.startsWith('## Cars and trains')),MD.findIndex(l=>l.startsWith('## Pictures'))).map(l=>l.split('|').map(c=>c.trim())).filter(c=>c.length>7&&c[2].startsWith('`')),known=new Set()
+ for(const c of rows){const [,what,files,model,author,licence,link]=c,uid=/[0-9a-f]{32}/.exec(link)?.[0],ids=[...files.matchAll(/`cars\/([a-z0-9]+)\*`/g)].map(m=>m[1]);trafficRows++;ids.forEach(i=>known.add(i))
+  if(licence!=='CC BY 4.0'||!author)lost.push('traffic '+what+': author or licence missing')
+  if(/credits\.html/.test(author)){for(const m of what.matchAll(/(?:Porsche|BMW|Audi|Ford|Mercedes|Lexus|Nissan|Toyota)[^,]*/g))if(!PAGE.includes(m[0].split(' ').slice(1,3).join(' ')))lost.push('traffic '+m[0]+': not in the credits page')}
+  else if(!uid||!PAGE.includes(uid)||!PAGE.includes(author.replaceAll('&','&amp;')))lost.push('traffic '+what+': '+model+' not in the credits page')}
+ const kinds=[...new Set(Object.keys(head('fleet.bin').things).map(n=>n.replace(/_.*/,'')))];if(kinds.length<10)lost.push('traffic: only '+kinds.length+' kinds of cars')
+ for(const id of [...kinds,'train'])if(!known.has(id))lost.push('traffic '+id+': no row in docs/city-credits.md')
+ for(const id of [...kinds,'train_h','train_m'])for(const t of['.car','_s.car'])if(!there.includes(id+t))lost.push('traffic '+id+t+': missing')
+ for(const n of there)if(![...known].some(id=>n===id||n.startsWith(id+'.')||n.startsWith(id+'_')))lost.push('zone/cars/'+n+': nobody names it')}
+if(lost.length)fails.push(...lost);console.log('city models',models.length,'and',kitRows,'rows of the kit,',trafficRows,'of the traffic, faults',lost.length)
 // ================= 7. the kit on the ground: heights in cm, the same places the game reads
 {const FLOOR=/^(vend_|bike|scooter|booth|post|ubox_|bench|bin|bollard|shelter|board|tables|crate|box|bag|pot_|tub|bed|meter|kiosk|stall|clock|lpost|pboard|sign_|[vsp]\d)/,R0={shelter:.9,kiosk:1.4,tables:.6,bed:.8,bench:.5},cut=[];let n=0,far=0
  for(const id in KIT)for(const q of KIT[id]){const x=q[0]/100,z=q[1]/100,y=q[2]/100;if(![x,z,y].every(Number.isFinite)||Math.abs(x)>764||Math.abs(z)>543){far++;continue}

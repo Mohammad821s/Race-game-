@@ -1,0 +1,14 @@
+// What it costs when a kind of car comes in while the game runs: frames with page time between them, all kinds thrown out every few seconds.   node trafhitch.mjs <phone|balanced|high|ultra> <light>
+import {open,race,draw,put,settle} from './game.mjs'
+const [prof='phone',light='night']=process.argv.slice(2),P={phone:{width:844,height:390,dpr:2.5,cpu:6,mobile:true,quality:'Performance'},balanced:{width:844,height:390,dpr:2.5,cpu:4,mobile:true,quality:'Balanced'},high:{quality:'High'},ultra:{quality:'Ultra'}}[prof]
+const g=await open({...P,light,port:+process.env.PORT||8385}),p=g.page
+try{await race(p);await p.evaluate(()=>window.__race.display.camera('normal'));await put(p,[14,-62,180]);await settle(p,8000)
+ const r=await p.evaluate(async()=>{const r=window.__race,R=r.display.dbg.R,gl=R.getContext(),q=r.currentProfile(),k=Math.min(devicePixelRatio,q.scale,Math.sqrt(q.pixels/(innerWidth*innerHeight))),w=Math.round(innerWidth*k),h=Math.round(innerHeight*k),px=new Uint8Array(4),F=window.__zone.stats.fleet,b=r.all[0],N=F.near,wait=()=>new Promise(f=>{const c=new MessageChannel;c.port1.onmessage=f;c.port2.postMessage(0)})
+  for(let i=0;i<60*25;i++)F.update(b.x,b.z,1,b,1/60)
+  const L=[],top=[];let had='',loads=0,last=performance.now(),gaps=[];const until=performance.now()+24000;let next=performance.now()+2500
+  const init=R.initTexture;let tex=0;R.initTexture=t=>{const a=performance.now();init.call(R,t);tex=performance.now()-a}
+  while(performance.now()<until){const steps=[...N.kinds.values()].map(k=>k.steps?.length||0).join();tex=0;const a=performance.now(),gap=a-last;r.display.drive(r.all,1/60,w,h,null,q,0);const c=performance.now();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);const d=performance.now();last=d;const now=[...N.kinds.values()].map(k=>k.steps?.length||0).join(),step=steps!==now;if(step){loads++;const x=steps.split(','),y=now.split(','),i=x.findIndex((v,i)=>v!==y[i]),K=[...N.kinds.values()][Math.max(0,i)];top.push([+(d-a).toFixed(1),K?.id,'left '+y[i],+(c-a).toFixed(1)])}L.push([d-a,c-a,gap,step,tex]);if(performance.now()>next){next+=3000;N.renew()}await wait()}
+  const m=(l,q)=>{const s=[...l].sort((x,y)=>x-y);return s.length?+s[Math.min(s.length-1,Math.floor(s.length*q))].toFixed(1):0},A=L.filter(l=>!l[3]).map(l=>l[0]),B=L.filter(l=>l[3]).map(l=>l[0])
+  top.sort((a,b)=>b[0]-a[0]);return {top:top.slice(0,8).map(v=>v.join(' ')),frames:L.length,loadingFrames:loads,calm:[m(A,.5),m(A,.95),m(A,.995)],loading:[m(B,.5),m(B,.95),m(B,1)],pageBetween:[m(L.map(l=>l[2]),.5),m(L.map(l=>l[2]),.99),m(L.map(l=>l[2]),1)],picture:[m(L.filter(l=>l[4]).map(l=>l[4]),.5),m(L.filter(l=>l[4]).map(l=>l[4]),1)]}})
+ console.log(prof,light,JSON.stringify(r))
+}catch(e){console.log('ERR',e.message.slice(0,400))}finally{const l=g.log.filter(l=>/PAGEERROR|^error/.test(l));if(l.length)console.log(l.slice(0,4).join('\n').slice(0,900));await g.close()}

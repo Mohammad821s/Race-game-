@@ -3,7 +3,8 @@ import fs from 'node:fs'
 import {serve,chromium,GPU} from './lib.mjs'
 export const DIST=(process.env.DIST||'D:/Projects/Race-game-/dist/').replace(/([^/])$/,'$1/')
 export async function open({port=+process.env.PORT||8301,width=1600,height=900,query='',track=8,light='day',quality='High',distance='Normal',car=0,driver='m',camera='normal',count=2,uncapped=true,dpr=1,mobile=false,cpu=0,slow=cpu,fly=false,hook,rain,patch=[]}={}){
- const server=await serve({'/':DIST},port)
+ // OVER: a folder whose files stand in for those of zone/ (cars that are only tried out never lie in the game's own folder)
+ const over=process.env.OVER?Object.fromEntries(fs.readdirSync(process.env.OVER).map(f=>['/zone/'+f,process.env.OVER.replace(/([^/])$/,'$1/')+f])):{},server=await serve({'/':DIST,...over},port)
  const browser=await chromium.launch({channel:'msedge',headless:true,args:[...GPU,...(uncapped?['--disable-gpu-vsync','--disable-frame-rate-limit']:[])]})
  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,serviceWorkers:'block',...(mobile?{isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 13; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36'}:{})}),page=await ctx.newPage()
  const log=[];page.on('console',m=>{const t=m.text();if(['error','warning'].includes(m.type())||t.startsWith('zone'))log.push(m.type()+' '+t.slice(0,3000))});page.on('pageerror',e=>log.push('PAGEERROR '+e.message+'\n'+(e.stack||'').slice(0,900)))
@@ -13,6 +14,8 @@ export async function open({port=+process.env.PORT||8301,width=1600,height=900,q
  await page.route('**/race.js',async r=>{let t=fs.readFileSync(DIST+'race.js','utf8').replace(/\r\n/g,'\n');t=t.replace('function frame(ms){','function frame(ms){\n if(window.__hold){last=ms;requestAnimationFrame(frame);return}')+`\nwindow.__race={display,get all(){return all},get state(){return state},currentProfile,countdown,set state(v){state=v}}`;await r.fulfill({body:t,contentType:'text/javascript'})})
  await page.route('**/scene.js',async r=>{let t=fs.readFileSync(DIST+'scene.js','utf8').replace(/\r\n/g,'\n')
   t=t.replace('return {photo,effects,openGarage,','return {dbg:{R,C,T,get scene(){return scene},get rigs(){return rigs},get composer(){return composer},get dome(){return dome},get sun(){return sun}},photo,effects,openGarage,')
+  // a town that does not come up says why
+  t=t.replace('e=>{done();problem(',"e=>{console.error('LOAD '+(e?.stack||e));done();problem(")
   // the free camera, set last, just before the frame is drawn
   t=t.replace("  if(dome.visible){\n   fade=Math.min(1,fade+dt/1.25)","  if(window.__cam){const k=window.__cam;C.position.set(...k.p);C.lookAt(...k.t);C.fov=k.fov||54;C.near=.12;C.updateMatrixWorld()}\n  if(dome.visible){\n   fade=Math.min(1,fade+dt/1.25)")
   await r.fulfill({body:t,contentType:'text/javascript'})})

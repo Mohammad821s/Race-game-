@@ -1,0 +1,45 @@
+// The full cars as the game loads them:   node fleetfile.mjs <id> [id ..]      in: cars/full/ (fleetfull.mjs)   env OUT (else wt/dist/zone/cars/)
+// <id>.car: 'CAR1', a table, points and corners packed with meshopt.  <id>.0.ktx2 its colours, <id>_d.0.ktx2 how rough, how much metal, which way dents lean.
+// <id>_s...: the same car for a weak phone: about 45,000 triangles, pictures of half the size.
+import fs from 'node:fs'
+import path from 'node:path'
+import {createRequire} from 'node:module'
+import {pathToFileURL} from 'node:url'
+import {MeshoptEncoder,MeshoptSimplifier} from 'file:///D:/Projects/_lod-tools/node_modules/meshoptimizer/index.js'
+await MeshoptEncoder.ready;await MeshoptSimplifier.ready
+const sharp=createRequire('D:/Projects/_lod-tools/x.js')('sharp'),IN='D:/Projects/_shibuya/cars/full/',Z=process.env.OUT||'D:/Projects/_shibuya/wt/dist/zone/cars/',PICS=!process.env.NOPICS,ONLY=!!process.env.ONLYS      // ONLYS=1: just the small pictures again
+fs.mkdirSync(Z,{recursive:true})
+const S={pos:3,nor:3,uv:2,tone:4,make:4},TYPE={pos:Float32Array,nor:Float32Array,uv:Float32Array,tone:Float32Array,make:Uint8Array,ix:Uint32Array}
+export const read=(h,b)=>{const o={};for(const p in h.parts){o[p]={};for(const a in h.parts[p]){const [at,n]=h.parts[p][a],T=TYPE[a];o[p][a]=new T(b.buffer.slice(b.byteOffset+at,b.byteOffset+at+n*T.BYTES_PER_ELEMENT))}}return o}
+// thinned out until n triangles are reached.  The skin of the car (paint) keeps its shape longest; the further it goes, the less the small roundings of little things count
+const both=['Prune','Permissive'],STEPS=[[.001],[.002],[.003,['Prune']],[.005,['Prune']],[.005,both,.7],[.007,both,.45],[.01,both,.3],[.014,both,.2],[.02,both,.14],[.03,both,.1]]
+export function lighter(F,n,steps=STEPS){if(F.ix.length/3<=n)return F
+ const N=F.pos.length/3,ext=MeshoptSimplifier.getScale(F.pos,3)||1,W=9,A=new Float32Array(N*W);for(let i=0;i<N;i++){const kind=F.make[i*4]&63,g=kind===1||kind===10?3:1;for(let c=0;c<3;c++){A[i*W+c]=F.nor[i*3+c]*g;A[i*W+5+c]=F.tone[i*4+c]}A[i*W+3]=F.uv[i*2];A[i*W+4]=F.uv[i*2+1];A[i*W+8]=F.tone[i*4+3]}
+ let ix=F.ix;for(const [e,f,q=1]of steps){if(ix.length/3<=n*1.04)break;const [r]=MeshoptSimplifier.simplifyWithAttributes(ix,F.pos,3,A,W,[.06*q,.06*q,.06*q,1.2,1.2,.15*q,.15*q,.15*q,.1*q],null,Math.floor(n)*3,e/ext,f||[]);if(r.length>=12&&r.length<ix.length)ix=r}
+ return {...F,ix}}
+const oct=(x,y,z)=>{const l=Math.abs(x)+Math.abs(y)+Math.abs(z)||1;x/=l;y/=l;if(z<0){const a=(1-Math.abs(y))*(x>=0?1:-1),b=(1-Math.abs(x))*(y>=0?1:-1);x=a;y=b}return [x,y]}
+function write(file,parts,head){const T={...head,parts:{}},blobs=[];let k=0;for(const p in parts)for(const v of parts[p].pos)k=Math.max(k,Math.abs(v));T.k=+(k*1.0001).toFixed(5)
+ for(const p in parts){const F=parts[p];if(!F.ix.length)continue;const ix=F.ix.slice(),[re,n]=MeshoptEncoder.reorderMesh(ix,true,true),pos=new Int16Array(n*4),nor=new Int16Array(n*2),uv=new Uint16Array(n*2),tone=new Uint8Array(n*4),make=new Uint8Array(n*4)
+  for(let i=0;i<re.length;i++){const o=re[i];if(o===0xffffffff)continue;for(let c=0;c<3;c++)pos[o*4+c]=Math.round(F.pos[i*3+c]/T.k*32767);const l=Math.hypot(F.nor[i*3],F.nor[i*3+1],F.nor[i*3+2])||1,[a,b]=oct(F.nor[i*3]/l,F.nor[i*3+1]/l,F.nor[i*3+2]/l);nor[o*2]=Math.round(a*2047)*16;nor[o*2+1]=Math.round(b*2047)*16;uv[o*2]=Math.round(Math.max(0,Math.min(1,F.uv[i*2]))*65535);uv[o*2+1]=Math.round(Math.max(0,Math.min(1,F.uv[i*2+1]))*65535);for(let c=0;c<4;c++){tone[o*4+c]=Math.round(Math.max(0,Math.min(1,F.tone[i*4+c]))*255);make[o*4+c]=F.make[i*4+c]}}
+  const h=T.parts[p]={n,m:ix.length,at:[]};for(const [a,s]of[[pos,8],[nor,4],[uv,4],[tone,4],[make,4]]){const e=MeshoptEncoder.encodeVertexBufferLevel(new Uint8Array(a.buffer),n,s,3,0);h.at.push(e.length);blobs.push(e)}const e=MeshoptEncoder.encodeIndexBuffer(new Uint8Array(ix.buffer),ix.length,4);h.at.push(e.length);blobs.push(e)}
+ const j=Buffer.from(JSON.stringify(T)),pad=(4-j.length%4)%4,h8=Buffer.alloc(8);h8.write('CAR1',0);h8.writeUInt32LE(j.length+pad,4);const all=Buffer.concat([h8,j,Buffer.alloc(pad,32),...blobs.map(b=>Buffer.from(b))]);fs.writeFileSync(file,all);return [all.length,Object.values(T.parts).map(h=>h.m/3)]}
+// ---- pictures: small kind first (ETC1S), the fine one (UASTC) where that can be told from the original, as in scripts/pack-textures.mjs
+const at=f=>import(pathToFileURL(path.join('D:/Projects/_lod-tools/node_modules/ktx2-encoder/dist',f)).href),quiet={print:()=>{},printErr:()=>{}},basis=await (await at('basis/basis_encoder.js')).default(quiet);basis.initializeBasis()
+const DIST='D:/Projects/Race-game-/dist/',need=createRequire('D:/Projects/_lod-tools/x.js'),BASIS=new Function('require','__dirname','__filename',fs.readFileSync(DIST+'basis/basis_transcoder.js','utf8')+';return BASIS')(need,DIST,''),M=await BASIS({wasmBinary:fs.readFileSync(DIST+'basis/basis_transcoder.wasm')});M.initializeBasis()
+const back=data=>{const f=new M.KTX2File(new Uint8Array(data));try{f.startTranscoding();const d=new Uint8Array(f.getImageTranscodedSizeInBytes(0,0,0,13));f.transcodeImage(d,0,0,0,13,0,-1,-1);return d}finally{f.close();f.delete()}}
+function encode(d,w,{uastc=false,q=255,srgb=true,rdo=1}={}){const e=new basis.BasisEncoder();e.setCreateKTX2File(true);e.setMipGen(true);e.setMipFilter('box');e.setMipScale(1);e.setMipSRGB(srgb);e.setMipRenormalize(false);e.setMipWrapping(false);e.setMipSmallestDimension(1);e.setPerceptual(srgb);(e.setKTX2AndBasisSRGBTransferFunc||e.setKTX2SRGBTransferFunc).call(e,srgb);e.setYFlip(false);e.setUASTC(uastc)
+ if(uastc){e.setPackUASTCFlags(1);e.setKTX2UASTCSupercompression(true);if(rdo){e.setRDOUASTC(true);e.setRDOUASTCQualityScalar(rdo)}}else{e.setQualityLevel(q);(e.setETC1SCompressionLevel||e.setCompressionLevel).call(e,1)}
+ if(e.setSliceSourceImage(0,new Uint8Array(d),w,w,0)===false)throw Error('slice');const o=new Uint8Array(w*w*4*2+65536),n=e.encode(o);e.delete();if(!n)throw Error('encode');return o.slice(0,n)}
+function apart(a,b,w,ch){const t=[];let all=0;for(let y=0;y<w;y+=8)for(let x=0;x<w;x+=8){let s=0;for(let v=y;v<y+8;v++)for(let u=x;u<x+8;u++){const k=(v*w+u)*4;for(const c of ch)s+=(a[k+c]-b[k+c])**2}s/=64*ch.length;all+=s;t.push(s)}t.sort((p,q)=>q-p);return [Math.sqrt(all/t.length),Math.sqrt(t[Math.floor(t.length*.01)])]}
+// half the size, every channel for itself: sharp would multiply the colours with alpha when it shrinks four channels at once, and in these pages alpha is no opacity but how much paint, metal or light is there
+const LIN=Float64Array.from({length:256},(_,v)=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}),ENC=v=>Math.round((v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055)*255)
+const half=(d,w,srgb=true)=>{const h=w/2,o=Buffer.alloc(h*h*4);for(let y=0;y<h;y++)for(let x=0;x<h;x++){const a=(y*2*w+x*2)*4,b=a+4,c=a+w*4,e=c+4,q=(y*h+x)*4;for(let k=0;k<4;k++)o[q+k]=srgb&&k<3?ENC((LIN[d[a+k]]+LIN[d[b+k]]+LIN[d[c+k]]+LIN[d[e+k]])/4):Math.round((d[a+k]+d[b+k]+d[c+k]+d[e+k])/4)}return o}
+const four=async(c,a)=>{const {data,info}=await sharp(c).removeAlpha().raw().toBuffer({resolveWithObject:true}),m=await sharp(a).extractChannel(0).raw().toBuffer(),n=info.width*info.height,o=Buffer.alloc(n*4);for(let i=0;i<n;i++){o[i*4]=data[i*3];o[i*4+1]=data[i*3+1];o[i*4+2]=data[i*3+2];o[i*4+3]=m[i]}return [o,info.width]}
+// the limits of scripts/pack-textures.mjs: 3.4 on the whole, 9 at the worst place
+function best(d,w,levels=[180,255]){let o,q;for(const l of levels){o=encode(d,w,{q:l});q=apart(d,back(o),w,[0,1,2,3]);if(q[0]<3.4&&q[1]<9)return [o,q]}for(const rdo of[3.5,1]){o=encode(d,w,{uastc:true,rdo});q=apart(d,back(o),w,[0,1,2,3]);if(q[0]<3.4&&q[1]<9)break}return [o,q]}
+export {write,four,half,best,encode,apart,back}
+if(process.argv[1]?.endsWith('fleetfile.mjs'))for(const id of process.argv.slice(2)){const t0=Date.now(),h=JSON.parse(fs.readFileSync(IN+id+'.json','utf8')),F=read(h,fs.readFileSync(IN+id+'.bin')),log=[]
+ if(!ONLY){log.push('full',...write(Z+id+'.car',F,{picture:h.picture,fine:h.fine}));const cut=45000/Math.max(45000,F.body.ix.length/3+F.glass.ix.length/3);log.push('phone',...write(Z+id+'_s.car',{body:lighter(F.body,F.body.ix.length/3*cut),glass:lighter(F.glass,F.glass.ix.length/3*cut),wheel:lighter(F.wheel,2600)},{picture:h.picture,fine:h.fine}))}
+ if(PICS&&h.picture){const [d,w]=await four(IN+id+'_c.png',IN+id+'_a.png');if(!ONLY){const [o,q]=best(d,w);fs.writeFileSync(Z+id+'.0.ktx2',o);log.push('colours',o.length>>10,'KB apart',q.map(v=>v.toFixed(1)).join('/'))}const [s]=best(half(d,w),w/2,[200,255]);fs.writeFileSync(Z+id+'_s.0.ktx2',s);log.push(s.length>>10)
+  if(h.fine){const [e,v]=await four(IN+id+'_d.png',IN+id+'_m.png');let u=[];if(!ONLY){u=encode(e,v,{uastc:true,srgb:false,rdo:1.5});fs.writeFileSync(Z+id+'_d.0.ktx2',u)}const y=encode(half(e,v,false),v/2,{uastc:true,srgb:false,rdo:2});fs.writeFileSync(Z+id+'_sd.0.ktx2',y);log.push('surface',u.length>>10,y.length>>10,'KB',ONLY?'':apart(e,back(u),v,[0,1,2,3]).map(v=>v.toFixed(1)).join('/'))}}
+ console.log(id,((Date.now()-t0)/1000).toFixed(0)+' s',...log.map(v=>Array.isArray(v)?v.join('+'):v))}
