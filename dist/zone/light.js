@@ -2,7 +2,16 @@
 // from walls and streets, and at night the glow of every sign and shop. One picture in space (4 m, 20 heights over the ground), read by every material of the town.
 import * as T from 'three'
 export const LV=20,COLS=5
-export const G={skyVol:{value:null},extVol:{value:null},footMap:{value:null},stoneMap:{value:null},volBox:{value:new T.Vector4()},footBox:{value:new T.Vector4()},extGain:{value:new T.Vector3()},zLamps:{value:new T.Vector3()},cityHaze:{value:new T.Vector4(0,0,0,0)},hazeDir:{value:new T.Vector3(0,1,0)}}
+export const G={skyVol:{value:null},extVol:{value:null},footMap:{value:null},stoneMap:{value:null},volBox:{value:new T.Vector4()},footBox:{value:new T.Vector4()},extGain:{value:new T.Vector3()},zLamps:{value:new T.Vector3()},cityHaze:{value:new T.Vector4(0,0,0,0)},hazeDir:{value:new T.Vector3(0,1,0)},skyAll:{value:null}}
+// The sky as rough things see it: the most blurred step of the scene's own light, laid out flat on 32 x 32 points (a sphere folded to a square). One look at it stands in for a long way through three's packed cube.
+let disc=null
+export function skyPicture(R,env){
+ if(!env)return
+ disc||=(()=>{const t=new T.WebGLRenderTarget(32,32,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:false}),m=new T.ShaderMaterial({uniforms:{envMap:{value:null}},vertexShader:'varying vec2 at;void main(){at=uv*2.-1.;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D envMap;varying vec2 at;
+  #include <cube_uv_reflection_fragment>
+  void main(){vec3 d=vec3(at.x,1.-abs(at.x)-abs(at.y),at.y);if(d.y<0.)d.xz=(1.-abs(d.zx))*vec2(d.x>=0.?1.:-1.,d.z>=0.?1.:-1.);gl_FragColor=vec4(textureCubeUV(envMap,normalize(d),1.).rgb,1.);}`,depthTest:false,depthWrite:false,toneMapped:false}),S=new T.Scene();S.add(Object.assign(new T.Mesh(new T.PlaneGeometry(2,2),m),{frustumCulled:false}));return {t,m,S,C:new T.Camera()}})()
+ const was=R.getRenderTarget(),auto=R.autoClear;disc.m.envMap=env;disc.m.uniforms.envMap.value=env;R.setRenderTarget(disc.t);R.autoClear=true;R.render(disc.S,disc.C);R.setRenderTarget(was);R.autoClear=auto;G.skyAll.value=disc.t.texture
+}
 const V={x:-621.5,z:-398.1,w:311,h:200,cell:4,gw:1243,gh:796}
 async function pixels(name){const r=await fetch('zone/'+name);if(!r.ok)throw Error(name+' '+r.status);const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=b.width;c.height=b.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0);const d=g.getImageData(0,0,b.width,b.height);b.close();return d}
 function volume(data,n,format){const t=new T.Data3DTexture(data,V.w,V.h,LV);Object.assign(t,{format,type:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,unpackAlignment:1,generateMipmaps:false});t.needsUpdate=true;t.userData={bytes:data.length};return t}
@@ -23,7 +32,7 @@ export async function townLight(kind){
 }
 // ---- what the shaders share.  zoneOpen: share of the sky a face sees; zoneBack: what comes back from the town (sun by day, signs by night); zoneMirror: what a shiny thing shows
 export const LIGHT=`
-uniform highp sampler3D skyVol,extVol;uniform sampler2D footMap;uniform vec4 volBox,footBox,cityHaze;uniform vec3 extGain,hazeDir,zLamps;
+uniform sampler2D skyAll;uniform highp sampler3D skyVol,extVol;uniform sampler2D footMap;uniform vec4 volBox,footBox,cityHaze;uniform vec3 extGain,hazeDir,zLamps;
 vec4 zSky4;vec3 zExt;vec3 zSide;
 float zoneFoot(vec2 p){return texture2D(footMap,(p-footBox.xy)*footBox.zw).g*30.-9.;}
 void zoneRead(vec3 p){float h=max(p.y-zoneFoot(p.xz),-.9);vec3 q=vec3((p.xz-volBox.xy)*volBox.zw,log2(1.+(h+1.)*.125)/4.95);zSky4=texture(skyVol,q);zExt=texture(extVol,q).rgb;

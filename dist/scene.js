@@ -33,7 +33,8 @@ import {createSea} from './sea.js'
 import {profiles,distanceScale} from './quality.js'
 import {D,applyDistances,photoDistances,measureView,look as lookAhead} from './distances.js'
 import {town,cityEye,cityMood} from './zone/tokyo.js'
-import {townLit} from './zone/walls.js'
+import {townLit,thrift} from './zone/walls.js'
+import {skyPicture} from './zone/light.js'
 let freeLift=0
 // The arm the race camera hangs on (solid.js).
 const arm=boom(),aimAt=new T.Vector3(),NONE=[]
@@ -365,7 +366,7 @@ export function graphics(el){
      const tm=wetMat.uniforms.textureMatrix.value;was.copy(tm);streets.visible=false
      // High and Ultra mirror the town itself in every weather; Balanced leaves the houses out of a dry road by day (land.js then shows
      // their light instead). What lies on the ground is never in the mirror.
-     const all=tier>1||!day||forecast.rain,plain=S.children.filter(o=>o.visible&&(all?/^zone (ground|paint|prop|wires|shade)/:/^(zone |flora |oak_)/).test(o.name));cityEye.houses(all)
+     const all=tier>1||!day||forecast.rain,plain=S.children.filter(o=>o.visible&&(all?/^zone (ground|paint|prop|wires|shade|trim|extra)/:/^(zone |flora |oak_)/).test(o.name));cityEye.houses(all)
      for(const o of plain)o.visible=false
      try{run.apply(this,args)}finally{streets.visible=true;for(const o of plain)o.visible=true}
      // The mirror thinks the road lies at its own height: taken out again, so every street point looks up its own reflection.
@@ -374,6 +375,7 @@ export function graphics(el){
    grass.position.y-=9;postLight=basic(0xffedce);decor=()=>{}
    grass.material.dispose();grass.material=new T.MeshStandardMaterial({color:0x98a0a4,roughness:1})
    const detail=mobileWeather?{phone:true,frames:12,tree:128,bush:64}:{frames:[16,16,24,24][tier],tree:[128,192,256,256][tier],bush:64};let move=()=>{}
+   thrift(!!detail.phone||tier<2)
    ;(S.userData.loads||=[]).push(loadZone(),town(S,R,tier,detail,()=>sunDir,{night:!day,road:{material:wetMat,group:streets}}).then(f=>{move=f}))
    weather=(x,z,t,y,car,dt)=>move(x,z,car,dt);rain=precipitation(S);return
   }
@@ -465,7 +467,7 @@ export function graphics(el){
    scene.fog.color.set(look.fog).lerp(new T.Color(course.color),day?tint*(1-.6*forecast.cloud):tint*.25);scene.fog.density=look.fogDensity
    airColour(look,scene.fog.color,scene.fog.color);farAir.copy(scene.fog.color)
    dome.material.uniforms.thick.value=airBlend(look)
-   if(course.free)cityMood(look,sunDir,forecast.cloud)
+   if(course.free){cityMood(look,sunDir,forecast.cloud);skyPicture(R,scene.environment)}
    // Marina nights moved to the photo sky with a brighter exposure. The dry road keeps its
    // v16.10 tone there; the wet look takes over as rain builds.
    const wetNight=T.MathUtils.smoothstep(forecast.rain,0,.45)

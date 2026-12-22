@@ -21,6 +21,11 @@ class Mesh{
   o.position=cp(Float32Array,this.p);yield;o.normal=cp(Int8Array,this.n,Math.round);yield;o.uv=cp(Float32Array,this.u);yield
   o.tone=cp(Uint8Array,this.c,v=>Math.max(0,Math.min(255,Math.round(v))));yield;o.index=cp(n>65535?Uint32Array:Uint16Array,this.i);return o}
 }
+// Signs and what holds them: pictures and lamps are seen from far, the thin sides, tops and brackets only from near by, so those go to a part of their own (trim).
+class Boards extends Mesh{
+ constructor(trim){super();this.trim=trim}
+ quad(a,b,c,d,n,uv,col,layer){const s=(p,q)=>(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(layer===30&&this.trim&&Math.min(s(a,b),s(a,d))<.36)this.trim.quad(a,b,c,d,n,uv,col,layer);else super.quad(a,b,c,d,n,uv,col,layer)}
+}
 const rand=s=>{s=(s*48271+11)%2147483647||7;return ()=>(s=(s*16807)%2147483647)/2147483647}
 const TINT=[[1,1,1],[1.04,1.02,.97],[.94,.95,.97],[1.05,.98,.9],[.88,.88,.9],[.97,.93,.86],[.8,.8,.82],[.72,.7,.68],[.9,.84,.76],[.66,.66,.68]]
 // Splits every edge longer than L (or one the hill bends away from: the paint lies 3 cm over the street and must not sink into it), the same way on both sides of it, so the ground can follow the hills without cracks.
@@ -42,7 +47,7 @@ function* refine(V,I,Lm,out,H){
   if(out.length-last>3000){last=out.length;yield}
  }
 }
-const PARTS=['walls','extra','ground','road','signs']
+const PARTS=['walls','extra','ground','road','signs','trim']
 // What a part that is not wanted this time writes into: nothing. The building code runs the same either way, so its dice fall the same.
 const NOWHERE={get p(){return {length:0}},i:{push(){}},v(){},quad(){},s:0}
 const hills=new WeakMap(),H_=zone=>{let h=hills.get(zone);if(!h)hills.set(zone,h=terrain(zone.terrain));return h}
@@ -110,8 +115,8 @@ export function buildRing(zone,{detail=true,step=9}={}){
 const cell16=(i,l,w=l)=>[GROUND.lids,i%4/4,(i>>2)/4,i%4/4+.25,(i>>2)/4+.25,l,w],MARK={20:[GROUND.marks,0,0,.25,1,5.2,1.3],21:[GROUND.marks,.25,0,.5,.5,3.6,1.5],22:[GROUND.marks,.25,.5,.5,1,3.6,1.5],23:[GROUND.marks,.5,0,.75,.5,4.8,2],24:[GROUND.marks,.5,.5,.75,1,4.8,2],25:[GROUND.marks,.75,0,1,.5,4.8,2],26:[GROUND.marks,.75,.5,1,1,2.6,1.1]}
 ;[.92,.92,.92,.92,.92,.92,.92,.6,1.3,1.3,.62,.62,3,2.2,1.6,4].forEach((l,i)=>{MARK[i]=cell16(i,l,i===15?2.2:l)})
 export function buildPaint(zone,marks=[]){
- const H=H_(zone),m=new Mesh,up=[0,1,0],WHITE=[.98,.98,.98]
- const lie=(X,Z,a,l,w,lift,uv,col,layer,most=1.1)=>{const s=Math.sin(a),c=Math.cos(a),h=l/2,k=w/2,q=(u,v)=>{const px=X+s*u+c*v,pz=Z-c*u+s*v;return [px,H(px,pz)+lift,pz]}
+ const H=H_(zone),parts=new Map,at=(x,z)=>{const k=(x<0?0:1)+(z<0?0:2);let p=parts.get(k);if(!p)parts.set(k,p=new Mesh);return p},up=[0,1,0],WHITE=[.98,.98,.98]
+ const lie=(X,Z,a,l,w,lift,uv,col,layer,most=1.1)=>{const m=at(X,Z),s=Math.sin(a),c=Math.cos(a),h=l/2,k=w/2,q=(u,v)=>{const px=X+s*u+c*v,pz=Z-c*u+s*v;return [px,H(px,pz)+lift,pz]}
   const N=h>.65&&Math.abs(H(X,Z)-(q(-h,0)[1]+q(h,0)[1])/2+lift)>.008?Math.ceil(l/most):1   // long things follow the hill
   for(let i=0;i<N;i++){const f=i/N,g=(i+1)/N,u=-h+l*f,t=-h+l*g;m.quad(q(u,-k),q(u,k),q(t,k),q(t,-k),up,uv(f,g),col,layer)}}
  const put=([x,z,a,kind,size])=>{const [layer,u0,v0,u1,v1,l,w]=MARK[kind],k=size/100;lie(x/100,z/100,a/1000,l*k,w*k,kind===8||kind===9?.15:kind<16?.018:.034,(f,g)=>[[u0,v1+(v0-v1)*f],[u1,v1+(v0-v1)*f],[u1,v1+(v0-v1)*g],[u0,v1+(v0-v1)*g]],WHITE,layer)}
@@ -120,7 +125,7 @@ export function buildPaint(zone,marks=[]){
  for(const q of marks)if(q[3]>=16)put(q)
  // yellow lines for the blind: bars along the way, studs where one has to stop
  for(const [x,z,a,l,w]of zone.tact||[]){const s=Math.sin(a),c=Math.cos(a),n=Math.max(1,Math.round(l/.6)),bars=l>1.4;for(let i=0;i<n;i++){const u=-l/2+(i+.5)*l/n,v=bars&&i&&i<n-1?.5:0;lie(x+s*u,z-c*u,a,l/n,w,.163,()=>[[0,v+.5],[w/1.2,v+.5],[w/1.2,v],[0,v]],[.98,.98,.98],GROUND.tactile)}}
- return m.pack()
+ return [...parts.values()].filter(m=>m.i.length).map(m=>m.pack())
 }
 const FOLD=l=>l<5||l===GROUND.kerb
 // The same rule along one straight kerb: its face bends where the road beside it bends.
@@ -143,7 +148,8 @@ const GY={asphalt:0,sett:0,pave:.13,gravel:.12,grass:.17,kerb:.135,flower:.2}
 export function* buildChunk(zone,cell,{detail=true,step=9,want=null,note=null}={}){
  const H=H_(zone),up=[0,1,0],lights=[],cs=state(cell.key),keep=k=>!want||want[k]
  const ch={key:cell.key,x:cell.x,z:cell.z,top:0,solid:!want||want.extra?[]:null,note}
- for(const k of['walls','extra','ground','signs'])ch[k]=keep(k)?new Mesh:NOWHERE
+ for(const k of['walls','extra','ground'])ch[k]=keep(k)?new Mesh:NOWHERE
+ ch.trim=keep('signs')?new Mesh:null;ch.signs=keep('signs')?new Boards(ch.trim):NOWHERE
  for(const n of cell.b){building(ch,zone.buildings[n],cs,lights,detail,H,zone.doors?.[n]);yield}
  for(const k of['walls','extra','signs'])ch[k].s=0
  // ---- ground, laid on the hills
@@ -196,7 +202,7 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null,note=null}={
  }
  yield
  const o={key:ch.key,x:ch.x,z:ch.z,top:ch.top,lights,solid:ch.solid}
- for(const k of['walls','extra','ground','signs'])if(ch[k]!==NOWHERE&&ch[k].i.length){o[k]=yield* ch[k].packing();yield}
+ for(const k of['walls','extra','ground','signs','trim'])if(ch[k]&&ch[k]!==NOWHERE&&ch[k].i.length){o[k]=yield* ch[k].packing();yield}
  return o
 }
 const finish=g=>{let r;do r=g.next();while(!r.done);return r.value}

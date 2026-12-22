@@ -2,7 +2,7 @@
 // brought to one file of points and one shared picture (tools: kit.mjs), so that any mix of them is drawn in one go.
 import * as T from 'three'
 import {MeshoptDecoder} from '../meshopt_decoder.module.js'
-import {U,sunlit} from './walls.js'
+import {U,sunlit,leaning} from './walls.js'
 import {knocking} from './knock.js'
 // kit.bin: 'KIT1', length of the table, table (what is where), then points and corners of every thing, near and far
 export async function readKit(url='zone/kit.bin'){
@@ -17,7 +17,7 @@ export async function readKit(url='zone/kit.bin'){
 }
 // One material for all of it.  tone: colour of plain faces.  make: what it is (0 plain, 1 painted in the colour of the single thing, 2 cut out of its picture, 3 a lamp), how rough, how much metal, which page.
 export function kitMaterial(pages,{glow=1}={}){
- const m=new T.MeshStandardMaterial({roughness:1,metalness:0,side:T.DoubleSide});m.customProgramCacheKey=()=>'town-kit'
+ const m=new T.MeshStandardMaterial({roughness:1,metalness:0,side:T.DoubleSide});const lean=leaning()?'L':'';m.customProgramCacheKey=()=>'town-kit'+lean
  m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,{kitMap:{value:pages},zNight:U.zNight,zWet:U.zWet,kitGlow:{value:glow}})
   sh.vertexShader='attribute vec4 tone,make;varying vec3 vTone;flat varying vec4 vMake;varying vec2 vPic;\n'+sh.vertexShader.replace('#include <color_vertex>',`vTone=tone.rgb;vMake=make;vPic=uv;

@@ -136,7 +136,7 @@ export function building(ch,b,cs,lights,detail,H,door){
    const strip=(f0,f1,o,y0,y1,ink)=>{face(S,Pt(f1,o),Pt(f0,o),y0,y1,n,ZERO,ink,20)}
    // a ledge or a canopy
    const ledge=(f0,f1,y,th,out,col=[.82,.82,.84],lay=L.blank)=>{const p=Pt(f1,out),q=Pt(f0,out),s=Pt(f0,0),t=Pt(f1,0),u=(f1-f0)*l/W;if(out>.5)solid(p,q,s,t,y,y+th);x.quad([p[0],y,p[1]],[q[0],y,q[1]],[q[0],y+th,q[1]],[p[0],y+th,p[1]],n,[[0,.3],[u,.3],[u,.3+th/3.3],[0,.3+th/3.3]],col,lay);x.quad([q[0],y+th,q[1]],[s[0],y+th,s[1]],[t[0],y+th,t[1]],[p[0],y+th,p[1]],[0,1,0],[[0,0],[0,out/3],[u,out/3],[u,0]],col,L.roofslab);x.quad([p[0],y,p[1]],[t[0],y,t[1]],[s[0],y,s[1]],[q[0],y,q[1]],[0,-1,0],[[0,0],[0,out/3],[u,out/3],[u,0]],col.map(v=>v*.75),L.roofslab)
-    for(const [f,s2]of[[f0,1],[f1,-1]]){const e=Pt(f,out),i0=Pt(f,0),q2=s2>0?[e,i0]:[i0,e];x.quad([q2[0][0],y,q2[0][1]],[q2[1][0],y,q2[1][1]],[q2[1][0],y+th,q2[1][1]],[q2[0][0],y+th,q2[0][1]],[tx*s2,0,tz*s2],[[0,.3],[out/W,.3],[out/W,.4],[0,.4]],col,lay)}}
+    if(out>.3)for(const [f,s2]of[[f0,1],[f1,-1]]){const e=Pt(f,out),i0=Pt(f,0),q2=s2>0?[e,i0]:[i0,e];x.quad([q2[0][0],y,q2[0][1]],[q2[1][0],y,q2[1][1]],[q2[1][0],y+th,q2[1][1]],[q2[0][0],y+th,q2[0][1]],[tx*s2,0,tz*s2],[[0,.3],[out/W,.3],[out/W,.4],[0,.4]],col,lay)}}
    const art=(k,n)=>SG[k][seq(k,SG[k].length)],board=k=>{const a=SG.H[k]||SG.H.misc;return a[seq('h'+k,a.length)]},floorY=q=>yg+g+q*(top-yg-g)/floors
    // ---- corners at the crossing with a face of their own
    const corner=CORNER[b.id]?.[i]
