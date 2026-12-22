@@ -184,7 +184,7 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-**v16.56 · whole car**: the car keeps its body when it comes back to the city from a race (`scripts/three-patch.mjs`, change 4; check `scripts/perf/back.mjs`). Undo: tag `checkpoint-v16.55`.
+**v16.56 · whole car** (Pages 471ea4f, 752 files verified): the car keeps its body when it comes back to the city from a race (`scripts/three-patch.mjs`, change 4; check `scripts/perf/back.mjs`). Undo: tag `checkpoint-v16.55`.
 **v16.55 · pin and route** (Pages 4c9ead7, 752 hosted files verified): a pin on the full city map, a line along the roads on both maps, the next turn at the top left (`zone/route.js`, `scripts/route-check.mjs`); no green carriage in the plaza. Undo: tag `checkpoint-v16.54`.
 **v16.54 · bright streets** (Pages 478902b, 751 hosted files verified): grey tar in the shade by day (`LIFT`), Balanced mirrors the houses too. Undo: tag `checkpoint-v16.53`.
 **v16.53 · mirror roads** (Pages 7b3780e): the dry road of the city mirrors exactly like the race tracks by day and at sunset (the owner's orders E and G; `SHINE` in `zone/tokyo.js`), night unchanged. A dull road needs his yes. Undo: tag `checkpoint-v16.52`.

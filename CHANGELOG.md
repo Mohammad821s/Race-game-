@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.56 whole car published (main merge 9bfa3ff, Pages 471ea4f). The return-to-city check and 64 scenery comparisons passed. The live label and all 752 files matched on retry after WorkerPool.js was temporarily unavailable.
+
 - 2026-12-22 v16.56 whole car, branch `car-body` from v16.55. Claude, a fault found while testing the traffic: after a race, back in the city, the player's car had no body, only its window frames, lamps and driver (seen by day and in rain at night, on Balanced and Performance). It came with the town's light on the cars in v16.50: v16.49 passes the new check, v16.51 and v16.55 fail it.
   - Cause: three.js keeps one set of shader values for a material, the one of the shader built last, but uses shaders it built before again. In the city a car wears the town's light. After the garage and a race it got its old town shader back, with the values of the track: 14 pictures and numbers were missing, two kinds of picture shared one place, and WebGL refuses such a draw (`GL_INVALID_OPERATION`, 256 times).
   - Repair: fourth change in `scripts/three-patch.mjs`: a new set takes over what the set before it held and it lacks itself. Costs nothing per picture. It also covers rain on a car in a second wet race.
