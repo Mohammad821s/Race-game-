@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.52 calm city published. Main merge e719104 and Pages 18f8d97. Release checks passed, including 64 scenery comparisons. The live label and all 751 hosted files matched.
+
 - 2026-12-22 v16.52 calm city, branch `city-calm` from v16.51. Claude, the same overnight order. The town stands still while you drive: nothing flickers, jumps or sparkles. How it is made: `docs/city-look.md`.
   - Flicker: walls of two houses lay in one plane (Mark City and its neighbour 349 m2, Shibuya Beam, a shop block 56 m2: map data, `zone.json`), so did flags, signs and ledges. All moved apart. Deep window frames no longer fall into combs, and no pane throws a spark of 450 times white back at the night (limits in `walls.js` and `kit.js`).
     Measured with the car creeping 1 mm a picture: a third of the places over the limit before, 2 of 470 now (the edge of a window frame seen close up).

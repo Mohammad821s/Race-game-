@@ -184,7 +184,7 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-**v16.52 · calm city** (2026-12-22, the owner's overnight order; publishing: Codex): nothing flickers, jumps or sparkles in the town any more, signs readable at night, no loose leaves. New rule in the city check: no wall or sign in one plane with another (`scripts/city-faces.mjs`). The dry road by day keeps
+**v16.52 · calm city** (2026-12-22, the owner's overnight order, live on Pages 18f8d97, 751 hosted files verified): nothing flickers, jumps or sparkles in the town any more, signs readable at night, no loose leaves. New rule in the city check: no wall or sign in one plane with another (`scripts/city-faces.mjs`). The dry road by day keeps
 its mirror (the owner's orders E and G; a matt one waits as `sources/city/tools/py/mattroad.py` for his yes). Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.51`.
 **v16.51 · first flight**: opening flight over the crossing (`zone/flight.js`, `?noflight`), houses built beside the page in a worker (`zone/builder.js`), no branches low over the lanes. Undo: tag `checkpoint-v16.50`.
 **v16.50 · new tokyo** (2026-12-22; Pages a8c7b7c, 748 files verified): the look of the whole open world built anew, the map unchanged. **Read `docs/city-look.md` before any work on the city** (how each part is made, rules that
