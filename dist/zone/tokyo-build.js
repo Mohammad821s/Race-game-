@@ -160,7 +160,7 @@ export function* buildChunk(zone,cell,{detail=true,step=9,want=null,note=null}={
  // ---- everything raised (decks.py): one surface per deck, barriers along its outer edge only, stairs, tracks, and their columns
  if(keep('ground'))raisedGround(zone,cell,ch.ground)
  if(keep('walls')){
-  raised(zone,cell,ch.walls,H,detail);yield
+  raised(zone,cell,ch.walls,H,detail,ch.signs);yield
   for(const n of cell.pill){
    const [x,z,top,wd,a,k]=zone.pill[n],w=ch.walls,y0=H(x,z)-1,s=Math.sin(a),c=Math.cos(a),thin=k==='foot'||k==='col'||k==='ad',hx=thin?.35:wd/2,hz=thin?.35:.9
    // a column with posters, lit from inside
@@ -219,7 +219,7 @@ function raisedGround(zone,cell,g){
   for(let e=0;e<5;e++){const u=k+e*2;g.i.push(u,u+1,u+2,u+1,u+3,u+2)}}
  for(let q=0;q<cell.roofs.length;q+=2){const r=zone.roofs[cell.roofs[q]],i=cell.roofs[q+1];T([0,1,2].map(j=>{const a=r.i[i+j]*2;return [r.v[a]/100,r.y/100,r.v[a+1]/100]}),GROUND[r.k],[1,1,1])}
 }
-function raised(zone,cell,w,H,detail){
+function raised(zone,cell,w,H,detail,S){
  const up=[0,1,0],flip=q=>[q[1],q[0],q[3],q[2]],U=(l,h,s=3)=>[[0,0],[l/W,0],[l/W,h/s],[0,h/s]]
  // a wall between two points, looking away from the deck: heights at a and at b
  const face=(a,b,a0,a1,b0,b1,n,col,layer,back)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),N=back?[-n[0],0,-n[2]]:n,q=[[a[0],a0,a[1]],[b[0],b0,b[1]],[b[0],b1,b[1]],[a[0],a1,a[1]]],u=layer===L.pier?U(l,Math.max(a1-a0,b1-b0)):[[0,0],[l/W,0],[l/W,1],[0,1]];w.quad(...(back?q:flip(q)),N,u,col,layer)}
@@ -231,7 +231,13 @@ function raised(zone,cell,w,H,detail){
   else if(k===1){const e=d.e,a=[e[i]/100,e[i+1]/100],b=[e[i+3]/100,e[i+4]/100],ya=e[i+2]/100,yb=e[i+5]/100,f=e[i+6],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.03)continue
    const n=[(b[1]-a[1])/l,0,-(b[0]-a[0])/l]
    if(f===3){face(a,b,H(...a)-1,ya-.02,H(...b)-1,yb-.02,n,[.92,.92,.9],L.pier);continue}
-   if(f===2)face(a,b,H(...a)-1,ya,H(...b)-1,yb,n,[.95,.95,.92],L.pier)
+   if(f===2){face(a,b,H(...a)-1,ya,H(...b)-1,yb,n,[.95,.95,.92],L.pier)
+    // the wall beside the tracks: a painted stripe along its foot, framed posters, now and then a mural
+    if(S&&S!==NOWHERE&&l>5){const ga=H(...a)+.13,gb=H(...b)+.13,room=Math.min(ya-ga,yb-gb),at=(t,o)=>[a[0]+(b[0]-a[0])*t+n[0]*o,a[1]+(b[1]-a[1])*t+n[2]*o],O=[[0,0],[0,0],[0,0],[0,0]],k=Math.round(i/7),north=a[1]<0
+     const flat=(t0,t1,y0,y1,z0,z1,o,uv,col,code)=>{const p=at(t1,o),q=at(t0,o);S.quad([p[0],y0,p[1]],[q[0],z0,q[1]],[q[0],z1,q[1]],[p[0],y1,p[1]],n,uv,col,code)},pic=(t,wd,ht,y,ar,g)=>{const base=ga+(gb-ga)*t+y,d=wd/2/l,e=.07/l,[x0,y0,w0,h0]=ar,u=[x0/SG.W[0],1-(y0+h0)/SG.W[1],(x0+w0)/SG.W[0],1-y0/SG.W[1]];flat(t-d-e,t+d+e,base-.07,base+ht+.07,base-.07,base+ht+.07,.045,O,[.13,.13,.14],30);flat(t-d,t+d,base,base+ht,base,base+ht,.07,[[u[0],u[1]],[u[2],u[1]],[u[2],u[3]],[u[0],u[3]]],[g,g,g],0)}
+     if(room>2.4){flat(0,1,gb+.42,gb+.98,ga+.42,ga+.98,.03,O,north?[.1,.3,.42]:[.6,.26,.12],30);flat(0,1,gb+1.06,gb+1.16,ga+1.06,ga+1.16,.03,O,[.82,.81,.77],30)}
+     if(room>4.3&&k%6===2){const ar=SG.Q[(k/6|0)%SG.Q.length],ht=Math.min(room-1.7,5);pic(.5,ht*ar[2]/ar[3],ht,1.35,ar,.85)}
+     else if(room>3.7&&k%6!==5)for(let j=0;j<3;j++){if((k*3+j)%7===4)continue;pic(.2+j*.3,1.36,1.94,1.42,SG.P[(k*5+j*2)%SG.P.length],.9)}}}
    else face(a,b,ya-gd,ya,yb-gd,yb,n,d.k==='foot'?[.95,.95,.97]:[1,1,1],L.girder)
    if(f){face(a,b,ya,ya+par,yb,yb+par,n,[1,1,1],skin);face(a,b,ya,ya+par,yb,yb+par,n,[.9,.9,.9],skin,true)}}
   else{const l=d.m[Math.floor(i/1e5)],a=l[i%1e5],b=l[i%1e5+1],p=[a[0]/100,a[1]/100],r=[b[0]/100,b[1]/100],s=Math.hypot(r[0]-p[0],r[1]-p[1])||1,n=[(r[1]-p[1])/s,0,-(r[0]-p[0])/s];face(p,r,a[2]/100,a[2]/100+.9,b[2]/100,b[2]/100+.9,n,[.9,.9,.9],L.pier);face(p,r,a[2]/100,a[2]/100+.9,b[2]/100,b[2]/100+.9,n,[.9,.9,.9],L.pier,true)}

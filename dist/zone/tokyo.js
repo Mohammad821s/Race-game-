@@ -116,7 +116,7 @@ function mesh(pack,material,name){
 // nothing at that range, so it loads out to there. DETAIL (roof machines, signs) only draws inside the sign range of
 // each tier, so it loads just past it. Unloading waits for a wider margin so a chunk on the edge does not come and go.
 const SYNC=110,BODY_MORE=40,BODY_KEEP=250,DETAIL_MORE=40,DETAIL_KEEP=150,BUDGET=[4,6,8,10]
-const BODY=['walls','ground'],DETAIL=['extra','signs']
+const BODY=['walls','ground'],DETAIL=['extra','signs'],TAR={day:1.4,sunset:1.8,night:1.7}   // how bright the tar of the streets is painted
 export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const low=q.has('small')||detail.phone||tier===0,w=low?1024:2048,s=low?'_s':'',size=Number(q.get('chunk')||250)
  const t0=performance.now(),kit=Promise.all([readKit(),fetch('zone/kit.json').then(r=>r.json()),strip(low?'kit_s':'kit',low?1024:2048,low?1024:2048,2,true)]),Z=await zoneData(),t1=performance.now(),H=terrain(Z.terrain)
@@ -125,7 +125,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  Object.assign(anime,{colorSpace:T.SRGBColorSpace,anisotropy:4});stats.texture+=sized(anime)
  atlas.addEventListener('dispose',()=>anime.dispose())
  Object.assign(atlas,{colorSpace:T.SRGBColorSpace,anisotropy:8});stats.texture+=sized(atlas)
- U.zNight.value=night?1:0;stats.texture+=light.bytes
+ U.zNight.value=night?1:0;U.tar.value=TAR[night?'night':sunDir().y<.25?'sunset':'day'];stats.texture+=light.bytes
  ;(S.userData.fillSolids||=[]).push(space=>solidTown(space,Z,H))
  const facade=facadeMaterial(fc,fn,rooms,{relief:!low&&tier>1}),land=landMaterial(gc,gn,{fine:!low,race:road?.material}),paint=landMaterial(gc,gn,{paint:true,race:road?.material}),clock={value:0},signs=signMaterial(atlas,anime,clock)
  const look={walls:[facade,1],extra:[facade,1],ground:[land,0],signs:[signs,1]}
@@ -173,10 +173,11 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const lit=m=>m.emissiveMap||m.emissive.r+m.emissive.g+m.emissive.b>0
  const putReal=async(name,spots,near,reach,{shadow=true,glow=[1,1],y=.13,tone=1,each=null}={})=>{if(!spots?.length)return;const m=await real(name);for(const mat of new Set([...m.near,...m.far].map(q=>q[1]))){townLit(mat);mat.color.multiplyScalar(mat.transparent?.16:tone);each?.(mat)};for(const [,mat]of m.near)if(lit(mat)){lanterns.push([mat,mat.emissiveIntensity||1,glow]);mat.emissiveIntensity=(mat.emissiveIntensity||1)*glow[night?1:0]}
   props.push(stand(S,[m.near,m.far.length?m.far:m.near],spots.map(([x,z,r=0,k=1,h,slope,long])=>[x,z,r,h??H(x,z)+y,k,slope,long]),[near,reach],shadow));stats.real=(stats.real||0)+spots.length}
- await Promise.all([putReal('lamp',Z.props.lamp,low?45:70,low?260:420,{glow:[0,1.5]}),putReal('signal',Z.props.signal,low?50:80,low?200:320,{each:m=>signalLamps(m,beat)}),putReal('pole',Z.poles,low?40:60,low?170:300),
+ await Promise.all([putReal('lamp',Z.props.lamp,low?45:70,low?260:420,{glow:[0,1.5]}),putReal('signal',Z.props.signal,low?50:80,low?200:320,{each:m=>signalLamps(m,beat)}),putReal('pole',Z.poles,low?40:60,low?170:300,{tone:.74}),
   putReal('block',Z.blocks,40,low?160:240,{y:0}),putReal('metro',Z.props.metro,60,low?220:300,{glow:[.3,.32]}),putReal('guard',panels(Z.guard,H),low?22:35,low?150:240,{shadow:false,tone:.62})])
  // everything else that stands about: the kit, placed by tools/furnish.mjs
  {const [k,places,pages]=await kit,m=kitMaterial(pages),f=kitPlaces(S,k.things,places,m,{low,tier});props.push(f.update);stats.things=f.total;stats.kit=f
+  for(const [what,...c]of[[/^stall/,1,.72,.4,3],[/^lpost$/,1,.8,.52,4],[/^clock$/,1,.95,.85,1.4],[/^tram$/,1,.84,.6,3],[/^pboard$/,.6,.8,1,1.4],[/^shelter$/,.9,.95,1,1.4],[/^kiosk/,1,.8,.5,3],[/^lantern/,1,.42,.16,.3],[/^[vsp]\d/,.95,.9,.85,.5]])for(const id in places)if(what.test(id))shine(places[id].map(([x,z])=>[x/100,z/100,...c]))   // what the things throw on the ground at night
   if(k.things.train_h){const t=trains(S,k.things,m,Z);props.push((x,z,s,car,dt)=>t.update(dt));stats.trains=t.runs.length}
   await loadZone();const fall=petals(S,bloom,H,{low,mood:hour}),red=towerLamps(S,Z);red.mood(hour);moods.push(fall.mood,red.mood);props.push((x,z,s,car,dt)=>{fall(dt);red(dt)})}
  // ---- overhead wires between the poles: three sagging lines
@@ -242,7 +243,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  S.userData.retime=async kind=>{
   if(kind===hour)return
   const l=await townLight(kind);if(S.userData.disposed)return
-  foot=l.foot;hour=kind;U.zNight.value=kind==='night'?1:0
+  foot=l.foot;hour=kind;U.zNight.value=kind==='night'?1:0;U.tar.value=TAR[kind]
   for(const [m,base,glow]of lanterns)m.emissiveIntensity=base*glow[kind==='night'?1:0]
   for(const f of moods)f(kind)
   if(kind==='night'){for(const list of unlit)paintLight(list);unlit.length=0}

@@ -92,9 +92,9 @@ export function roadMaterial(col,nor,race,{fine=true}={}){
  const m=new T.MeshStandardMaterial({roughness:1,metalness:0});m.customProgramCacheKey=()=>'town-road'+(fine?1:0)
  m.onBeforeCompile=sh=>{
   const own=new Set(Object.keys(sh.uniforms));for(const k in race.uniforms)if(!own.has(k))sh.uniforms[k]=race.uniforms[k]
-  Object.assign(sh.uniforms,{stoneMap:G.stoneMap,landCol:{value:col},landNor:{value:nor},zNight:U.zNight,zWet:U.zWet,glowMap:U.glowMap,glowBox:U.glowBox,houses:U.houses})
+  Object.assign(sh.uniforms,{stoneMap:G.stoneMap,landCol:{value:col},landNor:{value:nor},zNight:U.zNight,zWet:U.zWet,glowMap:U.glowMap,glowBox:U.glowBox,houses:U.houses,tarTone:U.tar})
   sh.vertexShader='uniform mat4 textureMatrix;varying vec4 vMir;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,0.,1.);').replace('#include <begin_vertex>','#include <begin_vertex>\n vMir=textureMatrix*vec4(position,1.);')
-  sh.fragmentShader=(fine?'#define FINE\n':'')+COMMON+`varying vec4 vMir;uniform sampler2D tDiffuse,tTar,rippleMap,wakeMap,skyMap,skySecond;uniform float reflected,rainfall,clockWet,detailWet,skyBlend,hasSky,skyRot,skyGain,skyTop,skyPack,houses;uniform vec4 wakeArea;uniform vec3 foamLight,glint,sunDir,skyZenith,skyHorizon;
+  sh.fragmentShader=(fine?'#define FINE\n':'')+COMMON+`varying vec4 vMir;uniform sampler2D tDiffuse,tTar,rippleMap,wakeMap,skyMap,skySecond;uniform float reflected,rainfall,clockWet,detailWet,skyBlend,hasSky,skyRot,skyGain,skyTop,skyPack,houses,tarTone;uniform vec4 wakeArea;uniform vec3 foamLight,glint,sunDir,skyZenith,skyHorizon;
    ${basin}
    ${beamShader}
    vec3 gNor,rayW;float gOcc,gPool,gRough,rough_,farAway,crest,foam,speck,facing;vec2 slope,ripple,toward;
@@ -118,7 +118,7 @@ export function roadMaterial(col,nor,race,{fine=true}={}){
      if(wakeArea.w>0.&&w.x>0.&&w.x<1.&&w.y>0.&&w.y<1.){float e=1./wakeArea.w,rim=smoothstep(0.,.06,min(min(w.x,1.-w.x),min(w.y,1.-w.y)));vec4 here=texture2D(wakeMap,w);
       slope=vec2(texture2D(wakeMap,w+vec2(e,0.)).r-texture2D(wakeMap,w-vec2(e,0.)).r,texture2D(wakeMap,w+vec2(0.,e)).r-texture2D(wakeMap,w-vec2(0.,e)).r)*.04/(2.*e*wakeArea.z)*rim*gPool;slope/=1.+length(slope)*1.5;foam=here.b*rim*gPool;crest=here.r*rim*gPool;speck=min(1.,here.a)*rim;}
      facing=-dot(slope,toward);}
-    diffuseColor.rgb=tar*mix(1.4,2.05,zNight)*(1.-.42*zWet-.2*gPool)*(1.-.42*speck*(1.-gPool));`)
+    diffuseColor.rgb=tar*tarTone*(1.-.42*zWet-.2*gPool)*(1.-.42*speck*(1.-gPool));`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(clamp(rough_,.5,1.),.3,zWet*.8);roughnessFactor=mix(roughnessFactor,.05,gPool);')
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
     {vec2 d=gNor.xy*(1.-.55*zWet)*(1.-gPool);normal=normalize(normal+(viewMatrix*vec4(ax.x*d.x+ax.y*d.y,0.,ax.y*d.x-ax.x*d.y,0.)).xyz*.8);}`)

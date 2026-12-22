@@ -5,7 +5,7 @@ import {L,HIGH,LAYERS,STREET} from './building.js'
 import {G,LIGHT} from './light.js'
 // ---- the one sun shadow of everything that never moves
 export const far={map:{value:null},matrix:{value:new T.Matrix4()},on:{value:0}}
-export const U={zNight:{value:0},zWet:{value:0},glowMap:{value:null},glowBox:{value:new T.Vector4()},signGain:{value:1},relief:{value:55},shopDay:{value:.5},houses:{value:0}}
+export const U={zNight:{value:0},zWet:{value:0},glowMap:{value:null},glowBox:{value:new T.Vector4()},signGain:{value:1},relief:{value:55},shopDay:{value:.5},houses:{value:0},tar:{value:1.4}}
 const SUN_V='uniform mat4 farMatrix;varying vec4 vFar;varying vec3 vPlace;varying vec3 vFace;\n'
 const SUN_F=`uniform highp sampler2DShadow farMap;uniform float farOn;varying vec4 vFar;varying vec3 vPlace;varying vec3 vFace;
  float farSun(){vec3 p=vFar.xyz/vFar.w;if(farOn<.5||p.x<0.||p.y<0.||p.x>1.||p.y>1.)return 1.;p.z-=.0011;float s=0.;vec2 e=vec2(.75/float(textureSize(farMap,0).x));
@@ -80,7 +80,8 @@ export function facadeMaterial(col,nor,rooms,{relief=true}={}){
     #define AT(p) vec3((p).x,street?-clamp((p).y,storey+.002,storey+.998):-(p).y,float(layer))
     #ifdef RELIEF
     if(away<reliefFar&&!flat_&&vt.z>.06){
-     vec2 k=-vt.xy/max(vt.z,.38)/size*1.6;float fade=smoothstep(reliefFar,reliefFar*.7,away)*smoothstep(.1,.52,vt.z);k*=fade;
+     vec2 k=-vt.xy/max(vt.z,.38)/size*1.6;float fade=smoothstep(reliefFar,reliefFar*.7,away)*smoothstep(.1,.52,vt.z);if(layer==${L.aptR})fade*=smoothstep(.2,.75,vt.z);k*=fade;   // thin rails smear when seen from the side
+
      float n=floor(mix(mix(30.,12.,vt.z),10.,smoothstep(12.,45.,away))),st=1./n,d=0.,z=DEEP(uv),pz=z;
      for(int i=0;i<30;i++){if(d>=z||float(i)>=n)break;d+=st;pz=z;z=DEEP(uv+k*d);}
      // near by, the very edge is searched for: without it every step of the search shows as a comb
