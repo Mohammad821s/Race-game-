@@ -5,6 +5,12 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.51 first flight, branch `city-flight` from v16.50. Claude, the same overnight order (it should amaze, and be a joy to drive). How it is made: `docs/city-look.md`; numbers: `docs/performance.md`.
+  - Opening flight: from the anime face on the great screen back over the crossing and the railway, down behind the car, nine seconds, ending exactly in the race camera. Once a visit; any key, tap, controller button or Skip ends it, a driving key drives at once. `?noflight` leaves it out, "less motion" too. The race tracks keep their own flyover, unchanged.
+  - Houses built beside the page in a worker (`zone/builder.js`, `zone/beside.js`), same code, same shapes (1,255 arrays compared, all equal). Phone profile: the whole town stands at 15.1-15.7 s after opening instead of 26.5-28.7 s, the drive starts 0.8 s earlier. Tested without a worker, with a silent one and with one that dies: the page builds as before.
+  - Trees: branches hung low over the lanes and through the camera (a cherry in the middle of a lane at (598,222)). 511 trees turned, the street oaks trimmed below 3.7 m: 95 % fewer leaves under 3.1 m over the lanes. `city-check.mjs` says when the turns are out of date.
+  - The blue light over the car no longer burns a white spot into a bridge or wall beside it. Boxes on the roofs are grey, not pastel.
+  - Checked: `npm test`; camera 155,340 steps, 0 inside, drone 323 flights, 0 through (both tests keep the shapes of the houses now, which the page itself forgets since v16.50); graphics reset; flight on PC, on a phone held sideways and upright; races on the tracks start as before. No real phone.
 - 2026-12-22 v16.50 new tokyo published on the owner's order. Main merge 24669fd, Pages a8c7b7c. Build and release checks passed, including 64 scenery comparisons. Verified the live label and all 748 hosted files.
 
 - 2026-12-22 v16.50 new Tokyo, branch `shibuya-next` from v16.49. Claude, the owner's overnight order: check the whole open world, rebuild its look from the start with better textures and real models, day and sunset as good as night, every weather, no camera through things. The map is unchanged. How it is made: `docs/city-look.md`; numbers: `docs/performance.md`.

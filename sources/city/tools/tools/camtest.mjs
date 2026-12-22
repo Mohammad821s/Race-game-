@@ -1,8 +1,10 @@
 // node camtest.mjs city|0,1,2…   : is everything tall solid, is the road free, does the race camera stay outside of things?   env PORT
 import {track} from './track.mjs'
 import {open,race,draw,settle} from './game.mjs'
+// the page forgets the shapes of the houses once they are on the graphics card (tokyo.js, handOver); a test that measures them keeps them
+const KEEP=[{file:'zone/tokyo.js',from:'a.onUpload(up);return m}',to:'0;return m}'}]
 for(const id of process.argv[2].split(',')){
- const city=id==='city',t0=Date.now(),g=city?await open({quality:process.env.Q||'High',width:640,height:360}):await track(+id,{quality:process.env.Q||'High',width:640,height:360}).catch(e=>{console.log('ERR',id,e.message.slice(0,300));return null});if(!g)continue
+ const city=id==='city',t0=Date.now(),g=city?await open({patch:KEEP,quality:process.env.Q||'High',width:640,height:360}):await track(+id,{quality:process.env.Q||'High',width:640,height:360}).catch(e=>{console.log('ERR',id,e.message.slice(0,300));return null});if(!g)continue
  try{
   if(city){await race(g.page);await settle(g.page)}
   await g.page.evaluate(()=>{window.__race.display.intro?.(null)});await draw(g.page,20)

@@ -82,6 +82,11 @@ right with four sections (Lens, Light, Filter, Drone), the round shutter at the 
 right. The panel starts folded on phones. Notes are one line and go away by themselves. Every slider runs 0 to 100 so a controller can work it.
 Upright phones hide the settings gear during a race, because the camera button took its place (Settings is in the pause menu).
 
+## Opening flight
+
+City only, once a visit: nine seconds, no text, no bars, only the Skip button of the race flyover at its usual place. It never holds anyone up: any key, tap or controller button ends it, and a driving key drives at once. It ends exactly in the race
+camera, so there is no cut. With "less motion" set in the system it does not run.
+
 ## Sky window
 
 `#citySky`, city only: the one window (`.win`) with two segmented controls, time of day and weather, and one primary button. Opens from the Sky button under Garage, with T, or from "Time and weather" in the pause window; the drive waits

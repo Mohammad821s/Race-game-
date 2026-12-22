@@ -8,6 +8,7 @@ import {GRADES,driftScore} from './drift.js'
 import {driftShow} from './driftshow.js'
 import {photoMode} from './photo.js'
 import {drivers,course,difficulty,prize,enterCity,leaveCity} from './tour.js'
+import {SECONDS} from './zone/flight.js'
 import {finishes} from './finishes.js'
 import {choices,kinds,swatch,paintOf,readPaint,defaultPaint,isLivery} from './paints.js'
 import {appControls,startUpdates,keepFiles} from './app.js'
@@ -629,6 +630,8 @@ function countdown(){
  hud()
  drawRace(0)
 }
+// The flight over (or left early): on the tracks the lights count down, in the city the car is there at once.
+function arrive(){countdown();if(course.free){delay=0;state='run'}}
 function startIntro(){
  if(!display.intro)return countdown()
  state='intro'
@@ -637,7 +640,10 @@ function startIntro(){
  $('race').hidden=true
  skipIntro.hidden=false
 }
-skipIntro.onclick=countdown
+skipIntro.onclick=arrive
+// The first look at the city: a flight over the crossing, once a visit. A tap or any key and the wheel is yours.
+let flown=new URLSearchParams(location.search).has('noflight')
+window.addEventListener('pointerdown',e=>{if(state==='intro'&&course.free&&introElapsed>.4&&!skipIntro.contains(e.target))arrive()})
 function begin(){
  resetFps();auto.reset();nextHud=nextAudio=0
  motor?.stop();motor?.setCar(cars[id][0]);lastHit=0
@@ -648,9 +654,11 @@ function begin(){
  music.setTheme(course.theme)
  clear();document.body.classList.add('play');$('garage').hidden=true;$('race').hidden=true;state='brief';delay=3;clock=accum=0
  document.body.classList.toggle('city',!!course.free)
+ const fly=course.free&&!flown&&!still.matches&&!!display.intro
+ if(fly)display.intro(0)
  drawRace(0)
  // The city has no grid, no briefing and no lights: the car just stands there, ready.
- if(course.free){countdown();delay=0;state='run';return}
+ if(course.free){flown=true;fly?startIntro():arrive();return}
  briefing(all,music,startIntro)
  last=performance.now();hud()
 }
@@ -813,8 +821,8 @@ window.onkeydown = event => {
  if(state==='photo')return photo.key(event)
  if(state==='intro'){
   event.preventDefault()
-  if(!event.repeat&&['Enter','Escape','Space'].includes(code))countdown()
-  return
+  if(!event.repeat&&(course.free||['Enter','Escape','Space'].includes(code)))arrive()
+  if(state!=='run'||!/^(Arrow|Key[WASD])/.test(code))return      // in the city the key that ends the flight drives at once
  }
  if (activeModal()) return
  if (state === 'film') {
@@ -946,12 +954,13 @@ function frame(ms){
  if(state==='brief'){pollBrief();return}
  if(state==='intro'){
   if(document.hidden||display.lost?.()){motor?.weather(false);last=ms;return}
-  if(pollBrief()){countdown();return}
+  if(pollBrief()||course.free&&introElapsed>.4&&[...navigator.getGamepads?.()||[]].some(p=>p?.buttons.some(b=>b.pressed))){arrive();return}
   const step=Math.max(0,Math.min(.18,(ms-last)/1000))
   introElapsed+=step
   last=ms
-  if(introElapsed>=10){countdown();return}
-  display.intro(introElapsed/10)
+  const length=course.free?SECONDS:10
+  if(introElapsed>=length){arrive();return}
+  display.intro(introElapsed/length)
   motor?.weather(true,all[0])
   drawRace(step)
   return

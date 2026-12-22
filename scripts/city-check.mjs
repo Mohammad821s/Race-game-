@@ -7,7 +7,7 @@
 //     reach of every point, stairs that end on the ground or on a deck;
 //  6. the ground as drawn (city-ground.mjs): no slit along any kerb, every tree on the ground or on a roof;
 //  4. models: source file in the repo, author, licence and link in both credit lists, for the single models and for every part of the kit;
-//  7. the kit (kit.json): nothing that stands on the pavement reaches over the asphalt, everything has a place inside the town.
+//  7. the kit (kit.json): nothing that stands on the pavement reaches over the asphalt, everything has a place inside the town, the trees are turned away from the lanes.
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
@@ -142,6 +142,8 @@ for(const f of models){const row=MD.find(l=>l.startsWith('|')&&l.includes('`'+f+
  if(!author||!/^CC (0|BY 4\.0)$/.test(licence||''))lost.push(f+': author or licence missing');if(!uid||!PAGE.includes(uid)||!PAGE.includes(author))lost.push(f+': not in the credits page')}
 // the kit: every part named in kit.json has a row; a row from Sketchfab has its source file, licence and a line in the credits page
 const KIT=JSON.parse(fs.readFileSync(path.join(DIST,'zone/kit.json'),'utf8')),named=new Set();let kitRows=0
+// the trees are turned so that no branch hangs low over a lane: the turns count through Z.trees and then the kit's own, so they are out of date once a tree comes or goes
+{const n=Z.trees.length+(KIT['+trees']||[]).length;if(Z.turnOf!==n||(Z.turn||[]).some(q=>q[0]<1||q[0]>n))fails.push(`${n} trees, but their turns were worked out for ${Z.turnOf}: run sources/city/tools/tools/treeturn.mjs write`)}
 for(const l of MD.slice(MD.findIndex(l=>l.startsWith('## The kit')),MD.findIndex(l=>l.startsWith('## Pictures')))){const c=l.split('|').map(v=>v.trim());if(c.length<9||!/^`/.test(c[2]))continue
  const parts=[...c[2].matchAll(/`([^`]+)`/g)].map(m=>m[1]).slice(1);parts.forEach(v=>named.add(v));kitRows++;const [,what,,src,model,author,licence,link]=c,uid=/[0-9a-f]{32}/.exec(link)?.[0]
  if(licence==='own')continue

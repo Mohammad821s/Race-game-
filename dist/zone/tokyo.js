@@ -7,6 +7,7 @@ import {forecast} from '../weather.js'
 import {zoneData} from './data.js'
 import {pictures} from '../packed.js'
 import {zoneIndex,buildRing,buildChunk,buildPaint,terrain,treeFoot,TRIM} from './tokyo-build.js'
+import {beside} from './beside.js'
 import {far,U,sunlit,townLit,facadeMaterial,signMaterial,wallDepth} from './walls.js'
 import {townLight,G as TL} from './light.js'
 import {LAYERS} from './building.js'
@@ -108,7 +109,7 @@ function panels(rails=[],H){
  return out
 }
 function mesh(pack,material,name){
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pack.position,3));const nb=new T.InterleavedBuffer(pack.normal,4);g.setAttribute('normal',new T.InterleavedBufferAttribute(nb,3,0,true));g.setAttribute('seed',new T.InterleavedBufferAttribute(nb,1,3,true));g.setAttribute('uv',new T.BufferAttribute(pack.uv,2));g.setAttribute('tone',new T.BufferAttribute(pack.tone,4,true));g.setIndex(new T.BufferAttribute(pack.index,1));g.computeBoundingSphere()
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pack.position,3));const nb=new T.InterleavedBuffer(pack.normal,4);g.setAttribute('normal',new T.InterleavedBufferAttribute(nb,3,0,true));g.setAttribute('seed',new T.InterleavedBufferAttribute(nb,1,3,true));g.setAttribute('uv',new T.BufferAttribute(pack.uv,2));g.setAttribute('tone',new T.BufferAttribute(pack.tone,4,true));g.setIndex(new T.BufferAttribute(pack.index,1));if(pack.ball){const [x,y,z,r]=pack.ball;g.boundingSphere=new T.Sphere(new T.Vector3(x,y,z),r)}else g.computeBoundingSphere()
  const m=new T.Mesh(g,material);m.name=name;m.matrixAutoUpdate=false;return m
 }
 // What the graphics card holds the page need not hold a second time: the numbers of a chunk go as soon as they are up there. After a graphics reset the chunks are built anew (renew).
@@ -117,13 +118,23 @@ const handOver=m=>{const g=m.geometry,up=function(){this.array=new this.array.co
 // BODY (walls, ground) is seen as far as the camera reaches: 1400 m x render distance on every tier, and the day haze hides
 // nothing at that range, so it loads out to there. DETAIL (roof machines, signs) only draws inside the sign range of
 // each tier, so it loads just past it. Unloading waits for a wider margin so a chunk on the edge does not come and go.
+export const PRUNE=3.7   // the street oaks have no leaves below this, in metres of a tree 12 m high
 const SYNC=110,BODY_MORE=40,BODY_KEEP=250,DETAIL_MORE=40,DETAIL_KEEP=150,BUDGET=[4,6,8,10]
 const BODY=['walls','ground'],DETAIL=['extra','signs',...TRIM],TAR={day:1.4,sunset:1.8,night:1.7}   // how bright the tar of the streets is painted
 export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const low=q.has('small')||detail.phone||tier===0,w=low?1024:2048,s=low?'_s':'',size=Number(q.get('chunk')||250)
  const t0=performance.now(),kit=Promise.all([readKit(),fetch('zone/kit.json').then(r=>r.json()),strip(low?'kit_s':'kit',low?1024:2048,low?1024:2048,2,true)]),Z=await zoneData(),t1=performance.now(),H=terrain(Z.terrain)
- const deep=!low&&tier>1,[fc,fn,rooms,gc,gn,atlas,anime,light,marks,relief]=await Promise.all([strip(`walls_col${s}`,low?1024:2048,low?256:512,LAYERS,true),strip(`walls_nor${s}`,low?512:1024,low?128:256,LAYERS),low?null:strip('rooms',1024,512,16,true),strip(`land_col${s}`,w/2,w/2,LAND,true),strip(`land_nor${s}`,w/4,w/4,LAND),pictures.loadAsync(`zone/signs${s}.0.ktx2`),pictures.loadAsync(`zone/anime${s}.0.ktx2`),townLight(night?'night':sunDir().y<.25?'sunset':'day'),fetch('zone/marks.json').then(r=>r.json()),deep?wallDepth():null])
- foot=light.foot;if(relief)stats.texture+=relief.image.data.length*4/3;const t2=performance.now(),opts={detail:true,step:low?14:9},index=zoneIndex(Z,{size}),ring=buildRing(Z,opts);stats.ring=performance.now()-t2
+ const deep=!low&&tier>1,arrive=Promise.all([strip(`walls_col${s}`,low?1024:2048,low?256:512,LAYERS,true),strip(`walls_nor${s}`,low?512:1024,low?128:256,LAYERS),low?null:strip('rooms',1024,512,16,true),strip(`land_col${s}`,w/2,w/2,LAND,true),strip(`land_nor${s}`,w/4,w/4,LAND),pictures.loadAsync(`zone/signs${s}.0.ktx2`),pictures.loadAsync(`zone/anime${s}.0.ktx2`),townLight(night?'night':sunDir().y<.25?'sunset':'day'),fetch('zone/marks.json').then(r=>r.json()),deep?wallDepth():null])
+ // The chunks, and which of them are missing. The nearest are asked for at once: their shapes are worked out beside the page while the pictures come in (beside.js).
+ const opts={detail:true,step:low?14:9},index=zoneIndex(Z,{size}),chunks=[...index.cells.values()].map(cell=>({key:cell.key,x:cell.x,z:cell.z,cell,d:0,body:false,det:false,lit:false,walls:null,extra:null,ground:null,signs:null})),half=size*.71
+ const reach=()=>{const scale=D.houseLight/190;return [1400*distanceScale()+BODY_MORE,(low?420:900)*scale+DETAIL_MORE]}
+ const want=(c,[rb,rd])=>[!c.body&&c.d<rb,!c.det&&c.d<rd],far_=(x,z)=>{for(const c of chunks)c.d=Math.hypot(c.x-x,c.z-z)-half}
+ let job=null;const side=beside(size,opts),AHEAD=low?20:24;(S.userData.impostorTargets||=[]).push(side)   // ends with the town
+ const order=r=>{let n=AHEAD-side.asked.size-side.made.size;if(side.gone||n<1)return
+  const l=chunks.filter(c=>c!==job?.c&&!side.asked.has(c.key)&&!side.made.has(c.key)&&want(c,r).some(Boolean)).sort((a,b)=>a.d-b.d);for(const c of l.slice(0,n))side.ask(c.key,...want(c,r))}
+ far_(...Z.spots.cross||[0,0]);order(reach())
+ const [fc,fn,rooms,gc,gn,atlas,anime,light,marks,relief]=await arrive
+ foot=light.foot;if(relief)stats.texture+=relief.image.data.length*4/3;const t2=performance.now(),ring=buildRing(Z,opts);stats.ring=performance.now()-t2
  Object.assign(anime,{colorSpace:T.SRGBColorSpace,anisotropy:4});stats.texture+=sized(anime)
  atlas.addEventListener('dispose',()=>anime.dispose())
  Object.assign(atlas,{colorSpace:T.SRGBColorSpace,anisotropy:8});stats.texture+=sized(atlas)
@@ -140,7 +151,6 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
   const a=outer.road=new T.Mesh(g,road?roadMaterial(gc,gn,road.material,{fine:!low}):land);a.receiveShadow=true;a.name='zone road';a.rotation.x=-Math.PI/2;a.matrixAutoUpdate=false;a.updateMatrix();(road?.group||S).add(a)}
  const flat=[]      // what lies on the ground in thin pieces, by squares of 200 m: only the near ones are drawn
  for(const p of buildPaint(Z,marks)){const a=mesh(p,paint,'zone paint');a.receiveShadow=true;a.renderOrder=-6;S.add(a);flat.push(a)}
- const chunks=[...index.cells.values()].map(cell=>({key:cell.key,x:cell.x,z:cell.z,cell,d:0,body:false,det:false,lit:false,walls:null,extra:null,ground:null,signs:null}))
  // ---- every light that reaches the street, as one small picture: pools under lamps, and what a wet road mirrors. Sign light is added as each chunk is first built.
  const box=[Z.box[0]-60,Z.box[1]-60,Z.box[2]+60,Z.box[3]+60],GW=low?512:1024,mpp=(box[2]-box[0])/GW,GH=Math.ceil((box[3]-box[1])/mpp)
  const glow=document.createElement('canvas');glow.width=GW;glow.height=GH;const gx=glow.getContext('2d');gx.fillStyle='#000';gx.fillRect(0,0,GW,GH);gx.globalCompositeOperation='lighter'
@@ -164,11 +174,11 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const shine=list=>{stats.signs+=list.length;if(hour==='night')paintLight(list);else unlit.push(list)}
  // ---- trees: zelkova and ginkgo stand in as the game's oaks
  // Cherry trees in bloom on the hill of Sakuragaoka, along the streets south of the station, on the roof park and at the shrine; hand-set ones come with the places (kit.json).
- const [,places]=await kit,groups={},bloom=[];let n=0
+ const [,places]=await kit,groups={},bloom=[],turned=new Map(Z.turn||[]);let n=0   // turned: trees by number and their bearing, so that no branch hangs low over a lane (tools: treeturn.mjs)
  const pink=(x,z,t)=>t.length>5?(n%5<3):x>-270&&x<15&&z>165||x>95&&x<230&&z>235||x>480&&z>190&&z<270
  for(const t of [...Z.trees,...(places['+trees']||[]).map(([x,z,h,k])=>k>1?[x/100,z/100,'oak',h/10,0]:[x/100,z/100,k?'round':'cherry',h/10,0])]){const [x,z,kind,h0]=t,r=Math.abs(Math.sin(++n*12.9898)*43758.5453)%1,r2=Math.abs(Math.sin(n*78.233)*43758.5453)%1,own=kind==='round'||kind==='cherry',cherry=own||pink(x,z,t),name=cherry?(own?kind==='round':r2<.45)?'sakura_round':'sakura':'oak_big',h=cherry?Math.min(10.5,Math.max(5.5,h0||7+r*3)):Math.min(15,Math.max(6,h0||8+r*4)),k=h/SIZE[name][0],b=.84+r2*.22,y=treeFoot(t,H)
-  if(cherry)bloom.push({x,z,y,high:h,wide:h*SIZE[name][1]/SIZE[name][0],roof:t.length>5,lift:(a,b)=>groundAt(a,b)?.13:.02});(groups[name]||=[]).push({x,z,y,k,tall:1,a:r*6.28,tint:cherry?[1.1*(b+.1),.97*(b+.1),1.04*(b+.1)]:[b*.95,b*1.04,b*.8],r})}
- const share=[.6,.85,1,1][tier],updates=await Promise.all(Object.entries(groups).map(([name,l])=>field(S,R,name,'tree',l.filter(e=>e.r<share),detail)));for(const o of S.children)if(/^flora /.test(o.name))townLit(o.material,{out:'2.',lift:'7.',leaf:true})
+  if(cherry)bloom.push({x,z,y,high:h,wide:h*SIZE[name][1]/SIZE[name][0],roof:t.length>5,lift:(a,b)=>groundAt(a,b)?.13:.02});(groups[name]||=[]).push({x,z,y,k,tall:1,a:turned.get(n)??r*6.28,tint:cherry?[1.1*(b+.1),.97*(b+.1),1.04*(b+.1)]:[b*.95,b*1.04,b*.8],r})}
+ const share=[.6,.85,1,1][tier],updates=await Promise.all(Object.entries(groups).map(([name,l])=>field(S,R,name,'tree',l.filter(e=>e.r<share),name==='oak_big'?{...detail,prune:PRUNE}:detail)));for(const o of S.children)if(/^flora /.test(o.name))townLit(o.material,{out:'2.',lift:'7.',leaf:true})
  // ---- street furniture
  const props=[]
  const beat={value:0},lanterns=[],moods=[];props.push((x,z,s,car,dt)=>{if(dt>0)beat.value=(beat.value+dt)%44})
@@ -206,12 +216,11 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  for(const [name,l]of Object.entries(groups)){const p=await plant(name),g=p.levels.mid||p.levels.near,m=new T.InstancedMesh(g,new T.MeshBasicMaterial({map:p.map,alphaTest:.4,side:T.DoubleSide}),l.length),o=new T.Object3D();l.forEach((e,i)=>{o.position.set(e.x,e.y,e.z);o.rotation.set(0,e.a,0);o.scale.set(e.k,e.k*e.tall,e.k);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.frustumCulled=false;trees.push(m)}
  const sun=sunShadow(R,box,low?2048:4096,tall),casts=o=>['walls','extra'].filter(k=>o[k]).map(k=>new T.Mesh(o[k].geometry,solidMat))
  // ---- streaming
- const ST={loaded:0,detail:0,total:chunks.length,built:0,disposed:0,lastMs:0,maxMs:0,pending:0,radius:[0,0]},budget=low?BUDGET[0]:BUDGET[Math.max(0,Math.min(3,tier))],half=size*.71
- const reach=()=>{const scale=D.houseLight/190;return [1400*distanceScale()+BODY_MORE,(low?420:900)*scale+DETAIL_MORE]}
- let job=null,hurry=0;const at=[...Z.spots.cross||[0,0]]
- // One chunk from data to screen, in steps small enough for a frame: build, its sign light, its meshes, its shadow.
- function* work(c,body,det){
-  const o=yield* buildChunk(Z,c.cell,{...opts,want:{walls:body,ground:body,extra:det,signs:det}})
+ const ST={loaded:0,detail:0,total:chunks.length,built:0,disposed:0,lastMs:0,maxMs:0,pending:0,radius:[0,0]},budget=low?BUDGET[0]:BUDGET[Math.max(0,Math.min(3,tier))]
+ let hurry=0;const at=[...Z.spots.cross||[0,0]]
+ // One chunk from data to screen, in steps small enough for a frame: its shapes (worked out beside the page, or here), its sign light, its meshes, its shadow.
+ function* work(c,body,det,o){
+  o||=yield* buildChunk(Z,c.cell,{...opts,want:{walls:body,ground:body,extra:det,signs:det}})
   if(o.solid&&!c.solid){c.solid=true;S.userData.space?.quads(o.solid);yield}
   if(!c.lit){for(let i=0;i<o.lights.length;i+=150){shine(o.lights.slice(i,i+150));if(hour==='night')yield}c.lit=true}
   const fresh=[]
@@ -221,19 +230,21 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
   if(body)c.body=true;if(det)c.det=true;ST.built++
   for(const k of['walls','extra'])if(fresh.some(f=>f[0]===k)){yield;sun.add(casts({[k]:c[k]}))}
  }
- const begin=(c,body,det)=>{job={c,body,det,g:work(c,body,det)}}
+ // What next: the nearest of the missing chunks whose shapes have come; without help beside the page, simply the nearest.
+ const next=(r,own)=>{
+  let c=null;for(const q of chunks)if((own||side.gone||side.made.has(q.key))&&(!c||q.d<c.d)&&want(q,r).some(Boolean))c=q
+  if(!c){side.made.clear();return false}   // what has come and is no longer wanted
+  const m=side.made.get(c.key),[b,d]=m?[m.body,m.det]:want(c,r);side.made.delete(c.key);job={c,g:work(c,b,d,m?.o)};return true}
  const drop=(c,keys)=>{for(const k of keys)if(c[k]){S.remove(c[k]);c[k].geometry.dispose();c[k]=null}ST.disposed++}
- const want=(c,[rb,rd])=>[!c.body&&c.d<rb,!c.det&&c.d<rd]
- function pump(x,z,ms){
+ function pump(x,z,ms,own=false){
   const t=performance.now(),r=ST.radius=reach();let pending=0
-  for(const c of chunks)c.d=Math.hypot(c.x-x,c.z-z)-half
+  far_(x,z)
   for(const c of chunks){if(c===job?.c)continue
    if(c.body&&c.d>r[0]+BODY_KEEP){drop(c,BODY);c.body=false}
    if(c.det&&c.d>r[1]+DETAIL_KEEP){drop(c,DETAIL);c.det=false}}
-  while(performance.now()-t<ms){
-   if(!job){let best=null,bd=1e9;for(const c of chunks){const [b,d]=want(c,r);if((b||d)&&c.d<bd){best=c;bd=c.d}}if(!best)break;const [b,d]=want(best,r);begin(best,b,d)}
-   if(job.g.next().done)job=null
-  }
+  if(!own)order(r)
+  while(performance.now()-t<ms&&(job||next(r,own)))if(job.g.next().done)job=null
+  side.tick()
   for(const c of chunks){const [b,d]=want(c,r);if(b||d)pending++}
   if(glowDirty&&(++glowDirty>120||!pending&&!job)){glowTex.needsUpdate=true;glowDirty=0}
   ST.pending=pending+(job?1:0);ST.loaded=chunks.filter(c=>c.body).length;ST.detail=chunks.filter(c=>c.det).length
@@ -241,12 +252,12 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  }
  // ---- before the first picture: the chunks round the start, whole
  const t3=performance.now()
- {const [sx,sz]=Z.spots.cross||[0,0],r=reach();for(const c of chunks){c.d=Math.hypot(c.x-sx,c.z-sz)-half;if(c.d<SYNC)finishChunk(work(c,true,c.d<r[1]))}}
+ {const r=reach(),till=t3+2500;for(const c of chunks.filter(c=>c.d<SYNC).sort((a,b)=>a.d-b.d)){await side.come(c.key,till-performance.now());const m=side.made.get(c.key);side.made.delete(c.key);finishChunk(work(c,true,m?m.det:c.d<r[1],m?.o));order(r)}}
  glowTex.needsUpdate=true;glowDirty=0
  Object.assign(stats,{json:t1-t0,textures:t2-t1,sync:performance.now()-t3,build:stats.ring+performance.now()-t3,chunks:chunks.length+1})
  const shade=()=>{const t=sun.bake(sunDir(),[...trees,...casts(outer),...chunks.flatMap(c=>casts(c))]);(S.userData.impostorTargets||=[]).push(t)}
  // After a graphics reset: the shadow of what the page still holds, then the chunks once more, the near ones at once and the rest in the next seconds.
- const renew=()=>{job=null;for(const c of chunks){for(const k of[...BODY,...DETAIL])if(c[k]){S.remove(c[k]);c[k]=null}c.body=c.det=false}shade();hurry=performance.now()+5000;pump(at[0],at[1],400)}
+ const renew=()=>{job=null;for(const c of chunks){for(const k of[...BODY,...DETAIL])if(c[k]){S.remove(c[k]);c[k]=null}c.body=c.det=false}shade();hurry=performance.now()+5000;pump(at[0],at[1],400,true)}
  shade();(S.userData.rebake||=[]).push(renew)
  // Another hour of the day while the town stands (scene.js, changeSky): first its light is fetched, then all that hangs on it follows; the sun's shadow is drawn anew once the sun stands in its new place.
  S.userData.retime=async kind=>{
@@ -259,10 +270,10 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  }
  S.userData.reshade=()=>{S.userData.impostorTargets=S.userData.impostorTargets.filter((t,i,a)=>a.indexOf(t)===i);shade()}
  ST.loaded=chunks.filter(c=>c.body).length;ST.detail=chunks.filter(c=>c.det).length
- stats.total=performance.now()-t0;console.log('zone',JSON.stringify({...stats,kit:undefined}));window.__zone={stats,chunks,outer,Z,facade,land,U,H,stream:ST}
+ stats.total=performance.now()-t0;console.log('zone',JSON.stringify({...stats,kit:undefined}));window.__zone={stats,chunks,outer,Z,facade,land,U,H,stream:ST,side}
  // While the rest of the game still loads (cars, shaders), keep building round the start in short slices between its tasks.
  const ready=performance.now();let driving=false
- {const [sx,sz]=Z.spots.cross||[0,0],idle=()=>{if(driving||S.userData.disposed)return;pump(sx,sz,8);if(ST.pending)setTimeout(idle,0);else ST.idle=performance.now()-ready};setTimeout(idle,0)}
+ {const [sx,sz]=Z.spots.cross||[0,0],idle=()=>{if(driving||S.userData.disposed)return;pump(sx,sz,side.made.size?24:8);if(ST.pending)setTimeout(idle,side.gone||side.made.size?0:20);else ST.idle=performance.now()-ready};setTimeout(idle,0)}
  return (x,z,car,dt)=>{
   clock.value=performance.now()*.001
   const scale=D.houseLight/190,near=(m,d)=>{const s=m.geometry.boundingSphere;return Math.hypot(s.center.x-x,s.center.z-z)-s.radius<d*scale};U.zWet.value=T.MathUtils.smoothstep(forecast?.rain||0,0,.45)
