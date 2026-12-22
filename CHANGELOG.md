@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-22 v16.50 new tokyo published on the owner's order. Main merge 24669fd, Pages a8c7b7c. Build and release checks passed, including 64 scenery comparisons. Verified the live label and all 748 hosted files.
+
 - 2026-12-22 v16.50 new Tokyo, branch `shibuya-next` from v16.49. Claude, the owner's overnight order: check the whole open world, rebuild its look from the start with better textures and real models, day and sunset as good as night, every weather, no camera through things. The map is unchanged. How it is made: `docs/city-look.md`; numbers: `docs/performance.md`.
   - Houses: 48 wall pictures modelled and baked from CC0 photo materials, real depth and rooms behind the glass on High and Ultra, shops of 5.4 m, big fronts, roofs with tanks, machines and masts, 158 invented signs, painted shutters, big names on roofs, doors for 1,905 houses. 3,133 houses instead of 1,950: the real ones around the zone took the place of the invented far blocks.
   - Light: how much sky and returning sun every place gets, worked out for the whole town; at night 48,622 signs and lamps light walls, streets, trees and cars. Own skies, sun at its true place, air, grading, an eye that opens in dark lanes. Rain stops at roofs and bridges; wet streets mirror the town, on phones as upright strands of light.
