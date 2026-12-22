@@ -24,6 +24,7 @@ The rebuilt town (`docs/city-look.md`) against v16.49, same PC, same hour. Phone
 - Load on the phone profile: 14.8 s by day, 15.7 s in rain at night (v16.49: 12.2 s).
 - **v16.51, houses built beside the page** (`zone/builder.js`): on the phone profile, worker slowed 6 times too, the drive starts at 14.6 s (was 15.4) and the whole town stands at 15.1-15.7 s (was 26.5-28.7 s: far houses came in one by one during the first dozen seconds). On the PC everything
   stands before the first picture (33 chunks were missing). A frame of the opening flight on the phone profile: 9.7 ms, 95 % under 16 ms (19.6 and 31 without the worker). The worker holds 7 MB, and up to 150 MB of scraps until it ends, 3 s after the last chunk.
+- **v16.52, real models farther out**: about 41,000 triangles more near the car on High (of 1.5 million), 11,000 on the phone profile; a drive of 1,500 pictures takes the same time (High 5.7-5.8 ms, phone profile 17.6-17.8 ms, v16.51 beside it). `driveperf.mjs` reads the folder from `DIST2`, not `DIST`.
 - Download of the town: 14 MB on Performance, 15 MB on Balanced (phone), 32 MB on High and Ultra.
 
 | Memory on the phone profile, garbage cleared | Page | Pictures | Shapes | Sum |

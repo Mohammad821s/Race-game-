@@ -15,13 +15,13 @@ signals are scenery and stop nobody.
 | Chunks | `dist/zone/tokyo-build.js`, `tokyo.js` | Chunks of 250 m; the houses beyond the zone and every carriageway are one chunk built at load |
 | Builder | `dist/zone/builder.js`, `beside.js` | Since v16.51 the shapes of the chunks are worked out beside the page, in a worker, with the same code (`sametown.mjs`: 1,255 arrays, all equal). The page asks for the nearest, takes what has come and only sets it up. No worker, a silent one or a dead one: the page builds in slices as before. The worker ends when nothing is asked for a while and when the town is left |
 | Opening flight | `dist/zone/flight.js`, `begin()` and `arrive()` in `dist/race.js` | Since v16.51: nine seconds from the great screen back over the crossing and the railway, down behind the car. Once a visit; any key, tap, button or Skip ends it and the car drives. Not for people who ask for less motion; `?noflight` leaves it out. New points in the path: check with `flight.mjs` (solids and wires) |
-| Trees | `Z.turn` in `zone.json`, `pruned()` in `dist/flora.js` | Since v16.51: every tree is turned so that no branch hangs low over a lane, the street oaks have no leaves below 3.7 m (of a tree 12 m high). Leaves lower than 3.1 m over the lanes: 14,170 points before, 781 now |
-| Walls | `dist/zone/walls.js` | 48 wall pictures of 10.8 m by one storey. High and Ultra look into the depth of the wall (relief, with true sides of frames and pillars), rooms stand behind the glass, the sun falls into frames and balconies, the glass mirrors the town. Performance, Balanced and phones take the short way (`LEAN`): no relief, one picture less per point |
+| Trees | `Z.turn` in `zone.json`, `pruned()` in `dist/flora.js` | Since v16.51: every tree is turned so that no branch hangs low over a lane, the street oaks have no leaves below 3.7 m (of a tree 12 m high). Since v16.52 the cut rises away from the trunk and takes a clump of leaves as a whole, so none hangs in the air without its twig. Leaves lower than 3.1 m over the lanes: 14,170 points before, 433 now |
+| Walls | `dist/zone/walls.js` | 48 wall pictures of 10.8 m by one storey. High and Ultra look into the depth of the wall (relief, with true sides of frames and pillars), rooms stand behind the glass, the sun falls into frames and balconies, the glass mirrors the town. Performance, Balanced and phones take the short way (`LEAN`): no relief, one picture less per point. Since v16.52 the shine of lamps is limited (a pane was 450 times white in one point: sparks) and white letters in the pictures are held back at night, or their glow drowns them |
 | Depth | `walls_deep.0-2.webp` | How deep every point of a wall lies, exact and apart from the normals (packing bent it, frames came out wavy) |
 | Light | `dist/zone/light.js` | One picture in space (4 m, 20 heights): how much sky a place sees and from where, the sun coming back from walls and street (`light_a`, `light_b`), at night the light of 48,622 signs and lamps (`light_n`). Read by walls, ground, road, props, trees and cars. `cover.webp`: what the rain meets first |
 | Ground | `dist/zone/land.js` | Pavements laid along their street (`foot.webp`: r open sky, g height, b age and turn of the tar; `stone.webp`: which stone, true distance to the edge), kerbs, paint, 5,201 lids, grates and marks (`marks.json`). The road shares mirror, rain, puddles and wakes with the race road. Without a mirror wet streets show the lights as upright strands (`strands()`) |
 | Signs | `dist/zone/signs.js`, `signs*.ktx2` | 158 invented signs and prints in one picture. Codes on the sign mesh (`tone.a`): 0 picture, 1-12 screens, 20 line of light (night), 21 day and night, 30 plain paint, 31 picture on a shutter, 32 poster, 33 paint with slats |
-| Things | `dist/zone/kit.js`, `kit.bin`, `kit.json`, `kit*.ktx2` | 89 kinds of things, 13,906 places: vending machines, bicycles, scooters, planters, boards, bins, air conditioners, tanks, masts, tables, building sites, a shrine, a night market. All in one file of points and one shared picture, drawn in very few calls |
+| Things | `dist/zone/kit.js`, `kit.bin`, `kit.json`, `kit*.ktx2` | 89 kinds of things, 13,906 places: vending machines, bicycles, scooters, planters, boards, bins, air conditioners, tanks, masts, tables, building sites, a shrine, a night market. All in one file of points and one shared picture, drawn in very few calls. `reachOf`: how far the real model reaches before a light card takes over (painted cards farther, because they show it most; what stands in town only a few times never becomes a card). Kind 4 of a point: cut out and painted (far bicycles) |
 | Loose things | `dist/zone/knock.js` | Cones, boxes, bags, boards, bins, bicycles, tables fly when a car hits them, land, roll out, and stand in their place again when the car is far away. They do not slow the car much and never block it |
 | Life | `dist/zone/life.js` | Trains on the real lines, signals with a 44 s round, falling blossom and petals on the ground, red lamps on towers |
 | Skies | `sky_day*.webp`, `sky_eve*.webp` | Own skies of the city; the sun stands where it stands over Shibuya |
@@ -51,6 +51,9 @@ again (`renew`) and the light of the sky is made again (`relight()` in `scene.js
 - The blue light over the car (`rim` in `scene.js`) is held down close to walls (`BEGIN` in `walls.js`); without that it burns white spots into bridges.
 - Every kit thing needs its row in `docs/city-credits.md`, its line in `dist/credits.html` and its source in `sources/city/`. `node tools/credits.mjs` writes all three from one list; `scripts/city-check.mjs` part 4 checks them.
 
+- Nothing may lie in one plane with something else: it flickers while driving. A flag, board or sign keeps 1 cm and more from what is behind it. `scripts/city-faces.mjs` (in `npm test`) finds walls and signs, `coplanar.mjs` every kind of face with its place.
+- The dry road by day mirrors because the owner ordered the tracks' mirror road for the city (`docs/city-mode-handoff.md`, order of 2026-12-20 E and older items G). Real tar is dull; that version is ready (`py/mattroad.py`, pictures with `shine.mjs`) and needs his yes.
+
 ## Bake again
 
 Everything that baked the pictures is in `sources/city/tools/` (copy of `D:/Projects/_shibuya`, where the big inputs also are). Paths in the scripts point to that folder; its `README.md` lists what else is needed.
@@ -62,7 +65,8 @@ All commands run from the work folder.
 - **After a change of the town** (houses, signs, things), in this order:
   1. `node tools/signs.mjs && node tools/packsign.mjs` (only for new signs)
   2. `node tools/lots.mjs`, then `py/ring.py` (writes `zone.json`), then `scripts/city-doors.py` in the repo
-  3. `FINE=.80 node tools/kit.mjs` (only for new things), `py/ringtrees.py`, `node tools/furnish.mjs`
+  3. `FINE=.80 node tools/kit.mjs` (only for new things), then always `node tools/kitpaint.mjs <kit.bin> bike`, `node tools/kittone.mjs <kit.bin> ac=208`, `node tools/kitturn.mjs <kit.bin> barrier 225`:
+     they mend the light cards of these three, and a new bake loses it. Then `py/ringtrees.py`, `node tools/furnish.mjs`
   4. `node tools/buildtest.mjs` (builds the town in Node, finds faults, writes the list of lights)
   5. `node tools/light.mjs` and `node tools/light.mjs neon light/lights.json`, copy `light/sky_a.webp`, `sky_b.webp`, `light_n.webp` to `dist/zone/light_a.webp`, `light_b.webp`, `light_n.webp`
   6. `py/stones.py`, `node tools/cover.mjs`
@@ -75,7 +79,8 @@ All commands run from the work folder.
 `PORT=8301 node tools/look.mjs out.jpg <day|sunset|night|dayrain|sunsetrain|nightrain> <columns> <width> <view>...` renders free views in the real game (names in `spots.mjs`; heights count from the ground). `tour.mjs` takes a
 driver's picture every few metres of every street. `pickat.mjs` tells what a point of a picture is. Tests: `camtest` (camera against every wall), `flytest` (drone), `knocktest`, `skytest`, `backtest`, `losetest`, `leaktest`, `speed`.
 Since v16.51, in `tmp/`: `flight` (path of the flight, sheet of pictures), `flightlive`, `flightsee` (the flight in real time, also upright), `trackstart` (a race on a track and the city start as they should), `sametown same|missing|silent|dies` (the worker), `leavetest`
-(the worker rests, returns, ends), `loadtime`, `loadprof`, `workermem`. A test that reads the shapes of the houses must keep them: `KEEP` in `camtest.mjs` and `flytest.mjs`. Tests start without the flight unless they ask for it (`fly:true` in `game.mjs`).
+(the worker rests, returns, ends), `loadtime`, `loadprof`, `workermem`.
+Since v16.52: `flicker` (time stands still, the car creeps 1 mm a picture: what is drawn properly changes evenly), `poptest` (what changes shape while driving), `sparks` (points far over white), `coplanar` (faces in one plane, no browser), `pickcar` (what a point of the driving picture is, and what lies right behind it), `backwall` (the car reversed into a wall, all over the town: where the camera goes), `shine`. A test that reads the shapes of the houses must keep them: `KEEP` in `camtest.mjs` and `flytest.mjs`. Tests start without the flight unless they ask for it (`fly:true` in `game.mjs`).
 
 Results for v16.50 (this PC, real graphics card; no phone):
 
@@ -87,5 +92,8 @@ Results for v16.50 (this PC, real graphics card; no phone):
 
 Results for v16.51: all 312 views of the sunset, night, rainy day and rainy night tours looked at too; the flight touches nothing (nearest wire 9.7 m); camera and drone tests again, with the shapes kept: 155,340 steps, 0 inside, 323 flights, 0 through; a graphics reset gives the same picture;
 races on the tracks start as before (briefing, 10 s flyover, lights). Numbers in `docs/performance.md`.
+
+Results for v16.52: flicker by day, 470 places on High: median of the worst block 2.2, two over the limit of 9 (one window frame seen close up each), v16.51 had a third over it; phone profile 157 places, none over. Jumps over 3 km: High 26.6 -> 5.0, phone 14.3 -> 6.0. Walls and signs in one plane: 34 places -> 0. Camera 155,340 steps, 0 inside;
+323 flights, 0 through; the car backed into a wall at 160 places: the camera rises over the tail, never inside the car, 2.7 m away at the least. Things still fly and lie where they should (`knocktest`). Same speed as v16.51.
 
 Open: real phone, a real controller, sounds by ear. Backs of the big billboards are plain grey. The town takes 358 MB on the phone profile (v16.49: 222), less than Abbey GP (416) and Dusk Marina (455).

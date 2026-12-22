@@ -91,11 +91,17 @@ export function plant(name,small=false){
  }).catch(e=>{files.delete(key);problem('plant '+name+': '+String(e?.message||e).slice(0,120));console.warn('plant missing',name,e);throw e}))
  return files.get(key)
 }
-// A street tree: what hangs lower than this (metres of the model) round the trunk is cut, as a city does over its lanes.
+// A street tree: what hangs lower than this (metres of the model) round the trunk is cut, as a city does over its lanes. The cut rises away from the
+// trunk, and a card of leaves goes or stays as a whole: a clump whose twig was cut would hang in the air.
 export function pruned(g,low){
- const q=new T.BufferGeometry(),p=g.attributes.position,ix=g.index.array,keep=[],stays=v=>p.getY(v)>low||Math.hypot(p.getX(v),p.getZ(v))<.45
+ const q=new T.BufferGeometry(),{position:p,mixin}=g.attributes,ix=g.index.array,keep=[],card=new Int32Array(p.count).fill(-1),mid=[]
+ const over=(x,y,z)=>{const r=Math.hypot(x,z);return r<.45||y>low+.2*(r-.45)},stays=v=>over(p.getX(v),p.getY(v),p.getZ(v))
  for(const k in g.attributes)q.setAttribute(k,g.attributes[k])
- for(let i=0;i<ix.length;i+=3)if(stays(ix[i])||stays(ix[i+1])||stays(ix[i+2]))keep.push(ix[i],ix[i+1],ix[i+2])
+ for(let i=0;i<ix.length;i+=3)if(mixin.getZ(ix[i])<.5){
+  const c=Math.max(card[ix[i]],card[ix[i+1]],card[ix[i+2]]),m=mid[c]||(mid.push([0,0,0,0]),mid[mid.length-1])
+  for(let k=0;k<3;k++){const v=ix[i+k];if(card[v]<0){card[v]=c<0?mid.length-1:c;m[0]+=p.getX(v);m[1]+=p.getY(v);m[2]+=p.getZ(v);m[3]++}}
+ }
+ for(let i=0;i<ix.length;i+=3){const m=mid[card[ix[i]]];if(m?over(m[0]/m[3],m[1]/m[3],m[2]/m[3]):stays(ix[i])||stays(ix[i+1])||stays(ix[i+2]))keep.push(ix[i],ix[i+1],ix[i+2])}
  q.setIndex(keep);q.boundingBox=g.boundingBox;return q
 }
 const CELL=40
