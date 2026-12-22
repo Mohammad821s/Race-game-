@@ -124,7 +124,8 @@
 body:not(.play) #perf-overlay,body.photo #perf-overlay,body.cinema #perf-overlay{display:none}
 /* City home: no position or lap, a Garage button, and a plain cover while the city loads at the start */
 body.city #hud>div:nth-child(-n+3),body.city #ghostGap,body.city #recover,body.city #cityBack,body.city #restart{display:none}
-#toGarage{position:absolute;top:calc(5% + 62px);right:var(--m);background:#0a1020a6;pointer-events:auto}body:not(.city) #toGarage{display:none}
+#toGarage,#toSky{position:absolute;top:calc(5% + 62px);right:var(--m);background:#0a1020a6;pointer-events:auto}#toSky{top:calc(5% + 62px + var(--hit) + var(--s2))}body:not(.city) :is(#toGarage,#toSky,#pauseSky){display:none}
+#cityLoad.turn{animation:skyturn .28s}#cityLoad.out{opacity:0;transition:opacity .4s}@keyframes skyturn{from{opacity:0}}
 #cityLoad{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:6px;background:#07080f;color:#ebefff}#cityLoad[hidden]{display:none}
 #cityLoad strong{font-size:clamp(40px,9vmin,84px);letter-spacing:.08em;text-transform:uppercase}#cityLoad span{opacity:.7;letter-spacing:.3em;text-transform:uppercase}
 #cityLoad i{width:44px;height:44px;margin-top:22px;border-radius:50%;border:4px solid #ffffff2e;border-top-color:#d4ff36;animation:cityspin 1s linear infinite}@keyframes cityspin{to{transform:rotate(1turn)}}

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {forecast,puddleDepth,mobileWeather} from './weather.js'
 import {cars} from './cars.js'
 import {lampsOf} from './lamps.js'
+import {ground} from './mode.js'
 
 // Water thrown by the tyres, in three layers that share one light model:
 //  1 droplets: streaks stretched along their speed across the screen, under gravity;
@@ -10,7 +11,7 @@ import {lampsOf} from './lamps.js'
 // Landed droplets are handed to the wake field, which marks the road (idea after Pavel
 // Zagrebelny's article on Spintires: MudRunner, no code from it).
 const light=`
- uniform vec3 ambient,sunTone,sunDir;uniform vec4 lamps[4];uniform float night,braking[4],heads[4];
+ uniform vec3 ambient,sunTone,sunDir;uniform vec4 lamps[4];uniform float night,floorY,braking[4],heads[4];
  vec3 lit(vec3 p){
   vec3 eye=normalize(p-cameraPosition);
   // Water is brightest against the light.
@@ -19,7 +20,7 @@ const light=`
    if(lamps[i].z==0.&&lamps[i].w==0.)continue;
    vec2 d=p.xz-lamps[i].xy;
    float ahead=dot(d,vec2(lamps[i].z,-lamps[i].w)),side=abs(dot(d,vec2(lamps[i].w,lamps[i].z)));
-   if(ahead>1.4)c+=heads[i]*vec3(1.,.94,.82)*(.12+night)*1.5*exp(-ahead*.13)*smoothstep(1.,.2,side/(ahead*.55+1.1))*smoothstep(3.,.6,p.y);
+   if(ahead>1.4)c+=heads[i]*vec3(1.,.94,.82)*(.12+night)*1.5*exp(-ahead*.13)*smoothstep(1.,.2,side/(ahead*.55+1.1))*smoothstep(3.,.6,p.y-floorY);
    float back=-ahead-2.2;
    if(back>-.5)c+=vec3(1.,.07,.05)*(.12+night)*braking[i]*exp(-back*.75-side*side*.28)*.55;
   }
@@ -34,7 +35,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a)
 export function createSpray(scene){
  const DROPS=mobileWeather?320:2600,MISTS=mobileWeather?18:90
  const shared={ambient:{value:new T.Color()},sunTone:{value:new T.Color()},sunDir:{value:new T.Vector3(0,1,0)},
-  lamps:{value:Array.from({length:4},()=>new T.Vector4())},braking:{value:[1,1,1,1]},heads:{value:[1,1,1,1]},night:{value:0},now:{value:0},
+  lamps:{value:Array.from({length:4},()=>new T.Vector4())},braking:{value:[1,1,1,1]},heads:{value:[1,1,1,1]},night:{value:0},floorY:{value:0},now:{value:0},
   ride:{value:new T.Vector3()},pixel:{value:.0012}}
  const group=new T.Group();scene.add(group)
  const instanced=(count,fields,base,index)=>{
@@ -78,11 +79,11 @@ export function createSpray(scene){
    gl_FragColor=vec4(tone*(.75+spine*.75),edge*power);
    END
   }`,5)
- const px=new Float32Array(DROPS*3),pv=new Float32Array(DROPS*3),life=new Float32Array(DROPS),size=new Float32Array(DROPS),span=new Float32Array(DROPS)
+ const floor=new Float32Array(DROPS),px=new Float32Array(DROPS*3),pv=new Float32Array(DROPS*3),life=new Float32Array(DROPS),size=new Float32Array(DROPS),span=new Float32Array(DROPS)
  let nextDrop=0
  function droplet(x,y,z,vx,vy,vz,s){
   const i=nextDrop;nextDrop=(nextDrop+1)%DROPS
-  px.set([x,y,z],i*3);pv.set([vx,vy,vz],i*3);size[i]=s;life[i]=span[i]=rnd(.35,1.15)
+  px.set([x,y+(floor[i]=ground(x,z)),z],i*3);pv.set([vx,vy,vz],i*3);size[i]=s;life[i]=span[i]=rnd(.35,1.15)
  }
 
  // ---- 2 sheets ---------------------------------------------------------------
@@ -102,7 +103,7 @@ export function createSpray(scene){
    float ta=now-a0.w,tb=now-b0.w,u=position.x,up=position.y;
    age=clamp(mix(ta,tb,u)/.46,0.,1.);power=mix(a1.w,b1.w,u);
    vec3 p=mix(fly(a0,a1,up,ta),fly(b0,b1,up,tb),u);
-   p.y=max(p.y,.015);q=vec2(mix(run.x,run.y,u),up);tone=lit(p);
+   p.y=max(p.y,mix(a0.y,b0.y,u)-.005);q=vec2(mix(run.x,run.y,u),up);tone=lit(p);
    if(age>=1.||a1.w+b1.w<.01)p.y=-50.;
    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }`,`varying vec2 q;varying vec3 tone;varying float age,power;
@@ -121,7 +122,7 @@ export function createSpray(scene){
  function row(t,now,strength,vx,vy,vz){
   let s=slots.get(t.key)
   if(!s){if(slots.size>=TYRES)return;slots.set(t.key,s={base:slots.size*ROWS,n:0,run:0,last:null})}
-  const old=s.last,fresh={o:[t.x,.02,t.z,now],v:[vx,vy,vz,strength]}
+  const old=s.last,fresh={o:[t.x,.02+ground(t.x,t.z),t.z,now],v:[vx,vy,vz,strength]}
   if(old&&now-old.o[3]<.022)return
   s.last=fresh
   if(!old||now-old.o[3]>.14||Math.hypot(t.x-old.o[0],t.z-old.o[2])>9||old.v[3]+strength<.01)return
@@ -139,7 +140,7 @@ export function createSpray(scene){
    vec3 eye=spot.xyz-cameraPosition;
    vec3 right=normalize(cross(eye,vec3(0.,1.,0.))),up=normalize(cross(right,eye));
    vec3 p=spot.xyz+(right*position.x*1.25+up*position.y*.8)*spot.w;
-   y=p.y;power=look.x*smoothstep(1.6,4.5,length(eye));
+   y=p.y-look.z;power=look.x*smoothstep(1.6,4.5,length(eye));
    float c=cos(look.y),s=sin(look.y);q=mat2(c,s,-s,c)*position.xy*.5+.5;r=position.xy;tone=lit(spot.xyz);
    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }`,`uniform sampler2D puff;varying vec2 q,r;varying vec3 tone;varying float power,y;
@@ -162,7 +163,7 @@ export function createSpray(scene){
    group.visible=wet
    if(!wet)return
    clock+=dt;shared.now.value=clock
-   shared.ambient.value.copy(tone.ambient);shared.sunTone.value.copy(tone.sun);shared.sunDir.value.copy(tone.dir);shared.night.value=tone.night
+   shared.ambient.value.copy(tone.ambient);shared.sunTone.value.copy(tone.sun);shared.sunDir.value.copy(tone.dir);shared.night.value=tone.night;shared.floorY.value=ground(player.x,player.z)
    const near=all.filter(b=>!b.time).sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z))
    for(let i=0;i<4;i++){const b=near[i],v=shared.lamps.value[i];b?v.set(b.x,b.z,Math.sin(b.a),Math.cos(b.a)):v.set(0,0,0,0);shared.braking.value[i]=b?.brake?2.4:tone.night;shared.heads.value[i]=Number(!!b&&!!lampsOf(cars[b.id][0]).head)}
    const scale=mobileWeather?.16:[.3,.55,.85,1][tier]??.55
@@ -199,7 +200,7 @@ export function createSpray(scene){
     // Mist
     if(t.rear&&tier>=0&&Math.random()<dt*(mobileWeather?3.5:[5,9,13,16][tier]??9)*pace*(forecast.rain*.75+q)){
      const m=ms[nextMist];nextMist=(nextMist+1)%MISTS
-     Object.assign(m,{x:t.x+rnd(-.3,.3),y:rnd(.35,.7),z:t.z+rnd(-.3,.3),vx:fx*.42+ox*rnd(0,1.6),vy:rnd(.5,1.5),vz:fz*.42+oz*rnd(0,1.6),
+     Object.assign(m,{x:t.x+rnd(-.3,.3),y:rnd(.35,.7)+ground(t.x,t.z),floor:ground(t.x,t.z),z:t.z+rnd(-.3,.3),vx:fx*.42+ox*rnd(0,1.6),vy:rnd(.5,1.5),vz:fz*.42+oz*rnd(0,1.6),
       life:1,span:rnd(.7,1.35),size:rnd(.5,.9),grow:rnd(1.5,3.2),turn:rnd(0,6.28),spin:rnd(-.5,.5),power:rnd(.16,.3)*Math.min(1,.45+pace*.7+q*.5)})
     }
     // Wheelspin on a wet road (burnouts, donuts, drifts): the tread flings water back and up, with a little mist.
@@ -213,7 +214,7 @@ export function createSpray(scene){
      flung.set(t.key,left)
      if(tier>=0&&Math.random()<dt*whirl*forecast.rain*(mobileWeather?4:[6,10,14,18][tier]??10)){
       const m=ms[nextMist];nextMist=(nextMist+1)%MISTS
-      Object.assign(m,{x:t.x+rnd(-.3,.3),y:rnd(.25,.55),z:t.z+rnd(-.3,.3),vx:t.b.vx*.5-t.sn*whirl*2.5+ox*rnd(-.6,.6),vy:rnd(.4,1.1),vz:t.b.vz*.5+t.cs*whirl*2.5+oz*rnd(-.6,.6),
+      Object.assign(m,{x:t.x+rnd(-.3,.3),y:rnd(.25,.55)+ground(t.x,t.z),floor:ground(t.x,t.z),z:t.z+rnd(-.3,.3),vx:t.b.vx*.5-t.sn*whirl*2.5+ox*rnd(-.6,.6),vy:rnd(.4,1.1),vz:t.b.vz*.5+t.cs*whirl*2.5+oz*rnd(-.6,.6),
        life:1,span:rnd(.6,1.1),size:rnd(.45,.8),grow:rnd(1.4,2.8),turn:rnd(0,6.28),spin:rnd(-.5,.5),power:rnd(.14,.26)*whirl})
      }
     }else flung.delete(t.key)
@@ -226,7 +227,7 @@ export function createSpray(scene){
     const k=i*3,drag=Math.exp(-dt*(1.1+.006/size[i]))
     pv[k]*=drag;pv[k+2]*=drag;pv[k+1]=pv[k+1]*drag-9.8*dt
     px[k]+=pv[k]*dt;px[k+1]+=pv[k+1]*dt;px[k+2]+=pv[k+2]*dt
-    if(px[k+1]<.015){
+    if(px[k+1]<floor[i]+.015){
      life[i]=0
      if(spill.length<56&&(size[i]>.006||Math.random()<.25))spill.push({x:px[k],z:px[k+2],size:size[i],wet:puddleDepth(px[k],px[k+2])>.05})
      continue
@@ -246,7 +247,7 @@ export function createSpray(scene){
     if(m.life<=0)continue
     const drag=Math.exp(-dt*1.9);m.vx*=drag;m.vz*=drag;m.vy*=Math.exp(-dt*1.2)
     m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;m.size+=m.grow*dt;m.turn+=m.spin*dt
-    mist.spot.setXYZW(n,m.x,m.y,m.z,m.size);mist.look.setXYZ(n++,m.power*Math.min(1,(1-m.life)*6)*m.life**.8,m.turn,0)
+    mist.spot.setXYZW(n,m.x,m.y,m.z,m.size);mist.look.setXYZ(n++,m.power*Math.min(1,(1-m.life)*6)*m.life**.8,m.turn,m.floor)
    }
    mistGeo.instanceCount=n;mist.spot.needsUpdate=mist.look.needsUpdate=true
   },

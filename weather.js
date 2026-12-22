@@ -41,6 +41,12 @@ export function setWeather(name){
  forecast=generate(preset.cloud,preset.rain,preset.rain,0,preset.fog,1)
 }
 setWeather('clear')
+// The weather a player picks in the city: always that kind, wind and thunder a little different every time.
+export function pickWeather(kind){
+ const [cloud,rain]={clear:[0,0],cloudy:[.68,0],rain:[.84,.6],storm:[1,1]}[kind]??[0,0]
+ forecast=generate(cloud,rain,.05+.22*Math.random()+.6*rain,Math.random()*Math.PI*2,cloud*.0013+rain*.0027,kind==='storm'?1:0)
+}
+export const weatherKind=()=>forecast.rain>.8?'storm':forecast.rain?'rain':forecast.cloud>=.4?'cloudy':'clear'
 
 export function weatherLook(base){
  const {cloud,gain,fog}=forecast

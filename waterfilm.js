@@ -22,7 +22,7 @@ export function waterFilm(mat,asphalt){
   skyMap:{value:null},skySecond:{value:null},skyBlend:{value:0},hasSky:{value:0},skyRot:{value:0},skyHaze:{value:0},
   skyGain:{value:1},skyTop:{value:60},skyZenith:{value:new T.Vector3(1,1,1)},skyHorizon:{value:new T.Vector3(1,1,1)},
   skyGlow:{value:new T.Vector3()},skyGlowPow:{value:40},night:{value:0},lampTone:{value:new T.Color()},
-  palmMap:{value:null},palms:{value:0},hedge:{value:new T.Vector4()},blocks:{value:Array.from({length:4},()=>new T.Vector4())},
+  skyPack:{value:0},palmMap:{value:null},palms:{value:0},hedge:{value:new T.Vector4()},blocks:{value:Array.from({length:4},()=>new T.Vector4())},
   ...beamUniforms()
  })
  mat.vertexShader=`
@@ -178,7 +178,7 @@ export function waterFilm(mat,asphalt){
    hedge?u.hedge.value.set(...new T.Color(hedge[0]).toArray(),hedge[1]):u.hedge.value.set(0,0,0,0)
    const s=dome.uniforms
    u.skyMap.value=s.map.value;u.skySecond.value=s.secondMap.value;u.hasSky.value=s.hasMap.value
-   u.skyBlend.value=s.skyBlend.value;u.skyRot.value=s.rot.value;u.skyHaze.value=s.haze.value
+   u.skyBlend.value=s.skyBlend.value;u.skyPack.value=s.pack.value;u.skyRot.value=s.rot.value;u.skyHaze.value=s.haze.value
    u.skyTop.value=s.clampTop.value;u.skyGlowPow.value=s.glowPow.value
    u.skyZenith.value.copy(s.zenith.value);u.skyHorizon.value.copy(s.horizon.value)
    u.skyGlow.value.copy(s.glow.value);u.sunDir.value.copy(s.sunDir.value)
