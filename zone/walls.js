@@ -5,7 +5,7 @@ import {L,HIGH,LAYERS,STREET} from './building.js'
 import {G,LIGHT,owns,pixels} from './light.js'
 // ---- the one sun shadow of everything that never moves
 export const far={map:{value:null},matrix:{value:new T.Matrix4()},on:{value:0}}
-export const U={zNight:{value:0},zWet:{value:0},glowMap:{value:null},glowBox:{value:new T.Vector4()},signGain:{value:1},relief:{value:55},shopDay:{value:.5},houses:{value:0},tar:{value:1.4},shine:{value:new T.Vector4(.155,.2,12,.0126)}}
+export const U={zNight:{value:0},zWet:{value:0},glowMap:{value:null},glowBox:{value:new T.Vector4()},signGain:{value:1},relief:{value:55},shopDay:{value:.5},houses:{value:0},tar:{value:1.4},shine:{value:new T.Vector4(.155,.2,12,.0126)},lift:{value:0}}
 // On the two tiers of small screens every thing of the town takes the short way: less is looked up where nobody can see it.
 let LEAN=false
 export const thrift=on=>{LEAN=on},leaning=()=>LEAN

@@ -123,7 +123,7 @@ const SYNC=110,BODY_MORE=40,BODY_KEEP=250,DETAIL_MORE=40,DETAIL_KEEP=150,BUDGET=
 const BODY=['walls','ground'],DETAIL=['extra','signs',...TRIM],TAR={day:1.4,sunset:1.8,night:1.7},   // how bright the tar of the streets is painted
  // What dry tar mirrors: near the car, how much more at the flattest, how late that comes, how blurred. Day and sunset are the race tracks' own numbers (waterfilm.js: 14 to 29 % by day, 25 to 52 % at
  // sunset, from 3 to 100 m): the owner's order, "asphalt on dry days must match the race tracks exactly".
- SHINE={day:[.155,.2,12,.0126],sunset:[.29,.36,14,.0126],night:[.2,.62,2.7,.02]}
+ SHINE={day:[.155,.2,12,.0126],sunset:[.29,.36,14,.0126],night:[.2,.62,2.7,.02]},LIFT={day:.9,sunset:0,night:0}   // how much lighter dry tar is in the shade: towards the tone of the race tracks
 export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const low=q.has('small')||detail.phone||tier===0,w=low?1024:2048,s=low?'_s':'',size=Number(q.get('chunk')||250)
  const t0=performance.now(),kit=Promise.all([readKit(),fetch('zone/kit.json').then(r=>r.json()),strip(low?'kit_s':'kit',low?1024:2048,low?1024:2048,2,true)]),Z=await zoneData(),t1=performance.now(),H=terrain(Z.terrain)
@@ -141,7 +141,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  Object.assign(anime,{colorSpace:T.SRGBColorSpace,anisotropy:4});stats.texture+=sized(anime)
  atlas.addEventListener('dispose',()=>anime.dispose())
  Object.assign(atlas,{colorSpace:T.SRGBColorSpace,anisotropy:8});stats.texture+=sized(atlas)
- {const kind=night?'night':sunDir().y<.25?'sunset':'day';U.zNight.value=night?1:0;U.tar.value=TAR[kind];U.shine.value.set(...SHINE[kind])}stats.texture+=light.bytes
+ {const kind=night?'night':sunDir().y<.25?'sunset':'day';U.zNight.value=night?1:0;U.tar.value=TAR[kind];U.shine.value.set(...SHINE[kind]);U.lift.value=LIFT[kind]}stats.texture+=light.bytes
  ;(S.userData.fillSolids||=[]).push(space=>solidTown(space,Z,H))
  const facade=facadeMaterial(fc,fn,rooms,{relief}),land=landMaterial(gc,gn,{fine:!low,race:road?.material}),paint=landMaterial(gc,gn,{paint:true,race:road?.material}),clock={value:0},signs=signMaterial(atlas,anime,clock)
  const look={walls:[facade,1],extra:[facade,1],ground:[land,0],signs:[signs,1]};for(const k of TRIM)look[k]=[signs,0]
@@ -266,7 +266,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  S.userData.retime=async kind=>{
   if(kind===hour)return
   const l=await townLight(kind);if(S.userData.disposed)return
-  foot=l.foot;hour=kind;U.zNight.value=kind==='night'?1:0;U.tar.value=TAR[kind];U.shine.value.set(...SHINE[kind])
+  foot=l.foot;hour=kind;U.zNight.value=kind==='night'?1:0;U.tar.value=TAR[kind];U.shine.value.set(...SHINE[kind]);U.lift.value=LIFT[kind]
   for(const [m,base,glow]of lanterns)m.emissiveIntensity=base*glow[kind==='night'?1:0]
   for(const f of moods)f(kind)
   if(kind==='night'){for(const list of unlit)paintLight(list);unlit.length=0}
