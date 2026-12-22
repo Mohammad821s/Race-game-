@@ -301,6 +301,7 @@ export function graphics(el){
   S.userData.warm=o=>warm(o)
   // What no camera may pass through (solid.js). Scenery writes itself in; the race fills the rest in while it runs.
   S.userData.space=new Solids()
+  S.userData.eye=C
   S.userData.mirrorCars=mirrorCars
   S.environment=env.texture;S.environmentIntensity=.91
   S.fog=new T.FogExp2(0x754678,.0042)
@@ -1010,7 +1011,7 @@ export function graphics(el){
    shoot.sea=sea?.mood(!day);if(sea&&shoot.sea!==!day)sea.mood(shoot.sea)
    shoot.smoke=fx?.shade(0);fx?.shade(shoot.smoke)
    shoot.mirror=sea?.mirror(mobileWeather?512:1024)
-   shoot.space=obstacles(scene,all)
+   shoot.space=obstacles(scene,[...all,...scene.userData.traffic?.bodies()||[],...scene.userData.trains?.bodies()||[]])
    dark??=createDarkroom(R)
    C.getWorldDirection(forward)
    return {x:C.position.x,y:C.position.y,z:C.position.z,yaw:Math.atan2(forward.x,-forward.z),pitch:Math.asin(clamp(forward.y,-1,1)),fov:C.fov}
@@ -1021,6 +1022,8 @@ export function graphics(el){
    await Promise.race([Promise.all([widen(scene),mirrorSky()]),new Promise(r=>setTimeout(r,8000))])
    try{await Promise.race([into(buffer,()=>R.compileAsync(scene,C)),new Promise(r=>setTimeout(r,5000))])}catch(e){console.warn('photo',e)}
   },
+  // Houses, cars or trains near the drone still on their way: they come in with the pictures that are drawn.
+  loading:()=>!lost&&!!scene?.userData.loading?.some(f=>f()),
   light:()=>shoot?.now,mood:photoMood,
   blocked:(x,y,z)=>shoot.space.blocked(x,y,z),floor:(x,z)=>shoot.space.floor(x,z),over:(x,z)=>shoot?.space.over(x,z)??0,
   // shot: x, y, z, yaw, pitch, roll, fov, focus, power, exposure, filter, subject (metres to what the photo is about).
@@ -1092,7 +1095,7 @@ export function graphics(el){
   }
  }
  const effects={hit:o=>screen?.hit(o),smash:()=>screen?.smash(),broken:()=>!!screen?.broken(),clear:()=>screen?.clear()}
- return {photo,effects,openGarage,sky:changeSky,warm:warmCar,intro:t=>{introTime=t},camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,recover,drive,clearCars,clearTrack,takeEvents:()=>{const l=fx?.takeEvents()??[],n=scene?.userData.noises;if(n?.length)l.push(...n.splice(0));return l},lost:()=>lost,info:()=>R.info,
+ return {photo,effects,openGarage,sky:changeSky,warm:warmCar,intro:t=>{introTime=t},camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,traffic:level=>scene?.userData.traffic?.set(level),showroom,lineup,prepare,recover,drive,clearCars,clearTrack,takeEvents:()=>{const l=fx?.takeEvents()??[],n=scene?.userData.noises;if(n?.length)l.push(...n.splice(0));return l},lost:()=>lost,info:()=>R.info,
   // Everything that holds graphics memory, for the performance report.
   holdings:()=>({held:t=>!!R.properties.get(t).__webglTexture,roots:[scene,bay?.scene],targets:[wet?.getRenderTarget(),composer?.renderTarget1,composer?.renderTarget2,sun?.shadow.map,...(scene?.userData.impostorTargets||[])]})}
 }

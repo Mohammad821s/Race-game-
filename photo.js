@@ -289,7 +289,7 @@ export function photoMode({display,size,track,car,shutter,exit,mood}){
   frame(dt){
    if(!ready||busy)return
    fly(Math.min(dt,.05))
-   if(!dirty)return
+   if(!dirty&&!display.photo.loading())return
    dirty=false;display.photo.draw(shot(),...size());sync()
   },
   key(e){
