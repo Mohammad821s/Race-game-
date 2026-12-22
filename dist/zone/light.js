@@ -14,6 +14,11 @@ export function skyPicture(R,env){
   void main(){vec3 d=vec3(at.x,1.-abs(at.x)-abs(at.y),at.y);if(d.y<0.)d.xz=(1.-abs(d.zx))*vec2(d.x>=0.?1.:-1.,d.z>=0.?1.:-1.);gl_FragColor=vec4(textureCubeUV(envMap,normalize(d),1.).rgb,1.);}`,depthTest:false,depthWrite:false,toneMapped:false}),S=new T.Scene();S.add(Object.assign(new T.Mesh(new T.PlaneGeometry(2,2),m),{frustumCulled:false}));return {t,m,S,C:new T.Camera()}})()
  const was=R.getRenderTarget(),auto=R.autoClear;disc.m.envMap=env;disc.m.uniforms.envMap.value=env;R.setRenderTarget(disc.t);R.autoClear=true;R.render(disc.S,disc.C);R.setRenderTarget(was);R.autoClear=auto;G.skyAll.value=disc.t.texture
 }
+// What keeps the rain off, 1 m a point: 0 open ground, else how high the roof or deck over it lies (tools: cover.mjs). Fetched with the first rain.
+export const cover={value:Object.assign(new T.DataTexture(new Uint8Array(4),1,1),{needsUpdate:true})}
+let asked=false
+export function coverMap(){if(asked)return;asked=true;pixels('cover.webp').then(({data,width,height})=>{const o=new Uint8Array(width*height);for(let i=0;i<o.length;i++)o[i]=data[i*4]
+ cover.value=Object.assign(new T.DataTexture(o,width,height,T.RedFormat),{unpackAlignment:1,needsUpdate:true})}).catch(()=>{asked=false})}
 const V={x:-621.5,z:-398.1,w:311,h:200,cell:4,gw:1243,gh:796}
 export async function pixels(name){const r=await fetch('zone/'+name);if(!r.ok)throw Error(name+' '+r.status);const b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=b.width;c.height=b.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0);const d=g.getImageData(0,0,b.width,b.height);b.close();return d}
 function volume(data,n,format){const t=new T.Data3DTexture(data,V.w,V.h,LV);Object.assign(t,{format,type:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,unpackAlignment:1,generateMipmaps:false});t.needsUpdate=true;t.userData={bytes:data.length};return t}

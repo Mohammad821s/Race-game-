@@ -377,7 +377,7 @@ export function graphics(el){
    const detail=mobileWeather?{phone:true,frames:12,tree:128,bush:64}:{frames:[16,16,24,24][tier],tree:[128,192,256,256][tier],bush:64};let move=()=>{}
    thrift(!!detail.phone||tier<2)
    ;(S.userData.loads||=[]).push(loadZone(),town(S,R,tier,detail,()=>sunDir,{night:!day,road:{material:wetMat,group:streets}}).then(f=>{move=f}))
-   weather=(x,z,t,y,car,dt)=>move(x,z,car,dt);rain=precipitation(S);return
+   weather=(x,z,t,y,car,dt)=>move(x,z,car,dt);rain=precipitation(S,true);return
   }
   for(let side of [-1,1]){
    strip(side*11.45,side*11.64,.015,basic(0xffefc9,{side:T.DoubleSide}))

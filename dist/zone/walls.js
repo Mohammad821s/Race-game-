@@ -59,7 +59,7 @@ export function sunlit(sh,o={}){
    wp=batchingMatrix*wp;wn=mat3(batchingMatrix)*wn;
   #endif
   wp=modelMatrix*wp;vPlace=wp.xyz;vFace=normalize(mat3(modelMatrix)*wn);vFar=farMatrix*vec4(wp.xyz+${o.lift?`hazeDir*${o.lift}`:'vFace*.35'},1.);`)
- sh.fragmentShader=(LEAN?'#define LEAN\n#define LEAN_ true\n#define SHARP .45\n':'#define LEAN_ false\n#define SHARP .62\n')+SUN_F+'precision highp sampler3D;'+LIGHT+sh.fragmentShader.replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>'+SKY_F).replace('#include <lights_fragment_begin>',BEGIN(o.sun||'farSun()')).replace('#include <lights_fragment_maps>',MAPS(o)).replace('#include <fog_fragment>',FOG)
+ sh.fragmentShader=(LEAN?'#define LEAN\n#define LEAN_ true\n#define SHARP .45\n':'#define LEAN_ false\n#define SHARP .62\n')+SUN_F+'precision highp sampler3D;'+LIGHT+sh.fragmentShader.replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>'+SKY_F).replace('#include <lights_fragment_begin>',BEGIN(o.sun||'farSun()')).replace('#include <lights_fragment_maps>',MAPS(o)).replace('#include <fog_fragment>',FOG).replace('#include <aomap_fragment>',o.leaf?'reflectedLight.directDiffuse*=.56;reflectedLight.directSpecular*=.3;      // a leaf in full sun stays green, not white\n#include <aomap_fragment>':'#include <aomap_fragment>')
 }
 // Any other thing of the town (a prop, a tree): same sun shadow, same sky and street light.
 // lift: how far towards the sun its shadow is looked up, for crowns that would shade themselves.
