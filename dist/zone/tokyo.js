@@ -156,7 +156,9 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const glowTex=new T.CanvasTexture(glow);Object.assign(glowTex,{colorSpace:T.SRGBColorSpace,minFilter:T.LinearFilter,generateMipmaps:false,flipY:false});U.glowMap.value=glowTex;U.glowBox.value.set(box[0],box[1],1/(box[2]-box[0]),1/(GH*mpp));stats.texture+=GW*GH*4
  let glowDirty=0;stats.signs=0
  // Only the night reads this picture: by day sign light is counted, not drawn, and the picture is not sent again.
- const shine=list=>{stats.signs+=list.length;if(!night)return;for(const [x,z,r,gr,b,k0] of list){const k=Math.min(4,k0);dot(x,z,r,gr,b,.24+.1*k,3.2+k*1.5)};glowDirty=glowDirty||1}
+ let hour=night?'night':sunDir().y<.25?'sunset':'day';const unlit=[]
+ const paintLight=list=>{for(const [x,z,r,gr,b,k0] of list){const k=Math.min(4,k0);dot(x,z,r,gr,b,.24+.1*k,3.2+k*1.5)};glowDirty=glowDirty||1}
+ const shine=list=>{stats.signs+=list.length;if(hour==='night')paintLight(list);else unlit.push(list)}
  // ---- trees: zelkova and ginkgo stand in as the game's oaks
  // Cherry trees in bloom on the hill of Sakuragaoka, along the streets south of the station, on the roof park and at the shrine; hand-set ones come with the places (kit.json).
  const [,places]=await kit,groups={},bloom=[];let n=0
@@ -166,17 +168,17 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  const share=[.6,.85,1,1][tier],updates=await Promise.all(Object.entries(groups).map(([name,l])=>field(S,R,name,'tree',l.filter(e=>e.r<share),detail)));for(const o of S.children)if(/^flora /.test(o.name))townLit(o.material,{out:'2.',lift:'7.',leaf:true})
  // ---- street furniture
  const props=[]
- const beat={value:0};props.push((x,z,s,car,dt)=>{if(dt>0)beat.value=(beat.value+dt)%44})
+ const beat={value:0},lanterns=[],moods=[];props.push((x,z,s,car,dt)=>{if(dt>0)beat.value=(beat.value+dt)%44})
  // real models: lamp, signal, utility pole, vending machines, bench, bollard, road-closed blocks, signs.  [near, far] metres
  const lit=m=>m.emissiveMap||m.emissive.r+m.emissive.g+m.emissive.b>0
- const putReal=async(name,spots,near,reach,{shadow=true,glow=[1,1],y=.13,tone=1,each=null}={})=>{if(!spots?.length)return;const m=await real(name);for(const mat of new Set([...m.near,...m.far].map(q=>q[1]))){townLit(mat);mat.color.multiplyScalar(mat.transparent?.16:tone);each?.(mat)};for(const [,mat]of m.near)if(lit(mat))mat.emissiveIntensity=(mat.emissiveIntensity||1)*glow[night?1:0]
+ const putReal=async(name,spots,near,reach,{shadow=true,glow=[1,1],y=.13,tone=1,each=null}={})=>{if(!spots?.length)return;const m=await real(name);for(const mat of new Set([...m.near,...m.far].map(q=>q[1]))){townLit(mat);mat.color.multiplyScalar(mat.transparent?.16:tone);each?.(mat)};for(const [,mat]of m.near)if(lit(mat)){lanterns.push([mat,mat.emissiveIntensity||1,glow]);mat.emissiveIntensity=(mat.emissiveIntensity||1)*glow[night?1:0]}
   props.push(stand(S,[m.near,m.far.length?m.far:m.near],spots.map(([x,z,r=0,k=1,h,slope,long])=>[x,z,r,h??H(x,z)+y,k,slope,long]),[near,reach],shadow));stats.real=(stats.real||0)+spots.length}
  await Promise.all([putReal('lamp',Z.props.lamp,low?45:70,low?260:420,{glow:[0,1.5]}),putReal('signal',Z.props.signal,low?50:80,low?200:320,{each:m=>signalLamps(m,beat)}),putReal('pole',Z.poles,low?40:60,low?170:300),
   putReal('block',Z.blocks,40,low?160:240,{y:0}),putReal('metro',Z.props.metro,60,low?220:300,{glow:[.3,.32]}),putReal('guard',panels(Z.guard,H),low?22:35,low?150:240,{shadow:false,tone:.62})])
  // everything else that stands about: the kit, placed by tools/furnish.mjs
  {const [k,places,pages]=await kit,m=kitMaterial(pages),f=kitPlaces(S,k.things,places,m,{low,tier});props.push(f.update);stats.things=f.total;stats.kit=f
   if(k.things.train_h){const t=trains(S,k.things,m,Z);props.push((x,z,s,car,dt)=>t.update(dt));stats.trains=t.runs.length}
-  await loadZone();const fall=petals(S,bloom,H,{low,mood:night?'night':sunDir().y<.25?'sunset':'day'}),red=night||sunDir().y<.25?towerLamps(S,Z):null;props.push((x,z,s,car,dt)=>{fall(dt);red?.(dt)})}
+  await loadZone();const fall=petals(S,bloom,H,{low,mood:hour}),red=towerLamps(S,Z);red.mood(hour);moods.push(fall.mood,red.mood);props.push((x,z,s,car,dt)=>{fall(dt);red(dt)})}
  // ---- overhead wires between the poles: three sagging lines
  if(Z.wires?.length){const p=[];for(const [i,j]of Z.wires){const a=Z.poles[i],b=Z.poles[j],ya=H(a[0],a[1]),yb=H(b[0],b[1]);for(const [h,sag,off]of[[10.3,.5,.8],[10.3,.5,-.8],[9.4,.6,.6],[9.4,.6,-.6],[7.4,.9,0],[7.0,1.,.1]]){const ox=Math.cos(a[2])*off,oz=Math.sin(a[2])*off;let last=null
     for(let k=0;k<=6;k++){const f=k/6,x=a[0]+(b[0]-a[0])*f+ox,z=a[1]+(b[1]-a[1])*f+oz,y=ya+(yb-ya)*f+h+.13-sag*4*f*(1-f);if(last)p.push(...last,x,y,z);last=[x,y,z]}}}
@@ -202,7 +204,7 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  function* work(c,body,det){
   const o=yield* buildChunk(Z,c.cell,{...opts,want:{walls:body,ground:body,extra:det,signs:det}})
   if(o.solid&&!c.solid){c.solid=true;S.userData.space?.quads(o.solid);yield}
-  if(!c.lit){for(let i=0;i<o.lights.length;i+=150){shine(o.lights.slice(i,i+150));if(night)yield}c.lit=true}
+  if(!c.lit){for(let i=0;i<o.lights.length;i+=150){shine(o.lights.slice(i,i+150));if(hour==='night')yield}c.lit=true}
   const fresh=[]
   for(const k of[...body?BODY:[],...det?DETAIL:[]])if(o[k]&&!c[k]){const [m,cast]=look[k],a=mesh(o[k],m,'zone '+k);a.castShadow=!!cast;a.receiveShadow=k!=='signs';fresh.push([k,a]);yield}
   // all of a chunk appears at once; once streaming, what only shows near is hidden until the next visibility pass (at load it stays, so its shaders are built before the first picture)
@@ -235,6 +237,16 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  Object.assign(stats,{json:t1-t0,textures:t2-t1,sync:performance.now()-t3,build:stats.ring+performance.now()-t3,chunks:chunks.length+1})
  const shade=()=>{const t=sun.bake(sunDir(),[...trees,...casts(outer),...chunks.flatMap(c=>casts(c))]);(S.userData.impostorTargets||=[]).push(t)}
  shade();(S.userData.rebake||=[]).push(shade)
+ // Another hour of the day while the town stands (scene.js, changeSky): first its light is fetched, then all that hangs on it follows; the sun's shadow is drawn anew once the sun stands in its new place.
+ S.userData.retime=async kind=>{
+  if(kind===hour)return
+  const l=await townLight(kind);if(S.userData.disposed)return
+  foot=l.foot;hour=kind;U.zNight.value=kind==='night'?1:0
+  for(const [m,base,glow]of lanterns)m.emissiveIntensity=base*glow[kind==='night'?1:0]
+  for(const f of moods)f(kind)
+  if(kind==='night'){for(const list of unlit)paintLight(list);unlit.length=0}
+ }
+ S.userData.reshade=()=>{S.userData.impostorTargets=S.userData.impostorTargets.filter((t,i,a)=>a.indexOf(t)===i);shade()}
  ST.loaded=chunks.filter(c=>c.body).length;ST.detail=chunks.filter(c=>c.det).length
  stats.total=performance.now()-t0;console.log('zone',JSON.stringify({...stats,kit:undefined}));window.__zone={stats,chunks,outer,Z,facade,land,U,H,stream:ST}
  // While the rest of the game still loads (cars, shaders), keep building round the start in short slices between its tasks.

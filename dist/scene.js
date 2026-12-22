@@ -4,7 +4,7 @@ import {createBay} from './bay.js'
 import {waterFilm} from './waterfilm.js'
 import {createWake} from './wake.js'
 import {precipitation} from './rain.js'
-import {forecast,weatherLook,randomWeather,mobileWeather} from './weather.js'
+import {forecast,weatherLook,randomWeather,pickWeather,mobileWeather} from './weather.js'
 import * as T from 'three'
 import {batchCar,ghostShape,SHADOW_LAYER} from './vehicles.js'
 import {useRenderer} from './packed.js'
@@ -192,22 +192,22 @@ export function graphics(el){
   try{built=R.compileAsync(car.obj,C,bay.scene)}catch(e){console.warn('warm',e)}finally{R.setRenderTarget(before)}
   await Promise.race([built,new Promise(r=>setTimeout(r,3000))]).catch(()=>{})
  }
- const wetFinish=new Map()
+ const wetFinish=new Map(),stormFill={value:0}
  function fillCar(obj){
-  const amount=forecast.rain
+  const amount=stormFill.value=forecast.rain
   if(!amount&&!course.free)return
   obj.traverse(mesh=>{
    for(const m of [].concat(mesh.material||[])){
     if(!m.isMeshStandardMaterial||wetFinish.has(m))continue
     wetFinish.set(m,[m.onBeforeCompile,m.customProgramCacheKey])
     if(course.free&&!m.transparent)townLit(m,{out:'.5'})
-    if(!amount)continue
+    if(!amount&&!course.free)continue             // the city's weather can change while the car stands in it
     const key=m.customProgramCacheKey()
     const original=m.onBeforeCompile
     m.customProgramCacheKey=()=>key+'-wet-car'
     m.onBeforeCompile=function(shader,renderer){
      original.call(this,shader,renderer)
-     shader.uniforms.stormFill={value:amount}
+     shader.uniforms.stormFill=stormFill
      shader.fragmentShader='uniform float stormFill;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
       float rimWet=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
       outgoingLight+=stormFill*(diffuseColor.rgb*.38+vec3(.032,.043,.062)*(.48+rimWet*3.));
@@ -583,6 +583,7 @@ export function graphics(el){
  // Everything a race needs, done behind the loading ring before the countdown:
  // cars on the grid, scenery models, the sea, every texture and shader on the GPU.
  // The panorama the road's mirror shows in clear weather, 5.6 MB.
+ const ownSkyName=()=>course.free&&day&&forecast.file==='kloofendal_43d_clear'?(sunset?'eve':'day'):null     // the city's own clear skies (look.js)
  const mirrorSky=()=>forecast.name==='Clear'&&!course.free&&!legacySky?.image?new HDRLoader().loadAsync('tour/sunflowers_puresky.hdr').then(t=>{t.wrapS=T.RepeatWrapping;legacySky=t}).catch(()=>{}):null
  async function prepare(all,profile,step=()=>{}){
   randomWeather()
@@ -590,7 +591,7 @@ export function graphics(el){
   // Performance has no mirror: its panorama only comes when the quality goes up in the race (applyQuality).
   const oldSky=profile.reflection>0?mirrorSky():null,cityLight=course.theme==='marina'&&!nightCity?lightNight():null
   outline=profiles.indexOf(profile)<2?await ghostShape(cars[all[0].id][0]).catch(()=>null):null
-  await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix,course.free&&day&&forecast.file==='kloofendal_43d_clear'?(sunset?'eve':'day'):null,mobileWeather||profiles.indexOf(profile)<1),oldSky,cityLight]),new Promise(r=>setTimeout(r,8000))])
+  await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix,ownSkyName(),mobileWeather||profiles.indexOf(profile)<1),oldSky,cityLight]),new Promise(r=>setTimeout(r,8000))])
   step(1,1);step(2,null);stage('raceStart','sky')
   lineup(all,profile)
   const S=scene,loads=S.userData.loads||[]
@@ -951,10 +952,28 @@ export function graphics(el){
   if(c.right===across&&c.top===down&&c.far===far)return
   Object.assign(c,{left:-across,right:across,top:down,bottom:-down,far});c.updateProjectionMatrix()
  }
+ // The city in another light or weather, while it stands (the Sky window, and Photo Mode in the city). The caller covers the picture meanwhile.
+ let skyTurn=Promise.resolve()
+ const tierNow=()=>{const i=profiles.indexOf(activeQuality);return i<0?(mobileWeather?0:2):i}
+ async function turnSky(hour,weather){
+  const wasDry=!forecast.rain
+  if(weather)pickWeather(weather)
+  lighting(hour!=='night',hour==='sunset')
+  const stage=scene,late=ms=>new Promise(r=>setTimeout(r,ms))
+  await Promise.race([Promise.all([loadSky(forecast.file,forecast.second,forecast.mix,ownSkyName(),mobileWeather||tierNow()<1),stage.userData.retime?.(hour)]),late(15000)]).catch(e=>console.warn('sky',e))
+  if(stage!==scene)return
+  stormFill.value=forecast.rain
+  setMood();stage.userData.reshade?.()
+  fx?.shade(day?SMOKE_DAY:SMOKE_NIGHT);fx?.trailsNight(!day)
+  if(forecast.rain&&wasDry)fx?.wetReady(!wakeFor(tierNow()))
+  for(const t of targets)await Promise.race([into(t,()=>R.compileAsync(scene,C)).catch(e=>console.warn('sky',e)),late(8000)])      // lamps that go on or out are part of every shader
+ }
+ const changeSky=(hour,weather)=>skyTurn=skyTurn.then(()=>turnSky(hour,weather)).catch(e=>console.warn('sky',e))
  // The look of another time of day, or of the race again. Only light and colour change.
  function photoMood(name){
   if(!shoot||shoot.now===name)return
   shoot.now=name
+  if(course.free)return changeSky(name)
   lighting(name!=='night',name==='sunset');setMood()
   const own=name===shoot.light
   if(sea)sea.mood(own?shoot.sea:!day)
@@ -1045,13 +1064,14 @@ export function graphics(el){
   // Puts back what the race does not set every frame. The next race frame sets the rest.
   close(){
    if(!shoot)return
-   photoMood(shoot.light)
+   const back=photoMood(shoot.light)
    if(sea&&shoot.mirror)sea.mirror(shoot.mirror)
    shadowBox(SHADOW);dark?.dispose();dark=null;shoot=null
+   return back
   }
  }
  const effects={hit:o=>screen?.hit(o),smash:()=>screen?.smash(),broken:()=>!!screen?.broken(),clear:()=>screen?.clear()}
- return {photo,effects,openGarage,warm:warmCar,intro:t=>{introTime=t},camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,recover,drive,clearCars,clearTrack,takeEvents:()=>{const l=fx?.takeEvents()??[],n=scene?.userData.noises;if(n?.length)l.push(...n.splice(0));return l},lost:()=>lost,info:()=>R.info,
+ return {photo,effects,openGarage,sky:changeSky,warm:warmCar,intro:t=>{introTime=t},camera:m=>{camMode=m},impact:impactLevel,hands:handMotion,showroom,lineup,prepare,recover,drive,clearCars,clearTrack,takeEvents:()=>{const l=fx?.takeEvents()??[],n=scene?.userData.noises;if(n?.length)l.push(...n.splice(0));return l},lost:()=>lost,info:()=>R.info,
   // Everything that holds graphics memory, for the performance report.
   holdings:()=>({held:t=>!!R.properties.get(t).__webglTexture,roots:[scene,bay?.scene],targets:[wet?.getRenderTarget(),composer?.renderTarget1,composer?.renderTarget2,sun?.shadow.map,...(scene?.userData.impostorTargets||[])]})}
 }

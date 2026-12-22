@@ -16,7 +16,7 @@ import {distanceOptions,renderDistance,setRenderDistance,profiles,resolution,ada
 import {chase,draftMeter,wind,stickView,orbitView} from './chase.js'
 import {record,replay,resetFilm,duration} from './replay.js'
 import {handling,cars,tiers,acceleration} from './cars.js'
-import {mobileWeather,forecast,nextWeather} from './weather.js'
+import {mobileWeather,forecast,nextWeather,weatherKind} from './weather.js'
 import {thrifty,trackFiles,skyFiles,carFiles,fetchFiles} from './ahead.js'
 import {loadCar,loadRacer,fetchAhead,setCarQuality,carQuality} from './vehicles.js'
 import {graphics} from './scene.js'
@@ -421,6 +421,7 @@ $('pause').onclick=pause
 const canPhoto=()=>!!photo&&!!all[0]&&!starting
 let photoFrom=null,asleep=[]
 const photo=display.photo?photoMode({display,track:()=>course.name,car:()=>all[0],exit:closePhoto,
+ mood:m=>course.free?display.photo.light()===m||veil(SKY[m],SKY[weatherKind()],()=>display.photo.mood(m)):display.photo.mood(m),
  size:()=>resolution(innerWidth,innerHeight,devicePixelRatio,profiles[mobileWeather?2:3],gpu),
  shutter:()=>{audio();motor?.play('shutter',.9)}}):null
 $('photo').hidden=!photo
@@ -437,7 +438,12 @@ function openPhoto(){
 }
 function closePhoto(){
  if(state!=='photo')return
- photo.leave();document.body.classList.remove('photo')
+ const turning=photo.leave();document.body.classList.remove('photo')
+ // The city was photographed at another hour: it goes back to its own behind a cover, the race waits.
+ if(turning?.then){state='sky';veil('Shibuya','Back to the race',()=>turning.then(backFromPhoto))}
+ else backFromPhoto()
+}
+function backFromPhoto(){
  view=photoFrom.view;state=photoFrom.state
  if(!display.lost?.())drawRace(0)
  for(const a of asleep)try{a.play()}catch{}
@@ -459,6 +465,45 @@ function openMap(){
 }
 {let from=null;const small=$('map');small.onpointerdown=e=>{from=course.free&&!e.button?{x:e.clientX,y:e.clientY,t:e.timeStamp}:null}
  small.onpointerup=e=>{if(from&&Math.hypot(e.clientX-from.x,e.clientY-from.y)<14&&e.timeStamp-from.t<600){e.preventDefault();openMap()}from=null}}
+// A cover over the picture while the city changes its light. `job` starts once the cover is dark.
+const SKY={day:'Day',sunset:'Sunset',night:'Night',clear:'Clear sky',cloudy:'Clouds',rain:'Rain',storm:'Storm'}
+let veiled=false
+async function veil(title,line,job){
+ if(veiled)return
+ veiled=true
+ const cover=$('cityLoad'),[a,b]=cover.children,old=[a.textContent,b.textContent]
+ a.textContent=title;b.textContent=line;cover.classList.add('turn');cover.hidden=false
+ try{await new Promise(r=>setTimeout(r,300));await job()}
+ finally{
+  cover.classList.add('out')
+  setTimeout(()=>{cover.hidden=true;cover.classList.remove('turn','out');a.textContent=old[0];b.textContent=old[1];veiled=false},420)
+ }
+}
+// Time of day and weather of the city, changed on the spot: the Sky button, T, or the pause window.
+{const box=$('citySky'),want={}
+ const show=()=>{for(const [id,k]of[['skyHour','hour'],['skyWeather','weather']])for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.is===want[k]))}
+ const now=()=>({hour:document.body.classList.contains('sunset')?'sunset':document.body.classList.contains('day')?'day':'night',weather:weatherKind()})
+ const drive=()=>{keys={};pad={};auto.reset();resetFps();last=performance.now();if(state==='sky')state='run'}
+ function openSky(){
+  if(!course.free||!display.sky||state!=='run'||veiled||activeModal()||display.lost?.()||gpuLost||!$('gpuPopup').hidden)return
+  motor?.weather(false);motor?.(false,0,false,false);clear();state='sky';Object.assign(want,now());show();box.showModal();$('skyGo').focus()
+ }
+ for(const [id,k]of[['skyHour','hour'],['skyWeather','weather']])$(id).onclick=e=>{const b=e.target.closest('button');if(b){want[k]=b.dataset.is;show()}}
+ $('skyClose').onclick=()=>box.close()
+ let going=false
+ box.addEventListener('close',()=>{if(!going)drive()})
+ $('skyGo').onclick=()=>{
+  const was=now(),{hour,weather}=want
+  if(hour===was.hour&&weather===was.weather)return box.close()
+  going=true;box.close()
+  veil(SKY[hour],SKY[weather],async()=>{
+   try{setLight(hour);await display.sky(hour,weather===was.weather?null:weather)}
+   finally{going=false;drive()}
+  })
+ }
+ $('toSky').onclick=openSky;$('pauseSky').onclick=()=>{resume();openSky()}
+ window.addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)openSky()})
+}
 function resume(){
  if(starting)return
  if(state==='finish')return rerun($('resume'),'Race again')
@@ -934,7 +979,7 @@ function frame(ms){
   return
  }
  if(state==='film')return playFinish(dt)
- if(state==='pause'||state==='map'||state==='finish'||state==='loading')return
+ if(state==='pause'||state==='map'||state==='sky'||state==='finish'||state==='loading')return
  if(display.lost?.()||!$('gpuPopup').hidden){
   // Graphics dropped out: hold the race still while the screen is frozen, then ask
   // which setting to continue with.

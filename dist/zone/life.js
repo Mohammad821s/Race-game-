@@ -55,11 +55,11 @@ export function signalLamps(m,time){
  m.needsUpdate=true;return m}
 // ---- blossom: some of it falls all the time, some of it lies on the ground.  spots: x, z, y, size of the crown
 export function petals(S,spots,H,{low=false,mood='day'}={}){
- if(!spots.length)return ()=>{}
+ if(!spots.length)return Object.assign(()=>{},{mood(){}})
  let sd=4711;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,each=low?10:26,n=spots.length*each,place=new Float32Array(n*4),dice=new Float32Array(n*4)
  spots.forEach((t,i)=>{for(let j=0;j<each;j++){const k=(i*each+j)*4,a=r()*6.283,d=Math.sqrt(r())*t.wide*1.25;place.set([t.x+Math.cos(a)*d,t.y,t.z+Math.sin(a)*d,t.high*(.55+.4*r())],k);dice.set([r(),r(),r(),r()],k)}})
  const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-.62,0, 0,-.2,.35, 1,-.62,0, .8,.55,.1, 0,.78,.32, -.8,.55,.1],3));g.setIndex([0,1,5,1,4,5,1,2,3,1,3,4]);g.setAttribute('place',new T.InstancedBufferAttribute(place,4));g.setAttribute('dice',new T.InstancedBufferAttribute(dice,4));g.instanceCount=n
- const tint={day:[1.05,.74,.83],sunset:[1.05,.56,.55],night:[.3,.24,.36]}[mood],m=new T.MeshBasicMaterial({color:new T.Color(...tint),side:T.DoubleSide}),time={value:0}
+ const TINT={day:[1.05,.74,.83],sunset:[1.05,.56,.55],night:[.3,.24,.36]},m=new T.MeshBasicMaterial({color:new T.Color(...TINT[mood]),side:T.DoubleSide}),time={value:0}
  m.customProgramCacheKey=()=>'town-petal';m.onBeforeCompile=sh=>{sh.uniforms.petalTime=time;sh.uniforms.petalWind=air.wind
   sh.vertexShader='attribute vec4 place,dice;uniform float petalTime;uniform vec3 petalWind;varying float vPink;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
    float fall=fract(dice.x+petalTime*(.055+.045*dice.y)),spin=petalTime*(1.6+2.2*dice.z)+dice.w*40.;vec3 at=place.xyz;at.y+=place.w*(1.-fall)+.02;
@@ -71,15 +71,15 @@ export function petals(S,spots,H,{low=false,mood='day'}={}){
  // those that lie: single petals, thick under the crown, drifted along the way of the wind
  const lie=low?26:110,P=[],N=[],C=[],I=[];for(const t of spots)if(!t.roof)for(let j=0;j<lie;j++){const a=r()*6.283,d=Math.pow(r(),.75)*t.wide*1.55,x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d,y=t.y+(H(x,z)-H(t.x,t.z))+t.lift(x,z)+.012+r()*.006,b=r()*6.283,s=.03+r()*.034,u=Math.cos(b)*s,v=Math.sin(b)*s,k=P.length/3,q=r(),w=.86+r()*.2;P.push(x-u,y,z-v,x-v*.62,y+.006,z+u*.62,x+u,y,z+v,x+v*.62,y+.006,z-u*.62);for(let e=0;e<4;e++){N.push(0,1,0);C.push(w,(.66+.22*q)*w,(.75+.18*q)*w)}I.push(k,k+1,k+2,k,k+2,k+3)}
  if(P.length){const e=new T.BufferGeometry();e.setAttribute('position',new T.Float32BufferAttribute(P,3));e.setAttribute('normal',new T.Float32BufferAttribute(N,3));e.setAttribute('color',new T.Float32BufferAttribute(C,3));e.setIndex(I);const k=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.8});townLit(k);const f=new T.Mesh(e,k);f.name='zone paint petals';f.receiveShadow=true;f.frustumCulled=false;S.add(f)}
- return dt=>{if(dt>0)time.value=(time.value+dt)%3600}
+ return Object.assign(dt=>{if(dt>0)time.value=(time.value+dt)%3600},{mood:k=>m.color.setRGB(...TINT[k])})
 }
 // ---- red lamps on everything high, slowly on and off, as the law asks. Night and dusk.
 export function towerLamps(S,Z,more=[]){
  const P=[],R=[];for(const b of Z.buildings){if(b.h<6000||b.st==='roof')continue;const y=((b.yt??b.y??0)+b.h)/100+1.3,c=b.rings[0].c,n=c.length,step=Math.max(1,Math.floor(n/4));for(let i=0;i<n;i+=step){P.push(c[i][0]/100,y,c[i][1]/100);R.push(b.seed%1000/1000+(b.seed%7)*.13);if(b.h>12000){P.push(c[i][0]/100,y-b.h/200,c[i][1]/100);R.push(b.seed%1000/1000+.5)}}}
  for(const q of more){P.push(...q);R.push(.3)}
- if(!P.length)return ()=>{};const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('beat',new T.Float32BufferAttribute(R,1));const time={value:0}
+ if(!P.length)return Object.assign(()=>{},{mood(){}});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('beat',new T.Float32BufferAttribute(R,1));const time={value:0}
  const m=new T.PointsMaterial({color:new T.Color(5.5,.32,.16),size:5,sizeAttenuation:false,transparent:true,depthWrite:false,blending:T.AdditiveBlending});m.customProgramCacheKey=()=>'town-red';m.onBeforeCompile=sh=>{sh.uniforms.lampTime=time
   sh.vertexShader='attribute float beat;uniform float lampTime;varying float vOn;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n vOn=pow(.5+.5*sin(lampTime*2.1+beat*6.283),2.2);gl_PointSize=clamp(900./max(1.,-mvPosition.z),2.6,9.)*(.7+.5*vOn);')
   sh.fragmentShader='varying float vOn;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n {float d=length(gl_PointCoord-.5)*2.;diffuseColor.a*=(1.-smoothstep(.25,1.,d))*(.12+.88*vOn);}')}
- const l=new T.Points(g,m);l.name='zone lit lamps';l.frustumCulled=false;S.add(l);return dt=>{if(dt>0)time.value=(time.value+dt)%6000}
+ const l=new T.Points(g,m);l.name='zone lit lamps';l.frustumCulled=false;S.add(l);return Object.assign(dt=>{if(dt>0)time.value=(time.value+dt)%6000},{mood:k=>{l.visible=k!=='day'}})
 }
