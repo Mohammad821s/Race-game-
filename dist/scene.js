@@ -899,7 +899,8 @@ export function graphics(el){
   if(course.free&&all[0])freeLift+=(height(all[0].x,all[0].z)-freeLift)*Math.min(1,dt*8)
   // On the opening flight the town is shown from where the camera is, not from the car.
   const flies=introTime!==null&&!!course.free
-  if(introTime!==null)flies?flight(C,introTime,freeLift):flyover(all,introTime)
+  if(flies)flight(C,introTime,freeLift)
+  else if(introTime!==null)flyover(all,introTime)
   const ex=flies?C.position.x:x,ez=flies?C.position.z:z
   if(course.free&&all[0]){C.position.y+=freeLift;C.updateMatrixWorld();if(wet){wet.position.y=height(all[0].x,all[0].z);wet.updateMatrixWorld()}}
   // No camera of the race goes through a wall, a bridge, a tree or a lamp.
