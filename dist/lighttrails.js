@@ -2,6 +2,7 @@ import * as T from 'three'
 import {BatchedRenderer,ParticleSystem,RenderMode,PointEmitter,ConstantValue,ConstantColor,Vector4} from './three.quarks.js'
 import {lampsOf} from './lamps.js'
 import {mobileWeather} from './weather.js'
+import {ground} from './mode.js'
 
 // Long-exposure tail light trails: every lamp draws a bundle of thin red lines behind the car, along the exact path it
 // took. three.quarks keeps and draws the ribbons (its trail mode), Kenney's trace pictures (CC0) give the lines their
@@ -54,7 +55,7 @@ export function createLightTrails(scene){
   s.addBehavior({type:'LampTrail',initialize(p){p.strand=list[given++%list.length]},reset(){},frameUpdate(){},
    update(p){
     const q=p.strand,now=car.now,line=p.previous
-    p.position.set(car.x+q.x*car.c-q.z*car.s,q.y+.04,car.z+q.x*car.s+q.z*car.c)
+    p.position.set(car.x+q.x*car.c-q.z*car.s,car.y+q.y+.04,car.z+q.x*car.s+q.z*car.c)
     // A distant car keeps every second line.
     if(car.far&&!q.far){line.clear();return}
     // One point every metre or two is enough. The newest point always sits on the lamp and only stays once the car has moved on.
@@ -79,7 +80,7 @@ export function createLightTrails(scene){
  return {batch,
   attach(rig,b){
    const list=strands(rig.id,b.i+1);if(!list.length)return
-   const car={x:b.x,z:b.z,s:0,c:1,eye:{x:b.x,z:b.z},now:{light:0,hot:0,bend:0,life:1},a:b.a,turn:0,gap:1,far:false,small:1,systems:[],env:0,left:0,on:false,idle:true}
+   const car={x:b.x,y:0,z:b.z,s:0,c:1,eye:{x:b.x,z:b.z},now:{light:0,hot:0,bend:0,life:1},a:b.a,turn:0,gap:1,far:false,small:1,systems:[],env:0,left:0,on:false,idle:true}
    for(const kind of ['halo','line','core']){const own=list.filter(layer[kind].of);if(own.length)car.systems.push(system(kind,own,car))}
    cars.set(b.i,car)
   },
@@ -110,7 +111,7 @@ export function createLightTrails(scene){
     const v=Math.hypot(b.vx??0,b.vz??0)||Math.abs(b.v||0)
     let turn=b.a-car.a;turn=Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)))/dt;car.turn+=(Math.min(1.5,turn)-car.turn)*(1-Math.exp(-dt*5));car.a=b.a
     const bend=Math.min(1,car.turn/.55),go=T.MathUtils.smoothstep(v,5,16),fast=Math.min(1,v/80)
-    Object.assign(car,{x:b.x,z:b.z,s:Math.sin(b.a),c:Math.cos(b.a)});car.eye.x=player.x-Math.sin(player.a)*7;car.eye.z=player.z+Math.cos(player.a)*7
+    Object.assign(car,{x:b.x,y:ground(b.x,b.z),z:b.z,s:Math.sin(b.a),c:Math.cos(b.a)});car.eye.x=player.x-Math.sin(player.a)*7;car.eye.z=player.z+Math.cos(player.a)*7
     car.gap=Math.min(2,Math.max(.4,v*.035))
     // Faster boost: brighter and longer strands.
     const env=car.env*car.env*(3-2*car.env)

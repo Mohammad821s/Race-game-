@@ -15,7 +15,7 @@ import {canvas,sky,wall,glow,lighting} from './art.js'
 import {raceDecor} from './track.js'
 import {scenery as plantTrack} from './planting.js'
 import {breeze} from './flora.js'
-import {day,sunset} from './mode.js'
+import {day,sunset,onGround} from './mode.js'
 import {LOOKS,loadSky,skyReady,skyMaterial,gradeSky,skyEnvironment,sunDirection,airColour,airBlend,lensPass,gradePass,applyGrade} from './look.js'
 import {createFx,SMOKE_DAY,SMOKE_NIGHT} from './fx.js'
 import {createScreen} from './shatter.js'
@@ -290,6 +290,7 @@ export function graphics(el){
   }
  }
  function setup(tier){
+  onGround(course.free?height:null)
   const coast=isCoastal(course.theme)
   activeQuality=null
   let S=scene=new T.Scene()

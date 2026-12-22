@@ -25,7 +25,7 @@ const COMMON=`precision highp sampler2DArray;uniform sampler2DArray landCol,land
  // What wet or polished ground shows of the town where the sky is hidden: sunlit or lamp-lit walls, softly.
  vec3 streaks(vec2 p,vec2 away){return glow(p+away*3.)*.34+glow(p+away*7.)*.3+glow(p+away*13.)*.22+glow(p+away*22.)*.14;}
  // Without a mirror (small screens) wet ground still shows the signs: their light drawn towards the eye and broken into upright strands, as on real wet tar.
- vec3 strands(vec2 p,vec3 ray,float far_){vec2 away=normalize(ray.xz+vec2(1e-4));float turn=atan(ray.x,ray.z);vec3 c=glow(p+away*4.)*.3+glow(p+away*9.)*.4+glow(p+away*18.)*.45;float s=vn(vec2(turn*95.,far_*.09))*.6+vn(vec2(turn*41.+7.,far_*.05))*.55;float l=dot(c,vec3(.3,.5,.2));c=max(mix(vec3(l),c,2.1),0.)*(l*1.1+.2);return c*smoothstep(.22,.95,s)*1.75;}
+ vec3 strands(vec2 p,vec3 ray,float far_){vec2 away=normalize(ray.xz+vec2(1e-4));float turn=atan(ray.x,ray.z);vec3 c=glow(p+away*4.)*.3+glow(p+away*9.)*.4+glow(p+away*18.)*.45;float s=vn(vec2(turn*95.,far_*.09))*.6+vn(vec2(turn*41.+7.,far_*.05))*.55;float l=dot(c,vec3(.3,.5,.2));c=max(mix(vec3(l),c,2.1),0.)*(l*1.1+.2);c*=smoothstep(.22,.95,s)*1.75;return c/(1.+.8*max(c.r,max(c.g,c.b)));}
 `
 const LIT={out:'.5',open:'openHere()',occ:'gOcc'}
 // ---- pavements, kerbs, grass, gravel; with paint: the marks and lids that lie on them
@@ -79,10 +79,7 @@ export function landMaterial(col,nor,{paint=false,fine=true,race=null}={}){
      float graze=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.5),hard=vLay==11||vLay==12?.25:1.;
      float soft=1.,reflected_=1.;
      #ifdef MIRROR
-      reflected_=reflected;
-     #endif
-     #ifdef MIRROR
-      soft=mix(1.,.14,step(.5,reflected)*zWet);   // the real mirror below shows the lights
+      reflected_=reflected;soft=mix(1.,reflected>.5?.14:.2+.3*gTall,zWet);   // the real mirror below shows the lights; without one the stones stay to be seen under the shine
       if(reflected<.5&&hard>.5&&zWet>.01){vec3 ray=vPlace-cameraPosition;float d=length(ray);totalEmissiveRadiance+=zNight*zWet*strands(gp,ray/d,d)*(.04+.5*graze);}
      #endif
      totalEmissiveRadiance+=zNight*(min(glow(gp),vec3(.8))*diffuseColor.rgb*(.75-(reflected_<.5?.62:.4)*zWet)+streaks(gp,way)*hard*soft*(zWet*(.1+1.35*graze)+gPool*.5+.03*graze));}`)
@@ -157,7 +154,8 @@ export function roadMaterial(col,nor,race,{fine=true}={}){
       sunC=directionalLights[0].color;
      #endif
      vec3 town=(skyHorizon*skyGain*.55*zoneOpen(vec3(0.,1.,0.))+zoneBack(sunC)*.42)*.42+(zNight>.01?zNight*(zExt*zExt*.55+streaks(vPlace.xz,-toward)*.5):vec3(0.));
-     if(reflected<.5&&zNight*zWet>.01)town+=zNight*zWet*strands(vPlace.xz,rayW,farAway);
+     if(reflected<.5&&zWet>.01){if(zNight>.01)town+=zNight*zWet*strands(vPlace.xz,rayW,farAway);
+      else{float turn=atan(rayW.x,rayW.z);town=mix(town,mix(vec3(dot(skyHorizon,vec3(.3,.55,.15))),skyHorizon,.3)*skyGain*(.1+.75*(vn(vec2(turn*34.,farAway*.03))*.6+vn(vec2(turn*88.+5.,farAway*.06))*.4)),zWet*.85);}}   // by day the pale walls
      vec3 show;
      if(reflected>.5){vec3 sharp=texture2D(tDiffuse,at).rgb;vec2 wide=mix(mix(vec2(.005,.042),vec2(.0032,.02),zNight),vec2(.0022,.013),max(zWet,gPool));float jit=hh(gl_FragCoord.xy*.731);show=vec3(0.);for(int j=0;j<7;j++){float t=(float(j)+jit)/3.5-1.;show+=min(texture2D(tDiffuse,at+wide*vec2(t*(mod(float(j),2.)*2.-1.),t)).rgb,vec3(1.15))*(1.-.55*abs(t));}show*=.1965;   // a lamp may not break up into sparks
       show=mix(show,sharp,gPool);if(houses<.5)show=mix(town,show,seen);}
