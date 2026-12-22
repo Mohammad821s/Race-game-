@@ -6,8 +6,9 @@ When a release or a working rule changes, update this file too.
 
 ## Current state (2026-12-22)
 
-- Live: v16.54 · bright streets - https://mohammad821s.github.io/Race-game-/
-- v16.54: by day the tar in the shade is grey like the tracks' road, not black (`LIFT` in `zone/tokyo.js`); Balanced mirrors the houses by day and at sunset too. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.53`.
+- Live: v16.55 · pin and route - https://mohammad821s.github.io/Race-game-/
+- v16.55: pin on the full city map with a line along the roads (`zone/route.js`, check `scripts/route-check.mjs`), next turn at the top left, D-pad up opens the map; the green carriage left the plaza; grey shade at sunset too. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.54`.
+- v16.54: by day the tar in the shade is grey like the tracks' road, not black (`LIFT` in `zone/tokyo.js`); Balanced mirrors the houses by day and at sunset too. Undo: tag `checkpoint-v16.53`.
 - v16.53: the dry road of the city mirrors exactly like the race tracks by day and at sunset (his orders; `SHINE` in `zone/tokyo.js`; a dull one needs his yes), no grain on wet pavements. Undo: tag `checkpoint-v16.52`.
 - v16.52: nothing flickers, jumps or sparkles in the town, no loose leaves; `scripts/city-faces.mjs` guards it. Undo: tag `checkpoint-v16.51`.
 - v16.51: opening flight over the crossing (once a visit, any key or tap ends it, `?noflight`), houses built in a worker (`zone/builder.js`: on a slow phone the town stands at the start instead of 11 s later), no branches low over the lanes. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.50`.

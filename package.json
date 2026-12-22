@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node scripts/build-worker.mjs",
     "release": "node scripts/published.mjs HEAD:dist && node scripts/perf/update.mjs && node scripts/perf/start.mjs && node scripts/race-files.mjs check && node scripts/perf.mjs scenery shots-scenery",
-    "test": "node scripts/car-check.mjs && node scripts/city-check.mjs && node physics.mjs && node assist.mjs && node laps.mjs && node drift.mjs && node hands.mjs && node impact.mjs && node quality.mjs"
+    "test": "node scripts/car-check.mjs && node scripts/city-check.mjs && node scripts/route-check.mjs && node physics.mjs && node assist.mjs && node laps.mjs && node drift.mjs && node hands.mjs && node impact.mjs && node quality.mjs"
   },
   "type": "module"
 }

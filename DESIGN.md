@@ -87,6 +87,11 @@ Upright phones hide the settings gear during a race, because the camera button t
 City only, once a visit: nine seconds, no text, no bars, only the Skip button of the race flyover at its usual place. It never holds anyone up: any key, tap or controller button ends it, and a driving key drives at once. It ends exactly in the race
 camera, so there is no cut. With "less motion" set in the system it does not run.
 
+## Pin and route
+
+City only. The full map has one bar at the bottom: a line of text (what to do, or the place and the metres), "Remove pin" once there is one, and Drive, the one red button. The pin is red, the way a blue line (`#37a2ff`) with a dark edge that lies on the white and yellow roads,
+4 px on the small map, 5.5 to 9 px on the full one. While driving, the next turn stands at the top left in the voice of the HUD: yellow arrow, metres, the whole rest small below it. It says "Arrived" for 3.5 s and goes. Keyboard and controller get a white cross in the middle of the map.
+
 ## Sky window
 
 `#citySky`, city only: the one window (`.win`) with two segmented controls, time of day and weather, and one primary button. Opens from the Sky button under Garage, with T, or from "Time and weather" in the pause window; the drive waits

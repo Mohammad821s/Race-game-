@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.54 · bright streets** (2026-12-22). Before it: v16.53 · mirror roads.
+- Live: **v16.55 · pin and route** (2026-12-22). Before it: v16.54 · bright streets.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -184,9 +184,10 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
-**v16.54 · bright streets** (Pages 478902b, 751 hosted files verified): by day the tar in the shade is grey like the tracks' road, not black (`LIFT`), and Balanced mirrors the houses by day and at sunset too. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.53`.
+**v16.55 · pin and route** (2026-12-22): a tap on the full city map sets a pin, a blue line along the roads leads there on both maps, the next turn stands at the top left (`zone/route.js`, `scripts/route-check.mjs`); the green carriage has left the plaza; grey tar in the shade at sunset too. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.54`.
+**v16.54 · bright streets** (Pages 478902b, 751 hosted files verified): grey tar in the shade by day (`LIFT`), Balanced mirrors the houses too. Undo: tag `checkpoint-v16.53`.
 **v16.53 · mirror roads** (Pages 7b3780e): the dry road of the city mirrors exactly like the race tracks by day and at sunset (the owner's orders E and G; `SHINE` in `zone/tokyo.js`), night unchanged. A dull road needs his yes. Undo: tag `checkpoint-v16.52`.
-**v16.52 · calm city** (Pages 18f8d97): nothing flickers, jumps or sparkles in the town, signs readable at night, no loose leaves; `scripts/city-faces.mjs`: no wall or sign in one plane with another. Undo: tag `checkpoint-v16.51`.
+**v16.52 · calm city** (Pages 18f8d97): nothing flickers, jumps or sparkles in the town; `scripts/city-faces.mjs`: no wall or sign in one plane with another. Undo: tag `checkpoint-v16.51`.
 **v16.51 · first flight**: opening flight over the crossing (`zone/flight.js`, `?noflight`), houses built beside the page in a worker (`zone/builder.js`), no branches low over the lanes. Undo: tag `checkpoint-v16.50`.
 **v16.50**: Tokyo rebuilt. Read `docs/city-look.md` before changing the city. Earlier release details moved to CHANGELOG.md.
 **v16.49**: split screen is gone, one player. **v16.48**: 1,583 entrances (now 1,905) and 12 original anime ads (`docs/city-buildings.md`).
@@ -205,7 +206,7 @@ pictures or quality tiers.** Open for the owner: lower sharpness, hide the W14 o
 **Koenigsegg One Pro** (v16.36, `scripts/one-pro.mjs`): its licence text contradicts its CC BY label; published on the owner's explicit order, the author was NOT asked. If the
 author objects, or the game ever earns money: `git revert` the v16.36 commit and publish.
 
-**In work, branch `golden-hour` (owner's order, 2026-12-22):** car traffic with real makes (his order replaces "generic models" and "only after the phone report"; no pedestrians), a fixed number, on the lanes, obeying the lights; a pin with a route on the city map; real trains on the rails, the green carriage leaves the plaza. The models wait for his yes to start the fetch workflow.
+**In work (owner's order, 2026-12-22):** car traffic with real makes (his order replaces "generic models" and "only after the phone report"; no pedestrians), a fixed number, on the lanes, obeying the lights; real trains on the rails. The models wait for his yes to start the fetch workflow.
 Earlier feature notes moved to CHANGELOG.md (city-buildings; v16.45 to v16.47 of the city).
 
 Open:
