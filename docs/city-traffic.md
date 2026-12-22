@@ -49,7 +49,7 @@ Heavy steps: `bash tmp/soft.sh <script>` (low priority, the owner's PC is used f
 `fleetnear` (every kind in the game, close, 45 m, 95 m), `trafride` (a ride along), `hittest` (blows, by real keys), `flowtest` (city, garage, race, city), `fleetui` (setting, see-through, Photo Mode), `fleetphoto`, `trainphoto`, `trainshot`, `losetraf` (graphics card taken away), `trafhitch` (a kind coming in),
 `trafcost`, `traincost`, `trafwhat`, `vscost` (against another version). Numbers: "Cars and trains" in `docs/performance.md`.
 
-Results for v16.57: 32 minutes of traffic in the check, nobody touched, no red light, nobody stuck; every kind looked at from close by, by day, sunset, night and in rain; trains on all four tiers and in Photo Mode; a graphics reset gives the same picture; way back from a race.
+Results for v16.57: 32 minutes of traffic in the check, nobody touched, no red light, nobody stuck; every kind looked at from close by, the traffic as a whole by day, at sunset, at night and in rain; trains on all four tiers and in Photo Mode; a graphics reset gives the same picture; way back from a race.
 Not checked: a real phone, a real controller, sounds by ear (cars and trains have no sound of their own yet).
 
 Known, small: a teal dot on a door seam of the phone build of the train (seen from under a metre).
