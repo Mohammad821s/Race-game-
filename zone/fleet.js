@@ -5,10 +5,10 @@
 import * as T from 'three'
 import {U,sunlit,leaning} from './walls.js'
 import {owns} from './light.js'
-import {network,traffic} from './traffic.js'
+import {network,traffic,point} from './traffic.js'
 import {pane,showroom,LACQUER,lacquered,flakes} from './nearcars.js'
 import {D} from '../distances.js'
-import {gap,ground,height,zone,loadZone} from './collide.js'
+import {gap,ground,height,kerb,zone,loadZone} from './collide.js'
 import {collide} from '../circuit.js'
 // How many are about, by tier.  A fixed number: who leaves the map or falls far behind comes back somewhere else.
 export const COUNT=[14,20,28,32]
@@ -74,8 +74,8 @@ export function glows(S,MANY,name){
 // how far off a car is, and what is shown there: 0 the full model, 1 light, 2 very light, 3 hardly more than a shape, 4 nothing.  A little slack, as for the cars of a race (scene.js, carLevel)
 export const levelOf=(d,was)=>d<D.carLod1*(was>0?.95:1.05)?0:d<D.carLod2*(was>1?.95:1.05)?1:d<D.carLod2*2.1*(was>2?.95:1.05)?2:d<D.carCull*(was>3?.95:1)?3:4
 // ---- all together.  Answers an update for every frame.
-// file: what readKit made of fleet.bin, and its picture.  picture(name, size, srgb): a page of a full car; plates: the number plates; R: the renderer
-export async function fleet(S,beat,J,{tier=2,low=false,night=false,file,R,picture,plates}={}){
+// file: what readKit made of fleet.bin, and its picture.  picture(name, size, srgb): a page of a full car; plates: the number plates; R: the renderer; barrier: {spots, sink}: the yellow blocks at the edge of the map, they go down before a car that drives out or in
+export async function fleet(S,beat,J,{tier=2,low=false,night=false,file,R,picture,plates,barrier}={}){
  await loadZone();const N=network(J)
  const [kit,pages]=file,all=Object.keys(kit.things).filter(id=>kit.things[id].info).map(id=>({id,...kit.things[id].info}))
  // A weak phone knows fewer kinds at a time: another few on every visit
@@ -84,9 +84,8 @@ export async function fleet(S,beat,J,{tier=2,low=false,night=false,file,R,pictur
  const parts=types.map(t=>{const o=kit.things[t.id],w=kit.things[t.id+'_w'];return [o.near,o.mid,o.far,w.near,w.mid]}),panes=types.map(t=>kit.things[t.id+'_g']?.near)
  const count=COUNT[tier],eye={x:0,z:0,dx:0,dz:-1,cos:.2,y:3}
  // Nobody sees a place that lies behind the camera or behind a house.
- const hidden=(x,z)=>{const dx=x-eye.x,dz=z-eye.z,d=Math.hypot(dx,dz);if(d<24||!(d<1e4))return false;if((dx*eye.dx+dz*eye.dz)/d<eye.cos)return true;if(eye.y>25)return false;let solid=0;for(let t=5;t<d-3;t+=2.4)if(gap(eye.x+dx/d*t,eye.z+dz/d*t)<-.8&&++solid>2)return true;return false}
- const clear=(x,z,r)=>gap(x,z)>r&&ground(x,z)===0
- const W=traffic(N,types,{count,seed:1+Math.floor(Math.random()*1e6),hidden,clear,reach:[90,low?230:290]});W.limit=Math.round(count*wish())
+ const hidden=(x,z)=>{const dx=x-eye.x,dz=z-eye.z,d=Math.hypot(dx,dz);if(d<24||!(d<1e4))return false;if((dx*eye.dx+dz*eye.dz)/d<eye.cos)return true;if(eye.y>25)return false;let solid=0;for(let t=5;t<d-3;t+=2.4){const px=eye.x+dx/d*t,pz=eye.z+dz/d*t;if(Math.abs(px)<586&&Math.abs(pz)<362&&gap(px,pz)<-.8&&++solid>2)return true}return false}      // beyond the edge of the map the picture of the walls knows nothing
+ const W=traffic(N,types,{count,seed:1+Math.floor(Math.random()*1e6),hidden,gap,soil:ground,reach:[90,low?230:290],bite:low?60:140});W.limit=Math.round(count*wish())
  // ---- one draw for bodies and wheels
  const shapes=new Set(parts.flat().filter(Boolean)),verts=[...shapes].reduce((s,g)=>s+g.attributes.position.count,0),corners=[...shapes].reduce((s,g)=>s+g.index.count,0)
  const pulse={value:0},full={value:0},material=carMaterial(pages,{beat:pulse,plates:kit.plates,full}),B=new T.BatchedMesh(count*5,verts,corners,material);B.name=tier<2?'zone prop cars':'zone lit cars';B.frustumCulled=false;B.sortObjects=false;B.castShadow=!low;B.receiveShadow=true
@@ -109,36 +108,45 @@ export async function fleet(S,beat,J,{tier=2,low=false,night=false,file,R,pictur
  const beam=flat('zone paint beams',spotMap((x,y)=>{const u=(1-y)/2,w=.2+u*.72,l=Math.abs(Math.abs(x)-.16*(1-u*.4));return Math.exp(-((l/w)**2)*3.2)*soft(0,.12,u)*(1-soft(.35,1,u))*.9}),new T.Color(.5,.44,.34),{blending:T.AdditiveBlending,opacity:.27},-3)
  const glow=glows(S,count*8,'zone lit carlamps'),lampAt=glow.add
  // ---- a blow between the player's car and one of these: the game's own rule for two cars (circuit.js)
- const o2=[0,0],body={x:0,z:0,a:0,w:1,h:2,vx:0,vz:0,yaw:0,inv:1,loose:0,hit:0}
- const wall=(b,c)=>{const g=gap(b.x,b.z),need=c.hw+.15;if(g>=need)return;const n=.6,ax=gap(b.x+n,b.z)-gap(b.x-n,b.z),az=gap(b.x,b.z+n)-gap(b.x,b.z-n),l=Math.hypot(ax,az);if(l<1e-3)return;const ux=ax/l,uz=az/l,into=b.vx*ux+b.vz*uz;b.x+=ux*(need-g);b.z+=uz*(need-g);if(into<0){b.vx-=ux*into*1.3;b.vz-=uz*into*1.3;b.yaw*=.6}}
- const meet=p=>{for(const c of W.cars){if(c.off||Math.abs(c.x-p.x)>9||Math.abs(c.z-p.z)>9)continue;W.middle(c,o2);const l=c.loose;Object.assign(body,{x:o2[0],z:o2[1],a:c.a,w:c.hw,h:c.len/2,vx:l?l.vx:Math.sin(c.a)*c.v,vz:l?l.vz:-Math.cos(c.a)*c.v,yaw:0,inv:1500/c.t.mass,loose:0,hit:0})
-  const vx=body.vx,vz=body.vz;if(!collide(p,body))continue;W.strike(c,body.vx-vx,body.vz-vz,body.yaw*1.6,wall);c.loose.x+=body.x-o2[0];c.loose.z+=body.z-o2[1]}}
+ const o2=[0,0],body={x:0,z:0,a:0,w:1,h:2,vx:0,vz:0,yaw:0,inv:1,loose:0,hit:0},rock={}
+ const wall=(b,c)=>{const g=gap(b.x,b.z),need=c.hw+.15;if(g>=need||g<-1.2)return;const n=.6,ax=gap(b.x+n,b.z)-gap(b.x-n,b.z),az=gap(b.x,b.z+n)-gap(b.x,b.z-n),l=Math.hypot(ax,az);if(l<1e-3)return;const ux=ax/l,uz=az/l,into=b.vx*ux+b.vz*uz,out=Math.min(.25,need-g);b.x+=ux*out;b.z+=uz*out;if(into<0){b.vx-=ux*into*1.3;b.vz-=uz*into*1.3;b.yaw*=.6}}
+ const meet=p=>{for(const c of W.cars){if(c.off||Math.abs(c.x-p.x)>9||Math.abs(c.z-p.z)>9)continue;W.middle(c,o2);const l=c.loose;Object.assign(body,{x:o2[0],z:o2[1],a:c.a,w:c.hw,h:c.len/2,vx:l?l.vx:Math.sin(c.a)*c.v*c.gear,vz:l?l.vz:-Math.cos(c.a)*c.v*c.gear,yaw:0,inv:1500/c.t.mass,loose:0,hit:0})
+  // one that finds its way out beside the player's standing car does not push it about
+  const vx=body.vx,vz=body.vz,still=c.hand&&!l&&Math.hypot(p.vx,p.vz)<.4&&c.v<2.2;if(!collide(still?Object.assign(rock,{x:p.x,z:p.z,a:p.a,w:p.w,h:p.h,vx:0,vz:0,yaw:0,inv:.02,loose:0,hit:0}):p,body))continue;W.strike(c,body.vx-vx,body.vz-vz,body.yaw*1.6,wall,body.x-o2[0],body.z-o2[1])}}
  zone.meet=meet;(S.userData.impostorTargets||=[]).push({dispose(){if(zone.meet===meet)zone.meet=null;near.dispose()}});(S.userData.rebake||=[]).push(()=>near.renew());(S.userData.loading||=[]).push(()=>W.limit>0&&near.busy)
  let started=false,clock=0,lit=night,rain=0,me=null
  const veil=(c,t)=>{if(!me||c.near>18||Math.hypot(eye.x-me.x,eye.z-me.z)>15)return 0;W.middle(c,o2);const sn=Math.sin(c.a),cs=Math.cos(c.a),g=height(o2[0],o2[1]);let t0=0,t1=1;const cut=(p,q,lo,hi)=>{const d=q-p;if(Math.abs(d)<1e-6){if(p<lo||p>hi)t1=-1;return}const a=(lo-p)/d,b=(hi-p)/d;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b))}
   const ex=eye.x-o2[0],ez=eye.z-o2[1],px=me.x-o2[0],pz=me.z-o2[1];cut(ex*cs+ez*sn,px*cs+pz*sn,-c.hw-.3,c.hw+.3);cut(ex*sn-ez*cs,px*sn-pz*cs,-c.len/2-.3,c.len/2+.3);cut(eye.y-g,1.1+height(me.x,me.z)-g,-.5,(t.high||1.5)+.2);return t0<t1?6:0}
+ // ---- the barriers at the edge: which ones stand in which way out or in, and how deep each is in the ground now
+ const DEEP=1.12,gates=[],down=new Map
+ if(barrier)for(const l of N.lanes){if(l.s1-l.s0>=l.len-.5)continue;const list=[],a=[0,0];barrier.spots.forEach(([x,z],i)=>{let best=1.62,at=-1;for(let s=0;s<=l.len;s+=.5){if(s>l.s0+3&&s<l.s1-3)continue;point(l,s,a);const d=Math.hypot(a[0]-x,a[1]-z);if(d<best){best=d;at=s}}if(at>=0){list.push([i,at]);down.set(i,0)}});if(list.length)gates.push([l,list])}
+ const sink=dt=>{const want=new Set;for(const [l,list]of gates)for(const c of l.on)for(const [i,s]of list){const d=s-c.s-c.nose;if(d<Math.max(11,c.v*1.5+3)&&d>-c.len-1.3)want.add(i)}
+  for(const [i,h]of down){const to=want.has(i)?DEEP:0;if(h===to)continue;const n=to>h?Math.min(to,h+dt*1.9):Math.max(to,h-dt*.9);down.set(i,n);barrier.sink(i,n)}}
  const wheels=[0,1,2,3].map(()=>new T.Matrix4()),line=[],CELL={white:c=>Math.floor(c.paint*997)%8,green:c=>8+Math.floor(c.paint*997)%4,yellow:c=>12+Math.floor(c.paint*997)%4}
  const write=(m,i,r,g,b,a)=>{const q=m._colorsTexture,d=q.image.data;d[i*4]=r;d[i*4+1]=g;d[i*4+2]=b;d[i*4+3]=a;q.needsUpdate=true}
  const away=s=>{if(s.level===-1)return;s.level=s.shape=-1;s.type=null;s.whole=null;B.setVisibleAt(s.body,false);G.setVisibleAt(s.glass,false);for(const w of s.wheels)B.setVisibleAt(w,false)}
  const place=(c,s,scale,dt)=>{
-  const t=c.t,d=s.d,ax=Math.sin(c.a),az=-Math.cos(c.a),mx=(c.x+c.rx)/2,mz=(c.z+c.rz)/2,hf=height(c.x,c.z),hr=height(c.rx,c.rz),hs=height(mx-az*.8,mz+ax*.8)-height(mx+az*.8,mz-ax*.8)
+  const t=c.t,d=s.d,ax=Math.sin(c.a),az=-Math.cos(c.a),mx=(c.x+c.rx)/2,mz=(c.z+c.rz)/2
+  // over the kerb and down again: only who has left the lane has a pavement under it
+  {const off=c.loose||c.hand||Math.abs(c.lat)>.5,k=Math.min(1,(dt||0)*9);s.kf=(s.kf||0)+((off?kerb(c.x,c.z):0)-(s.kf||0))*k;s.kr=(s.kr||0)+((off?kerb(c.rx,c.rz):0)-(s.kr||0))*k}
+  const hf=height(c.x,c.z)+s.kf,hr=height(c.rx,c.rz)+s.kr,hs=height(mx-az*.8,mz+ax*.8)-height(mx+az*.8,mz-ax*.8)
   E.set(Math.atan2(hf-hr,c.base)+(c.dip||0),-c.a,Math.atan2(hs,1.6)*1+(c.lean||0));Q.setFromEuler(E);O.compose(V.set(mx,(hf+hr)/2,mz),Q,ONE)
   // the light car: also where the full one stands (for its shadow and the mirror; a weak phone has neither)
   const shape=(s.level<2?0:s.level-1)+(s.whole?8:0)
   if(shape!==s.shape){s.shape=shape;s.state=-1;const l=shape&7,seen=!(s.whole&&low);B.setGeometryIdAt(s.body,t.g[l]);B.setVisibleAt(s.body,seen);for(const w of s.wheels){if(l<2)B.setGeometryIdAt(w,t.g[3+l]);B.setVisibleAt(w,seen&&l<2)}const pane=shape===0&&t.pane>=0;if(pane)G.setGeometryIdAt(s.glass,t.pane);G.setVisibleAt(s.glass,pane)}
   B.setMatrixAt(s.body,O);if(shape===0)G.setMatrixAt(s.glass,O)
   if(s.level<3)for(let i=0;i<4;i++){const front=i<2,left=i%2;X.makeTranslation((left?-1:1)*t.track,t.radius,(front?-1:1)*t.base/2);Y.makeRotationFromEuler(E.set(left?c.roll:-c.roll,(front?-c.steer:0)+(left?Math.PI:0),0));B.setMatrixAt(s.wheels[i],wheels[i].multiplyMatrices(O,X.multiply(Y)))}
-  if(dt>0){const v=veil(c,t);s.veil=(s.veil||0)+Math.max(-dt*24,Math.min(dt*24,v-(s.veil||0)))}const thin=Math.round(s.veil||0)
+  if(dt>0){const v=veil(c,t);s.veil=(s.veil||0)+Math.max(-dt*24,Math.min(dt*24,v-(s.veil||0)))}const thin=Math.max(Math.round(s.veil||0),Math.round((1-c.fade)*7)),there=c.fade>.45      // beyond the edge it comes out of the distance and goes into it
   // lamps: at dusk, at night and in rain the lights are on
   const on=lit||rain>.15,blink=clock*1.45%1<.5,L=c.hazard||c.signal<0,Rr=c.hazard||c.signal>0,state=(on?1:0)+(c.brake>.5?2:0)+(L?4:0)+(Rr?8:0)+thin*16+s.cell*128
   if(state!==s.state){s.state=state;const twin=s.whole?2048:0;write(B,s.body,...s.rgb,state+twin);for(const w of s.wheels)write(B,w,1,1,1,thin*16+twin);write(G,s.glass,1,1,1,thin*16)}
   if(s.whole)near.put(s.whole,O,wheels,s.rgb[0],s.rgb[1],s.rgb[2],state)
-  if(d<(low?120:260)*scale){const f0=-t.base/2-t.nose,[w,y,f]=t.head||[t.wide/2-.24,.7,f0],[wt,tail,b]=t.tail||[w,.76,f0+t.len]
+  if(there&&d<(low?120:260)*scale){const f0=-t.base/2-t.nose,[w,y,f]=t.head||[t.wide/2-.24,.7,f0],[wt,tail,b]=t.tail||[w,.76,f0+t.len]
    if(on){lampAt(O,-w,y,f,c.a,.62,.3,0);lampAt(O,w,y,f,c.a,.62,.3,0)}
    const r=c.brake>.5?.85:on?.26:0;if(r){lampAt(O,-wt,tail,b,c.a+Math.PI,r,c.brake>.5?.3:.2,1);lampAt(O,wt,tail,b,c.a+Math.PI,r,c.brake>.5?.3:.2,1)}
    if(blink&&(L||Rr)&&d<110)for(const [on_,sx]of[[L,-1],[Rr,1]])if(on_){lampAt(O,sx*(w+.14),y,f,c.a+sx*.5,.7,.2,2);lampAt(O,sx*(wt+.1),tail,b,c.a+Math.PI-sx*.5,.7,.2,2)}}
   // what lies on the road
-  if(d<(low?90:190)*scale){const k=dark.count++;X.makeScale(t.wide+.75,1,t.len+.7);Y.makeTranslation(0,.035,(t.len/2-t.base/2-t.nose));dark.setMatrixAt(k,X.premultiply(Y).premultiply(O))
+  if(there&&d<(low?90:190)*scale){const k=dark.count++;X.makeScale(t.wide+.75,1,t.len+.7);Y.makeTranslation(0,.035,(t.len/2-t.base/2-t.nose));dark.setMatrixAt(k,X.premultiply(Y).premultiply(O))
    if(on){const n=beam.count++,f=-t.base/2-t.nose;const q=height(c.x+ax*12,c.z+az*12);E.set(Math.atan2(q-hf,12),-c.a,0);Q.setFromEuler(E);X.compose(V.set(c.x+ax*(t.nose+7),(hf+q)/2+.05,c.z+az*(t.nose+7)),Q,ONE);beam.setMatrixAt(n,X.multiply(Y.makeScale(7.5,1,14.5)))}}
   return d}
  const out={W,N,B,G,near,types,eye,count,material,slots,
@@ -150,10 +158,11 @@ export async function fleet(S,beat,J,{tier=2,low=false,night=false,file,R,pictur
    me=car
    if(car&&!started){started=true;W.fill(car,beat.run)}
    if(car&&dt>0)W.step(dt,beat.run,car)
+   if(dt>0)sink(dt)
    glow.begin();dark.count=beam.count=0
    // the nearest ones stand there in full, as many as the tier bears, as soon as their kind is here
    near.begin();line.length=0
-   for(let i=0;i<count;i++){const c=W.cars[i],s=slots[i];if(!c||c.off){away(s);continue}if(s.type!==c.t||s.born!==c.born){s.type=c.t;s.born=c.born;s.level=s.shape=-1;s.rgb=paintOf(c.paint,c.t.colors).slice(0,3);s.cell=(CELL[c.t.tag]||CELL.white)(c);s.veil=0}
+   for(let i=0;i<count;i++){const c=W.cars[i],s=slots[i];if(!c||c.off){away(s);continue}if(s.type!==c.t||s.born!==c.born){s.type=c.t;s.born=c.born;s.level=s.shape=-1;s.rgb=paintOf(c.paint,c.t.colors).slice(0,3);s.cell=(CELL[c.t.tag]||CELL.white)(c);s.veil=s.kf=s.kr=0}
     const mx=(c.x+c.rx)/2,mz=(c.z+c.rz)/2,d=s.d=C?Math.hypot(mx-eye.x,mz-eye.z,Math.max(0,eye.y-height(mx,mz)-4)):Math.hypot(mx-x,mz-z);s.whole=null;s.level=levelOf(d,s.level<0?9:s.level);if(d<D.carLod1*1.5)near.want(c.t,d);if(s.level>0)continue;let k=line.length;while(k>0&&line[k-1].d>d)k--;line.splice(k,0,s)}
    for(let k=0,n=near.most+(D.full?6:0);k<line.length&&k<n;k++)line[k].whole=near.ready(line[k].type)||null
    for(let i=0;i<count;i++){const s=slots[i];if(s.type)s.level<4?place(W.cars[i],s,scale,dt):away(s)}near.end(dt)

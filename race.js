@@ -906,14 +906,14 @@ function hud(){
 // The next turn on the way to the pin on the city map, top left.
 let told=''
 function tellWay(q){
- const line=!q?'':q==='there'?'there':[q.way,metres(q.to),metres(q.left)].join('|')
+ const line=!q?'':q==='there'?'there':[q.way,metres(q.to),metres(q.left),q.fresh?1:''].join('|')
  if(line===told)return
  told=line;const box=$('way');box.hidden=!line
  if(!line)return
- const [way,to,left]=line.split('|'),last=way==='end'||way==='there'
- box.querySelector('use').setAttribute('href','icons/ui.svg#'+({left:'turnleft',right:'turnright',back:'turnback'}[way]||'pin'))
- box.querySelector('strong').textContent=way==='there'?'Arrived':to
- box.querySelector('small').textContent=last?'':left+' in all'
+ const [way,to,left,fresh]=line.split('|');box.classList.toggle('fresh',!!fresh)
+ box.querySelector('use').setAttribute('href','icons/ui.svg#'+({left:'turnleft',right:'turnright',back:'turnback',round:'turnback'}[way]||'pin'))
+ box.querySelector('strong').textContent=way==='there'?'Arrived':way==='round'?'Turn round':to
+ box.querySelector('small').textContent=way==='there'?'':(fresh?way==='end'?'New route':'New route · ':'')+(way==='end'?fresh?'':'to the pin':left+(fresh?'':' to go'))
 }
 let elapsed=0
 function showFinish(){
