@@ -5,6 +5,8 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-23 v16.58 traffic flows published (main merge 473660a, Pages c492e3b). Release checks passed, including 64 scenery comparisons. Verified the live label and all 851 hosted files.
+
 - 2026-12-23 v16.58 traffic flows, branch `traffic-2` from v16.57. Claude, the owner's order of the morning after trying v16.57: a car that is hit must find back to the road and go on; cars must not pile up at the edge of the map; they must pass his car when it stands in the road; the distance along the chosen road at the pin and a new one when he takes another road; the pin by the stick of the controller. Nothing else touched; the physics of a blow stay as they are, he wants to improve them later.
   - Hit cars: a light touch only shoves the car in its lane; after a blow it slides, thinks, and drives back into a lane by itself, in reverse too (new `zone/weave.js`, a hybrid A* in small slices). Before, it stood there with its hazard lights until nobody looked. Found on the way and repaired: with the player's car still touching it, one in ten began again and again for ever.
   - Player in the road: change of lane, or out over the middle line, or round him by hand; behind him only at a red light, or where the street is too narrow for two.
