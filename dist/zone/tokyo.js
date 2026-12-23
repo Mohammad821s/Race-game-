@@ -83,9 +83,11 @@ function stand(S,levels,spots,reach,shadow=true,own=null){
  ;(S.userData.posts||=[]).push({parts:levels[0].map(([g])=>[g]),places:ms})   // solid for the cameras (solid.js)
  const meshes=levels.map((l,i)=>l.map(([g,m])=>{let q=g;if(own){q=new T.BufferGeometry();q.setIndex(g.index);for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);for(const p of g.groups)q.addGroup(p.start,p.count,p.materialIndex);for(const k in own)q.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(spots.length*own[k].size),own[k].size))}
   const e=new T.InstancedMesh(q,m,spots.length);e.frustumCulled=false;e.count=0;e.castShadow=shadow&&!i&&!m.isMeshBasicMaterial;e.receiveShadow=true;e.name='zone prop';S.add(e);return e}));let lx=1e9,lz=1e9,ls=0
- return (x,z,scale)=>{if(Math.hypot(x-lx,z-lz)<6&&ls===scale)return;lx=x;lz=z;ls=scale;const n=levels.map(()=>0)
+ const draw=(x,z,scale)=>{if(Math.hypot(x-lx,z-lz)<6&&ls===scale)return;lx=x;lz=z;ls=scale;const n=levels.map(()=>0)
   spots.forEach((s,i)=>{const d=Math.hypot(s[0]-x,s[1]-z),l=reach.findIndex(r=>d<r*scale);if(l<0)return;for(const e of meshes[l]){e.setMatrixAt(n[l],ms[i]);if(own)for(const k in own)e.geometry.attributes[k].array.set(own[k].list[i],n[l]*own[k].size)}n[l]++})
   meshes.forEach((l,i)=>l.forEach(e=>{e.count=n[i];e.visible=n[i]>0;e.instanceMatrix.needsUpdate=true;if(own)for(const k in own)e.geometry.attributes[k].needsUpdate=true}))}
+ draw.sink=(i,d)=>{ms[i].elements[13]=spots[i][3]-d;lx=1e9}      // the i-th one, d metres into the ground
+ return draw
 }
 // The town as the cameras feel it: every house by its outline, bridges with their rails, stairs, columns and beams.
 function* solidTown(space,Z,H){
@@ -192,17 +194,17 @@ export async function town(S,R,tier,detail,sunDir,{night=false,road=null}={}){
  // real models: lamp, signal, utility pole, vending machines, bench, bollard, road-closed blocks, signs.  [near, far] metres
  const lit=m=>m.emissiveMap||m.emissive.r+m.emissive.g+m.emissive.b>0
  const putReal=async(name,spots,near,reach,{shadow=true,glow=[1,1],y=.13,tone=1,each=null,own=null}={})=>{if(!spots?.length)return;const m=await real(name);for(const mat of new Set([...m.near,...m.far].map(q=>q[1]))){townLit(mat);mat.color.multiplyScalar(mat.transparent?.16:tone);each?.(mat)};for(const [,mat]of m.near)if(lit(mat)){lanterns.push([mat,mat.emissiveIntensity||1,glow]);mat.emissiveIntensity=(mat.emissiveIntensity||1)*glow[night?1:0]}
-  props.push(stand(S,[m.near,m.far.length?m.far:m.near],spots.map(([x,z,r=0,k=1,h,slope,long])=>[x,z,r,h??H(x,z)+y,k,slope,long]),[near,reach],shadow,own));stats.real=(stats.real||0)+spots.length}
+  const draw=stand(S,[m.near,m.far.length?m.far:m.near],spots.map(([x,z,r=0,k=1,h,slope,long])=>[x,z,r,h??H(x,z)+y,k,slope,long]),[near,reach],shadow,own);props.push(draw);stats.real=(stats.real||0)+spots.length;return draw}
  // the plan of every signal: when its own cars go, when those walk who cross beside it and in front of it (lanes.json, the same plan the traffic keeps to)
  const lanes=await laneFile,heads=Z.props.signal.map((_,i)=>lanes.heads[i]||[0,19,0,19,22,19])
- await Promise.all([putReal('lamp',Z.props.lamp,low?45:70,low?260:420,{glow:[0,1.5]}),putReal('signal',Z.props.signal,low?50:80,low?200:320,{each:m=>signalLamps(m,beat),own:{sigFrom:{size:3,list:heads.map(h=>[h[0],h[2],h[4]])},sigFor:{size:3,list:heads.map(h=>[h[1],h[3],h[5]])}}}),putReal('pole',Z.poles,low?40:60,low?170:300,{tone:.74}),
+ const [,,,barrier]=await Promise.all([putReal('lamp',Z.props.lamp,low?45:70,low?260:420,{glow:[0,1.5]}),putReal('signal',Z.props.signal,low?50:80,low?200:320,{each:m=>signalLamps(m,beat),own:{sigFrom:{size:3,list:heads.map(h=>[h[0],h[2],h[4]])},sigFor:{size:3,list:heads.map(h=>[h[1],h[3],h[5]])}}}),putReal('pole',Z.poles,low?40:60,low?170:300,{tone:.74}),
   putReal('block',Z.blocks,40,low?160:240,{y:0}),putReal('metro',Z.props.metro,60,low?220:300,{glow:[.3,.32]}),putReal('guard',panels(Z.guard,H),low?50:90,low?150:240,{shadow:false,tone:.62})])
  // everything else that stands about: the kit, placed by tools/furnish.mjs
  {const [k,places,pages]=await kit,m=kitMaterial(pages),f=kitPlaces(S,k.things,places,m,{low,tier});props.push(f.update);stats.things=f.total;stats.kit=f
   for(const [what,...c]of[[/^stall/,1,.72,.4,3],[/^lpost$/,1,.8,.52,4],[/^clock$/,1,.95,.85,1.4],[/^pboard$/,.6,.8,1,1.4],[/^shelter$/,.9,.95,1,1.4],[/^kiosk/,1,.8,.5,3],[/^lantern/,1,.42,.16,.3],[/^[vsp]\d/,.95,.9,.85,.5]])for(const id in places)if(what.test(id))shine(places[id].map(([x,z])=>[x/100,z/100,...c]))   // what the things throw on the ground at night
   await loadZone();const fall=petals(S,bloom,H,{low,mood:hour}),red=towerLamps(S,Z);red.mood(hour);moods.push(fall.mood,red.mood);props.push((x,z,s,car,dt)=>{fall(dt);red(dt)})}
  // ---- the traffic
- const carKit=await carFile;if(carKit){const f=await fleet(S,beat,lanes,{tier,low,night,file:carKit,plates:carKit[2],R,picture:page});props.push(f.update);f.mood(hour);moods.push(f.mood);stats.cars=f.count;stats.fleet=f}
+ const carKit=await carFile;if(carKit){const f=await fleet(S,beat,lanes,{tier,low,night,file:carKit,plates:carKit[2],R,picture:page,barrier:barrier&&{spots:Z.blocks,sink:barrier.sink}});props.push(f.update);f.mood(hour);moods.push(f.mood);stats.cars=f.count;stats.fleet=f}
  // ---- the trains
  const trainKit=await trainFile;if(trainKit){const t=trains(S,Z,{file:trainKit,tier,low,night,R,picture:page});props.push((x,z,s,car,dt)=>t.update(x,z,s,dt));t.mood(hour);moods.push(t.mood);S.userData.trains=t;stats.trains=t}
  // ---- overhead wires between the poles: three sagging lines

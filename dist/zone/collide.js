@@ -20,6 +20,7 @@ export function gap(x,z){
 }
 export function ground(x,z){if(!box)return 0;const i=Math.floor((x-box.x)/box.cell),j=Math.floor((z-box.z)/box.cell);return i<0||j<0||i>=box.w||j>=box.h?1:kind[j*box.w+i]}
 const HEIGHT=[0,.13,.16,.12]
+export const kerb=(x,z)=>HEIGHT[ground(x,z)]
 // The body rides over a kerb softly.
 export const ride=(x,z,a)=>{if(!box)return 0;const s=Math.sin(a),c=Math.cos(a);let h=0;for(const d of[-1.7,-1,-.3,.3,1,1.7])h+=HEIGHT[ground(x+s*d,z-c*d)];return h/6}
 export function contact(b){

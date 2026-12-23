@@ -1,7 +1,10 @@
 // The cars of the town without a picture: they keep to their lanes and to the left, stop at red lights and stop signs, do not touch each other, do not get stuck, do not jump,
-// and there are never more of them than ordered.  node scripts/traffic-check.mjs [minutes] [count] [seed]   (no numbers: the four runs of npm test)
+// and there are never more of them than ordered. Who is hit drives back into a lane, who meets a parked car passes it, nobody waits at the edge of the map.
+// node scripts/traffic-check.mjs [minutes] [count] [seed]   (no numbers: the four runs of npm test)
 import fs from 'node:fs'
+import zlib from 'node:zlib'
 import {network,traffic,light,point,way} from '../dist/zone/traffic.js'
+import {collide} from '../dist/circuit.js'
 const read=f=>JSON.parse(fs.readFileSync(new URL('../dist/zone/'+f,import.meta.url),'utf8')),J=read('lanes.json'),Z=read('zone.json'),N=network(J),args=process.argv.slice(2).map(Number),{hypot,sin,cos,abs,PI,round}=Math,bad=[]
 const fail=(...a)=>bad.push(a.join(' ')),wrap=a=>Math.atan2(sin(a),cos(a))
 // the cars themselves, as the game reads them: the table at the head of fleet.bin
@@ -42,6 +45,49 @@ function run(minutes,count,seed,how){
  console.log(`${minutes} min, ${count} cars${how?', the player '+how:''}: touched ${touch.size}, red ${red}, stop signs ${stops-ran} of ${stops}, jumps ${jumps}, stuck ${T.stuck}, ways used ${used.size} of ${N.links.length}, ${(speed/n*3.6).toFixed(0)} km/h, ${(ms/steps).toFixed(3)} ms a step${hits?', hit '+hits:''}`)}
 const floorOf=Math.floor,max=Math.max
 if(args.length)run(args[0]||5,args[1]||28,args[2]||1,process.argv[5]);else{run(12,28,1);run(8,28,3,'drives');run(6,20,5,'stands');run(6,28,7,'rams')}
+// ---- the same with the walls and pavements of the town (collide.png, read here without a library)
+const {data,ch,B}=(()=>{const b=fs.readFileSync(new URL('../dist/zone/collide.png',import.meta.url)),B=Z.raster,parts=[];let i=8,w=0,h=0,ch=3,palette=null;while(i<b.length){const n=b.readUInt32BE(i),k=b.toString('latin1',i+4,i+8);if(k==='IHDR'){w=b.readUInt32BE(i+8);h=b.readUInt32BE(i+12);ch={0:1,2:3,3:1,4:2,6:4}[b[i+17]];if(b[i+16]!==8||!ch||b[i+20])throw Error('collide.png is stored in another way')}else if(k==='PLTE')palette=b.subarray(i+8,i+8+n);else if(k==='IDAT')parts.push(b.subarray(i+8,i+8+n));i+=n+12}
+ const raw=zlib.inflateSync(Buffer.concat(parts)),row=w*ch,o=Buffer.alloc(row*h);for(let y=0;y<h;y++){const f=raw[y*(row+1)];for(let x=0;x<row;x++){const l=x>=ch?o[y*row+x-ch]:0,u=y?o[(y-1)*row+x]:0,c=x>=ch&&y?o[(y-1)*row+x-ch]:0,p=l+u-c,pl=abs(p-l),pu=abs(p-u),pc=abs(p-c);o[y*row+x]=raw[y*(row+1)+1+x]+[0,l,u,l+u>>1,pl<=pu&&pl<=pc?l:pu<=pc?u:c][f]}}
+ if(w!==B.w||h!==B.h)throw Error('collide.png has another size than zone.json says')
+ if(palette){const p=Buffer.alloc(w*h*3);for(let j=0;j<w*h;j++){p[j*3]=palette[o[j]*3];p[j*3+2]=palette[o[j]*3+2]}return {data:p,ch:3,B}}return {data:o,ch,B}})()
+const R=(i,j)=>data[(j*B.w+i)*ch],gap=(x,z)=>{const u=(x-B.x)/B.cell-.5,v=(z-B.z)/B.cell-.5,i=floorOf(u),j=floorOf(v);if(i<0||j<0||i>=B.w-1||j>=B.h-1)return -5;const a=u-i,b=v-j;return ((R(i,j)*(1-a)+R(i+1,j)*a)*(1-b)+(R(i,j+1)*(1-a)+R(i+1,j+1)*a)*b-80)/12}
+const soil=(x,z)=>{const i=floorOf((x-B.x)/B.cell),j=floorOf((z-B.z)/B.cell);return i<0||j<0||i>=B.w||j>=B.h?1:round(data[(j*B.w+i)*ch+2]/60)}
+const wall=(b,c)=>{const g=gap(b.x,b.z),need=c.hw+.15;if(g>=need||g<-1.2)return;const n=.6,ax=gap(b.x+n,b.z)-gap(b.x-n,b.z),az=gap(b.x,b.z+n)-gap(b.x,b.z-n),l=hypot(ax,az);if(l<1e-3)return;const ux=ax/l,uz=az/l,into=b.vx*ux+b.vz*uz,m=Math.min(.25,need-g);b.x+=ux*m;b.z+=uz*m;if(into<0){b.vx-=ux*into*1.3;b.vz-=uz*into*1.3;b.yaw*=.6}}
+const town=(seed,seen=false)=>{let sd=seed*7919%2147483647;const dice=()=>(sd=sd*16807%2147483647)/2147483647,N=network(J),p={x:0,z:0,a:0,vx:0,vz:0,w:.98,h:2.25},T=traffic(N,types,{count:28,seed,hidden:(x,z)=>!seen&&hypot(x-p.x,z-p.z)>60,gap,soil,reach:[90,290]}),stand=(g,s,side=0,turn=0)=>{const o=point(g,s,[0,0]),a=way(g,s);p.x=o[0]+cos(a)*side;p.z=o[1]+sin(a)*side;p.a=a+turn};return {N,T,p,dice,stand,time:0,step(){T.step(1/60,this.time+=1/60,p)}}}
+// blows of every strength: a light one only shoves the car, after a strong one it drives back into a lane by itself
+{const w=town(3),{T,N,p,dice}=w,blows=[];w.stand(N.lanes[60],10);T.fill(p,0)
+ for(let i=0;i<60*60*8;i++){if(i%240===0){const near=T.cars.filter(c=>!c.off&&!c.loose&&!c.hand&&hypot(c.x-p.x,c.z-p.z)<130),c=near[floorOf(dice()*near.length)];if(c){const a=dice()*6.283,v=dice()<.4?dice()*2:2+dice()*12;T.strike(c,sin(a)*v,-cos(a)*v,(dice()-.5)*v*.5,wall);blows.push({c,born:c.born,t:w.time,light:!c.loose,end:c.loose?null:0})}}
+  if(i%3600===3599){const g=N.lanes[floorOf(dice()*N.lanes.length)];w.stand(g,(g.s0+g.s1)/2)}
+  w.step();for(const h of blows)if(h.end===null){if(h.c.off||h.c.born!==h.born)h.end=-1;else if(h.c.g)h.end=w.time-h.t}}
+ const back=blows.filter(h=>h.end>0).map(h=>h.end).sort((a,b)=>a-b),q=f=>back[floorOf((back.length-1)*f)],gone=blows.filter(h=>h.end===-1).length,out=blows.filter(h=>h.end===null&&w.time-h.t>60).length
+ if(q(.5)>9||q(.9)>20)fail('cars that were hit come back late: half within',q(.5).toFixed(1),'s, nine of ten within',q(.9).toFixed(1),'s');if(gone>blows.length*.12)fail('cars that were hit and never came back',gone,'of',blows.length);if(out)fail('cars that were hit stand there after a minute',out)
+ console.log(`${blows.length} blows: ${blows.filter(h=>h.light).length} only shoved, ${back.length} back in a lane, half within ${q(.5).toFixed(1)} s, nine of ten within ${q(.9).toFixed(1)} s, ${gone} gone`)}
+// the player's car stands in the lane before one that comes: that one passes it and is on its way (where the street is too narrow for two, or at a red light, it may wait)
+{let tried=0,gone=0;const took=[],left=[];for(const seed of[5,6]){const w=town(seed),{T,N,p}=w,done=new Set;w.stand(N.lanes[60],10);T.fill(p,0);for(let i=0;i<300;i++)w.step()
+  for(let n=0;n<24&&w.time<2400;){const c=T.cars.find(c=>!c.off&&!c.passing&&c.g?.lane&&c.v>3&&!done.has(c.g.i)&&Math.min(c.g.s1,c.g.len)-c.s>58&&c.s>c.g.s0+4);if(!c){if(done.size>40)done.clear();w.step();continue}
+   const g=c.g,s=c.s+32,o=point(g,s,[0,0]),u=way(g,s);done.add(g.i);if(gap(o[0],o[1])<1.2||T.cars.some(q=>!q.off&&q!==c&&hypot(q.x-o[0],q.z-o[1])<9)){w.step();continue}
+   // room beside it for a car: on one side at least 4.6 m of road from the middle of the player's car
+   const wide=q=>{let d=0;while(d<7&&gap(o[0]+cos(u)*q*d,o[1]+sin(u)*q*d)>.5)d+=.25;return d};if(max(wide(1),wide(-1))<4.6)continue
+   n++;tried++;w.stand(g,s,0,((n*7)%5-2)*.09);const born=c.born,t0=w.time;let ok=false
+   while(w.time-t0<45){w.step();if(c.off||c.born!==born)break;if((c.x-p.x)*sin(u)-(c.z-p.z)*cos(u)>6||hypot(c.x-p.x,c.z-p.z)>48){ok=true;break}}
+   if(ok){took.push(w.time-t0)}else{gone++;left.push([round(p.x),round(p.z),c.off?'gone':'waits'].join(' '))}}}
+ took.sort((a,b)=>a-b);if(tried<30||gone>tried*.1)fail('the parked player is in the way:',gone,'of',tried,'cars did not get past at',left.join(', '));if(!(took[took.length>>1]<16))fail('they need too long to get past the parked player',took[took.length>>1],'s')
+ console.log(`parked before ${tried} cars: ${took.length} got past, half within ${took[took.length>>1]?.toFixed(0)} s, nine of ten within ${took[floorOf(took.length*.9)]?.toFixed(0)} s, ${gone} waited${left.length?' ('+left.join(', ')+')':''}`)}
+// the player drives into a car and stays there, touching it: it gets away from him all the same (the blow is the game's own, as in fleet.js)
+{let tried=0,again=0;const took=[],left=[];for(const seed of[1,4]){const w=town(seed),{T,N,p,dice}=w,o2=[0,0],b={};Object.assign(p,{yaw:0,inv:1,loose:0,hit:0});w.stand(N.lanes[60],10);T.fill(p,0)
+  const step=()=>{p.x+=p.vx/60;p.z+=p.vz/60;p.a+=p.yaw/60;p.yaw*=.93;wall(p,{hw:.98});for(const c of T.cars){if(c.off||abs(c.x-p.x)>9||abs(c.z-p.z)>9)continue;T.middle(c,o2);const l=c.loose;Object.assign(b,{x:o2[0],z:o2[1],a:c.a,w:c.hw,h:c.len/2,vx:l?l.vx:sin(c.a)*c.v*c.gear,vz:l?l.vz:-cos(c.a)*c.v*c.gear,yaw:0,inv:1500/c.t.mass,loose:0,hit:0})
+     const vx=b.vx,vz=b.vz,stands=hypot(p.vx,p.vz)<.4,still=c.hand&&!l&&stands&&c.v<2.2;if(!collide(still?{x:p.x,z:p.z,a:p.a,w:p.w,h:p.h,vx:0,vz:0,yaw:0,inv:.02,loose:0,hit:0}:p,b))continue;T.strike(c,b.vx-vx,b.vz-vz,b.yaw*1.6,wall,b.x-o2[0],b.z-o2[1]);if(!l&&c.loose&&stands)again++}w.step()}
+  for(let n=0;n<20&&w.time<2400;){for(let i=0;i<120;i++){p.vx=p.vz=0;step()}
+   const list=T.cars.filter(c=>!c.off&&c.g?.lane&&!c.hand&&c.s>c.g.s0+5&&c.s<c.g.s1-4),c=list[floorOf(dice()*list.length)];if(!c)continue;const how=floorOf(dice()*4),a=c.a+[0,1.57,2.9,.6][how]*(dice()<.5?-1:1),v=4+dice()*14+c.v,d=how===1?4.2:5.4,x=c.x-sin(c.a)*1.2-sin(a)*d,z=c.z+cos(c.a)*1.2+cos(a)*d;if(gap(x,z)<1)continue
+   Object.assign(p,{x,z,a,vx:sin(a)*v,vz:-cos(a)*v,yaw:0});const born=c.born;let hit=0,ok=false;for(let i=0;i<45*60;i++){step();if(!hit&&(c.loose||c.shock>w.time))hit=w.time;if(hit||i>40){p.vx*=.93;p.vz*=.93;if(hypot(p.vx,p.vz)<.1)p.vx=p.vz=0}if(c.off||c.born!==born)break;if(hit&&c.g&&hypot(c.x-p.x,c.z-p.z)>12){ok=true;break}}
+   if(!hit)continue;n++;tried++;if(ok)took.push(w.time-hit);else left.push([round(c.x),round(c.z)].join(' '))}}
+ took.sort((a,b)=>a-b);if(tried<30||left.length>tried*.12)fail('cars that were hit do not get away from the player:',left.length,'of',tried,'at',left.join(', '));if(again>4)fail('cars that were hit run into the standing player again and again:',again,'times')
+ console.log(`${tried} crashes, the player stays there: ${took.length} got away, half within ${took[took.length>>1]?.toFixed(0)} s, nine of ten within ${took[floorOf(took.length*.9)]?.toFixed(0)} s${left.length?', '+left.length+' waited ('+left.join(', ')+')':''}`)}
+// a player who looks on at the edge of the map: the cars drive out and others come in, none stands there
+{let out=0,came=0,still=0;for(const seed of[1,4,7]){const w=town(seed,true),{T,N,p}=w,l=N.lanes.filter(l=>l.leave&&l.rank>=2),g=l[seed*5%l.length],held=new Map;w.stand(g,g.s1-14,g.left<0?-3.4:3.4);T.fill(p,0)
+  for(let i=0;i<60*60*3;i++){w.step();for(const c of T.cars){if(!c.off&&c.v<.2&&!(c.g?.sig>=0)&&(abs(c.x)>575||abs(c.z)>350)){const t=(held.get(c.born)||0)+1/60;held.set(c.born,t);if(t>12&&t-1/60<=12)still++}}}
+  out+=T.went;came+=T.came}
+ if(out<12||!came)fail('at the edge only',out,'cars went out and',came,'came in');if(still)fail(still,'cars stand at the edge of the map');console.log('at the edge:',out,'drove out,',came,'came in,',still,'stood there')}
 // ---- a smaller number is kept as well, and none is none
 {const T=traffic(network(J),types,{count:20,seed:4,hidden:()=>true});let t=0;const p={x:0,z:0,a:0,vx:0,vz:0,w:.95,h:2.2};T.fill(p,0);T.limit=6;for(let i=0;i<60*20;i++)T.step(1/60,t+=1/60,p);const n=T.cars.filter(c=>!c.off).length;if(n>6)fail('asked for 6 cars, there are',n)}
 if(bad.length){console.error(bad.length+' faults in the traffic\n  '+bad.slice(0,16).join('\n  '));process.exit(1)}console.log('traffic check passed')

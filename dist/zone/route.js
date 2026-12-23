@@ -1,4 +1,5 @@
 // The way to a pin on the map, along the roads only (owner's order, 2026-12-22). Plain numbers, no page and no three.js: `scripts/route-check.mjs` runs it in node.
+// It is the short way: only a very narrow street counts a little more than it measures.  Who leaves the line gets a new one from where he is, for the way he is going.
 // One-way streets count: a metre against the arrow costs as much as 40 others, so it happens only for the last steps or where they leave no way at all.
 const hyp=Math.hypot,AGAINST=40,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),head=(a,b)=>Math.atan2(b[0]-a[0],a[1]-b[1])
 const nets=new WeakMap,guides=new WeakMap
@@ -10,7 +11,7 @@ export function roads(Z){
  const {n,e}=Z.graph,out=n.map(()=>[])
  const E=e.map(([a,b,ow,w,p],i)=>{
   const s=lengths(p),len=s[s.length-1],r=Math.min(8,len);out[a].push([i,1]);out[b].push([i,-1])
-  return {a,b,ow:!!ow,w,p,s,len,slow:w<3.6?1.5:w<5?1.2:1,a0:head(p[0],along(p,s,r)),a1:head(along(p,s,len-r),p[p.length-1])}})
+  return {a,b,ow:!!ow,w,p,s,len,slow:w<3.6?1.12:1,a0:head(p[0],along(p,s,r)),a1:head(along(p,s,len-r),p[p.length-1])}})
  nets.set(Z,net={E,out});return net
 }
 function onto(q,x,z){
@@ -35,7 +36,7 @@ export function plan(Z,from,to){
  const goals=near(Z,to.x,to.z,14),g0=goals[0].d,goalAt=new Map(goals.map(g=>[g.i,g])),extra=g=>4*(g.d-g0)
  let best={c:1e18}
  for(const q of near(Z,from.x,from.z,7))for(const d of[1,-1]){
-  const e=E[q.i],off=3*q.d+(from.a===undefined?0:9*(1-Math.cos(wrap(from.a-(d>0?q.a:q.a+Math.PI))))),v=id(q.i,d),g=goalAt.get(q.i)
+  const e=E[q.i],off=3*q.d+(from.a===undefined?0:(Math.abs(from.v||0)>2?45:9)*(1-Math.cos(wrap(from.a-(d>0?q.a:q.a+Math.PI))))),v=id(q.i,d),g=goalAt.get(q.i)
   if(g&&(g.s-q.s)*d>=0){const c=off+Math.abs(g.s-q.s)*rate(q.i,d)+extra(g);if(c<best.c)best={c,v:-1,g,d,s:q.s}}
   const c=off+(d>0?e.len-q.s:q.s)*rate(q.i,d);if(c<cost[v]){cost[v]=c;prev[v]=-1;first[v]=q.s;push(c,v)}
  }
@@ -43,7 +44,7 @@ export function plan(Z,from,to){
   const [c,v]=pop();if(c>=best.c)break;if(c>cost[v])continue
   const i=v>>1,d=v&1?-1:1,a=leave(i,d)
   for(const [j,f] of out[d>0?E[i].b:E[i].a]){
-   const t=Math.abs(wrap(enter(j,f)-a)),k=c+(j===i?120:t>2.4?90:t>.6?10:0),g=goalAt.get(j)
+   const t=Math.abs(wrap(enter(j,f)-a)),k=c+(j===i?120:t>2.4?90:t>.6?4:0),g=goalAt.get(j)
    if(g){const m=k+(f>0?g.s:E[j].len-g.s)*rate(j,f)+extra(g);if(m<best.c)best={c:m,v,g,d:f}}
    const m=k+E[j].len*rate(j,f),w=id(j,f);if(m<cost[w]){cost[w]=m;prev[w]=v;push(m,w)}
   }
@@ -68,19 +69,22 @@ export function plan(Z,from,to){
 // One guide for the whole city: the pin, the line to it, and where on the line the car is.
 export function guide(Z){
  let G=guides.get(Z);if(G)return G
- let pin=null,way=null,s=0,lost=0,rest=0,wrong=0,arrived=0,last=0
- const fresh=()=>{s=lost=wrong=0;rest=2}
+ let pin=null,way=null,s=0,lost=0,rest=0,wrong=0,arrived=0,last=0,look=0,other=false,news=0
+ const fresh=()=>{s=lost=wrong=look=0;other=false;rest=1.2}
+ // is the car on another road than the line? (it runs along one that is nearer to it)
+ const strayed=(car,d)=>{const q=near(Z,car.x,car.z)[0];return q&&d-q.d>4&&Math.abs(Math.cos((car.a||0)-q.a))>.8}
+ const again=car=>{G.plan(car);if(way)news=3}
  guides.set(Z,G={
   get pin(){return pin},get way(){return way},get s(){return s},
-  set(x,z,car,name=''){const [a,b,c,d]=Z.box;pin={x:Math.max(a,Math.min(c,x)),z:Math.max(b,Math.min(d,z)),name};arrived=0;return G.plan(car)},
+  set(x,z,car,name=''){const [a,b,c,d]=Z.box;pin={x:Math.max(a,Math.min(c,x)),z:Math.max(b,Math.min(d,z)),name};arrived=news=0;return G.plan(car)},
   clear(){pin=way=null;arrived=0},
   plan(car){way=pin?plan(Z,car,pin):null;fresh();return way},
-  // Once a frame while driving. Gives null, 'there' for a few seconds after the arrival, or what to tell the driver: {way, to, left}.
+  // Once a frame while driving. Gives null, 'there' for a few seconds after the arrival, or what to tell the driver: {way, to, left, fresh}; fresh: the line is a new one.
   follow(car,now=performance.now()){
    const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now
    if(arrived>0){arrived-=dt;if(!pin)return 'there'}
    if(!way)return null
-   rest-=dt
+   rest-=dt;news-=dt
    let d=1e9,at=s,dir=0
    for(let k=1;k<way.p.length;k++){
     if(way.S[k]<s-15)continue;if(way.S[k-1]>s+90)break
@@ -89,10 +93,12 @@ export function guide(Z){
    }
    s=at
    if(way.len-s<9&&d<16||hyp(car.x-pin.x,car.z-pin.z)<9){pin=way=null;arrived=3.5;return 'there'}
-   lost=d>18?lost+dt:0;wrong=d<18&&Math.abs(car.v||0)>3&&Math.cos((car.a||0)-dir)<-.4?wrong+dt:0
-   if(rest<0&&(lost>.8||wrong>2.5)||d>70&&rest<1.5)G.plan(car)
+   if((look-=dt)<0){look=.2;other=d>5&&strayed(car,d)}
+   lost=d>16||other?lost+dt:0;wrong=d<18&&Math.abs(car.v||0)>3&&Math.cos((car.a||0)-dir)<-.4?wrong+dt:0
+   if(rest<0&&(lost>.45||wrong>1.6)||d>70&&rest<.8)again(car)
    if(!way)return null
-   const t=way.turns.find(q=>q.s>s-2);return {way:t?t.way:'end',to:Math.max(0,(t?t.s:way.len)-s),left:way.len-s}
+   if(d<18&&Math.abs(car.v||0)<4&&Math.cos((car.a||0)-dir)<-.5)return {way:'round',to:0,left:way.len-s,fresh:news>0}      // it stands the wrong way round
+   const t=way.turns.find(q=>q.s>s-2);return {way:t?t.way:'end',to:Math.max(0,(t?t.s:way.len)-s),left:way.len-s,fresh:news>0}
   }})
  return G
 }

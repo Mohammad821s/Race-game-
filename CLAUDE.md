@@ -4,9 +4,10 @@ Read `AGENTS.md` in this folder first and follow it completely, including Rule 0
 after every step. `AGENTS.md` is the full handoff; if this file disagrees with it, `AGENTS.md` wins.
 When a release or a working rule changes, update this file too.
 
-## Current state (2026-12-22)
+## Current state (2026-12-23)
 
-- Live: v16.57 · real traffic - https://mohammad821s.github.io/Race-game-/
+- Live: v16.58 · traffic flows - https://mohammad821s.github.io/Race-game-/
+- v16.58: cars that are hit find back and drive on, pass the player's standing car, drive out over the edge of the map ("What they do when something happens" in `docs/city-traffic.md`); distance and new route at the pin, left stick aims on the full map. The physics of a blow stay as they are: the owner wants to improve them himself later. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.57`.
 - v16.57: cars of real makes and real trains in the city (`docs/city-traffic.md`; checks `scripts/traffic-check.mjs`, `scripts/city-check.mjs`). No drivers, people or pedestrians before the owner brings his own idea. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.56`.
 - v16.56: the car keeps its body when it comes back to the city from a race (fourth change in `scripts/three-patch.mjs`; check `scripts/perf/back.mjs` in `npm run release`). Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.55`.
 - v16.55: pin on the full city map with a line along the roads (`zone/route.js`, check `scripts/route-check.mjs`), next turn at the top left, D-pad up opens the map; the green carriage left the plaza; grey shade at sunset too. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.54`.
