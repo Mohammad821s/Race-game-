@@ -5,6 +5,15 @@ current state live in `AGENTS.md`. Older notes describe their own release and ca
 
 ## Change log (newest first)
 
+- 2026-12-23 v16.58 traffic flows, branch `traffic-2` from v16.57. Claude, the owner's order of the morning after trying v16.57: a car that is hit must find back to the road and go on; cars must not pile up at the edge of the map; they must pass his car when it stands in the road; the distance along the chosen road at the pin and a new one when he takes another road; the pin by the stick of the controller. Nothing else touched; the physics of a blow stay as they are, he wants to improve them later.
+  - Hit cars: a light touch only shoves the car in its lane; after a blow it slides, thinks, and drives back into a lane by itself, in reverse too (new `zone/weave.js`, a hybrid A* in small slices). Before, it stood there with its hazard lights until nobody looked. Found on the way and repaired: with the player's car still touching it, one in ten began again and again for ever.
+  - Player in the road: change of lane, or out over the middle line, or round him by hand; behind him only at a red light, or where the street is too narrow for two.
+  - Edge of the map: the reason was the row of yellow barriers across every road. They sink before a car and rise behind it; cars drive out of sight and others come in the same way (`lanes.json` with 66 outer pieces).
+  - Pin: the short way (narrow streets and corners cost less than before), its length at the sight, over the pin and at the top left; on another road a new line within half a second with "New route" and the new distance; "Turn round" when he stands the wrong way.
+  - Full map with a controller: the left stick moves a free sight over the map (before, the cross was fixed in the middle and the whole map could not be reached), A or a press on the stick pins, X removes, triggers zoom, the right stick moves the map. Arrow keys too.
+  - Checks: `scripts/traffic-check.mjs` now also runs with the walls of the town: blows, a parked player, crashes with the player staying there, the edge (v16.57 fails it); `scripts/route-check.mjs` compares with the shortest lawful way.
+  - Not checked: a real phone, a real controller. Undo: `git revert -m 1` of the merge, tag `checkpoint-v16.57`.
+
 - 2026-12-23 v16.57 real traffic published (main merge 15b9dec, Pages 7bce3b8). Release checks passed, including 64 scenery comparisons. The live label and all 850 hosted files matched.
 
 - 2026-12-22 v16.57 real traffic, branch `traffic` from v16.55, with v16.56 merged in. Claude, the owner's orders of the afternoon and evening: cars of real makes from Sketchfab that keep to roads, marks and lights, and real trains on their rails instead of the green carriage in the plaza; full quality, clear interiors, sports cars very rarely, no drivers and no people for now. How it is made, what was left out and why: `docs/city-traffic.md`; numbers: `docs/performance.md`.

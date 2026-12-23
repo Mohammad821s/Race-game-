@@ -28,7 +28,7 @@ tracks, a garage of about 34 licensed car models, formula cars, day/sunset/night
 nitro, gamepad and touch controls, installable PWA.
 
 - Repo: Mohammad821s/Race-game- (public)
-- Live: **v16.57 · real traffic** (2026-12-23). Before it: v16.56 · whole car.
+- Live: **v16.58 · traffic flows** (2026-12-23). Before it: v16.57 · real traffic.
 - Source of truth for the game files: `dist/`
 - Owner reads and tests on an Android phone and a PC with an RTX 3070 Ti.
 
@@ -184,12 +184,13 @@ origin/gh-pages, never force or subtree split. Never copy code from Project Endu
 demo. Report in Arabic with the link: https://mohammad821s.github.io/Race-game-/
 
 ## Current state
+**v16.58 · traffic flows**: cars that are hit drive back into a lane, pass the player's standing car, drive out over the edge; distance and new route at the pin; the left stick aims on the full map. `docs/city-traffic.md`, "What they do when something happens". Leave the physics of a blow alone, the owner wants to improve them himself. Undo: tag `checkpoint-v16.57`.
 **v16.57 · real traffic** (Pages 7bce3b8, 850 files verified): 14 kinds of everyday cars of real makes and, very rarely, 4 sports cars on lanes with signals, real trains on their rails, setting "City traffic". Read `docs/city-traffic.md` first (what may not be tried again stands there too). **No drivers, people or pedestrians before the owner brings his own idea.** Undo: tag `checkpoint-v16.56`.
 **v16.56 · whole car** (Pages 471ea4f, 752 files verified): the car keeps its body when it comes back to the city from a race (`scripts/three-patch.mjs`, change 4; check `scripts/perf/back.mjs`). Undo: tag `checkpoint-v16.55`.
-**v16.55 · pin and route** (Pages 4c9ead7, 752 hosted files verified): a pin on the full city map, a line along the roads on both maps, the next turn at the top left (`zone/route.js`, `scripts/route-check.mjs`); no green carriage in the plaza. Undo: tag `checkpoint-v16.54`.
-**v16.54 · bright streets** (Pages 478902b, 751 hosted files verified): grey tar in the shade by day (`LIFT`), Balanced mirrors the houses too. Undo: tag `checkpoint-v16.53`.
-**v16.53 · mirror roads** (Pages 7b3780e): the dry road of the city mirrors exactly like the race tracks by day and at sunset (the owner's orders E and G; `SHINE` in `zone/tokyo.js`), night unchanged. A dull road needs his yes. Undo: tag `checkpoint-v16.52`.
-**v16.52 · calm city** (Pages 18f8d97): nothing flickers, jumps or sparkles in the town; `scripts/city-faces.mjs`: no wall or sign in one plane with another. Undo: tag `checkpoint-v16.51`.
+**v16.55 · pin and route**: a pin on the full map, a line along the roads (`zone/route.js`, `scripts/route-check.mjs`). Undo: tag `checkpoint-v16.54`.
+**v16.54 · bright streets**: grey tar in the shade by day (`LIFT`), Balanced mirrors the houses too. Undo: tag `checkpoint-v16.53`.
+**v16.53 · mirror roads**: the dry road of the city mirrors exactly like the race tracks by day and at sunset (the owner's orders E and G; `SHINE` in `zone/tokyo.js`), night unchanged. A dull road needs his yes. Undo: tag `checkpoint-v16.52`.
+**v16.52 · calm city**: nothing flickers, jumps or sparkles in the town; `scripts/city-faces.mjs`: no wall or sign in one plane with another. Undo: tag `checkpoint-v16.51`.
 **v16.50**: Tokyo rebuilt. Read `docs/city-look.md` before changing the city. Earlier release details moved to CHANGELOG.md.
 **v16.49**: split screen is gone, one player. **v16.48**: 1,583 entrances (now 1,905) and 12 original anime ads (`docs/city-buildings.md`).
 **City mode "Tokyo (beta)"** (open world, phase 1, since v16.43): the game opens driving in Shibuya, built from baked OpenStreetMap data in `dist/zone/`; `?garage` opens the garage. People and missions: not ordered.

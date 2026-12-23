@@ -12,10 +12,17 @@ const onRoad=(x,z)=>Math.min(99,...lines(x,z).map(q=>q.d))
 // Can one get from here to there without going against an arrow? (from the streets near the start to the streets near the pin)
 const out=Z.graph.n.map(()=>[]);E.forEach(q=>{out[q.a].push(q.b);if(!q.ow)out[q.b].push(q.a)})
 const lawful=(from,to)=>{const S=near(Z,from.x,from.z,7),T=near(Z,to.x,to.z,14),seen=new Set,st=[];for(const s of S){for(const t of T)if(t.i===s.i&&(!E[s.i].ow||t.s>=s.s))return true;st.push(E[s.i].b);if(!E[s.i].ow)st.push(E[s.i].a)}while(st.length){const n=st.pop();if(seen.has(n))continue;seen.add(n);st.push(...out[n])}return T.some(t=>seen.has(E[t.i].a)||!E[t.i].ow&&seen.has(E[t.i].b))}
+// The shortest lawful way there is, corners for free: what plan() gives may be only a little longer.
+const shortest=(from,to)=>{const S=near(Z,from.x,from.z,7),G=near(Z,to.x,to.z,14),D=new Float64Array(Z.graph.n.length).fill(1e9),open=[];let best=1e9
+ for(const s of S){for(const g of G)if(g.i===s.i&&(!E[s.i].ow||g.s>=s.s))best=Math.min(best,Math.abs(g.s-s.s));const q=E[s.i];open.push([q.len-s.s,q.b]);if(!q.ow)open.push([s.s,q.a])}
+ while(open.length){let m=0;for(let k=1;k<open.length;k++)if(open[k][0]<open[m][0])m=k;const [c,n]=open.splice(m,1)[0];if(c>=D[n])continue;D[n]=c;E.forEach(q=>{if(q.a===n)open.push([c+q.len,q.b]);else if(q.b===n&&!q.ow)open.push([c+q.len,q.a])})}
+ for(const g of G){const q=E[g.i];best=Math.min(best,D[q.a]+g.s,q.ow?1e9:D[q.b]+q.len-g.s)}return best}
+let more=0,worst=0,looked=0
 for(let r=0;r<runs;r++){
  const a=dice()*6.283,from={x:X0+dice()*(X1-X0),z:Z0+dice()*(Z1-Z0),a},to={x:X0+dice()*(X1-X0),z:Z0+dice()*(Z1-Z0)},t0=performance.now(),w=plan(Z,from,to),t=performance.now()-t0
  ms+=t;most=Math.max(most,t);if(!w){noway++;fail('no way',JSON.stringify([from,to]));continue}
  long+=w.len
+ if(r%5===0){const k=shortest(from,to);if(k<1e8){looked++;const d=w.len-k;more+=Math.max(0,d);worst=Math.max(worst,d);if(d>150)fail('a detour of',d.toFixed(0),'m',JSON.stringify([from.x,from.z,to.x,to.z].map(Math.round)))}}
  // every few metres of it lie on a road line
  for(let s=0,k=1;s<w.len;s+=4){while(w.S[k]<s)k++;const f=(s-w.S[k-1])/(w.S[k]-w.S[k-1]),x=w.p[k-1][0]+(w.p[k][0]-w.p[k-1][0])*f,z=w.p[k-1][1]+(w.p[k][1]-w.p[k-1][1])*f,d=onRoad(x,z);if(d>.3){fail('off the road by',d.toFixed(2),'at',x.toFixed(1),z.toFixed(1));break}}
  // it ends at the road nearest to the pin, or on one hardly further away
@@ -37,10 +44,10 @@ for(let r=0;r<Math.min(80,runs);r++){
   if(!q){fail('the guide lost its way');break}
   if(G.way!==w){news++;w=G.way;hold=0}
   if(hold-->0)continue   // it stands in the other street until the guide has seen it
-  if(!strayed&&w.len*.4<G.s&&G.s>strayAt*.5){const n=near(Z,car.x+(dice()-.5)*260,car.z+(dice()-.5)*260)[0];if(w.p.some((q,k)=>k&&gap(w.p[k-1],q,n)<30))continue;strayed=true;hold=240;car.x=n.x;car.z=n.z;continue}   // onto another street, well away from the line
+  if(!strayed&&w.len*.4<G.s&&G.s>strayAt*.5){const n=near(Z,car.x+(dice()-.5)*260,car.z+(dice()-.5)*260)[0];if(w.p.some((q,k)=>k&&gap(w.p[k-1],q,n)<30))continue;strayed=true;hold=108;car.x=n.x;car.z=n.z;continue}   // onto another street, well away from the line
   let s=G.s+car.v/60+.4,k=1;while(k<w.p.length-1&&w.S[k]<s)k++;const f=Math.min(1,(s-w.S[k-1])/(w.S[k]-w.S[k-1]||1)),x=w.p[k-1][0]+(w.p[k][0]-w.p[k-1][0])*f,z=w.p[k-1][1]+(w.p[k][1]-w.p[k-1][1])*f;if(Math.hypot(x-car.x,z-car.z)>.01)car.a=Math.atan2(x-car.x,car.z-z);car.x=x;car.z=z
  }
  if(!there)fail('did not arrive',JSON.stringify(to));if(strayed&&!news)fail('strayed and got no new line');shown+=news;G.clear()
 }
-console.log(`route check: ${runs} ways, mean ${(long/runs).toFixed(0)} m, ${(ms/runs).toFixed(2)} ms each (most ${most.toFixed(1)}), ${against} with a piece against a one-way street, ${noway} without a way, ${shown} new lines for cars that left theirs`)
+console.log(`route check: ${runs} ways, mean ${(long/runs).toFixed(0)} m, ${(ms/runs).toFixed(2)} ms each (most ${most.toFixed(1)}), ${against} with a piece against a one-way street, ${noway} without a way, ${shown} new lines for cars that left theirs, ${(more/looked).toFixed(1)} m longer than the shortest on the whole (most ${worst.toFixed(0)})`)
 if(bad.length){console.log([...new Set(bad)].slice(0,12).join('\n'));console.log(bad.length,'faults');process.exit(1)}
